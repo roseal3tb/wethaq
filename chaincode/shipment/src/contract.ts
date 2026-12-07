@@ -1,9 +1,13 @@
 import { Context, Contract, Info, Returns, Transaction } from 'fabric-contract-api';
 import { applyOperation, checkRules, compareShipment, LEDGER_OPERATIONS, NEXT_STATUS, recordQuantity, type LedgerOperation, type LedgerRecord, type LedgerShipment } from './rules';
+import { runRequestOperation, type LedgerRequest, type LedgerRequestRecord, type RequestInput, type RequestOperation } from './requestRules';
 
 const RECORD = 'record';
 /** Index from a transaction id to its record (composite key tx~txId), for ReadTransactionRecord. */
 const TX_INDEX = 'tx';
+/** Records of supply requests (composite key reqrecord~requestId~txId), kept apart from the shipment records. */
+const REQUEST_RECORD = 'reqrecord';
+const REQUEST_ID = /^REQ-\d{4}-\d{4,6}$/;
 const MAX_PAGE = 200;
 
 /** Serialises with sorted keys, so every endorsing peer writes byte-identical values. */
@@ -131,8 +135,10 @@ export class ShipmentContract extends Contract {
     if (!/^[0-9a-f]{64}$/.test(txId)) throw new Error('Invalid transaction id');
     const pointer = await ctx.stub.getState(ctx.stub.createCompositeKey(TX_INDEX, [txId]));
     if (!pointer || !pointer.length) return '';
-    const { shipmentId } = JSON.parse(Buffer.from(pointer).toString('utf8')) as { shipmentId: string };
-    const bytes = await ctx.stub.getState(ctx.stub.createCompositeKey(RECORD, [shipmentId, txId]));
+    const { shipmentId, requestId } = JSON.parse(Buffer.from(pointer).toString('utf8')) as { shipmentId?: string; requestId?: string };
+    const bytes = requestId
+      ? await ctx.stub.getState(ctx.stub.createCompositeKey(REQUEST_RECORD, [requestId, txId]))
+      : await ctx.stub.getState(ctx.stub.createCompositeKey(RECORD, [shipmentId!, txId]));
     return bytes && bytes.length ? Buffer.from(bytes).toString('utf8') : '';
   }
 
@@ -182,6 +188,85 @@ export class ShipmentContract extends Contract {
   public async GetHistory(ctx: Context, shipmentId: string): Promise<string> {
     const records: LedgerRecord[] = [];
     const iterator = await ctx.stub.getStateByPartialCompositeKey(RECORD, [shipmentId]);
+    try {
+      for (let res = await iterator.next(); !res.done; res = await iterator.next()) {
+        records.push(JSON.parse(Buffer.from(res.value.value).toString('utf8')));
+      }
+    } finally { await iterator.close(); }
+    records.sort((a, b) => a.timestamp.localeCompare(b.timestamp) || a.txId.localeCompare(b.txId));
+    return stableStringify(records);
+  }
+
+  // -------------------------------------------------------------------------------------------------
+  // Supply requests (version 3): request -> management decision -> fulfilment. Rules in requestRules.ts.
+  // -------------------------------------------------------------------------------------------------
+
+  private async getRequest(ctx: Context, requestId: string): Promise<LedgerRequest | null> {
+    const bytes = await ctx.stub.getState(requestId);
+    return bytes && bytes.length ? JSON.parse(Buffer.from(bytes).toString('utf8')) as LedgerRequest : null;
+  }
+
+  private async requestOperation(ctx: Context, operation: RequestOperation, requestId: string, input: RequestInput): Promise<string> {
+    if (typeof requestId !== 'string' || !REQUEST_ID.test(requestId)) throw new Error('Invalid request identifier');
+    const msp = ctx.clientIdentity.getMSPID();
+    const txId = ctx.stub.getTxID(); const timestamp = this.timestamp(ctx);
+    const current = await this.getRequest(ctx, requestId);
+    const { check, record, request } = runRequestOperation(requestId, current, operation, input, msp, txId, timestamp);
+    if (check.passed && request) await ctx.stub.putState(requestId, Buffer.from(stableStringify(request)));
+    await ctx.stub.putState(ctx.stub.createCompositeKey(REQUEST_RECORD, [requestId, txId]), Buffer.from(stableStringify(record)));
+    await ctx.stub.putState(ctx.stub.createCompositeKey(TX_INDEX, [txId]), Buffer.from(stableStringify({ requestId })));
+    ctx.stub.setEvent(check.passed ? 'SupplyRequestUpdated' : 'SupplyRequestRejected', Buffer.from(stableStringify(record)));
+    return stableStringify({ passed: check.passed, record, request, failedRule: check.failedRule, failure: check.failure, reason: check.reason });
+  }
+
+  /** A requesting unit asks for items. Submitted by Org2. reasonHash is the SHA-256 of the written reason. */
+  @Transaction()
+  @Returns('string')
+  public async SubmitSupplyRequest(ctx: Context, requestId: string, partId: string, qty: string, reasonHash: string): Promise<string> {
+    return this.requestOperation(ctx, 'submit', requestId, { partId, qty: Number(qty), textHash: reasonHash });
+  }
+
+  /** Depot management approves a request, for all or part of the requested quantity. Submitted by Org1. */
+  @Transaction()
+  @Returns('string')
+  public async ApproveSupplyRequest(ctx: Context, requestId: string, approvedQty: string): Promise<string> {
+    return this.requestOperation(ctx, 'approve', requestId, { qty: Number(approvedQty) });
+  }
+
+  /** Depot management rejects a request; decisionHash is the SHA-256 of the written rejection reason. Submitted by Org1. */
+  @Transaction()
+  @Returns('string')
+  public async RejectSupplyRequest(ctx: Context, requestId: string, decisionHash: string): Promise<string> {
+    return this.requestOperation(ctx, 'reject', requestId, { qty: 0, textHash: decisionHash });
+  }
+
+  /** The warehouse does not have enough stock: the items must be purchased first. Submitted by Org1. */
+  @Transaction()
+  @Returns('string')
+  public async RaisePurchaseNeed(ctx: Context, requestId: string): Promise<string> {
+    return this.requestOperation(ctx, 'needPurchase', requestId, { qty: 0 });
+  }
+
+  /** The warehouse fulfils the request with a shipment. Submitted by Org1. */
+  @Transaction()
+  @Returns('string')
+  public async FulfilSupplyRequest(ctx: Context, requestId: string, shipmentId: string): Promise<string> {
+    return this.requestOperation(ctx, 'fulfil', requestId, { qty: 0, shipmentId });
+  }
+
+  @Transaction(false)
+  @Returns('string')
+  public async ReadSupplyRequest(ctx: Context, requestId: string): Promise<string> {
+    const request = await this.getRequest(ctx, requestId);
+    return request ? stableStringify(request) : '';
+  }
+
+  /** Every record (accepted or rejected) for one supply request, in commit order. */
+  @Transaction(false)
+  @Returns('string')
+  public async GetSupplyRequestHistory(ctx: Context, requestId: string): Promise<string> {
+    const records: LedgerRequestRecord[] = [];
+    const iterator = await ctx.stub.getStateByPartialCompositeKey(REQUEST_RECORD, [requestId]);
     try {
       for (let res = await iterator.next(); !res.done; res = await iterator.next()) {
         records.push(JSON.parse(Buffer.from(res.value.value).toString('utf8')));

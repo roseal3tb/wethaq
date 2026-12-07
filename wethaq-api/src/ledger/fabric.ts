@@ -9,7 +9,8 @@ import {
 import { common, peer } from '@hyperledger/fabric-protos';
 import { NO_QUANTITY, type LedgerRecord, type LedgerShipment } from '../../../chaincode/shipment/src/rules.js';
 import { logger } from '../logger.js';
-import { LedgerError, type Ledger, type LedgerCommitEvent, type LedgerHealth, type LedgerOperation, type LedgerOutcome, type OrgMsp, type PreparedTransaction, type TransactionStatus, type VerifyOutcome } from './types.js';
+import type { LedgerRequest, LedgerRequestRecord, RequestOperation } from '../../../chaincode/shipment/src/requestRules.js';
+import { LedgerError, type Ledger, type LedgerCommitEvent, type LedgerHealth, type LedgerOperation, type LedgerOutcome, type OrgMsp, type PreparedTransaction, type RequestOutcome, type TransactionStatus, type VerifyOutcome } from './types.js';
 
 export interface FabricConfig {
   /** Path to fabric-samples/test-network (holds the peers' TLS CA certificates). */
@@ -33,6 +34,8 @@ const ORGS = {
 } as const;
 
 const FUNCTION: Record<LedgerOperation, string> = { dispatch: 'Dispatch', transit: 'MarkInTransit', receive: 'Receive', receivePartial: 'ReceivePartial', cancel: 'Cancel', return: 'Return' };
+/** Chaincode functions of the supply-request operations (version 3) and the arguments each takes. */
+const REQUEST_FUNCTION: Record<RequestOperation, string> = { submit: 'SubmitSupplyRequest', approve: 'ApproveSupplyRequest', reject: 'RejectSupplyRequest', needPurchase: 'RaisePurchaseNeed', fulfil: 'FulfilSupplyRequest' };
 const decoder = new TextDecoder();
 const TX_CODE = Object.fromEntries(Object.entries(peer.TxValidationCode).map(([name, code]) => [code, name])) as Record<number, string>;
 
@@ -153,8 +156,8 @@ export async function fabricLedger(cfg: FabricConfig): Promise<Ledger> {
           streams.add(current);
           for await (const event of current) {
             if (stopped) break;
-            let record: LedgerRecord;
-            try { record = JSON.parse(decoder.decode(event.payload)) as LedgerRecord; } catch { continue; }
+            let record: LedgerRecord | LedgerRequestRecord;
+            try { record = JSON.parse(decoder.decode(event.payload)) as LedgerRecord | LedgerRequestRecord; } catch { continue; }
             await listener({ name: event.eventName, txId: event.transactionId, block: Number(event.blockNumber), record });
             // Resume from the same block after a reconnect; the listener ignores events it already processed.
             next = event.blockNumber;
@@ -226,6 +229,21 @@ export async function fabricLedger(cfg: FabricConfig): Promise<Ledger> {
         return { ok: false, detail: `Fabric query failed: ${(err as Error).message}`, identities };
       }
     },
+    async submitRequest({ operation, requestId, org, partId, qty, textHash, shipmentId }) {
+      const args = operation === 'submit' ? [requestId, partId ?? '', String(qty), textHash ?? '']
+        : operation === 'approve' ? [requestId, String(qty)]
+        : operation === 'reject' ? [requestId, textHash ?? '']
+        : operation === 'fulfil' ? [requestId, shipmentId ?? '']
+        : [requestId];
+      const transaction = prepare(org, REQUEST_FUNCTION[operation], args);
+      // prepare() parses the chaincode's answer generically; for these functions it carries "request" instead of "shipment".
+      return await transaction.submit() as unknown as RequestOutcome;
+    },
+    async readRequest(requestId) {
+      const text = await evaluate('ReadSupplyRequest', [requestId]);
+      return text ? JSON.parse(text) as LedgerRequest : null;
+    },
+    async requestHistory(requestId) { return JSON.parse(await evaluate('GetSupplyRequestHistory', [requestId])) as LedgerRequestRecord[]; },
     async close() {
       closed = true;
       for (const s of streams) s.close();

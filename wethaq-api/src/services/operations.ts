@@ -29,6 +29,7 @@ import type { ApiUser } from '../auth.js';
 import { audit } from './audit.js';
 import { HttpError, locationId, orgName, recordId } from './common.js';
 import { checkShortage, raiseAlert, resolveAlert } from './inventory.js';
+import { applyRequestRecord } from './requests.js';
 
 export type OperationKind = 'request' | 'dispatch' | 'transit' | 'receive' | 'receivePartial' | 'cancel' | 'return' | 'demo';
 
@@ -405,13 +406,15 @@ export function startSync({ db, ledger, bus, intervalMs, pendingExpiryMs, submit
   const onEvent = async (e: LedgerCommitEvent, mine: number) => {
     if (mine !== generation) return;
     try {
-      await applyRecord(db, e.record, e.block);
+      // Supply-request records (chaincode version 3) have their own projection (services/requests.ts).
+      if (e.record.docType === 'requestRecord') await applyRequestRecord(db, e.record, e.block);
+      else await applyRecord(db, e.record, e.block);
       if (e.block !== undefined) {
         await db.query(`INSERT INTO event_checkpoints (name, block, tx_id) VALUES ($1, $2, $3)
           ON CONFLICT (name) DO UPDATE SET block = GREATEST(event_checkpoints.block, EXCLUDED.block), tx_id = EXCLUDED.tx_id, updated_at = now()`, [CHECKPOINT, e.block, e.txId]);
       }
       consumer.lastEventAt = new Date().toISOString(); consumer.lastError = null;
-      bus?.emit({ kind: 'ledger', name: e.name, txId: e.txId, block: e.block, shipmentId: e.record.shipmentId, status: e.record.status === 'Rejected' ? 'Rejected' : e.record.toStatus, operation: e.record.operation });
+      bus?.emit({ kind: 'ledger', name: e.name, txId: e.txId, block: e.block, shipmentId: e.record.docType === 'requestRecord' ? e.record.requestId : e.record.shipmentId, status: e.record.status === 'Rejected' ? 'Rejected' : e.record.toStatus, operation: e.record.operation });
     } catch (err) {
       consumer.lastError = String(err);
       logger.error('ledger_event_apply_failed', { txId: e.txId, block: e.block, error: String(err), resyncInMs: resyncDelayMs });

@@ -20,10 +20,12 @@ import { listAlerts, listAudit, listLedgerRecords, listShipments, shipmentTrace 
 import { consistencyReport } from './services/consistency.js';
 import { analyticsRouter, analyticsV1Router } from './services/analytics.js';
 import { addUser, changePassword, resetPassword, updateUser } from './services/users.js';
+import { decideRequest, fulfilRequest, listRequests, submitRequest, verifyRequest } from './services/requests.js';
 
 /** The seeded account that /auth/switch signs in as for each demonstration role. */
 export const DEMO_ACCOUNTS: Record<Role, string> = {
-  Planner: 'planner@wethaq.demo', Dispatcher: 'dispatcher@wethaq.demo', Receiver: 'receiver@wethaq.demo', Admin: 'admin@wethaq.demo'
+  Planner: 'planner@wethaq.demo', Dispatcher: 'dispatcher@wethaq.demo', Receiver: 'receiver@wethaq.demo', Admin: 'admin@wethaq.demo',
+  Requester: 'unit@wethaq.demo', Approver: 'management@wethaq.demo'
 };
 
 export type AppConfig = Pick<Config, 'jwtSecret' | 'jwtTtl' | 'demoRoleSwitch' | 'corsOrigin'>
@@ -147,7 +149,7 @@ export function createApp({ db, ledger, config, bus = new EventBus() }: { db: Db
     res.json(session(target));
   }));
 
-  api.get('/state', auth, wrap(async (req, res) => res.json({ ...(await loadState(db, req.user!)), inventory: await inventoryPositions(db) })));
+  api.get('/state', auth, wrap(async (req, res) => res.json({ ...(await loadState(db, req.user!)), inventory: await inventoryPositions(db), requests: await listRequests(db, req.user!) })));
   /** Inventory positions computed from the stock levels in PostgreSQL, with stock already in transit. */
   api.get('/inventory', auth, wrap(async (req, res) => {
     const partId = typeof req.query.partId === 'string' ? req.query.partId : undefined;
@@ -173,6 +175,25 @@ export function createApp({ db, ledger, config, bus = new EventBus() }: { db: Db
       send(res, result);
     }));
   }
+
+  // The request-to-receipt loop (services/requests.ts): a unit requests, management decides, the warehouse fulfils.
+  api.get('/requests', auth, wrap(async (req, res) => res.json(await listRequests(db, req.user!))));
+  api.post('/requests', auth, requireRole('submitRequest'), wrap(async (req, res) => {
+    const result = await submitRequest(db, ledger, req.user!, req.body ?? {}, ctx(req));
+    changed('SupplyRequest');
+    send(res, result);
+  }));
+  api.post('/requests/:id/decision', auth, requireRole('decideRequest'), wrap(async (req, res) => {
+    const result = await decideRequest(db, ledger, req.user!, req.params.id, req.body ?? {}, ctx(req));
+    changed('SupplyRequest');
+    send(res, result);
+  }));
+  api.post('/requests/:id/fulfil', auth, requireRole('fulfilRequest'), wrap(async (req, res) => {
+    const result = await fulfilRequest(db, ledger, req.user!, req.params.id, req.body ?? {}, ctx(req));
+    changed('SupplyRequest');
+    send(res, result);
+  }));
+  api.get('/requests/:id/verify', auth, wrap(async (req, res) => res.json(await verifyRequest(db, ledger, req.user!, req.params.id))));
 
   /** Paginated, filtered lists of the reporting copy (/state returns everything at once for the dashboard). */
   api.get('/shipments', auth, wrap(async (req, res) => res.json(await listShipments(db, req.query))));

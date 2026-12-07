@@ -9,14 +9,17 @@ import { findUser, hashPassword, ROLES } from './auth.js';
 import { DEMO_ACCOUNTS } from './app.js';
 import { LOCATIONS, locationId } from './services/common.js';
 import { createShipment, invalidDemo, operate, DEMO_SCENARIOS } from './services/shipments.js';
+import { decideRequest, submitRequest } from './services/requests.js';
+import type { ApiUser } from './auth.js';
 import { BASE_INVENTORY, INITIAL_USERS, PARTS, initialData } from '../../src/data/mock.js';
 
 export const ORGS = [
   ['ORG-LC', 'Logistics Command', null], ['ORG-1', 'Org1 (Issuing)', 'Org1MSP'],
-  ['ORG-2', 'Org2 (Receiving)', 'Org2MSP'], ['ORG-ADMIN', 'System Administration', null]
+  ['ORG-2', 'Org2 (Receiving)', 'Org2MSP'], ['ORG-ADMIN', 'System Administration', null],
+  ['ORG-UNITS', 'Requesting Units', null], ['ORG-MGMT', 'Depot Management', null]
 ] as const;
 
-const TABLES = ['revoked_tokens', 'audit_log', 'event_checkpoints', 'ledger_operations', 'alerts', 'ledger_records', 'shipment_events', 'shipments', 'forecasts', 'inventory', 'users', 'parts', 'locations', 'roles', 'organizations', 'local_ledger_blocks', 'local_ledger_state'];
+const TABLES = ['supply_request_events', 'supply_requests', 'revoked_tokens', 'audit_log', 'event_checkpoints', 'ledger_operations', 'alerts', 'ledger_records', 'shipment_events', 'shipments', 'forecasts', 'inventory', 'users', 'parts', 'locations', 'roles', 'organizations', 'local_ledger_blocks', 'local_ledger_state'];
 
 /**
  * The organizations, roles and storage locations that every installation needs, and optionally the parts
@@ -45,19 +48,19 @@ export async function seed(db: Db, ledger: Ledger, { password, reset = false, lo
   const demo = initialData();
   const hash = await hashPassword(password);
   // The first account of each role uses the short demonstration email shown on the sign-in page.
-  const demoEmails = Object.fromEntries(ROLES.map((role, i) => [INITIAL_USERS[i].id, DEMO_ACCOUNTS[role]]));
+  const demoEmails = Object.fromEntries(ROLES.map(role => [INITIAL_USERS.find(u => u.role === role)!.id, DEMO_ACCOUNTS[role]]));
   const orgId = (name: string) => ORGS.find(o => o[1] === name)![0];
 
   await db.transaction(async q => {
     await insertReferenceData(q, { catalogue: true });
     for (const u of INITIAL_USERS) {
-      await q.query('INSERT INTO users (user_id, name, email, password_hash, role_id, org_id, active, last_seen) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
-        [u.id, u.name, demoEmails[u.id] ?? u.email, hash, `ROLE-${u.role.toUpperCase()}`, orgId(u.org), u.active, u.lastSeen]);
+      await q.query('INSERT INTO users (user_id, name, email, password_hash, role_id, org_id, active, last_seen, location_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+        [u.id, u.name, demoEmails[u.id] ?? u.email, hash, `ROLE-${u.role.toUpperCase()}`, orgId(u.org), u.active, u.lastSeen, u.location ? locationId(u.location) : null]);
     }
   });
   log(`Seeded ${ORGS.length} organizations, ${INITIAL_USERS.length} users, ${PARTS.length} parts and ${BASE_INVENTORY.length} inventory positions`);
 
-  const [planner, dispatcher, receiver, admin] = await Promise.all(ROLES.map(role => findUser(db, 'email', DEMO_ACCOUNTS[role]).then(u => u!)));
+  const [planner, dispatcher, receiver, admin, unit, management] = await Promise.all(ROLES.map(role => findUser(db, 'email', DEMO_ACCOUNTS[role]).then(u => u!)));
   // Replay each shipment's history through the ledger; shipments run in parallel because Fabric
   // commits in blocks, and each shipment's own operations stay in order.
   let replayed = 0;
@@ -85,6 +88,9 @@ export async function seed(db: Db, ledger: Ledger, { password, reset = false, lo
   for (const scenario of DEMO_SCENARIOS) await invalidDemo(db, ledger, admin, scenario);
   log(`Recorded ${DEMO_SCENARIOS.length} rejected demonstration attempts`);
 
+  await seedRequests(db, ledger, { unit, management, planner });
+  log('Recorded 4 supply requests (awaiting management, outside the rules, approved, rejected)');
+
   // Shortage and delay alerts from the dashboard's demonstration data (discrepancies come from the replay).
   for (const a of demo.alerts.filter(a => a.type === 'Shortage' || a.type === 'Delay')) {
     // Shortage alerts use the same key as the live shortage check, so it does not raise a second open alert.
@@ -95,4 +101,23 @@ export async function seed(db: Db, ledger: Ledger, { password, reset = false, lo
       [a.id, a.type, a.severity, a.title, a.detail, a.partId ?? null, a.shipmentId ?? null, a.at, a.acknowledged, key]);
   }
   return true;
+}
+
+/**
+ * Four supply requests from the Deployment Site unit, so each screen of the loop has something to show:
+ * one waiting for management, one that breaks the quantity rule (it can only be rejected), one approved and
+ * waiting for the warehouse, and one rejected with a written reason.
+ */
+async function seedRequests(db: Db, ledger: Ledger, { unit, management }: { unit: ApiUser; management: ApiUser; planner: ApiUser }) {
+  const submit = async (partId: string, qty: number, priority: 'Routine' | 'Urgent', reason: string) => {
+    const result = await submitRequest(db, ledger, unit, { partId, qty, priority, reason });
+    if (result.status !== 201) throw new Error(`Seeding a supply request was not accepted (HTTP ${result.status})`);
+    return result.body.id as string;
+  };
+  await submit('SP-003', 8, 'Urgent', 'Two aircraft grounded at the site waiting for this part');
+  await submit('SP-008', 30, 'Routine', 'Planned maintenance of the whole fleet next month');
+  const approved = await submit('SP-010', 6, 'Routine', 'Replacing worn units found in the weekly inspection');
+  await decideRequest(db, ledger, management, approved, { decision: 'approve', qty: 6, note: 'Within the unit allowance' });
+  const rejected = await submit('SP-012', 4, 'Routine', 'Spare stock for the site');
+  await decideRequest(db, ledger, management, rejected, { decision: 'reject', note: 'Spare stock is held at the Distribution Center, not at the site' });
 }

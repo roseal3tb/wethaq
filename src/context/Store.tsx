@@ -2,7 +2,10 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import type { Role, AppData, Alert, DemoUser, Shipment, Transaction, Operation, CheckResult, Rule, Location } from '../types';
 import { initialData, reconcileShortageAlerts } from '../data/mock';
 import { identities, uid, validateOperation } from '../utils/core';
-import { ApiError, followEvents, LIVE, liveApi, session, type IssuedUser, type LedgerKind, type LedgerResult, type LiveEvent, type LiveUser, type VerifyResult } from '../api/live';
+import { ApiError, followEvents, LIVE, liveApi, session, type IssuedUser, type LedgerKind, type LedgerResult, type LiveEvent, type LiveUser, type RequestResult, type RequestVerifyResult, type VerifyResult } from '../api/live';
+import type { RequestStatus, SupplyRequest } from '../types';
+import { PARTS, computeInventory, initialRequests } from '../data/mock';
+import { checkRequestPolicy } from '../domain/requestPolicy';
 const load = <T,>(key: string, defaultValue: T, storage: 'session' | 'local' = 'session'): T => { try { const v = (storage === 'session' ? sessionStorage : localStorage).getItem(key); return v ? JSON.parse(v) as T : defaultValue; } catch { return defaultValue; } };
 interface Store {
   /** true when the dashboard calls the Wethaq API (VITE_WETHAQ_LIVE=true) */
@@ -24,6 +27,11 @@ interface Store {
   resetPassword: (id: string) => Promise<IssuedUser | null>;
   /** Live mode: true while the dashboard receives live ledger and database changes from the API */
   liveFeed: boolean;
+  // GP2 — the request-to-receipt loop. Each returns null on success, or a message to show.
+  submitSupplyRequest: (p: { partId: string; qty: number; priority: 'Routine' | 'Urgent'; reason: string }) => Promise<string | null>;
+  decideSupplyRequest: (id: string, decision: 'approve' | 'reject', qty: number, note: string) => Promise<string | null>;
+  fulfilSupplyRequest: (id: string, action: 'fulfil' | 'needPurchase') => Promise<string | null>;
+  verifySupplyRequest: (id: string) => Promise<RequestVerifyResult>;
 }
 const Ctx = createContext<Store | null>(null);
 const EMPTY: AppData = { shipments: [], transactions: [], alerts: [], users: [] };
@@ -277,12 +285,81 @@ export function Provider({ children }: { children: React.ReactNode; }) {
     setData(prev => ({ ...prev, users: prev.users.map(user => user.id === id ? { ...user, active: !user.active } : user) }));
     notify('User status updated');
   };
-  const visibleData = useMemo<AppData>(() => LIVE ? data : ({ ...data, alerts: reconcileShortageAlerts(data) }), [data]);
+  // ---------------------------------------------------------------------------------------------
+  // GP2 — supply requests. Live mode calls the API (every step is a ledger transaction); demo mode
+  // applies the same steps to the browser's copy so the screens can be shown without the API.
+  // ---------------------------------------------------------------------------------------------
+  /** Turns an API result into a message: null when accepted. */
+  const requestOutcome = async (result: RequestResult, done: string): Promise<string | null> => {
+    mine(result.txId); await refresh();
+    if (result.passed) { notify(`${result.id} — ${done} · ${ledger === 'local' ? 'local development ledger' : 'Fabric'} block ${result.block ?? '—'}`); return null; }
+    notify(`Rejected by the smart contract: ${result.reason}`);
+    return `${result.failure}: ${result.reason}`;
+  };
+  const errorText = (err: unknown) => err instanceof Error ? err.message : 'Request failed';
+  /** Demo mode: one step on a request in the browser's copy. */
+  const updateRequest = (id: string, status: RequestStatus, changes: Partial<SupplyRequest>, note?: string) => {
+    const now = new Date().toISOString(); const actor = identities[role].name;
+    setData(prev => ({ ...prev, requests: (prev.requests ?? initialRequests()).map(r => r.id === id ? { ...r, ...changes, status, events: [...r.events, { status, time: now, actor, note }] } : r) }));
+  };
+  const submitSupplyRequest = async ({ partId, qty, priority, reason }: { partId: string; qty: number; priority: 'Routine' | 'Urgent'; reason: string }): Promise<string | null> => {
+    if (role !== 'Requester') return 'Only a requesting unit can submit a supply request';
+    if (!Number.isInteger(qty) || qty < 1 || qty > 100000) return 'Quantity must be a whole number between 1 and 100,000';
+    if (!reason.trim()) return 'Write the reason for the request';
+    if (LIVE) {
+      try { return await requestOutcome(await liveApi.submitRequest({ partId, qty, priority, reason: reason.trim() }), 'request submitted'); }
+      catch (err) { return errorText(err); }
+    }
+    const list = data.requests ?? initialRequests(); const now = new Date().toISOString(); const actor = identities.Requester.name;
+    const id = `REQ-2026-${String(Math.max(0, ...list.map(r => Number(r.id.slice(-4)) || 0)) + 1).padStart(4, '0')}`;
+    const created: SupplyRequest = { id, partId, quantity: qty, location: 'Deployment Site', priority, reason: reason.trim(), status: 'Submitted', requestedBy: actor, requestedAt: now, events: [{ status: 'Submitted', time: now, actor }] };
+    setData(prev => ({ ...prev, requests: [created, ...(prev.requests ?? initialRequests())] }));
+    notify(`${id} — simulated request submitted`); return null;
+  };
+  const decideSupplyRequest = async (id: string, decision: 'approve' | 'reject', qty: number, note: string): Promise<string | null> => {
+    if (role !== 'Approver') return 'Only depot management can approve or reject a request';
+    if (decision === 'reject' && note.trim().length < 5) return 'Write the reason for the rejection';
+    if (LIVE) {
+      try { return await requestOutcome(await liveApi.decideRequest(id, { decision, qty, note: note.trim() || undefined }), decision === 'approve' ? 'approved' : 'rejected'); }
+      catch (err) { return errorText(err); }
+    }
+    const list = data.requests ?? initialRequests(); const r = list.find(x => x.id === id);
+    if (!r || r.status !== 'Submitted') return 'Only a submitted request can be decided';
+    const now = new Date().toISOString();
+    if (decision === 'approve') {
+      const policy = checkRequestPolicy(r, PARTS.find(p => p.id === r.partId)?.criticality ?? 'Standard', list, qty);
+      if (!policy.passed) return 'This request does not meet the approval rules; it can only be rejected';
+      updateRequest(id, 'Approved', { approvedQty: qty, decidedBy: identities.Approver.name, decidedAt: now, decisionNote: note.trim() || undefined }, note.trim() || undefined);
+    } else updateRequest(id, 'Rejected', { decidedBy: identities.Approver.name, decidedAt: now, decisionNote: note.trim() }, note.trim());
+    notify(`${id} — simulated ${decision === 'approve' ? 'approval' : 'rejection'}`); return null;
+  };
+  const fulfilSupplyRequest = async (id: string, action: 'fulfil' | 'needPurchase'): Promise<string | null> => {
+    if (role !== 'Planner') return 'Only the warehouse planner can fulfil a request';
+    if (LIVE) {
+      try { return await requestOutcome(await liveApi.fulfilRequest(id, { action }), action === 'fulfil' ? 'shipment created and linked' : 'purchase need recorded'); }
+      catch (err) { return errorText(err); }
+    }
+    const r = (data.requests ?? initialRequests()).find(x => x.id === id);
+    if (!r || !['Approved', 'Awaiting Procurement'].includes(r.status)) return 'Only an approved request can be fulfilled';
+    if (action === 'needPurchase') { updateRequest(id, 'Awaiting Procurement', {}, 'Not enough stock in the Central Warehouse'); notify(`${id} — purchase need recorded (simulated)`); return null; }
+    const qty = r.approvedQty ?? r.quantity;
+    const stock = computeInventory(data.shipments).find(i => i.partId === r.partId && i.location === 'Central Warehouse')?.onHand ?? 0;
+    if (stock < qty) return `The Central Warehouse has ${stock}; ${qty} are needed. Record a purchase need instead.`;
+    const shipmentId = await createRequest({ partId: r.partId, location: r.location, qty, month: new Date().toISOString().slice(0, 7), note: `Fulfils supply request ${id}` });
+    updateRequest(id, 'In Fulfilment', { shipmentId, shipmentStatus: 'Requested' }, `Shipment ${shipmentId} created`);
+    return null;
+  };
+  const verifySupplyRequest = async (id: string): Promise<RequestVerifyResult> => {
+    if (LIVE) return liveApi.verifyRequest(id);
+    return { requestId: id, onLedger: false, match: false, differences: ['Demonstration records are not written to a ledger. Verification is available only in Live Mode.'] };
+  };
+  const visibleData = useMemo<AppData>(() => LIVE ? data : ({ ...data, alerts: reconcileShortageAlerts(data), requests: data.requests ?? initialRequests() }), [data]);
   const store = useMemo<Store>(() => ({
     live: LIVE, ledger, user, refresh, roleSwitch, apiDown,
     role, authenticated, setRole, login, logout, data: visibleData, toast, notify,
     dismiss: () => setToast(''), createRequest, validate, perform, invalidDemo, verifyShipment,
-    ack, addUser, setUserRole, toggleUser, resetDemo, changePassword, resetPassword, liveFeed
+    ack, addUser, setUserRole, toggleUser, resetDemo, changePassword, resetPassword, liveFeed,
+    submitSupplyRequest, decideSupplyRequest, fulfilSupplyRequest, verifySupplyRequest
   }), [role, authenticated, visibleData, toast, user, roleSwitch, apiDown, ledger, liveFeed]);
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

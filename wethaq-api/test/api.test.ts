@@ -51,7 +51,7 @@ describe('state', () => {
   it('returns the seeded demonstration data in the dashboard format', async () => {
     const s = await state();
     expect(s.shipments).toHaveLength(48);
-    expect(s.users).toHaveLength(8);
+    expect(s.users).toHaveLength(10);
     expect(s.transactions.filter((t: any) => t.status === 'Rejected')).toHaveLength(5);
     expect(s.transactions.every((t: any) => t.status === 'Rejected' || (t.block > 0 && t.hash.length === 64))).toBe(true);
     expect(s.alerts.some((a: any) => a.type === 'Discrepancy')).toBe(true);
