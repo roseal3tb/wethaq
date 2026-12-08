@@ -19,7 +19,19 @@ export const ORGS = [
   ['ORG-UNITS', 'Requesting Units', null], ['ORG-MGMT', 'Depot Management', null]
 ] as const;
 
-const TABLES = ['supply_request_events', 'supply_requests', 'revoked_tokens', 'audit_log', 'event_checkpoints', 'ledger_operations', 'alerts', 'ledger_records', 'shipment_events', 'shipments', 'forecasts', 'inventory', 'users', 'parts', 'locations', 'roles', 'organizations', 'local_ledger_blocks', 'local_ledger_state'];
+const TABLES = ['unit_authorizations', 'supply_request_events', 'supply_requests', 'revoked_tokens', 'audit_log', 'event_checkpoints', 'ledger_operations', 'alerts', 'ledger_records', 'shipment_events', 'shipments', 'forecasts', 'inventory', 'users', 'parts', 'locations', 'roles', 'organizations', 'local_ledger_blocks', 'local_ledger_state'];
+
+
+/**
+ * Which parts each requesting unit may request, and the most it may ask for at once (test data).
+ * SP-001 is left out on purpose: a request for it from the Deployment Site should be blocked.
+ */
+const UNIT_AUTHORIZATIONS = [
+  { location: 'LOC-DS', partId: 'SP-003', maxQuantity: 10 },
+  { location: 'LOC-DS', partId: 'SP-008', maxQuantity: 40 },
+  { location: 'LOC-DS', partId: 'SP-010', maxQuantity: 10 },
+  { location: 'LOC-DS', partId: 'SP-012', maxQuantity: 10 }
+] as const;
 
 /**
  * The organizations, roles and storage locations that every installation needs, and optionally the parts
@@ -35,6 +47,9 @@ export async function insertReferenceData(q: Queryable, { catalogue }: { catalog
   for (const r of BASE_INVENTORY) {
     await q.query('INSERT INTO inventory (part_id, location_id, on_hand, reorder_point, safety_stock, lead_days, monthly_demand) VALUES ($1, $2, $3, $4, $5, $6, $7)',
       [r.partId, locationId(r.location), r.onHand, r.reorderPoint, r.safetyStock, r.leadDays, r.monthlyDemand]);
+  }
+  for (const a of UNIT_AUTHORIZATIONS) {
+    await q.query('INSERT INTO unit_authorizations (location_id, part_id, max_quantity) VALUES ($1, $2, $3)', [a.location, a.partId, a.maxQuantity]);
   }
 }
 
