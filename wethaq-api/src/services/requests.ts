@@ -17,7 +17,7 @@ import { createHash } from 'node:crypto';
 import type { Db, Queryable } from '../db.js';
 import type { Ledger, LedgerRequestRecord, OrgMsp, RequestOperation, RequestOutcome } from '../ledger/types.js';
 import { REQUEST_MSP, REQUEST_RULE_LABELS } from '../../../chaincode/shipment/src/requestRules.js';
-import { checkRequestPolicy, type PolicyRequest } from '../../../src/domain/requestPolicy.js';
+import { checkRequestPolicy, parseReason, type PolicyRequest } from '../../../src/domain/requestPolicy.js';
 import { allowed, type ApiUser } from '../auth.js';
 import { logger } from '../logger.js';
 import { audit } from './audit.js';
@@ -146,6 +146,7 @@ export async function submitRequest(db: Db, ledger: Ledger, user: ApiUser, input
   if (priority !== 'Routine' && priority !== 'Urgent') throw new HttpError(400, 'Priority must be Routine or Urgent');
   if (typeof reason !== 'string' || !reason.trim() || reason.length > 1000) throw new HttpError(400, 'A written reason (up to 1,000 characters) is required');
   const text = reason.trim();
+  if (parseReason(text).code === null) throw new HttpError(400, 'Choose one of the approved reasons (DAMAGED, SCHEDULED_MAINTENANCE, PERIODIC_INSPECTION, OPERATIONAL_NEED)');
 
   // The row is written first, so the ledger event consumer can find it; it is removed again if the ledger refuses.
   const id = await db.transaction(async q => {

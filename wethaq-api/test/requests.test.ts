@@ -40,7 +40,7 @@ describe('supply requests', () => {
 
   let id = '';
   it('runs the whole loop: request -> approval -> fulfilment -> dispatch -> receipt, every step on the ledger', async () => {
-    const submitted = await request(app).post('/api/requests').set(as('Requester')).send({ partId: 'SP-020', qty: 5, priority: 'Urgent', reason: 'Generator failure at the forward site' });
+    const submitted = await request(app).post('/api/requests').set(as('Requester')).send({ partId: 'SP-020', qty: 5, priority: 'Urgent', reason: 'OPERATIONAL_NEED: Generator failure at the forward site' });
     expect(submitted.status).toBe(201);
     id = submitted.body.id;
     expect(id).toMatch(/^REQ-\d{4}-\d{4}$/);
@@ -89,7 +89,7 @@ describe('supply requests', () => {
   });
 
   it('refuses to approve a part the unit is not authorized for', async () => {
-    const submitted = await request(app).post('/api/requests').set(as('Requester')).send({ partId: 'SP-001', qty: 2, priority: 'Routine', reason: 'Testing a part outside the unit list' });
+    const submitted = await request(app).post('/api/requests').set(as('Requester')).send({ partId: 'SP-001', qty: 2, priority: 'Routine', reason: 'OPERATIONAL_NEED: Testing a part outside the unit list' });
     expect(submitted.status).toBe(201);
     const rid = submitted.body.id;
     const shown = await find(rid, 'Approver');
@@ -97,6 +97,11 @@ describe('supply requests', () => {
     expect(shown.policy.rules.find((r: any) => r.key === 'itemEligible').passed).toBe(false);
     expect((await request(app).post(`/api/requests/${rid}/decision`).set(as('Approver')).send({ decision: 'approve', qty: 2 })).status).toBe(422);
     expect((await request(app).post(`/api/requests/${rid}/decision`).set(as('Approver')).send({ decision: 'reject', note: 'Not on the unit list' })).status).toBe(200);
+  });
+
+  it('refuses a request without an approved reason when it is submitted', async () => {
+    const res = await request(app).post('/api/requests').set(as('Requester')).send({ partId: 'SP-003', qty: 1, priority: 'Routine', reason: 'A long reason but with no approved code' });
+    expect(res.status).toBe(400);
   });
 
   it('keeps each step to its role', async () => {

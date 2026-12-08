@@ -14,7 +14,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, Check, CheckCircle2, ClipboardList, Factory, Inbox, PackageCheck, Plus, Send, ShieldCheck, Truck, X, XCircle } from 'lucide-react';import { useStore } from '../context/Store';
 import { PARTS, allowanceFor, computeInventory } from '../data/mock';
-import { checkRequestPolicy, MAX_QTY_PER_REQUEST, MIN_REASON_LENGTH, REQUEST_INTERVAL_DAYS } from '../domain/requestPolicy';
+import { checkRequestPolicy, formatReason, MAX_QTY_PER_REQUEST, MIN_REASON_LENGTH, REASON_CODES, REQUEST_INTERVAL_DAYS, type ReasonCode } from '../domain/requestPolicy';
 import { allowed, date, nf, roleLabel } from '../utils/core';
 import type { RequestStatus, SupplyRequest } from '../types';
 import type { RequestVerifyResult } from '../api/live';
@@ -132,13 +132,14 @@ function NewRequest({ open, onClose, submit, location, live }: { open: boolean; 
   const [partId, setPartId] = useState(PARTS[2].id);
   const [qty, setQty] = useState(5);
   const [priority, setPriority] = useState<'Routine' | 'Urgent'>('Routine');
+  const [reasonCode, setReasonCode] = useState<ReasonCode>('DAMAGED');
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const part = PARTS.find(p => p.id === partId)!;
   const send = async () => {
     setBusy(true); setError('');
-    const problem = await submit({ partId, qty, priority, reason });
+    const problem = await submit({ partId, qty, priority, reason: formatReason(reasonCode, reason) });
     setBusy(false);
     if (problem) { setError(problem); return; }
     setReason(''); onClose();
@@ -149,7 +150,8 @@ function NewRequest({ open, onClose, submit, location, live }: { open: boolean; 
       <Field label="Part"><NiceSelect value={partId} onChange={e => setPartId(e.target.value)}>{PARTS.map(p => <option key={p.id} value={p.id}>{p.id} · {p.name}</option>)}</NiceSelect></Field>
       <Field label="Quantity" hint={`${part.criticality} part: management approves at most ${MAX_QTY_PER_REQUEST[part.criticality]} per request`}><input type="number" min={1} step={1} value={qty} onChange={e => setQty(Number(e.target.value))} /></Field>
       <Field label="Priority"><NiceSelect value={priority} onChange={e => setPriority(e.target.value as 'Routine' | 'Urgent')}><option value="Routine">Routine</option><option value="Urgent">Urgent</option></NiceSelect></Field>
-      <Field label="Reason" hint={`At least ${MIN_REASON_LENGTH} characters. Its fingerprint (SHA-256) is kept on the ledger.`}><textarea rows={3} value={reason} onChange={e => setReason(e.target.value)} placeholder="Why does the unit need these items?" /></Field>
+      <Field label="Reason"><NiceSelect value={reasonCode} onChange={e => setReasonCode(e.target.value as ReasonCode)}>{(Object.keys(REASON_CODES) as ReasonCode[]).map(code => <option key={code} value={code}>{REASON_CODES[code]}</option>)}</NiceSelect></Field>
+      <Field label="Details" hint={`At least ${MIN_REASON_LENGTH} characters. The reason and its details are fingerprinted (SHA-256) on the ledger.`}><textarea rows={3} value={reason} onChange={e => setReason(e.target.value)} placeholder="Why does the unit need these items?" /></Field>
       {error && <InfoBanner variant="warning">{error}</InfoBanner>}
     </div>
   </Modal>;
@@ -214,7 +216,7 @@ function RequestDetail({ request: r, shipmentStatus, all }: { request: SupplyReq
         <span className="rule-icon">{rule.passed ? <Check size={16} /> : rule.severity === 'warning' ? <AlertTriangle size={16} /> : <X size={16} />}</span>
         <span><strong>{rule.label}</strong><small>{rule.detail}</small></span>
       </div>)}</div>
-      <small className="muted">Rules in src/domain/requestPolicy.ts: at most {MAX_QTY_PER_REQUEST.Critical} (critical) or {MAX_QTY_PER_REQUEST.Standard} (standard) per request, one request per part every {REQUEST_INTERVAL_DAYS} days, a written reason.</small>
+      <small className="muted">Rules in src/domain/requestPolicy.ts: at most {MAX_QTY_PER_REQUEST.Critical} (critical) or {MAX_QTY_PER_REQUEST.Standard} (standard) per request, one request per part every {REQUEST_INTERVAL_DAYS} days (a warning), an approved reason with details, and a part on the unit's list within its allowance.</small>
     </div>}
 
     {/* Step 2 — management. */}

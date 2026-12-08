@@ -5,7 +5,7 @@ import { identities, uid, validateOperation } from '../utils/core';
 import { ApiError, followEvents, LIVE, liveApi, session, type IssuedUser, type LedgerKind, type LedgerResult, type LiveEvent, type LiveUser, type RequestResult, type RequestVerifyResult, type VerifyResult } from '../api/live';
 import type { RequestStatus, SupplyRequest } from '../types';
 import { PARTS, allowanceFor, computeInventory, initialRequests } from '../data/mock';
-import { checkRequestPolicy } from '../domain/requestPolicy';
+import { checkRequestPolicy, parseReason } from '../domain/requestPolicy';
 const load = <T,>(key: string, defaultValue: T, storage: 'session' | 'local' = 'session'): T => { try { const v = (storage === 'session' ? sessionStorage : localStorage).getItem(key); return v ? JSON.parse(v) as T : defaultValue; } catch { return defaultValue; } };
 interface Store {
   /** true when the dashboard calls the Wethaq API (VITE_WETHAQ_LIVE=true) */
@@ -306,6 +306,7 @@ export function Provider({ children }: { children: React.ReactNode; }) {
     if (role !== 'Requester') return 'Only a requesting unit can submit a supply request';
     if (!Number.isInteger(qty) || qty < 1 || qty > 100000) return 'Quantity must be a whole number between 1 and 100,000';
     if (!reason.trim()) return 'Write the reason for the request';
+    if (parseReason(reason).code === null) return 'Choose one of the approved reasons';
     if (LIVE) {
       try { return await requestOutcome(await liveApi.submitRequest({ partId, qty, priority, reason: reason.trim() }), 'request submitted'); }
       catch (err) { return errorText(err); }

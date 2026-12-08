@@ -119,10 +119,10 @@ async function seedRequests(db: Db, ledger: Ledger, { unit, management }: { unit
     if (result.status !== 201) throw new Error(`Seeding a supply request was not accepted (HTTP ${result.status})`);
     return result.body.id as string;
   };
-  await submit('SP-003', 8, 'Urgent', 'Two aircraft grounded at the site waiting for this part');
-  await submit('SP-008', 30, 'Routine', 'Planned maintenance of the whole fleet next month');
-  const approved = await submit('SP-010', 6, 'Routine', 'Replacing worn units found in the weekly inspection');
+  await submit('SP-003', 8, 'Urgent', 'OPERATIONAL_NEED: Two aircraft grounded at the site waiting for this part');
+  await submit('SP-008', 30, 'Routine', 'SCHEDULED_MAINTENANCE: Planned maintenance of the whole fleet next month');
+  const approved = await submit('SP-010', 6, 'Routine', 'PERIODIC_INSPECTION: Replacing worn units found in the weekly inspection');
   await decideRequest(db, ledger, management, approved, { decision: 'approve', qty: 6, note: 'Within the unit allowance' });
-  const rejected = await submit('SP-012', 4, 'Routine', 'Spare stock for the site');
+  const rejected = await submit('SP-012', 4, 'Routine', 'OPERATIONAL_NEED: Spare stock for the site');
   await decideRequest(db, ledger, management, rejected, { decision: 'reject', note: 'Spare stock is held at the Distribution Center, not at the site' });
 }

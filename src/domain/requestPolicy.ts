@@ -9,6 +9,27 @@ export const MAX_QTY_PER_REQUEST = { Critical: 20, Standard: 50 } as const;
 export const REQUEST_INTERVAL_DAYS = 30;
 export const MIN_REASON_LENGTH = 15;
 
+/** The approved reasons for a request (proposed; to be confirmed by the supervisor). */
+export const REASON_CODES = {
+  DAMAGED: 'Replacing a damaged part',
+  SCHEDULED_MAINTENANCE: 'Scheduled maintenance',
+  PERIODIC_INSPECTION: 'Periodic inspection',
+  OPERATIONAL_NEED: 'Operational need'
+} as const;
+export type ReasonCode = keyof typeof REASON_CODES;
+
+/**
+ * The code is stored at the start of the reason text ("DAMAGED: details"), so the fingerprint (SHA-256)
+ * kept on the ledger covers the code and the details together, without changing the chaincode.
+ */
+export const formatReason = (code: ReasonCode, details: string) => `${code}: ${details.trim()}`;
+
+export function parseReason(text: string): { code: ReasonCode | null; details: string } {
+  const match = /^([A-Z_]+):\s*([\s\S]*)$/.exec(text.trim());
+  if (!match || !(match[1] in REASON_CODES)) return { code: null, details: text.trim() };
+  return { code: match[1] as ReasonCode, details: match[2].trim() };
+}
+
 export interface PolicyRequest {
   id: string;
   partId: string;
@@ -60,7 +81,8 @@ export function checkRequestPolicy(
 
   const intervalOk = daysSince >= REQUEST_INTERVAL_DAYS;
 
-  const reasonOk = request.reason.trim().length >= MIN_REASON_LENGTH;
+  const reason = parseReason(request.reason);
+  const reasonOk = reason.code !== null && reason.details.length >= MIN_REASON_LENGTH;
 
   // The part must be authorized for this unit, and the quantity within the unit's allowance.
   const itemOk = maxQuantity !== null && qty <= maxQuantity;
@@ -84,12 +106,14 @@ export function checkRequestPolicy(
     },
     {
       key: 'validReason',
-      label: 'A valid written reason',
+      label: 'An approved reason, with details',
       passed: reasonOk,
       severity: 'blocking',
-      detail: reasonOk
-        ? 'Reason given'
-        : `The reason must be at least ${MIN_REASON_LENGTH} characters`
+      detail: reason.code === null
+        ? 'The reason is not one of the approved reasons'
+        : reasonOk
+          ? REASON_CODES[reason.code]
+          : `The details must be at least ${MIN_REASON_LENGTH} characters`
     },
     {
       key: 'itemEligible',

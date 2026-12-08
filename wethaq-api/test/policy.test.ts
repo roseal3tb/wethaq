@@ -3,7 +3,7 @@ import { checkRequestPolicy, type PolicyRequest } from '../../src/domain/request
 
 const req = (over: Partial<PolicyRequest> = {}): PolicyRequest => ({
   id: 'REQ-1', partId: 'SP-001', quantity: 10, location: 'LOC-1',
-  reason: 'Replacing damaged parts in the vehicle', requestedAt: '2026-12-01T00:00:00Z', status: 'Submitted', ...over
+  reason: 'DAMAGED: Replacing damaged parts in the vehicle', requestedAt: '2026-12-01T00:00:00Z', status: 'Submitted', ...over
 });
 
 describe('approval policy', () => {
@@ -13,7 +13,7 @@ describe('approval policy', () => {
   });
 
   it('blocks a short reason', () => {
-    const result = checkRequestPolicy(req({ reason: 'short' }), 'Standard', [], undefined, 50);
+    const result = checkRequestPolicy(req({ reason: 'DAMAGED: short' }), 'Standard', [], undefined, 50);
     expect(result.passed).toBe(false);
   });
 
@@ -22,6 +22,13 @@ describe('approval policy', () => {
     const result = checkRequestPolicy(req(), 'Standard', [earlier], undefined, 50);
     expect(result.passed).toBe(true);
     expect(result.rules.find(r => r.key === 'requestInterval')?.passed).toBe(false);
+  });
+
+  it('blocks a reason that is not on the approved list', () => {
+    const noCode = checkRequestPolicy(req({ reason: 'Replacing damaged parts in the vehicle' }), 'Standard', [], undefined, 50);
+    const unknown = checkRequestPolicy(req({ reason: 'BORED: Replacing damaged parts in the vehicle' }), 'Standard', [], undefined, 50);
+    expect(noCode.passed).toBe(false);
+    expect(unknown.passed).toBe(false);
   });
 
   it('blocks a part the unit is not authorized for', () => {

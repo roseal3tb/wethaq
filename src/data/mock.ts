@@ -106,10 +106,10 @@ export function initialRequests(): SupplyRequest[] {
     return r;
   };
   return [
-    make(4, 'SP-012', 4, 'Routine', 'Spare stock for the site', 3, 'Rejected', 'Spare stock is held at the Distribution Center, not at the site'),
-    make(3, 'SP-010', 6, 'Routine', 'Replacing worn units found in the weekly inspection', 4, 'Approved', 'Within the unit allowance'),
-    make(2, 'SP-008', 30, 'Routine', 'Planned maintenance of the whole fleet next month', 5),
-    make(1, 'SP-003', 8, 'Urgent', 'Two aircraft grounded at the site waiting for this part', 6)
+    make(4, 'SP-012', 4, 'Routine', 'OPERATIONAL_NEED: Spare stock for the site', 3, 'Rejected', 'Spare stock is held at the Distribution Center, not at the site'),
+    make(3, 'SP-010', 6, 'Routine', 'PERIODIC_INSPECTION: Replacing worn units found in the weekly inspection', 4, 'Approved', 'Within the unit allowance'),
+    make(2, 'SP-008', 30, 'Routine', 'SCHEDULED_MAINTENANCE: Planned maintenance of the whole fleet next month', 5),
+    make(1, 'SP-003', 8, 'Urgent', 'OPERATIONAL_NEED: Two aircraft grounded at the site waiting for this part', 6)
   ];
 }
 
