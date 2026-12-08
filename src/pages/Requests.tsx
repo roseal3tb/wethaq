@@ -167,6 +167,7 @@ function RequestDetail({ request: r, shipmentStatus, all }: { request: SupplyReq
   const part = PARTS.find(p => p.id === r.partId);
   // The API sends the rules and the stock for management and the warehouse; demo mode works them out here.
   const policy = r.policy && qty === (r.approvedQty ?? r.quantity) ? r.policy : checkRequestPolicy(r, part?.criticality ?? 'Standard', all, qty);
+  const warnings = policy.rules.filter(rule => !rule.passed && rule.severity === 'warning').length;
   const stock = r.centralStock ?? (data.inventory ?? computeInventory(data.shipments)).find(i => i.partId === r.partId && i.location === 'Central Warehouse')?.onHand ?? 0;
   const needed = r.approvedQty ?? r.quantity;
   const step = loopStep(r, shipmentStatus);
@@ -208,7 +209,7 @@ function RequestDetail({ request: r, shipmentStatus, all }: { request: SupplyReq
     </div>}
 
     {/* Management's rules: shown to everyone except the unit. */}
-    {role !== 'Requester' && <div className="detail-section"><h4>Approval rules <span>{policy.passed ? 'All met' : 'Not met'}</span></h4>
+    {role !== 'Requester' && <div className="detail-section"><h4>Approval rules <span>{!policy.passed ? 'Not met' : warnings > 0 ? 'Met, with warnings' : 'All met'}</span></h4>
       <div className="validation-list">{policy.rules.map(rule => <div key={rule.key} className={`validation-item ${rule.passed ? 'passed' : rule.severity === 'warning' ? 'warning' : 'failed'}`}>
         <span className="rule-icon">{rule.passed ? <Check size={16} /> : rule.severity === 'warning' ? <AlertTriangle size={16} /> : <X size={16} />}</span>
         <span><strong>{rule.label}</strong><small>{rule.detail}</small></span>
