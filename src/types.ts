@@ -29,6 +29,8 @@ export interface SupplyRequest {
   shipmentId?: string; shipmentStatus?: ShipmentStatus; lastTxId?: string;
   /** Management's approval rules (not sent to the requesting unit) */
   policy?: { passed: boolean; rules: PolicyRule[] };
+  /** The most the unit may request of this part (null: not authorized); sent to management only */
+  maxQuantity?: number | null;
   /** Units of the part in the Central Warehouse (not sent to the requesting unit) */
   centralStock?: number;
   events: RequestEvent[];

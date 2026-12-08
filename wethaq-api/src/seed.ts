@@ -11,7 +11,7 @@ import { LOCATIONS, locationId } from './services/common.js';
 import { createShipment, invalidDemo, operate, DEMO_SCENARIOS } from './services/shipments.js';
 import { decideRequest, submitRequest } from './services/requests.js';
 import type { ApiUser } from './auth.js';
-import { BASE_INVENTORY, INITIAL_USERS, PARTS, initialData } from '../../src/data/mock.js';
+import { BASE_INVENTORY, INITIAL_USERS, PARTS, UNIT_AUTHORIZATIONS, initialData } from '../../src/data/mock.js';
 
 export const ORGS = [
   ['ORG-LC', 'Logistics Command', null], ['ORG-1', 'Org1 (Issuing)', 'Org1MSP'],
@@ -22,16 +22,6 @@ export const ORGS = [
 const TABLES = ['unit_authorizations', 'supply_request_events', 'supply_requests', 'revoked_tokens', 'audit_log', 'event_checkpoints', 'ledger_operations', 'alerts', 'ledger_records', 'shipment_events', 'shipments', 'forecasts', 'inventory', 'users', 'parts', 'locations', 'roles', 'organizations', 'local_ledger_blocks', 'local_ledger_state'];
 
 
-/**
- * Which parts each requesting unit may request, and the most it may ask for at once (test data).
- * SP-001 is left out on purpose: a request for it from the Deployment Site should be blocked.
- */
-const UNIT_AUTHORIZATIONS = [
-  { location: 'LOC-DS', partId: 'SP-003', maxQuantity: 10 },
-  { location: 'LOC-DS', partId: 'SP-008', maxQuantity: 40 },
-  { location: 'LOC-DS', partId: 'SP-010', maxQuantity: 10 },
-  { location: 'LOC-DS', partId: 'SP-012', maxQuantity: 10 }
-] as const;
 
 /**
  * The organizations, roles and storage locations that every installation needs, and optionally the parts
@@ -49,7 +39,7 @@ export async function insertReferenceData(q: Queryable, { catalogue }: { catalog
       [r.partId, locationId(r.location), r.onHand, r.reorderPoint, r.safetyStock, r.leadDays, r.monthlyDemand]);
   }
   for (const a of UNIT_AUTHORIZATIONS) {
-    await q.query('INSERT INTO unit_authorizations (location_id, part_id, max_quantity) VALUES ($1, $2, $3)', [a.location, a.partId, a.maxQuantity]);
+    await q.query('INSERT INTO unit_authorizations (location_id, part_id, max_quantity) VALUES ($1, $2, $3)', [locationId(a.location), a.partId, a.maxQuantity]);
   }
 }
 

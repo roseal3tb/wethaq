@@ -88,6 +88,17 @@ describe('supply requests', () => {
     expect(await find(outside.id, 'Requester')).toMatchObject({ status: 'Rejected', decisionNote: 'Critical parts: at most 20 per request' });
   });
 
+  it('refuses to approve a part the unit is not authorized for', async () => {
+    const submitted = await request(app).post('/api/requests').set(as('Requester')).send({ partId: 'SP-001', qty: 2, priority: 'Routine', reason: 'Testing a part outside the unit list' });
+    expect(submitted.status).toBe(201);
+    const rid = submitted.body.id;
+    const shown = await find(rid, 'Approver');
+    expect(shown.maxQuantity).toBeNull();
+    expect(shown.policy.rules.find((r: any) => r.key === 'itemEligible').passed).toBe(false);
+    expect((await request(app).post(`/api/requests/${rid}/decision`).set(as('Approver')).send({ decision: 'approve', qty: 2 })).status).toBe(422);
+    expect((await request(app).post(`/api/requests/${rid}/decision`).set(as('Approver')).send({ decision: 'reject', note: 'Not on the unit list' })).status).toBe(200);
+  });
+
   it('keeps each step to its role', async () => {
     const waiting = (await requests('Approver')).find(r => r.status === 'Submitted');
     expect((await request(app).post(`/api/requests/${waiting.id}/decision`).set(as('Requester')).send({ decision: 'approve' })).status).toBe(403);

@@ -8,19 +8,35 @@ const req = (over: Partial<PolicyRequest> = {}): PolicyRequest => ({
 
 describe('approval policy', () => {
   it('blocks a quantity over the limit', () => {
-    const result = checkRequestPolicy(req({ quantity: 30 }), 'Critical', []);
+    const result = checkRequestPolicy(req({ quantity: 30 }), 'Critical', [], undefined, 50);
     expect(result.passed).toBe(false);
   });
 
   it('blocks a short reason', () => {
-    const result = checkRequestPolicy(req({ reason: 'short' }), 'Standard', []);
+    const result = checkRequestPolicy(req({ reason: 'short' }), 'Standard', [], undefined, 50);
     expect(result.passed).toBe(false);
-});
+  });
 
   it('allows a repeated request as a warning', () => {
     const earlier = req({ id: 'REQ-0', requestedAt: '2026-11-21T00:00:00Z' });
-    const result = checkRequestPolicy(req(), 'Standard', [earlier]);
+    const result = checkRequestPolicy(req(), 'Standard', [earlier], undefined, 50);
     expect(result.passed).toBe(true);
     expect(result.rules.find(r => r.key === 'requestInterval')?.passed).toBe(false);
+  });
+
+  it('blocks a part the unit is not authorized for', () => {
+    const result = checkRequestPolicy(req(), 'Standard', [], undefined, null);
+    expect(result.passed).toBe(false);
+    expect(result.rules.find(r => r.key === 'itemEligible')?.passed).toBe(false);
+  });
+
+  it("blocks a quantity above the unit's allowance", () => {
+    const result = checkRequestPolicy(req({ quantity: 15 }), 'Standard', [], undefined, 10);
+    expect(result.passed).toBe(false);
+  });
+
+  it("allows a quantity within the unit's allowance", () => {
+    const result = checkRequestPolicy(req({ quantity: 10 }), 'Standard', [], undefined, 10);
+    expect(result.passed).toBe(true);
   });
 });

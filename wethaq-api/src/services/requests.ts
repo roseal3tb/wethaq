@@ -228,7 +228,13 @@ const toPolicy = (r: RequestRow): PolicyRequest => ({ id: r.request_id, partId: 
 async function policyFor(q: Queryable, row: RequestRow, qty: number) {
   const criticality = (await q.query<{ criticality: 'Critical' | 'Standard' }>('SELECT criticality FROM parts WHERE part_id = $1', [row.part_id])).rows[0]?.criticality ?? 'Standard';
   const others = (await q.query<RequestRow>('SELECT * FROM supply_requests WHERE location_id = $1 AND part_id = $2', [row.location_id, row.part_id])).rows;
-  return checkRequestPolicy(toPolicy(row), criticality, others.map(toPolicy), qty);
+  return checkRequestPolicy(toPolicy(row), criticality, others.map(toPolicy), qty, await allowanceFor(q, row.location_id, row.part_id));
+}
+
+/** The most this unit may request of this part, from unit_authorizations; null when the part is not authorized for it. */
+async function allowanceFor(q: Queryable, locationId: string, partId: string): Promise<number | null> {
+  const row = (await q.query<{ max_quantity: number }>('SELECT max_quantity FROM unit_authorizations WHERE location_id = $1 AND part_id = $2', [locationId, partId])).rows[0];
+  return row ? Number(row.max_quantity) : null;
 }
 
 const iso = (v: Date | string | null | undefined) => (v ? new Date(v).toISOString() : undefined);
@@ -253,6 +259,8 @@ export async function listRequests(q: Queryable, user: ApiUser) {
     `SELECT e.*, COALESCE(u.name, 'Ledger client') AS actor FROM supply_request_events e LEFT JOIN users u ON u.user_id = e.actor_id
       WHERE e.request_id = ANY($1) ORDER BY e.time, e.event_id`, [rows.map(r => r.request_id)])).rows;
   const all = rows.map(toPolicy);
+  const allowances = (await q.query<{ location_id: string; part_id: string; max_quantity: number }>('SELECT * FROM unit_authorizations')).rows;
+  const allowance = (r: RequestRow) => { const a = allowances.find(x => x.location_id === r.location_id && x.part_id === r.part_id); return a ? Number(a.max_quantity) : null; };
   return rows.map(r => ({
     id: r.request_id, partId: r.part_id, quantity: r.requested_qty, approvedQty: r.approved_qty ?? undefined,
     location: locationName(r.location_id), priority: r.priority, reason: r.reason, status: r.status,
@@ -260,7 +268,8 @@ export async function listRequests(q: Queryable, user: ApiUser) {
     decisionNote: r.decision_note ?? undefined, shipmentId: r.shipment_id ?? undefined, shipmentStatus: r.shipment_status ?? undefined,
     lastTxId: r.last_tx_id ?? undefined,
     // Management sees the approval rules and the stock; a unit does not need them.
-    policy: own ? undefined : checkRequestPolicy(toPolicy(r), r.criticality, all.filter(o => o.location === r.location_id), r.approved_qty ?? r.requested_qty),
+    policy: own ? undefined : checkRequestPolicy(toPolicy(r), r.criticality, all.filter(o => o.location === r.location_id), r.approved_qty ?? r.requested_qty, allowance(r)),
+    maxQuantity: own ? undefined : allowance(r),
     centralStock: own ? undefined : Number(r.stock ?? 0),
     events: events.filter(e => e.request_id === r.request_id).map(e => ({ status: e.status, time: iso(e.time), actor: e.actor, txId: e.tx_id ?? undefined, note: e.note ?? undefined }))
   }));

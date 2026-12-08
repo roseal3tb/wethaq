@@ -13,7 +13,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, Check, CheckCircle2, ClipboardList, Factory, Inbox, PackageCheck, Plus, Send, ShieldCheck, Truck, X, XCircle } from 'lucide-react';import { useStore } from '../context/Store';
-import { PARTS, computeInventory } from '../data/mock';
+import { PARTS, allowanceFor, computeInventory } from '../data/mock';
 import { checkRequestPolicy, MAX_QTY_PER_REQUEST, MIN_REASON_LENGTH, REQUEST_INTERVAL_DAYS } from '../domain/requestPolicy';
 import { allowed, date, nf, roleLabel } from '../utils/core';
 import type { RequestStatus, SupplyRequest } from '../types';
@@ -166,7 +166,7 @@ function RequestDetail({ request: r, shipmentStatus, all }: { request: SupplyReq
 
   const part = PARTS.find(p => p.id === r.partId);
   // The API sends the rules and the stock for management and the warehouse; demo mode works them out here.
-  const policy = r.policy && qty === (r.approvedQty ?? r.quantity) ? r.policy : checkRequestPolicy(r, part?.criticality ?? 'Standard', all, qty);
+  const policy = r.policy && qty === (r.approvedQty ?? r.quantity) ? r.policy : checkRequestPolicy(r, part?.criticality ?? 'Standard', all, qty, r.maxQuantity !== undefined ? r.maxQuantity : allowanceFor(r.location, r.partId));
   const warnings = policy.rules.filter(rule => !rule.passed && rule.severity === 'warning').length;
   const stock = r.centralStock ?? (data.inventory ?? computeInventory(data.shipments)).find(i => i.partId === r.partId && i.location === 'Central Warehouse')?.onHand ?? 0;
   const needed = r.approvedQty ?? r.quantity;

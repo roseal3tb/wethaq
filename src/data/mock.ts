@@ -112,3 +112,20 @@ export function initialRequests(): SupplyRequest[] {
     make(1, 'SP-003', 8, 'Urgent', 'Two aircraft grounded at the site waiting for this part', 6)
   ];
 }
+
+/**
+ * Which parts each requesting unit may request, and the most it may ask for at once (test data).
+ * The API copies this into the unit_authorizations table; demo mode reads it directly.
+ * SP-001 is left out on purpose: a request for it from the Deployment Site is blocked.
+ */
+export const UNIT_AUTHORIZATIONS: { location: Location; partId: string; maxQuantity: number }[] = [
+  { location: 'Deployment Site', partId: 'SP-003', maxQuantity: 10 },
+  { location: 'Deployment Site', partId: 'SP-008', maxQuantity: 40 },
+  { location: 'Deployment Site', partId: 'SP-010', maxQuantity: 10 },
+  { location: 'Deployment Site', partId: 'SP-012', maxQuantity: 10 },
+  { location: 'Deployment Site', partId: 'SP-020', maxQuantity: 10 }
+];
+
+/** The most this unit may request of this part, or null when the part is not authorized for it. */
+export const allowanceFor = (location: string, partId: string): number | null =>
+  UNIT_AUTHORIZATIONS.find(a => a.location === location && a.partId === partId)?.maxQuantity ?? null;

@@ -1,4 +1,3 @@
-
 /**
  * Depot management's approval rules for supply requests.
  *
@@ -21,18 +20,23 @@ export interface PolicyRequest {
 }
 
 export interface PolicyRule {
-  key: 'quantityLimit' | 'requestInterval' | 'validReason';
+  key: 'quantityLimit' | 'requestInterval' | 'validReason' | 'itemEligible';
   label: string;
   passed: boolean;
   detail: string;
   severity: 'blocking' | 'warning';
 }
 
+/**
+ * maxQuantity: the most this unit may request of this part, from the unit_authorizations table.
+ * null means the part is not authorized for this unit at all.
+ */
 export function checkRequestPolicy(
   request: PolicyRequest,
   criticality: 'Critical' | 'Standard',
   others: PolicyRequest[],
-  qty = request.quantity
+  qty = request.quantity,
+  maxQuantity: number | null
 ): { passed: boolean; rules: PolicyRule[] } {
 
   const limit = MAX_QTY_PER_REQUEST[criticality];
@@ -57,6 +61,9 @@ export function checkRequestPolicy(
   const intervalOk = daysSince >= REQUEST_INTERVAL_DAYS;
 
   const reasonOk = request.reason.trim().length >= MIN_REASON_LENGTH;
+
+  // The part must be authorized for this unit, and the quantity within the unit's allowance.
+  const itemOk = maxQuantity !== null && qty <= maxQuantity;
 
   const rules: PolicyRule[] = [
     {
@@ -83,6 +90,15 @@ export function checkRequestPolicy(
       detail: reasonOk
         ? 'Reason given'
         : `The reason must be at least ${MIN_REASON_LENGTH} characters`
+    },
+    {
+      key: 'itemEligible',
+      label: 'Part authorized for this unit',
+      passed: itemOk,
+      severity: 'blocking',
+      detail: maxQuantity === null
+        ? 'This unit is not authorized to request this part'
+        : `This unit may request at most ${maxQuantity}; this approval is for ${qty}`
     }
   ];
 

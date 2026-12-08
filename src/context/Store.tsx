@@ -4,7 +4,7 @@ import { initialData, reconcileShortageAlerts } from '../data/mock';
 import { identities, uid, validateOperation } from '../utils/core';
 import { ApiError, followEvents, LIVE, liveApi, session, type IssuedUser, type LedgerKind, type LedgerResult, type LiveEvent, type LiveUser, type RequestResult, type RequestVerifyResult, type VerifyResult } from '../api/live';
 import type { RequestStatus, SupplyRequest } from '../types';
-import { PARTS, computeInventory, initialRequests } from '../data/mock';
+import { PARTS, allowanceFor, computeInventory, initialRequests } from '../data/mock';
 import { checkRequestPolicy } from '../domain/requestPolicy';
 const load = <T,>(key: string, defaultValue: T, storage: 'session' | 'local' = 'session'): T => { try { const v = (storage === 'session' ? sessionStorage : localStorage).getItem(key); return v ? JSON.parse(v) as T : defaultValue; } catch { return defaultValue; } };
 interface Store {
@@ -327,7 +327,7 @@ export function Provider({ children }: { children: React.ReactNode; }) {
     if (!r || r.status !== 'Submitted') return 'Only a submitted request can be decided';
     const now = new Date().toISOString();
     if (decision === 'approve') {
-      const policy = checkRequestPolicy(r, PARTS.find(p => p.id === r.partId)?.criticality ?? 'Standard', list, qty);
+      const policy = checkRequestPolicy(r, PARTS.find(p => p.id === r.partId)?.criticality ?? 'Standard', list, qty, allowanceFor(r.location, r.partId));
       if (!policy.passed) return 'This request does not meet the approval rules; it can only be rejected';
       updateRequest(id, 'Approved', { approvedQty: qty, decidedBy: identities.Approver.name, decidedAt: now, decisionNote: note.trim() || undefined }, note.trim() || undefined);
     } else updateRequest(id, 'Rejected', { decidedBy: identities.Approver.name, decidedAt: now, decisionNote: note.trim() }, note.trim());
