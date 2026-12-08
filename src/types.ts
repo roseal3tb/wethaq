@@ -20,7 +20,7 @@ export interface AppData { shipments: Shipment[]; transactions: Transaction[]; a
 
 /** GP2 — the request-to-receipt loop. A unit requests, management approves or rejects, the warehouse fulfils. */
 export type RequestStatus = 'Submitted' | 'Approved' | 'Rejected' | 'Awaiting Procurement' | 'In Fulfilment';
-export interface PolicyRule { key: string; label: string; passed: boolean; detail: string; }
+export interface PolicyRule { key: string; label: string; passed: boolean; detail: string; severity: 'blocking' | 'warning'; }
 export interface RequestEvent { status: RequestStatus; time: string; actor: string; txId?: string; note?: string; }
 export interface SupplyRequest {
   id: string; partId: string; quantity: number; approvedQty?: number; location: Location; priority: 'Routine' | 'Urgent'; reason: string;

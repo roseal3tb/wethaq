@@ -12,8 +12,7 @@
  */
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, CheckCircle2, ClipboardList, Factory, Inbox, PackageCheck, Plus, Send, ShieldCheck, Truck, X, XCircle } from 'lucide-react';
-import { useStore } from '../context/Store';
+import { AlertTriangle, ArrowRight, Check, CheckCircle2, ClipboardList, Factory, Inbox, PackageCheck, Plus, Send, ShieldCheck, Truck, X, XCircle } from 'lucide-react';import { useStore } from '../context/Store';
 import { PARTS, computeInventory } from '../data/mock';
 import { checkRequestPolicy, MAX_QTY_PER_REQUEST, MIN_REASON_LENGTH, REQUEST_INTERVAL_DAYS } from '../domain/requestPolicy';
 import { allowed, date, nf, roleLabel } from '../utils/core';
@@ -210,8 +209,8 @@ function RequestDetail({ request: r, shipmentStatus, all }: { request: SupplyReq
 
     {/* Management's rules: shown to everyone except the unit. */}
     {role !== 'Requester' && <div className="detail-section"><h4>Approval rules <span>{policy.passed ? 'All met' : 'Not met'}</span></h4>
-      <div className="validation-list">{policy.rules.map(rule => <div key={rule.key} className={`validation-item ${rule.passed ? 'passed' : 'failed'}`}>
-        <span className="rule-icon">{rule.passed ? <Check size={16} /> : <X size={16} />}</span>
+      <div className="validation-list">{policy.rules.map(rule => <div key={rule.key} className={`validation-item ${rule.passed ? 'passed' : rule.severity === 'warning' ? 'warning' : 'failed'}`}>
+        <span className="rule-icon">{rule.passed ? <Check size={16} /> : rule.severity === 'warning' ? <AlertTriangle size={16} /> : <X size={16} />}</span>
         <span><strong>{rule.label}</strong><small>{rule.detail}</small></span>
       </div>)}</div>
       <small className="muted">Rules in src/domain/requestPolicy.ts: at most {MAX_QTY_PER_REQUEST.Critical} (critical) or {MAX_QTY_PER_REQUEST.Standard} (standard) per request, one request per part every {REQUEST_INTERVAL_DAYS} days, a written reason.</small>

@@ -10,3 +10,4 @@
 .requests-kpis .kpi{height:auto}
 @media (max-width:900px){.request-loop,.requests-kpis{grid-template-columns:1fr 1fr}}
 html[data-theme=dark] .request-loop-step{background:transparent}
+.validation-item.warning .rule-icon{background:#FBF1DE;color:#A36A12}
