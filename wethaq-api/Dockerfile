@@ -16,6 +16,8 @@ COPY chaincode/shipment/src chaincode/shipment/src
 COPY src/data src/data
 COPY src/types.ts src/types.ts
 COPY src/utils src/utils
+# The request business rules, shared by the dashboard (demo mode) and the API.
+COPY src/domain src/domain
 COPY analysis/results analysis/results
 # The analysis scripts are copied only so the API can tell whether the results are older than the scripts (MANIFEST.json).
 COPY analysis/scripts analysis/scripts
