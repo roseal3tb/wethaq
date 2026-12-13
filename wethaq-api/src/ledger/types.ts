@@ -1,5 +1,20 @@
 import type { LedgerOperation, LedgerRecord, LedgerShipment, OrgMsp, RuleKey } from '../../../chaincode/shipment/src/rules.js';
+import type { LedgerRequest, LedgerRequestRecord, RequestInput, RequestOperation, RequestRuleKey } from '../../../chaincode/shipment/src/requestRules.js';
 export type { LedgerOperation, LedgerRecord, LedgerShipment, OrgMsp, RuleKey };
+export type { LedgerRequest, LedgerRequestRecord, RequestInput, RequestOperation, RequestRuleKey };
+
+/** Result of a committed supply-request transaction (accepted, or rejected by the chaincode rules). */
+export interface RequestOutcome {
+  passed: boolean;
+  txId: string;
+  block?: number;
+  timestamp: string;
+  record: LedgerRequestRecord;
+  request?: LedgerRequest;
+  failedRule?: RequestRuleKey;
+  failure?: string;
+  reason?: string;
+}
 
 /** Result of a committed ledger transaction. A rejected business operation is still a committed ledger
  * transaction: the chaincode writes the rejected attempt and leaves the shipment unchanged (Case B). */
@@ -53,11 +68,12 @@ export interface TransactionStatus {
 
 /** A committed ledger transaction, as reported by the ledger's event stream. */
 export interface LedgerCommitEvent {
-  /** Chaincode event name: ShipmentRegistered, ShipmentUpdated or OperationRejected. */
+  /** Chaincode event name: ShipmentRegistered, ShipmentUpdated, OperationRejected, SupplyRequestUpdated or SupplyRequestRejected. */
   name: string;
   txId: string;
   block?: number;
-  record: LedgerRecord;
+  /** A shipment record, or a supply-request record (docType 'requestRecord'). */
+  record: LedgerRecord | LedgerRequestRecord;
 }
 
 export interface VerifyOutcome {
@@ -101,4 +117,10 @@ export interface Ledger {
   height(): Promise<number>;
   health(): Promise<LedgerHealth>;
   close(): Promise<void>;
+
+  // Supply requests (chaincode version 3, chaincode/shipment/src/requestRules.ts).
+  /** Submits one request operation, signed by the given organization, and waits for the commit. */
+  submitRequest(input: { operation: RequestOperation; requestId: string; org: OrgMsp } & RequestInput): Promise<RequestOutcome>;
+  readRequest(requestId: string): Promise<LedgerRequest | null>;
+  requestHistory(requestId: string): Promise<LedgerRequestRecord[]>;
 }

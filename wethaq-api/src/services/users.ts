@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { Db } from '../db.js';
 import { checkPassword, findUser, hashPassword, passwordProblem, publicUser, ROLE_ORG, ROLES, type ApiUser, type Role } from '../auth.js';
-import { HttpError } from './common.js';
+import { HttpError, locationId } from './common.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -18,7 +18,7 @@ const temporary = () => randomBytes(9).toString('base64url');
  * Creates an account with a one-time temporary password, which is returned once and never stored in plain text.
  * The user must replace it at first sign-in, and it stops working after `hours` hours.
  */
-export async function addUser(db: Db, input: { name?: unknown; email?: unknown; role?: unknown; org?: unknown }, hours = 24) {
+export async function addUser(db: Db, input: { name?: unknown; email?: unknown; role?: unknown; org?: unknown; location?: unknown }, hours = 24) {
   const name = typeof input.name === 'string' ? input.name.trim() : '';
   const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
   const role = input.role as Role;
@@ -27,14 +27,17 @@ export async function addUser(db: Db, input: { name?: unknown; email?: unknown; 
   if (!ROLES.includes(role)) throw new HttpError(400, 'Invalid role');
   const org = await orgIdByName(db, typeof input.org === 'string' ? input.org : '');
   if (await findUser(db, 'email', email)) throw new HttpError(409, 'A user with this email already exists');
+  // A requesting unit receives its items at a location (the Deployment Site unless another is given).
+  const unitLocation = role === 'Requester' ? (locationId(typeof input.location === 'string' ? input.location : 'Deployment Site') ?? null) : null;
+  if (role === 'Requester' && !unitLocation) throw new HttpError(400, 'Invalid location for the requesting unit');
   const temporaryPassword = temporary();
   const id = await db.transaction(async q => {
     const last = (await q.query<{ n: number | null }>(`SELECT max(split_part(user_id, '-', 2)::int) AS n FROM users WHERE user_id ~ '^USR-\\d+$'`)).rows[0].n ?? 0;
     const newId = `USR-${String(last + 1).padStart(3, '0')}`;
     await q.query(
-      `INSERT INTO users (user_id, name, email, password_hash, role_id, org_id, must_change_password, password_expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6, TRUE, now() + make_interval(secs => $7))`,
-      [newId, name, email, await hashPassword(temporaryPassword), roleId(role), org, hours * 3600]
+      `INSERT INTO users (user_id, name, email, password_hash, role_id, org_id, must_change_password, password_expires_at, location_id)
+       VALUES ($1, $2, $3, $4, $5, $6, TRUE, now() + make_interval(secs => $7), $8)`,
+      [newId, name, email, await hashPassword(temporaryPassword), roleId(role), org, hours * 3600, unitLocation]
     );
     return newId;
   });

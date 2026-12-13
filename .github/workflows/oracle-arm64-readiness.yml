@@ -214,7 +214,7 @@ jobs:
           # With the limit, the API runs in a scope inside the same cgroup as Docker (same user and environment).
           in_slice=""
           [ -z "${WETHAQ_SLICE:-}" ] || in_slice="sudo -E systemd-run --quiet --scope --slice=$WETHAQ_SLICE -- sudo -E -u $(id -un) env PATH=$PATH"
-          JWT_SECRET=$(openssl rand -hex 32) nohup $in_slice npm start > api.log 2>&1 &
+          JWT_SECRET=$(openssl rand -hex 32) DEMO_ROLE_SWITCH=true nohup $in_slice npm start > api.log 2>&1 &
           ../.github/scripts/timed.sh "API ready (Fabric mode)" sh -c 'for i in $(seq 1 120); do curl -fs -o /dev/null http://127.0.0.1:4000/api/health/ready && exit 0; sleep 1; done; exit 1'
           if [ -n "${WETHAQ_SLICE:-}" ]; then
             grep "$WETHAQ_SLICE" "/proc/$(pgrep -f src/server.ts | tail -1)/cgroup" | tee -a "$EVIDENCE/limits.txt"

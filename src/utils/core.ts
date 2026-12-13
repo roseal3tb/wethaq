@@ -1,16 +1,24 @@
 import type { Role, Shipment, Transaction, Operation, CheckResult } from '../types';
 export const locations = ['Central Warehouse', 'Distribution Center', 'Deployment Site'] as const;
 export const classes = ['Smooth', 'Erratic', 'Intermittent', 'Lumpy'] as const;
-export const roles: Role[] = ['Planner', 'Dispatcher', 'Receiver', 'Admin'];
+export const roles: Role[] = ['Requester', 'Approver', 'Planner', 'Dispatcher', 'Receiver', 'Admin'];
 export const identities: Record<Role, { name: string; org: string; email: string; }> = {
   Planner: { name: 'Planner A. Harbi', org: 'Logistics Command', email: 'planner@wethaq.demo' },
   Dispatcher: { name: 'Dispatcher M. Qahtani', org: 'Org1 (Issuing)', email: 'dispatcher@wethaq.demo' },
   Receiver: { name: 'Receiver S. Otaibi', org: 'Org2 (Receiving)', email: 'receiver@wethaq.demo' },
-  Admin: { name: 'Admin R. Dossary', org: 'System Administration', email: 'admin@wethaq.demo' }
+  Admin: { name: 'Admin R. Dossary', org: 'System Administration', email: 'admin@wethaq.demo' },
+  Requester: { name: 'Unit Cmdr K. Shammari', org: 'Requesting Units', email: 'unit@wethaq.demo' },
+  Approver: { name: 'Director F. Mutairi', org: 'Depot Management', email: 'management@wethaq.demo' }
 };
+/** How each role is named on screen. */
+export const roleLabel = (r: Role) => ({ Planner: 'Logistics Planner', Requester: 'Requesting Unit', Approver: 'Depot Management' } as Partial<Record<Role, string>>)[r] ?? r;
 export const permissions: Record<string, Role[]> = {
-  overview: roles, forecasts: ['Planner', 'Dispatcher', 'Admin'], inventory: roles, shipments: roles, ledger: roles, users: ['Admin'], request: ['Planner'], dispatch: ['Dispatcher'], transit: ['Dispatcher'], receive: ['Receiver'], manageUsers: ['Admin'], ack: roles
+  overview: ['Planner', 'Dispatcher', 'Receiver', 'Admin', 'Approver'], forecasts: ['Planner', 'Dispatcher', 'Admin', 'Approver'], inventory: ['Planner', 'Dispatcher', 'Receiver', 'Admin', 'Approver'], shipments: roles, ledger: roles, users: ['Admin'], request: ['Planner'], dispatch: ['Dispatcher'], transit: ['Dispatcher'], receive: ['Receiver'], manageUsers: ['Admin'], ack: roles,
+  // GP2 — the request-to-receipt loop (Supply Requests page)
+  requests: ['Requester', 'Approver', 'Planner', 'Admin'], submitRequest: ['Requester'], decideRequest: ['Approver'], fulfilRequest: ['Planner']
 };
+/** The first page each role sees after signing in. */
+export const homePage = (r: Role) => (r === 'Requester' || r === 'Approver' ? '/requests' : '/overview');
 export const allowed = (role: Role, action: string) => permissions[action]?.includes(role) ?? false;
 export const nf = (v: number, dp = 0) => new Intl.NumberFormat('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp }).format(v);
 export const date = (v?: string) => v ? new Date(v).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';

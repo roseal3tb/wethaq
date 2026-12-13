@@ -20,8 +20,8 @@ describe('bootstrap', () => {
     expect(admin).toMatchObject({ email: 'admin@example.org', role: 'Admin', org: 'System Administration', mustChangePassword: true });
     expect(admin.temporaryPassword.length).toBeGreaterThanOrEqual(12);
     expect(await count('users')).toBe(1);
-    expect(await count('organizations')).toBe(4);
-    expect(await count('roles')).toBe(4);
+    expect(await count('organizations')).toBe(6);
+    expect(await count('roles')).toBe(6);
     expect(await count('locations')).toBeGreaterThan(0);
     for (const table of ['parts', 'inventory', 'shipments', 'ledger_records', 'alerts']) expect(await count(table)).toBe(0);
     const stored = (await db.query<{ password_hash: string }>('SELECT password_hash FROM users')).rows[0].password_hash;

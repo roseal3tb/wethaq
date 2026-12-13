@@ -82,12 +82,12 @@ API (`wethaq-api/.env`, see `.env.example`; variables set in the shell win):
 | --- | --- | --- |
 | `PORT` | 4000 | |
 | `DATABASE_URL` | `postgres://wethaq:wethaq@127.0.0.1:5434/wethaq` | the Docker PostgreSQL |
-| `JWT_SECRET` | development value | required, ≥ 32 random characters, with `NODE_ENV=production` |
+| `JWT_SECRET` | random for each start when unset or a known example value (sessions end on restart) | required, ≥ 32 random characters, with `NODE_ENV=production` |
 | `JWT_TTL` | 8h | session length |
 | `NODE_ENV` | — | `production` turns off role switching, demo tools and `DEMO_PASSWORD` |
 | `LEDGER_MODE` | local | `fabric` connects to the test network; it never falls back to `local` |
 | `CORS_ORIGIN` | — | one dashboard origin when it is on another host |
-| `DEMO_PASSWORD`, `DEMO_ROLE_SWITCH`, `DEMO_TOOLS` | demo / on / on | demonstrations only |
+| `DEMO_PASSWORD`, `DEMO_ROLE_SWITCH`, `DEMO_TOOLS` | demo / off unless `true` / on | demonstrations only |
 | `TEMP_PASSWORD_HOURS` | 24 | temporary passwords issued by an administrator |
 | `RECONCILE_INTERVAL_MS`, `PENDING_EXPIRY_MS` | 30000, 300000 | ledger reconciliation |
 | `FABRIC_TEST_NETWORK`, `FABRIC_IDENTITY_DIR`, `FABRIC_APP_USER`, `FABRIC_CHANNEL`, `FABRIC_CHAINCODE`, `FABRIC_ORG1_ENDPOINT`, `FABRIC_ORG2_ENDPOINT` | see `src/ledger/index.ts` | Fabric connection |

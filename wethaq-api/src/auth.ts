@@ -3,22 +3,27 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import type { NextFunction, Request, Response } from 'express';
 import type { Queryable } from './db.js';
+import { locationName } from './services/common.js';
 
-export type Role = 'Planner' | 'Dispatcher' | 'Receiver' | 'Admin';
-export const ROLES: Role[] = ['Planner', 'Dispatcher', 'Receiver', 'Admin'];
+/** Requester = a unit that asks the depot for items; Approver = depot management, who approves or rejects requests. */
+export type Role = 'Planner' | 'Dispatcher' | 'Receiver' | 'Admin' | 'Requester' | 'Approver';
+export const ROLES: Role[] = ['Planner', 'Dispatcher', 'Receiver', 'Admin', 'Requester', 'Approver'];
 
 /** User-level permissions, checked by the API before anything is submitted to the ledger (Section 4.3.6). */
 export const PERMISSIONS = {
   request: ['Planner'], dispatch: ['Dispatcher'], transit: ['Dispatcher'], receive: ['Receiver'],
   receivePartial: ['Receiver'], cancel: ['Dispatcher'], return: ['Receiver'],
-  manageUsers: ['Admin'], ack: ROLES, demo: ROLES
+  manageUsers: ['Admin'], ack: ROLES, demo: ROLES,
+  // The request-to-receipt loop (services/requests.ts): a unit requests, management decides, the warehouse fulfils.
+  submitRequest: ['Requester'], decideRequest: ['Approver'], fulfilRequest: ['Planner']
 } satisfies Record<string, Role[]>;
 export type Action = keyof typeof PERMISSIONS;
 export const allowed = (role: Role, action: Action) => (PERMISSIONS[action] as Role[]).includes(role);
 
 /** The default organization for each role, and the Fabric MSP it submits through. */
 export const ROLE_ORG: Record<Role, string> = {
-  Planner: 'Logistics Command', Dispatcher: 'Org1 (Issuing)', Receiver: 'Org2 (Receiving)', Admin: 'System Administration'
+  Planner: 'Logistics Command', Dispatcher: 'Org1 (Issuing)', Receiver: 'Org2 (Receiving)', Admin: 'System Administration',
+  Requester: 'Requesting Units', Approver: 'Depot Management'
 };
 
 export interface ApiUser {
@@ -29,6 +34,8 @@ export interface ApiUser {
   passwordExpiresAt: string | null;
   /** Increased by a password change or reset; tokens with an older version are refused. */
   sessionVersion?: number;
+  /** Requesters only: the location where the unit receives its items (for example LOC-DS). */
+  locationId?: string | null;
 }
 export interface AuthedRequest extends Request { user?: ApiUser; session?: { jti: string | null; expiresAt: Date | null }; }
 
@@ -36,7 +43,7 @@ export const hashPassword = (password: string) => bcrypt.hash(password, 10);
 export const checkPassword = (password: string, hash: string) => bcrypt.compare(password, hash);
 
 export const USER_SELECT = `SELECT u.user_id AS id, u.name, u.email, r.name AS role, o.name AS org, o.msp_id AS "mspId", u.active, u.last_seen AS "lastSeen", u.password_hash AS "passwordHash",
-  u.must_change_password AS "mustChangePassword", u.password_expires_at AS "passwordExpiresAt", u.session_version AS "sessionVersion"
+  u.must_change_password AS "mustChangePassword", u.password_expires_at AS "passwordExpiresAt", u.session_version AS "sessionVersion", u.location_id AS "locationId"
   FROM users u JOIN roles r ON r.role_id = u.role_id JOIN organizations o ON o.org_id = u.org_id`;
 
 export async function findUser(q: Queryable, where: 'id' | 'email', value: string) {
@@ -46,7 +53,7 @@ export async function findUser(q: Queryable, where: 'id' | 'email', value: strin
 }
 
 /** Public shape of a user, as the dashboard's LiveUser type expects. */
-export const publicUser = ({ id, name, email, role, org, active, lastSeen, mustChangePassword, passwordExpiresAt }: ApiUser) => ({ id, name, email, role, org, active, lastSeen, mustChangePassword, passwordExpiresAt });
+export const publicUser = ({ id, name, email, role, org, active, lastSeen, mustChangePassword, passwordExpiresAt, locationId }: ApiUser) => ({ id, name, email, role, org, active, lastSeen, mustChangePassword, passwordExpiresAt, location: locationId ? locationName(locationId) : undefined });
 
 /** A temporary password that has passed its expiry time no longer signs in. */
 export const temporaryPasswordExpired = (user: Pick<ApiUser, 'mustChangePassword' | 'passwordExpiresAt'>, now = Date.now()) =>

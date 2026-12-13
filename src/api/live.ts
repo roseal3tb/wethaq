@@ -29,6 +29,8 @@ export class ApiError extends Error {
 
 export interface LiveUser {
   id: string; name: string; email: string; role: Role; org: string; active: boolean; lastSeen: string;
+  /** Requesters: where the unit receives its items */
+  location?: string;
   /** true while the account still uses a temporary password from an administrator */
   mustChangePassword?: boolean;
   /** when that temporary password stops working */
@@ -96,8 +98,16 @@ export const liveApi = {
   addUser: (u: Omit<DemoUser, 'id' | 'lastSeen' | 'active'>) => request<IssuedUser>('POST', '/users', u),
   resetPassword: (id: string) => request<IssuedUser>('POST', `/users/${encodeURIComponent(id)}/reset-password`),
   changePassword: (currentPassword: string, newPassword: string) => request<AuthResponse>('POST', '/auth/password', { currentPassword, newPassword }),
-  updateUser: (id: string, changes: { role?: Role; active?: boolean }) => request<LiveUser>('PATCH', `/users/${encodeURIComponent(id)}`, changes)
+  updateUser: (id: string, changes: { role?: Role; active?: boolean }) => request<LiveUser>('PATCH', `/users/${encodeURIComponent(id)}`, changes),
+  // GP2 — the request-to-receipt loop (wethaq-api/src/services/requests.ts)
+  submitRequest: (p: { partId: string; qty: number; priority: 'Routine' | 'Urgent'; reason: string }, key = newIdempotencyKey()) => request<RequestResult>('POST', '/requests', p, key),
+  decideRequest: (id: string, p: { decision: 'approve' | 'reject'; qty?: number; note?: string }, key = newIdempotencyKey()) => request<RequestResult>('POST', `/requests/${encodeURIComponent(id)}/decision`, p, key),
+  fulfilRequest: (id: string, p: { action: 'fulfil' | 'needPurchase'; note?: string }, key = newIdempotencyKey()) => request<RequestResult>('POST', `/requests/${encodeURIComponent(id)}/fulfil`, p, key),
+  verifyRequest: (id: string) => request<RequestVerifyResult>('GET', `/requests/${encodeURIComponent(id)}/verify`)
 };
+/** Outcome of a supply-request step: accepted, or rejected by the chaincode (recorded on the ledger). */
+export interface RequestResult { id: string; passed: boolean; transactionId: string; txId?: string; block?: number; failure?: string; failedRule?: string; reason?: string; source?: 'chaincode'; }
+export interface RequestVerifyResult { requestId: string; onLedger: boolean; match: boolean; differences: string[]; ledger?: Record<string, unknown>; history?: { operation: string; status: string; org: string; timestamp: string; txId: string }[]; ledgerKind?: LedgerKind; }
 
 /**
  * Follows the API's server-sent event stream until the signal is aborted. It is read with fetch

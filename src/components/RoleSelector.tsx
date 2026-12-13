@@ -1,10 +1,10 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Check, ChevronDown, UserRound } from 'lucide-react';
 import type { Role } from '../types';
-import { roles, identities } from '../utils/core';
+import { roles, identities, roleLabel } from '../utils/core';
 
 export function RoleSelector({ value, onChange, form = false }: { value: Role; onChange: (value: Role) => void; form?: boolean }) {
-  const display = (value === 'Planner' ? 'Logistics Planner' : value);
+  const display = roleLabel(value);
   return <DropdownMenu.Root>
     <DropdownMenu.Trigger asChild>
       <button type="button" className={form ? 'w-role-trigger w-role-form' : 'w-role-trigger w-role-header'} aria-label={'Demo role: ' + display}>
@@ -23,7 +23,7 @@ export function RoleSelector({ value, onChange, form = false }: { value: Role; o
         <DropdownMenu.RadioGroup value={value} onValueChange={r => onChange(r as Role)}>
           {roles.map(r => <DropdownMenu.RadioItem key={r} value={r} className="w-dropdown-item w-role-option">
             <span className="w-dropdown-check"><DropdownMenu.ItemIndicator><Check size={17} strokeWidth={2.6} /></DropdownMenu.ItemIndicator></span>
-            <span>{r === 'Planner' ? 'Logistics Planner' : r}</span>
+            <span>{roleLabel(r)}</span>
           </DropdownMenu.RadioItem>)}
         </DropdownMenu.RadioGroup>
         <div className="w-dropdown-caption">Synthetic academic roles — not real accounts</div>

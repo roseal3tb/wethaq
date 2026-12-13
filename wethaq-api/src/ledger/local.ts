@@ -2,9 +2,12 @@ import { randomBytes } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import type { Db, Queryable } from '../db.js';
 import { applyOperation, checkRules, compareShipment, NEXT_STATUS, recordQuantity, type LedgerRecord, type LedgerShipment } from '../../../chaincode/shipment/src/rules.js';
-import type { Ledger, LedgerCommitEvent, LedgerOutcome, PreparedTransaction } from './types.js';
+import { runRequestOperation, type LedgerRequest, type LedgerRequestRecord } from '../../../chaincode/shipment/src/requestRules.js';
+import type { Ledger, LedgerCommitEvent, LedgerOutcome, PreparedTransaction, RequestOutcome } from './types.js';
 
-const EVENT_NAME = (record: LedgerRecord) => record.operation === 'request' ? 'ShipmentRegistered' : record.status === 'Rejected' ? 'OperationRejected' : 'ShipmentUpdated';
+const EVENT_NAME = (record: LedgerRecord | LedgerRequestRecord) => record.docType === 'requestRecord'
+  ? (record.status === 'Rejected' ? 'SupplyRequestRejected' : 'SupplyRequestUpdated')
+  : record.operation === 'request' ? 'ShipmentRegistered' : record.status === 'Rejected' ? 'OperationRejected' : 'ShipmentUpdated';
 
 /**
  * Local development ledger (LEDGER_MODE=local).
@@ -13,13 +16,13 @@ const EVENT_NAME = (record: LedgerRecord) => record.operation === 'request' ? 'S
  * ordering, peers or certificates and must never be presented as a Fabric ledger.
  */
 export function localLedger(db: Db): Ledger {
-  const getState = async (q: Queryable, key: string) => (await q.query<{ value: LedgerShipment }>('SELECT value FROM local_ledger_state WHERE key = $1 FOR UPDATE', [key])).rows[0]?.value ?? null;
+  const getState = async <T = LedgerShipment>(q: Queryable, key: string) => (await q.query<{ value: T }>('SELECT value FROM local_ledger_state WHERE key = $1 FOR UPDATE', [key])).rows[0]?.value ?? null;
   const putState = (q: Queryable, key: string, value: unknown) => q.query('INSERT INTO local_ledger_state (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [key, JSON.stringify(value)]);
-  const commit = async (q: Queryable, record: LedgerRecord) => (await q.query<{ block: number }>('INSERT INTO local_ledger_blocks (tx_id, payload, timestamp) VALUES ($1, $2, $3) RETURNING block', [record.txId, JSON.stringify(record), record.timestamp])).rows[0].block;
+  const commit = async (q: Queryable, record: LedgerRecord | LedgerRequestRecord) => (await q.query<{ block: number }>('INSERT INTO local_ledger_blocks (tx_id, payload, timestamp) VALUES ($1, $2, $3) RETURNING block', [record.txId, JSON.stringify(record), record.timestamp])).rows[0].block;
   const events = new EventEmitter();
   events.setMaxListeners(0);
   // Emitted after the database transaction commits, mirroring the chaincode events Fabric emits.
-  const announce = (outcome: LedgerOutcome) => {
+  const announce = <O extends { txId: string; block?: number; record: LedgerRecord | LedgerRequestRecord }>(outcome: O) => {
     events.emit('commit', { name: EVENT_NAME(outcome.record), txId: outcome.txId, block: outcome.block, record: outcome.record } satisfies LedgerCommitEvent);
     return outcome;
   };
@@ -65,7 +68,7 @@ export function localLedger(db: Db): Ledger {
       return (await db.query<{ value: LedgerShipment }>('SELECT value FROM local_ledger_state WHERE key = $1', [shipmentId])).rows[0]?.value ?? null;
     },
     async history(shipmentId) {
-      return (await db.query<{ payload: LedgerRecord }>("SELECT payload FROM local_ledger_blocks WHERE payload->>'shipmentId' = $1 ORDER BY block", [shipmentId])).rows.map(r => r.payload);
+      return (await db.query<{ payload: LedgerRecord }>("SELECT payload FROM local_ledger_blocks WHERE payload->>'shipmentId' = $1 AND payload->>'docType' = 'record' ORDER BY block", [shipmentId])).rows.map(r => r.payload);
     },
     async readRecord(txId) {
       return (await db.query<{ payload: LedgerRecord }>('SELECT payload FROM local_ledger_blocks WHERE tx_id = $1', [txId])).rows[0]?.payload ?? null;
@@ -101,7 +104,27 @@ export function localLedger(db: Db): Ledger {
       await db.query('SELECT 1 FROM local_ledger_blocks LIMIT 1');
       return { ok: true, detail: 'Local development ledger in PostgreSQL (not Hyperledger Fabric)' };
     },
-    close: async () => { events.removeAllListeners(); }
+    close: async () => { events.removeAllListeners(); },
+
+    // Supply requests: the same rules as the chaincode (requestRules.ts), applied in one database transaction.
+    async submitRequest({ operation, requestId, org, ...input }) {
+      const txId = newTxId();
+      const outcome = await db.transaction(async (q): Promise<RequestOutcome> => {
+        const timestamp = new Date().toISOString();
+        const current = await getState<LedgerRequest>(q, requestId);
+        const { check, record, request } = runRequestOperation(requestId, current, operation, input, org, txId, timestamp);
+        if (check.passed && request) await putState(q, requestId, request);
+        const block = await commit(q, record);
+        return { passed: check.passed, txId, block, timestamp, record, request, failedRule: check.failedRule, failure: check.failure, reason: check.reason };
+      });
+      return announce(outcome);
+    },
+    async readRequest(requestId) {
+      return (await db.query<{ value: LedgerRequest }>('SELECT value FROM local_ledger_state WHERE key = $1', [requestId])).rows[0]?.value ?? null;
+    },
+    async requestHistory(requestId) {
+      return (await db.query<{ payload: LedgerRequestRecord }>("SELECT payload FROM local_ledger_blocks WHERE payload->>'requestId' = $1 ORDER BY block", [requestId])).rows.map(r => r.payload);
+    }
   };
   return ledger;
 }

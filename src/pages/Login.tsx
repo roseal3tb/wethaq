@@ -12,7 +12,7 @@ export default function Login() {
   const { login, live } = useStore(); const nav = useNavigate();
   const { state } = useLocation();
   const target = state?.returnTo;
-  const returnTo = typeof target === 'string' && /^\/(overview|forecasts|inventory|shipments|users)(?:\?|$)/.test(target) ? target : '/overview';
+  const returnTo = typeof target === 'string' && /^\/(overview|forecasts|inventory|shipments|users|requests)(?:\?|$)/.test(target) ? target : '/';
    const [email, setEmail] = useState('planner@wethaq.demo'); const [password, setPassword] = useState('demo'); const [role, setRole] = useState<Role>('Planner'); const [show, setShow] = useState(false); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
