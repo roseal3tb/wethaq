@@ -101,8 +101,14 @@ export function initialRequests(): SupplyRequest[] {
   const at = (day: number, hour: number) => new Date(Date.UTC(2026, 11, day, hour)).toISOString();
   const make = (n: number, partId: string, quantity: number, priority: 'Routine' | 'Urgent', reason: string, day: number, status: RequestStatus = 'Submitted', decisionNote?: string): SupplyRequest => {
     const r: SupplyRequest = { id: `REQ-2026-${String(n).padStart(4, '0')}`, partId, quantity, location: 'Deployment Site', priority, reason, status: 'Submitted', requestedBy: unit, requestedAt: at(day, 8), events: [{ status: 'Submitted', time: at(day, 8), actor: unit }] };
-    if (status === 'Approved') Object.assign(r, { status, approvedQty: quantity, decidedBy: management, decidedAt: at(day, 12), decisionNote }), r.events.push({ status, time: at(day, 12), actor: management, note: decisionNote });
-    if (status === 'Rejected') Object.assign(r, { status, decidedBy: management, decidedAt: at(day, 12), decisionNote }), r.events.push({ status, time: at(day, 12), actor: management, note: decisionNote });
+    if (status === 'Approved') {
+      Object.assign(r, { status, approvedQty: quantity, decidedBy: management, decidedAt: at(day, 12), decisionNote });
+      r.events.push({ status, time: at(day, 12), actor: management, note: decisionNote });
+    }
+    if (status === 'Rejected') {
+      Object.assign(r, { status, decidedBy: management, decidedAt: at(day, 12), decisionNote });
+      r.events.push({ status, time: at(day, 12), actor: management, note: decisionNote });
+    }
     return r;
   };
   return [
