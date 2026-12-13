@@ -176,6 +176,8 @@ export async function decideRequest(db: Db, ledger: Ledger, user: ApiUser, reque
   if (!allowed(user.role, 'decideRequest')) throw new HttpError(403, 'Only depot management can approve or reject a request');
   const row = await getRequest(db, requestId);
   if (!row) throw new HttpError(404, 'Request not found');
+  // Separation of duties: an account never decides a request it submitted (for example after an administrator changed its role).
+  if (row.requested_by === user.id) throw new HttpError(403, 'You cannot approve or reject a request you submitted');
   const note = typeof input.note === 'string' ? input.note.trim().slice(0, 1000) : '';
 
   if (input.decision === 'reject') {

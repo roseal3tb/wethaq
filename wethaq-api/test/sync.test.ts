@@ -235,6 +235,15 @@ describe('production configuration', () => {
     expect(() => loadConfig({ ...prod, DEMO_PASSWORD: 'x' })).toThrow(/DEMO_PASSWORD/);
     expect(() => loadConfig({ ...prod, CORS_ORIGIN: '*' })).toThrow(/CORS_ORIGIN/);
   });
+  it('outside production: role switching only when asked for, and no publicly known secret', () => {
+    expect(loadConfig({}).demoRoleSwitch).toBe(false);
+    expect(loadConfig({ DEMO_ROLE_SWITCH: 'true' }).demoRoleSwitch).toBe(true);
+    const a = loadConfig({}).jwtSecret, b = loadConfig({ JWT_SECRET: 'wethaq-dev-secret-change-me' }).jwtSecret;
+    expect(a).toMatch(/^[0-9a-f]{64}$/);
+    expect(b).not.toBe('wethaq-dev-secret-change-me');
+    expect(a).not.toBe(b);
+    expect(loadConfig({ JWT_SECRET: 'my-own-local-secret' }).jwtSecret).toBe('my-own-local-secret');
+  });
   it('refuses demonstration endpoints when they are disabled', async () => {
     const off = createApp({ db, ledger: base, config: { jwtSecret: 'test-secret', jwtTtl: '1h', demoRoleSwitch: false, demoTools: false } });
     expect((await request(off).post('/api/demo/invalid').set(as('Admin')).send({ scenario: 'Duplicate receipt' })).status).toBe(403);

@@ -7,6 +7,7 @@ import type { Db } from '../src/db.js';
 import type { Ledger } from '../src/ledger/types.js';
 import { localLedger } from '../src/ledger/local.js';
 import { seed } from '../src/seed.js';
+import { decideRequest } from '../src/services/requests.js';
 import { testDb } from './helpers.js';
 
 let db: Db; let app: Express; let ledger: Ledger;
@@ -109,6 +110,15 @@ describe('supply requests', () => {
     expect((await request(app).post(`/api/requests/${waiting.id}/decision`).set(as('Requester')).send({ decision: 'approve' })).status).toBe(403);
     expect((await request(app).post(`/api/requests/${waiting.id}/fulfil`).set(as('Approver')).send({ action: 'fulfil' })).status).toBe(403);
     expect((await request(app).post('/api/requests').set(as('Planner')).send({ partId: 'SP-001', qty: 1, priority: 'Routine', reason: 'Planner cannot request' })).status).toBe(403);
+  });
+
+  it('never lets an account decide a request it submitted, even after its role changes', async () => {
+    const mine = (await requests('Requester')).find(r => r.status === 'Submitted');
+    const unit = (await db.query<{ user_id: string }>("SELECT user_id FROM users WHERE email = 'unit@wethaq.demo'")).rows[0];
+    const asApprover = { id: unit.user_id, name: 'Unit as approver', email: 'unit@wethaq.demo', role: 'Approver' as const, org: 'Depot Management', mspId: null, active: true, lastSeen: '', mustChangePassword: false, passwordExpiresAt: null };
+    await expect(decideRequest(db, ledger, asApprover, mine.id, { decision: 'approve' })).rejects.toMatchObject({ status: 403 });
+    await expect(decideRequest(db, ledger, asApprover, mine.id, { decision: 'reject', note: 'Rejecting my own request' })).rejects.toMatchObject({ status: 403 });
+    expect((await find(mine.id)).status).toBe('Submitted');
   });
 
   it('records a step the chaincode refuses as a rejected attempt on the ledger', async () => {

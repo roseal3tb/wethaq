@@ -60,7 +60,7 @@ jobs:
       - name: Start the API
         working-directory: wethaq-api
         run: |
-          JWT_SECRET=$(openssl rand -hex 32) nohup npm start > api.log 2>&1 &
+          JWT_SECRET=$(openssl rand -hex 32) DEMO_ROLE_SWITCH=true nohup npm start > api.log 2>&1 &
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:4000/api/health/ready && break; sleep 2; done
       - name: Fabric integration tests
         working-directory: wethaq-api
