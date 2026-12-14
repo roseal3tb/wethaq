@@ -136,6 +136,8 @@ export class ShipmentContract extends Contract {
     const pointer = await ctx.stub.getState(ctx.stub.createCompositeKey(TX_INDEX, [txId]));
     if (!pointer || !pointer.length) return '';
     const { shipmentId, requestId } = JSON.parse(Buffer.from(pointer).toString('utf8')) as { shipmentId?: string; requestId?: string };
+    // GP2 (WethaqSupply) transactions share the tx~ index; their records are read with WethaqSupply functions.
+    if (!shipmentId && !requestId) return '';
     const bytes = requestId
       ? await ctx.stub.getState(ctx.stub.createCompositeKey(REQUEST_RECORD, [requestId, txId]))
       : await ctx.stub.getState(ctx.stub.createCompositeKey(RECORD, [shipmentId!, txId]));

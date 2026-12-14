@@ -140,6 +140,9 @@ export async function fabricLedger(cfg: FabricConfig): Promise<Ledger> {
     }
   }
 
+  const isGp1Record = (r: unknown): r is LedgerRecord | LedgerRequestRecord =>
+    !!r && typeof r === 'object' && ['record', 'requestRecord'].includes((r as { docType?: unknown }).docType as string);
+
   /**
    * Streams the chaincode events of committed blocks (through Org1's peer), so the API hears about
    * transactions from any client of the network. It resumes after the last delivered block if the
@@ -158,6 +161,9 @@ export async function fabricLedger(cfg: FabricConfig): Promise<Ledger> {
             if (stopped) break;
             let record: LedgerRecord | LedgerRequestRecord;
             try { record = JSON.parse(decoder.decode(event.payload)) as LedgerRecord | LedgerRequestRecord; } catch { continue; }
+            // GP2 WethaqSupply events carry operation changes, not GP1 records; the GP2 projector applies those
+            // from full blocks (DESIGN_BASELINE DBC-13..18). The GP1 projection only takes its own two record types.
+            if (!isGp1Record(record)) { next = event.blockNumber; continue; }
             await listener({ name: event.eventName, txId: event.transactionId, block: Number(event.blockNumber), record });
             // Resume from the same block after a reconnect; the listener ignores events it already processed.
             next = event.blockNumber;
