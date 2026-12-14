@@ -133,3 +133,50 @@ CREATE TABLE integrity_findings (
   CHECK ((kind = 'Missing Content') = (offchain_hash IS NULL))
 );
 CREATE INDEX integrity_findings_open_idx ON integrity_findings(detected_at DESC) WHERE status = 'Open';
+
+-- The WethaqSupply world state as the projector last applied it (P0-17): one row per chaincode key, written only
+-- from the write sets of valid transactions, in (block, tx_index) order. A deleted key keeps its row with
+-- deleted_at, so an older change can never bring it back (DBC-16). Typed projection tables of Phases 01-04 are
+-- filled by the same applyWriteSet call.
+CREATE TABLE ledger_state (
+  key             TEXT PRIMARY KEY,               -- the composite key, U+0000 stored as U+2400 (gp2/ledger.ts pgKey)
+  object_type     TEXT NOT NULL,                  -- op, rej, rec, tx, req, stock ...
+  attributes      TEXT[] NOT NULL,
+  value           JSONB,
+  ledger_block    BIGINT NOT NULL,
+  ledger_tx_index INTEGER NOT NULL,
+  deleted_at      TIMESTAMPTZ,
+  CHECK ((value IS NULL) = (deleted_at IS NOT NULL))
+);
+CREATE INDEX ledger_state_type_idx ON ledger_state(object_type, attributes);
+
+-- The rebuild CLI (cli/rebuild.ts, DBC-18) replays every block from 0 into this table with the same applyWriteSet,
+-- then compares it with ledger_state. It is emptied at the start of each rebuild and never read by the portals.
+CREATE TABLE ledger_state_rebuild (LIKE ledger_state INCLUDING ALL);
+
+-- Operation and projection notices for the portals' event streams (P0-18). seq is the SSE event id, so a client
+-- resumes with Last-Event-ID. Each row names who may see it; the stream filters before sending.
+CREATE TABLE gp2_events (
+  seq          BIGSERIAL PRIMARY KEY,
+  portal       TEXT NOT NULL CHECK (portal IN ('ops', 'unit', 'supplier', 'delivery')),
+  user_id      TEXT REFERENCES users(user_id),
+  operation_id TEXT REFERENCES operations(operation_id),
+  kind         TEXT NOT NULL,
+  payload      JSONB NOT NULL DEFAULT '{}',
+  at           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX gp2_events_portal_idx ON gp2_events(portal, seq);
+
+-- LEDGER_MODE=local only: the blocks of the development supply ledger (gp2/localSupplyLedger.ts), which runs the
+-- WethaqSupply code in-process. It has no peers, endorsement policy, orderer or certificates and is never evidence
+-- of Fabric behaviour.
+CREATE TABLE local_supply_blocks (
+  block      BIGINT NOT NULL,
+  tx_index   INTEGER NOT NULL,
+  tx_id      TEXT NOT NULL,
+  code       TEXT NOT NULL,
+  writes     JSONB NOT NULL,
+  event      JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (block, tx_index)
+);

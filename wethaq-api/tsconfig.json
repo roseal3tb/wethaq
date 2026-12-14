@@ -12,5 +12,6 @@
     "isolatedModules": true,
     "noEmit": true
   },
-  "include": ["src", "test", "../chaincode/shipment/src/rules.ts"]
+  "include": ["src", "test", "../chaincode/shipment/src/rules.ts", "../chaincode/shipment/src/supply/**/*.ts"],
+  "exclude": ["../chaincode/shipment/src/supply/contract.ts"]
 }

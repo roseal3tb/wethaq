@@ -1,0 +1,124 @@
+/**
+ * The GP2 Projector (P0-17; FDP-05, DESIGN_BASELINE DBC-13..19). One process (api-ops, database role wq_projector)
+ * is the only writer of the GP2 projection. Its source is full blocks, not chaincode events: for every transaction,
+ * in (block, txIndex) order, one PostgreSQL transaction records it in processed_events, applies its WethaqSupply
+ * write set when it is VALID (PUT and DELETE), marks the related operation's projection applied, and moves the
+ * checkpoint to (block, txIndex). Invalid, DUPLICATE_TXID and non-endorser transactions are recorded, not applied.
+ * applyWriteSet is the same function the rebuild CLI uses, so the live projection and a rebuild cannot differ.
+ */
+import type { Db, Queryable } from '../db.js';
+import { logger } from '../logger.js';
+import { getOperation, notice } from './operations.js';
+import { pgKey, type BlockTx, type SupplyLedger, type Write } from './ledger.js';
+
+export const CHECKPOINT = 'gp2-projector';
+const LOCK_ID = 7_141_201;   // pg advisory lock: one projector at a time (DBC-17)
+
+/** WethaqSupply key types. GP1's keys in the same namespace (plain shipment ids, record~, reqrecord~) are skipped. */
+const GP2_TYPES = new Set(['op', 'rej', 'rec', 'cfg', 'policy', 'quota', 'req', 'appseq', 'wait', 'stock', 'pn', 'pnsrc', 'po', 'pol', 'shp', 'rcv', 'dsc', 'ser']);
+
+export function splitKey(key: string): { type: string; attributes: string[] } | null {
+  if (!key.startsWith('\u0000') || !key.endsWith('\u0000')) return null;
+  const parts = key.slice(1, -1).split('\u0000');
+  return { type: parts[0], attributes: parts.slice(1) };
+}
+
+/** The writes of one transaction that belong to WethaqSupply. tx~ is shared with GP1 and kept only for GP2. */
+export function supplyWrites(writes: Write[]): (Write & { type: string; attributes: string[] })[] {
+  const out: (Write & { type: string; attributes: string[] })[] = [];
+  for (const w of writes) {
+    const k = splitKey(w.key);
+    if (!k) continue;
+    if (k.type === 'tx') {
+      if (w.value === null) continue;
+      try { if ((JSON.parse(w.value) as { contract?: string }).contract !== 'WethaqSupply') continue; } catch { continue; }
+    } else if (!GP2_TYPES.has(k.type)) continue;
+    out.push({ ...w, ...k });
+  }
+  return out;
+}
+
+/**
+ * Applies one transaction's write set to a projection table, only where the stored row is older than (block, txIndex)
+ * (DBC-16): a delivery out of order can never write an older value over a newer one or bring a deleted key back.
+ */
+export async function applyWriteSet(q: Queryable, table: 'ledger_state' | 'ledger_state_rebuild', block: number, txIndex: number, writes: Write[]): Promise<number> {
+  let applied = 0;
+  for (const w of supplyWrites(writes)) {
+    const r = await q.query(`INSERT INTO ${table} AS s (key, object_type, attributes, value, ledger_block, ledger_tx_index, deleted_at)
+      VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $4::jsonb IS NULL THEN now() END)
+      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, ledger_block = EXCLUDED.ledger_block, ledger_tx_index = EXCLUDED.ledger_tx_index, deleted_at = EXCLUDED.deleted_at
+      WHERE (s.ledger_block, s.ledger_tx_index) < (EXCLUDED.ledger_block, EXCLUDED.ledger_tx_index) RETURNING key`,
+    [pgKey(w.key), w.type, w.attributes, w.value, block, txIndex]);
+    if (r.rows.length) applied++;
+    else logger.warn('gp2_projector_older_change_ignored', { key: w.type, block, txIndex });
+  }
+  return applied;
+}
+
+/** The operation a transaction belongs to: the op~ it wrote as Committed or Rejected (a void writes two op~). */
+function operationsOf(writes: Write[]): string[] {
+  return supplyWrites(writes).filter(w => w.type === 'op' && w.value !== null).map(w => w.attributes[0]);
+}
+
+export interface Checkpoint { block: number; lastTxIndex: number; complete: boolean }
+export async function readCheckpoint(q: Queryable): Promise<Checkpoint | null> {
+  const r = (await q.query<{ block: number; last_tx_index: number | null; block_complete: boolean | null }>('SELECT block, last_tx_index, block_complete FROM event_checkpoints WHERE name = $1', [CHECKPOINT])).rows[0];
+  return r ? { block: Number(r.block), lastTxIndex: r.last_tx_index ?? -1, complete: !!r.block_complete } : null;
+}
+
+/** Projects one block, one PostgreSQL transaction per ledger transaction, resuming inside it if needed (DBC-13). */
+export async function projectBlock(db: Db, block: number, txs: BlockTx[]): Promise<void> {
+  const cp = await readCheckpoint(db);
+  for (const tx of txs) {
+    if (cp && (block < cp.block || (block === cp.block && (cp.complete || tx.txIndex <= cp.lastTxIndex)))) continue;
+    await db.transaction(async q => {
+      const valid = tx.code === 'VALID';
+      const ops = valid ? operationsOf(tx.writes) : [];
+      const fresh = (await q.query(`INSERT INTO processed_events (block, tx_index, tx_id, validation_code, applied, operation_id) VALUES ($1, $2, $3, $4, $5, $6)
+        ON CONFLICT (block, tx_index) DO NOTHING RETURNING block`, [block, tx.txIndex, tx.txId, tx.code, valid && supplyWrites(tx.writes).length > 0, ops[0] ?? null])).rows.length;
+      if (fresh && valid) await applyWriteSet(q, 'ledger_state', block, tx.txIndex, tx.writes);
+      if (fresh) {
+        for (const id of ops) {
+          const done = (await q.query(`UPDATE operations SET projection_status = 'applied', projected_at = now() WHERE operation_id = $1 AND projection_status <> 'applied' RETURNING operation_id`, [id])).rows.length;
+          if (done) { const op = await getOperation(q, id); await notice(q, op, 'projection', { state: op.state, projectionStatus: 'applied' }); }
+        }
+      }
+      await saveCheckpoint(q, block, tx.txIndex, false);
+    });
+  }
+  await saveCheckpoint(db, block, txs.length ? txs[txs.length - 1].txIndex : -1, true);
+}
+
+async function saveCheckpoint(q: Queryable, block: number, txIndex: number, complete: boolean) {
+  await q.query(`INSERT INTO event_checkpoints (name, block, last_tx_index, block_complete) VALUES ($1, $2, $3, $4)
+    ON CONFLICT (name) DO UPDATE SET block = EXCLUDED.block, last_tx_index = EXCLUDED.last_tx_index, block_complete = EXCLUDED.block_complete, updated_at = now()
+    WHERE (event_checkpoints.block, COALESCE(event_checkpoints.last_tx_index, -1), event_checkpoints.block_complete) <= (EXCLUDED.block, EXCLUDED.last_tx_index, EXCLUDED.block_complete)`,
+  [CHECKPOINT, block, txIndex, complete]);
+}
+
+/**
+ * Starts the projector: takes the advisory lock (a second copy waits and writes nothing), then follows blocks from
+ * the checkpoint. On an error it stops and starts again from the checkpoint after retryMs.
+ */
+export function startProjector(db: Db, ledger: SupplyLedger, { retryMs = 3000, useLock = true } = {}) {
+  let stop: (() => void) | undefined; let stopped = false; let timer: NodeJS.Timeout | undefined;
+  const state = { running: false, lastError: null as string | null, lastBlock: null as number | null };
+  const start = async () => {
+    if (stopped) return;
+    if (useLock && !(await db.query<{ ok: boolean }>('SELECT pg_try_advisory_lock($1) AS ok', [LOCK_ID])).rows[0].ok) {
+      timer = setTimeout(() => { void start(); }, retryMs); timer.unref?.(); return;
+    }
+    const cp = await readCheckpoint(db);
+    const from = cp ? (cp.complete ? cp.block + 1 : cp.block) : 0;
+    state.running = true;
+    stop = ledger.blocks(from, async (block, txs) => { await projectBlock(db, block, txs); state.lastBlock = block; state.lastError = null; }, err => {
+      state.running = false; state.lastError = String(err);
+      logger.error('gp2_projector_failed', { error: String(err), retryInMs: retryMs });
+      stop?.();
+      if (!stopped) { timer = setTimeout(() => { void start(); }, retryMs); timer.unref?.(); }
+    });
+  };
+  const ready = start().catch(err => { state.lastError = String(err); logger.error('gp2_projector_start_failed', { error: String(err) }); });
+  return { ready, state, stop() { stopped = true; stop?.(); if (timer) clearTimeout(timer); } };
+}

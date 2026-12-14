@@ -1,0 +1,245 @@
+/**
+ * GP2 operation lifecycle (P0-15; API Design V1.1 §2.3-2.5, FDP-04, DESIGN_BASELINE DBC-05..12).
+ *
+ * TX1   one PostgreSQL transaction: INSERT operations ... ON CONFLICT (user_id, idempotency_key) DO NOTHING, with
+ *       frozen ledger_args (every server-made value, approvedAt and quotaMonth included), both hashes, the holds.
+ *       Same key + same HTTP payload -> the same operation (replay); other payload -> IDEMPOTENCY_KEY_REUSED.
+ * drive under a lease (DBC-06): prepare (txId known) -> attempt row 'prepared' -> endorse -> submit -> 'submitted'
+ *       -> wait commit_wait_ms -> 'valid' / 'invalid'. MVCC/phantom -> new attempt (new txId, same ledger_args) up
+ *       to mvcc_retries. op~ in the chaincode is the business outcome (DBC-07). Nothing is ever closed by age.
+ */
+import { randomBytes } from 'node:crypto';
+import type { Db, Queryable } from '../db.js';
+import { logger } from '../logger.js';
+import { sha256, stableStringify } from '../../../chaincode/shipment/src/supply/canonical.js';
+import { riyadhMonth } from '../../../chaincode/shipment/src/supply/time.js';
+import { EndorseError, LedgerUnavailable, type SupplyLedger } from './ledger.js';
+
+export type Portal = 'ops' | 'unit' | 'supplier' | 'delivery';
+export type OperationState = 'pending' | 'in_flight' | 'committed' | 'rejected' | 'failed' | 'unknown' | 'needs_reconciliation' | 'voided';
+export const FINAL: OperationState[] = ['committed', 'rejected', 'failed', 'voided'];
+
+export interface Gp2Settings { commitWaitMs: number; mvccRetries: number; leaseMs: number; processId: string }
+export const DEFAULT_SETTINGS: Gp2Settings = { commitWaitMs: 2000, mvccRetries: 1, leaseMs: 30_000, processId: `api-${process.pid}-${randomBytes(3).toString('hex')}` };
+
+/** Test-only fault points (API-RC-1..6): a hook that throws SimulatedCrash stops the drive as a process stop would. */
+export type FaultPoint = 'afterPrepared' | 'afterEndorse' | 'afterSubmit' | 'beforeStatus';
+export class SimulatedCrash extends Error { constructor(point: string) { super(`simulated crash at ${point}`); } }
+export interface Deps { db: Db; ledger: SupplyLedger; settings?: Partial<Gp2Settings>; faults?: Partial<Record<FaultPoint, () => void | Promise<void>>> }
+
+export interface OperationRequest {
+  userId: string;
+  portal: Portal;
+  idempotencyKey: string;
+  /** The HTTP contract, hashed into request_payload_hash (method, route template, path parameters, body). */
+  http: { method: string; route: string; params: Record<string, string>; body: unknown };
+  kind: string;                    // chaincode function
+  refType: string; refId: string;
+  identity: string;                // Fabric role identity that signs every attempt
+  ledgerArgs: Record<string, unknown>;
+  dated?: boolean;
+  holds?: { kind: 'stock' | 'quota'; partId: string; locationId: string; qty: number }[];
+  /** 201 for an operation that creates a resource, 200 for an action. */
+  createdStatus?: 200 | 201;
+}
+
+export interface OperationRow {
+  operation_id: string; user_id: string; portal: Portal; kind: string; ref_type: string; ref_id: string; fabric_identity: string;
+  ledger_args: Record<string, unknown>; ledger_payload_hash: string; request_payload_hash: string; state: OperationState; rule: string | null;
+  result: Record<string, unknown> | null; projection_status: string; created_at: string; resolved_at: string | null;
+}
+export interface OperationView { operationId: string; state: OperationState; ledgerStatus: OperationState; projectionStatus: string; rule?: string; result?: Record<string, unknown>; kind: string; ref: { type: string; id: string } }
+export const view = (r: OperationRow): OperationView => ({
+  operationId: r.operation_id, state: r.state, ledgerStatus: r.state, projectionStatus: r.projection_status,
+  ...(r.rule ? { rule: r.rule } : {}), ...(r.result ? { result: r.result } : {}), kind: r.kind, ref: { type: r.ref_type, id: r.ref_id }
+});
+
+export class OperationError extends Error {
+  constructor(public readonly status: number, public readonly code: string, message: string, public readonly extra: Record<string, unknown> = {}) { super(message); }
+}
+
+/** Sortable, unique operation id (ULID layout: 48-bit time + 80-bit random, Crockford base32). */
+const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+export function newOperationId(now = Date.now()): string {
+  let t = now; let time = '';
+  for (let i = 0; i < 10; i++) { time = B32[t % 32] + time; t = Math.floor(t / 32); }
+  const rnd = randomBytes(16); let r = '';
+  for (let i = 0; i < 16; i++) r += B32[rnd[i] % 32];
+  return time + r;
+}
+
+/** approvedAt in Asia/Riyadh (+03:00), as the gateway fixes it once per operation (§2.7). */
+export function riyadhInstant(ms: number): string {
+  return new Date(ms + 3 * 3600_000).toISOString().replace(/\.\d{3}Z$/, '+03:00');
+}
+
+/** The payload hash the chaincode keeps in op~ (WethaqSupply operation.ts): opType + every input but operationId. */
+export function ledgerPayloadHash(kind: string, envelope: Record<string, unknown>): string {
+  const { operationId: _omit, ...rest } = envelope;
+  return sha256(stableStringify({ opType: kind, input: rest }));
+}
+
+const SELECT = `SELECT operation_id, user_id, portal, kind, ref_type, ref_id, fabric_identity, ledger_args, ledger_payload_hash, request_payload_hash, state, rule, result, projection_status, created_at, resolved_at FROM operations`;
+export const getOperation = async (q: Queryable, id: string) => (await q.query<OperationRow>(`${SELECT} WHERE operation_id = $1`, [id])).rows[0];
+
+export async function notice(q: Queryable, row: Pick<OperationRow, 'operation_id' | 'portal' | 'user_id'>, kind: string, payload: Record<string, unknown>) {
+  await q.query('INSERT INTO gp2_events (portal, user_id, operation_id, kind, payload) VALUES ($1, $2, $3, $4, $5)', [row.portal, row.user_id, row.operation_id, kind, JSON.stringify(payload)]);
+}
+
+/** Moves an operation to a state, releasing its holds when the state is final, and announces it. */
+export async function setState(q: Queryable, id: string, state: OperationState, extra: { rule?: string | null; result?: Record<string, unknown> | null } = {}) {
+  const final = FINAL.includes(state);
+  const row = (await q.query<OperationRow>(`UPDATE operations SET state = $2, rule = COALESCE($3, rule), result = COALESCE($4, result),
+      resolved_at = CASE WHEN $5 THEN COALESCE(resolved_at, now()) ELSE NULL END
+    WHERE operation_id = $1 AND state NOT IN ('committed', 'rejected', 'failed', 'voided') RETURNING *`,
+  [id, state, extra.rule ?? null, extra.result ? JSON.stringify(extra.result) : null, final])).rows[0];
+  if (!row) return;                                           // already final (DBC-07): a late outcome changes nothing
+  if (final) {
+    // A committed operation's holds are replaced by the projected values; the others are released.
+    await q.query(`UPDATE holds SET state = $2, resolved_at = now() WHERE operation_id = $1 AND state = 'pending'`, [id, state === 'committed' ? 'replaced' : 'released']);
+  }
+  await notice(q, row, 'operation', { state, rule: row.rule ?? undefined, projectionStatus: row.projection_status });
+}
+
+/** TX1, then drive. Returns the operation as the HTTP response should show it. */
+export async function runOperation(deps: Deps, req: OperationRequest): Promise<{ status: number; replayed: boolean; operation: OperationView }> {
+  const requestPayloadHash = sha256(stableStringify(req.http));
+  const now = Date.now();
+  const operationId = newOperationId(now);
+  const dated = req.dated ? { approvedAt: riyadhInstant(now), quotaMonth: riyadhMonth(now) } : null;
+  const envelope = { ...req.ledgerArgs, ...(dated ? { approvedAt: dated.approvedAt } : {}), operationId, actorId: req.userId };
+  const inserted = await deps.db.transaction(async q => {
+    const row = (await q.query<{ operation_id: string }>(`INSERT INTO operations (operation_id, user_id, idempotency_key, request_payload_hash, portal, kind, ref_type, ref_id,
+        fabric_identity, ledger_args, ledger_payload_hash, approved_at, quota_month)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) ON CONFLICT (user_id, idempotency_key) DO NOTHING RETURNING operation_id`,
+    [operationId, req.userId, req.idempotencyKey, requestPayloadHash, req.portal, req.kind, req.refType, req.refId, req.identity,
+      JSON.stringify(envelope), ledgerPayloadHash(req.kind, envelope), dated?.approvedAt ?? null, dated?.quotaMonth ?? null])).rows[0];
+    if (!row) return false;
+    for (const h of req.holds ?? []) {
+      await q.query('INSERT INTO holds (operation_id, kind, part_id, location_id, month, qty) VALUES ($1, $2, $3, $4, $5, $6)',
+        [operationId, h.kind, h.partId, h.locationId, h.kind === 'quota' ? dated?.quotaMonth ?? riyadhMonth(now) : null, h.qty]);
+    }
+    await notice(q, { operation_id: operationId, portal: req.portal, user_id: req.userId }, 'operation', { state: 'pending' });
+    return true;
+  });
+  if (!inserted) {
+    const existing = (await deps.db.query<OperationRow>(`${SELECT} WHERE user_id = $1 AND idempotency_key = $2`, [req.userId, req.idempotencyKey])).rows[0];
+    if (existing.request_payload_hash !== requestPayloadHash) {
+      throw new OperationError(409, 'IDEMPOTENCY_KEY_REUSED', 'This Idempotency-Key was already used with a different request', { operationId: existing.operation_id });
+    }
+    return { status: httpStatus(existing, req.createdStatus), replayed: true, operation: view(existing) };
+  }
+  await drive(deps, operationId);
+  const row = await getOperation(deps.db, operationId);
+  return { status: httpStatus(row, req.createdStatus), replayed: false, operation: view(row) };
+}
+
+/** HTTP status for an operation's current state (API Design V1.1 §2.4 and §2.5). */
+export function httpStatus(row: Pick<OperationRow, 'state' | 'rule'>, created: 200 | 201 = 200): number {
+  switch (row.state) {
+    case 'committed': return created;
+    case 'rejected': return ruleStatus(row.rule ?? '');
+    case 'voided': return 409;
+    case 'failed': return row.rule === 'LEDGER_UNAVAILABLE' ? 503 : row.rule === 'CONCURRENT_UPDATE' || row.rule === 'OPERATION_CONFLICT' || row.rule === 'OPERATION_VOIDED' ? 409 : row.rule === 'INVALID_INPUT' ? 400 : row.rule === 'UNAUTHORIZED_IDENTITY' || row.rule === 'ACCESS_DENIED' ? 403 : 500;
+    default: return 202;
+  }
+}
+export function ruleStatus(rule: string): number {
+  if (rule === 'SOD_VIOLATION') return 403;
+  if (rule === 'NOT_FOUND_OR_OUT_OF_SCOPE') return 404;
+  if (['OperationAlreadyResolved', 'INVALID_STATE', 'ALREADY_EXISTS', 'PENDING_CANCELLATION', 'NeedNoLongerRequired'].includes(rule)) return 409;
+  return 422;
+}
+
+async function fault(deps: Deps, point: FaultPoint) { await deps.faults?.[point]?.(); }
+
+/** Takes the operation's lease, or returns false if another process holds it (DBC-06). */
+export async function lease(deps: Deps, id: string, s: Gp2Settings): Promise<boolean> {
+  return (await deps.db.query(`UPDATE operations SET lease_owner = $2, lease_until = now() + ($3 || ' milliseconds')::interval
+    WHERE operation_id = $1 AND resolved_at IS NULL AND (lease_until IS NULL OR lease_until < now() OR lease_owner = $2) RETURNING operation_id`,
+  [id, s.processId, String(s.leaseMs)])).rows.length === 1;
+}
+const unlease = (deps: Deps, id: string, s: Gp2Settings) => deps.db.query('UPDATE operations SET lease_owner = NULL, lease_until = NULL WHERE operation_id = $1 AND lease_owner = $2', [id, s.processId]);
+
+/**
+ * Sends attempts for one operation until it has an outcome, is waiting for a commit status, or needs the Resumer.
+ * Every attempt sends the frozen ledger_args unchanged with a new txId (DBC-12).
+ */
+export async function drive(deps: Deps, id: string): Promise<void> {
+  const s = { ...DEFAULT_SETTINGS, ...deps.settings };
+  if (!(await lease(deps, id, s))) return;
+  let crashed = false;
+  try {
+    for (;;) {
+      const op = await getOperation(deps.db, id);
+      if (FINAL.includes(op.state)) return;
+      // Each operation gets mvcc_retries new attempts after a concurrency conflict, across restarts too.
+      const conflicts = (await deps.db.query<{ n: number }>(`SELECT count(*)::int AS n FROM operation_attempts WHERE operation_id = $1 AND state = 'invalid' AND validation_code IN ('MVCC_READ_CONFLICT', 'PHANTOM_READ_CONFLICT')`, [id])).rows[0].n;
+      if (conflicts > s.mvccRetries) { await setState(deps.db, id, 'failed', { rule: 'CONCURRENT_UPDATE' }); return; }
+      const attemptNo = ((await deps.db.query<{ n: number }>('SELECT COALESCE(max(attempt_no), 0)::int AS n FROM operation_attempts WHERE operation_id = $1', [id])).rows[0].n) + 1;
+      let attempt;
+      try { attempt = await deps.ledger.prepare(op.fabric_identity, op.kind, [JSON.stringify(op.ledger_args)]); } catch (err) {
+        return await notSent(deps, id, err);
+      }
+      await deps.db.query(`INSERT INTO operation_attempts (tx_id, operation_id, attempt_no, state) VALUES ($1, $2, $3, 'prepared')`, [attempt.txId, id, attemptNo]);
+      await deps.db.query(`UPDATE operations SET state = 'in_flight' WHERE operation_id = $1 AND state IN ('pending', 'unknown', 'needs_reconciliation')`, [id]);
+      await fault(deps, 'afterPrepared');
+      let resultText: string;
+      try { resultText = await attempt.endorse(); } catch (err) {
+        if (err instanceof EndorseError) {
+          await deps.db.query(`UPDATE operation_attempts SET state = 'endorse_failed', error = $2, updated_at = now() WHERE tx_id = $1`, [attempt.txId, err.message.slice(0, 2000)]);
+          // The chaincode threw: nothing reached the orderer. OPERATION_VOIDED means the operation was voided earlier.
+          await setState(deps.db, id, err.code === 'OPERATION_VOIDED' ? 'voided' : 'failed', { rule: err.code });
+          return;
+        }
+        await deps.db.query(`UPDATE operation_attempts SET state = 'not_sent', error = $2, updated_at = now() WHERE tx_id = $1`, [attempt.txId, String((err as Error).message).slice(0, 2000)]);
+        return await notSent(deps, id, err);
+      }
+      await fault(deps, 'afterEndorse');
+      const result = JSON.parse(resultText) as { outcome: 'Committed' | 'Rejected'; rule?: string; replay?: boolean; result?: Record<string, unknown>; detail?: Record<string, unknown> };
+      if (result.replay) {
+        // op~ already holds the outcome of an earlier attempt: it is the answer, and this attempt need not be sent.
+        await deps.db.query(`UPDATE operation_attempts SET state = 'not_sent', error = 'IDEMPOTENT_REPLAY', updated_at = now() WHERE tx_id = $1`, [attempt.txId]);
+        await setState(deps.db, id, result.outcome === 'Committed' ? 'committed' : 'rejected', { rule: result.rule ?? null });
+        return;
+      }
+      try { await attempt.submit(); } catch (err) {
+        // The envelope may have reached the orderer: the outcome is unknown until the ledger says (never 'failed').
+        await deps.db.query(`UPDATE operation_attempts SET state = 'possibly_submitted', error = $2, updated_at = now() WHERE tx_id = $1`, [attempt.txId, String((err as Error).message).slice(0, 2000)]);
+        await setState(deps.db, id, 'unknown');
+        return;
+      }
+      await deps.db.query(`UPDATE operation_attempts SET state = 'submitted', updated_at = now() WHERE tx_id = $1`, [attempt.txId]);
+      await fault(deps, 'afterSubmit');
+      await fault(deps, 'beforeStatus');
+      const status = await attempt.status(s.commitWaitMs);
+      if (!status) return;                                    // still in flight: 202, the Resumer follows it up
+      const valid = status.code === 'VALID';
+      await deps.db.query(`UPDATE operation_attempts SET state = $2, validation_code = $3, block = $4, updated_at = now() WHERE tx_id = $1`,
+        [attempt.txId, valid ? 'valid' : 'invalid', status.code, status.block]);
+      if (valid) {
+        await setState(deps.db, id, result.outcome === 'Committed' ? 'committed' : 'rejected', { rule: result.rule ?? null, result: result.result ?? result.detail ?? null });
+        return;
+      }
+      if (status.code !== 'MVCC_READ_CONFLICT' && status.code !== 'PHANTOM_READ_CONFLICT') {
+        // Another validation failure (endorsement policy, bad signature...): the attempt changed nothing.
+        await setState(deps.db, id, 'failed', { rule: status.code });
+        return;
+      }
+    }
+  } catch (err) {
+    if (err instanceof SimulatedCrash) { crashed = true; throw err; }
+    logger.error('gp2_operation_drive_failed', { operationId: id, error: String(err) });
+    throw err;
+  } finally {
+    // A simulated crash leaves the lease to expire, as a stopped process would.
+    if (!crashed) await unlease(deps, id, s).catch(() => undefined);
+  }
+}
+
+/** An error before anything was sent, in this live process: failed only if no earlier attempt may have been sent (DBC-08). */
+async function notSent(deps: Deps, id: string, err: unknown) {
+  const open = (await deps.db.query<{ n: number }>(`SELECT count(*)::int AS n FROM operation_attempts WHERE operation_id = $1 AND state IN ('submitted', 'possibly_submitted', 'valid')`, [id])).rows[0].n;
+  if (open) { await setState(deps.db, id, 'unknown'); return; }
+  await setState(deps.db, id, 'failed', { rule: err instanceof LedgerUnavailable ? 'LEDGER_UNAVAILABLE' : 'INTERNAL' });
+}

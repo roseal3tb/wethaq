@@ -40,3 +40,9 @@ GRANT INSERT ON processed_events TO wq_projector;
 GRANT INSERT, UPDATE ON event_checkpoints TO wq_projector;
 GRANT INSERT ON integrity_findings TO wq_projector, wq_app;
 GRANT UPDATE (status, note) ON integrity_findings TO wq_app;
+
+-- GP2 projection and notices.
+GRANT INSERT, UPDATE ON ledger_state TO wq_projector;
+GRANT INSERT, UPDATE, DELETE ON ledger_state_rebuild TO wq_projector;
+GRANT INSERT ON gp2_events TO wq_app, wq_projector;
+GRANT INSERT ON local_supply_blocks TO wq_app;
