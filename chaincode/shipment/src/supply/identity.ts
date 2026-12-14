@@ -3,7 +3,7 @@
  * What the certificate proves: the organization (MSP), the role (wq.role) and the scope (wq.unit, wq.supplier or
  * wq.carrier). It does not prove which employee acted: the gateway passes actorId and is trusted for that.
  */
-import type { Context } from 'fabric-contract-api';
+import type { SupplyCtx } from './ctx';
 import { WqError } from './errors';
 
 export type Msp = 'Org1MSP' | 'Org2MSP' | 'Org3MSP' | 'Org4MSP';
@@ -21,7 +21,7 @@ const ROLES: Record<Msp, Partial<Record<Role, 'wq.unit' | 'wq.supplier' | 'wq.ca
 const SCOPE_VALUE = /^[A-Za-z0-9-]{1,64}$/;
 
 /** Reads and checks the caller's MSP, role and scope. An identity outside the table cannot call GP2 functions. */
-export function callerScope(ctx: Context): Scope {
+export function callerScope(ctx: SupplyCtx): Scope {
   const msp = ctx.clientIdentity.getMSPID() as Msp;
   const allowed = ROLES[msp];
   if (!allowed) throw new WqError('UNAUTHORIZED_IDENTITY', `organization ${msp} has no GP2 role`);

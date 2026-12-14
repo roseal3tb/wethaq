@@ -4,8 +4,8 @@
  * function reads and writes through this layer, which keeps the transaction's writes in memory, merges them into
  * reads and range reads, and writes each changed key once, in key order, at flush().
  */
-import type { ChaincodeStub } from 'fabric-shim';
 import { stableStringify } from './canonical';
+import type { SupplyStub } from './ctx';
 
 /** One change of the world state, as events and the projector carry it (CR-07). */
 export type LedgerChange =
@@ -13,7 +13,7 @@ export type LedgerChange =
   | { action: 'DELETE'; key: string };
 
 type Pending = { value: unknown } | { deleted: true };
-export type Stub = Pick<ChaincodeStub, 'getState' | 'putState' | 'deleteState' | 'createCompositeKey' | 'getStateByPartialCompositeKey' | 'splitCompositeKey'>;
+export type Stub = Pick<SupplyStub, 'getState' | 'putState' | 'deleteState' | 'createCompositeKey' | 'getStateByPartialCompositeKey'>;
 
 /** Byte order of keys, which is how Fabric sorts a range. */
 const byKey = (a: string, b: string) => Buffer.compare(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
@@ -48,7 +48,7 @@ export class TxState {
     const it = await this.stub.getStateByPartialCompositeKey(type, attrs);
     try {
       for (let r = await it.next(); !r.done; r = await it.next()) {
-        found.set(r.value.key, JSON.parse(Buffer.from(r.value.value).toString('utf8')) as T);
+        if (r.value) found.set(r.value.key, JSON.parse(Buffer.from(r.value.value).toString('utf8')) as T);
       }
     } finally { await it.close(); }
     for (const [key, p] of this.pending) {

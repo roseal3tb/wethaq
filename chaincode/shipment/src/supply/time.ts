@@ -3,13 +3,13 @@
  * gateway sets. Asia/Riyadh is a fixed +03:00 offset (no daylight saving), so the month is computed without a
  * time-zone library and stays deterministic.
  */
-import type { Context } from 'fabric-contract-api';
+import type { SupplyCtx } from './ctx';
 
 export const RIYADH_OFFSET_MS = 3 * 3600 * 1000;
 export const DEFAULT_MAX_CLOCK_SKEW_S = 300;
 
 /** Proposal timestamp in milliseconds since the epoch. */
-export function txTimeMs(ctx: Context): number {
+export function txTimeMs(ctx: SupplyCtx): number {
   const ts = ctx.stub.getTxTimestamp();
   const raw = ts.seconds as unknown as number | { toNumber?: () => number; low?: number };
   const seconds = typeof raw === 'number' ? raw : raw.toNumber ? raw.toNumber() : Number(raw.low);

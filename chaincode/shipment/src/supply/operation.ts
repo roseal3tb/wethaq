@@ -13,7 +13,7 @@
  *   6. write      all reads and writes through TxState, then invariants, then one flush in key order
  *   7. close      op~ (Committed), rec~ref~txId, tx~txId and one event carrying every change
  */
-import type { Context } from 'fabric-contract-api';
+import type { SupplyCtx } from './ctx';
 import { sha256, stableStringify } from './canonical';
 import { WqError } from './errors';
 import { authorize, callerScope, sameScope, type Grant, type Scope } from './identity';
@@ -42,7 +42,7 @@ export interface OperationRecord {
 export type Decision = { reject: string; detail?: Record<string, unknown> } | { result?: Record<string, unknown> };
 
 export interface OpContext {
-  ctx: Context;
+  ctx: SupplyCtx;
   scope: Scope;
   txId: string;
   txTimeMs: number;
@@ -84,7 +84,7 @@ export async function maxClockSkewS(tx: TxState): Promise<number> {
   return cfg && Number.isSafeInteger(cfg.value) && cfg.value > 0 ? cfg.value : DEFAULT_MAX_CLOCK_SKEW_S;
 }
 
-export async function runWrite<I>(ctx: Context, spec: WriteSpec<I>, envelope: string): Promise<string> {
+export async function runWrite<I>(ctx: SupplyCtx, spec: WriteSpec<I>, envelope: string): Promise<string> {
   // 1-2. input, then identity (nothing is read from the ledger before both pass)
   const input = parseEnvelope<I>(envelope, spec.schema);
   const scope = callerScope(ctx);
