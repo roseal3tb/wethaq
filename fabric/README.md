@@ -13,6 +13,15 @@ Docker Desktop must be running.
 ./fabric/install.sh          # downloads Fabric 2.5 samples, tools and images (a few minutes)
 ```
 
+## GP2: four organizations, two endorsing peers
+
+Since GP2 (docs/gp2/DESIGN_BASELINE.md, decision D3) the channel has four application organizations. Org1 (Operations)
+and Org2 (Units) have peers and endorse every transaction. Org3 (Supplier) and Org4 (Delivery) are client-only: each
+has its own Fabric CA and MSP but no peer, and its identities submit through peer0.org1's gateway. With four members
+the samples' default channel policies (MAJORITY of all organizations) would need three endorsing organizations, so
+`client-orgs.sh` sets Endorsement and LifecycleEndorsement to `AND(Org1.peer, Org2.peer)` before Org3 and Org4 join.
+Later channel updates need three of the four organization admins; the Org3 and Org4 admins are enrolled for that.
+
 ## First time (and whenever you want a new, empty ledger)
 
 ```bash
@@ -43,7 +52,8 @@ replaces an existing network without asking.
 | `verify-network.sh` | Checks containers, channel membership, the committed definition and both approvals, a chaincode query and certificate expiry |
 | `deploy-chaincode.sh [version] [sequence]` | Builds the chaincode image and deploys it (used by `up.sh`) |
 | `upgrade-chaincode.sh [version]` | Deploys changed chaincode as the next sequence, keeping the ledger |
-| `enroll-identities.sh` | Registers and enrolls the API's `wethaq-app` identity with each organization's CA (used by `up.sh`) |
+| `client-orgs.sh` | GP2: sets the channel's Endorsement and LifecycleEndorsement policies to `AND(Org1.peer, Org2.peer)`, then adds Org3 (Supplier) and Org4 (Delivery) as client-only members with their own CAs (`ca_org3` on 11054, `ca_org4` on 12054) and no peers (used by `up.sh`, fresh channel only) |
+| `enroll-identities.sh` | Registers and enrolls the API's `wethaq-app` identity with the Org1 and Org2 CAs, and the GP2 role identities listed in `role-identities.conf` (`wq.role` plus `wq.unit`, `wq.supplier` or `wq.carrier` in the certificate) (used by `up.sh`) |
 | `renew-identities.sh [1|2]` | Re-enrolls `wethaq-app` with its CA (new certificate and key); keeps the previous identity next to it. Restart the API afterwards |
 | `query.sh tx <txId>` · `history <shipmentId>` · `shipment <shipmentId>` | Reads the ledger directly from a peer with the peer CLI (no API, no PostgreSQL) |
 | `reset.sh` | Deletes the network, its ledger and the identities. Asks you to type `reset` (`--yes` skips the question); `down.sh` is the same script |

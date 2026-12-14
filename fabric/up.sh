@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Creates a fresh Wethaq network: Fabric CAs for both organizations and the orderer, one peer per organization,
-# the channel, the shipment chaincode (as a service, endorsed by both organizations) and the application identities.
+# the channel, the client-only Org3 (Supplier) and Org4 (Delivery) with their own CAs and no peers (GP2),
+# the shipment chaincode (as a service, endorsed by both organizations) and the application identities.
 # Any previous test network and its ledger are removed first, so this is not a restart command: an existing
 # network is only replaced after confirmation (type 'recreate', or pass --recreate). To restart, use ./fabric/start.sh.
 source "$(dirname "$0")/lib.sh"
@@ -38,10 +39,14 @@ phase_done() {
 docker rm -f $CCAAS_CONTAINERS >/dev/null 2>&1 || true
 ./network.sh down
 rm -rf "$IDENTITIES"
+docker run --rm -v "$NET/organizations/fabric-ca:/data" busybox sh -c 'rm -rf /data/org3 /data/org4'
 phase_done "remove any previous network"
 # -ca: the organizations' identities are issued by Fabric CA servers (not cryptogen).
 ./network.sh up createChannel -ca -c "$CHANNEL"
 phase_done "CAs, orderer, peers and channel"
+# GP2: Org3 and Org4 join as client-only members, after the channel's endorsement policies are set to Org1 and Org2.
+"$FABRIC_DIR/client-orgs.sh"
+phase_done "client-only Org3 and Org4"
 "$FABRIC_DIR/deploy-chaincode.sh"
 phase_done "chaincode build, install, approve, commit"
 "$FABRIC_DIR/enroll-identities.sh"

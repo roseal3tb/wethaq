@@ -10,5 +10,7 @@ if [ "${1:-}" != "--yes" ]; then
 fi
 docker rm -f $CCAAS_CONTAINERS >/dev/null 2>&1 || true
 cd "$NET" && ./network.sh down
+# GP2 client-only orgs: their CA folders are written by the CA containers as root (network.sh down skips them).
+docker run --rm -v "$NET/organizations/fabric-ca:/data" busybox sh -c 'rm -rf /data/org3 /data/org4'
 rm -rf "$IDENTITIES"
 echo "Fabric network deleted. Create a new one with ./fabric/up.sh, then run npm run seed -- --reset in wethaq-api."

@@ -15,7 +15,18 @@ CC_POLICY="AND('Org1MSP.peer','Org2MSP.peer')"
 IDENTITIES="$FABRIC_DIR/identities"
 APP_USER="${FABRIC_APP_USER:-wethaq-app}"
 CCAAS_CONTAINERS="peer0org1_${CC_NAME}_ccaas peer0org2_${CC_NAME}_ccaas"
-NETWORK_CONTAINERS="orderer.example.com peer0.org1.example.com peer0.org2.example.com ca_org1 ca_org2 ca_orderer"
+NETWORK_CONTAINERS="orderer.example.com peer0.org1.example.com peer0.org2.example.com ca_org1 ca_org2 ca_orderer ca_org3 ca_org4"
+# GP2 (DESIGN_BASELINE D3): Org3 (Supplier) and Org4 (Delivery) are client-only channel members: each has its own
+# Fabric CA and MSP but no peer, and submits through peer0.org1's gateway. Only Org1 and Org2 peers endorse.
+CLIENT_ORGS="3 4"
+ROLE_IDENTITIES="$FABRIC_DIR/role-identities.conf"
+# The channel's Endorsement and LifecycleEndorsement policies (the samples' default is MAJORITY of all
+# application organizations, which two peers cannot satisfy once four organizations are members).
+CHANNEL_ENDORSERS="AND('Org1MSP.peer','Org2MSP.peer')"
+ca_port() { case $1 in 1) echo 7054 ;; 2) echo 8054 ;; 3) echo 11054 ;; 4) echo 12054 ;; esac; }
+org_dir() { echo "$NET/organizations/peerOrganizations/org$1.example.com"; }
+# TLS root of an organization's CA, as the CA client needs it.
+ca_tls() { if [ "$1" -le 2 ]; then echo "$NET/organizations/fabric-ca/org$1/ca-cert.pem"; else echo "$NET/organizations/fabric-ca/org$1/tls-cert.pem"; fi; }
 
 require_samples() {
   if [ ! -d "$NET" ]; then echo "Fabric is not installed. Run ./fabric/setup.sh first." >&2; exit 1; fi
