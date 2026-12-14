@@ -20,6 +20,7 @@ import { listAlerts, listAudit, listLedgerRecords, listShipments, shipmentTrace 
 import { consistencyReport } from './services/consistency.js';
 import { analyticsRouter, analyticsV1Router } from './services/analytics.js';
 import { addUser, changePassword, resetPassword, updateUser } from './services/users.js';
+import { gp2Router, PORTALS, type Gp2Options } from './gp2/routes.js';
 import { decideRequest, fulfilRequest, listRequests, submitRequest, verifyRequest } from './services/requests.js';
 
 /** The seeded account that /auth/switch signs in as for each demonstration role. */
@@ -32,7 +33,10 @@ export type AppConfig = Pick<Config, 'jwtSecret' | 'jwtTtl' | 'demoRoleSwitch' |
   & Partial<Pick<Config, 'tempPasswordHours' | 'demoTools' | 'production' | 'reconcileIntervalMs' | 'pendingExpiryMs'>>
   & { /** Delay before the event consumer subscribes again after an event could not be applied (tests shorten it). */ resyncDelayMs?: number };
 
-export function createApp({ db, ledger, config, bus = new EventBus() }: { db: Db; ledger: Ledger; config: AppConfig; bus?: EventBus }) {
+/** GP2 portal routes under /api/v1 (P0-14). Without a supply ledger they still sign in and read; writes answer 503. */
+export type Gp2AppOptions = Omit<Gp2Options, 'db' | 'jwtSecret' | 'jwtTtl'>;
+
+export function createApp({ db, ledger, config, bus = new EventBus(), gp2 }: { db: Db; ledger: Ledger; config: AppConfig; bus?: EventBus; gp2?: Gp2AppOptions }) {
   const app = express();
   const tempHours = config.tempPasswordHours ?? 24;
   const demoTools = config.demoTools ?? config.demoRoleSwitch;
@@ -60,8 +64,8 @@ export function createApp({ db, ledger, config, bus = new EventBus() }: { db: Db
     app.use((req, res, next) => {
       res.setHeader('Access-Control-Allow-Origin', config.corsOrigin!);
       res.setHeader('Vary', 'Origin');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Idempotency-Key, X-Request-Id');
-      res.setHeader('Access-Control-Expose-Headers', 'X-Request-Id');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Idempotency-Key, X-Request-Id, Last-Event-ID');
+      res.setHeader('Access-Control-Expose-Headers', 'X-Request-Id, Location, Retry-After, Idempotent-Replayed');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
       if (req.method === 'OPTIONS') return res.sendStatus(204);
       next();
@@ -252,6 +256,7 @@ export function createApp({ db, ledger, config, bus = new EventBus() }: { db: Db
     res.json(updated);
   }));
 
+  app.use('/api/v1', gp2Router({ db, jwtSecret: config.jwtSecret, jwtTtl: config.jwtTtl, ...(gp2 ?? { ledger: null, identities: new Map(), portals: PORTALS }) }));
   app.use('/api', api);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

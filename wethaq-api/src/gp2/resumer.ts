@@ -28,13 +28,23 @@ const OUTCOME: Record<string, OperationState> = { Committed: 'committed', Reject
 
 /** One pass over the open operations of the given portals. Returns how many it resolved or resent. */
 export async function resumeOnce(deps: Deps, opts: ResumerOptions): Promise<number> {
-  const s = { ...DEFAULT_SETTINGS, ...deps.settings };
-  const open = (await deps.db.query<{ operation_id: string; created_at: string }>(`SELECT operation_id, created_at FROM operations
+  const open = (await deps.db.query<{ operation_id: string }>(`SELECT operation_id FROM operations
     WHERE portal = ANY($1) AND resolved_at IS NULL AND (lease_until IS NULL OR lease_until < now()) ORDER BY created_at`, [opts.portals])).rows;
   let handled = 0;
-  for (const { operation_id: id, created_at } of open) {
-    if (!(await lease(deps, id, s))) continue;
+  for (const { operation_id: id } of open) if (await resumeOne(deps, id, opts.reconcileAlertMs)) handled++;
+  return handled;
+}
+
+/**
+ * Follows up one open operation (also the Management "check" action, API Design §6). Returns false if it is final
+ * or another process holds its lease.
+ */
+export async function resumeOne(deps: Deps, id: string, reconcileAlertMs: number): Promise<boolean> {
+  const s = { ...DEFAULT_SETTINGS, ...deps.settings };
+  {
+    if (!(await lease(deps, id, s))) return false;
     const op = await getOperation(deps.db, id);
+    if (!op || op.resolved_at) { await release(deps, id, s.processId); return false; }
     const attempts = (await deps.db.query<{ tx_id: string }>(`SELECT tx_id FROM operation_attempts WHERE operation_id = $1 AND state IN ('prepared', 'submitted', 'possibly_submitted') ORDER BY attempt_no`, [id])).rows;
     let validTx: string | null = null; let unreachable = false;
     for (const a of attempts) {
@@ -47,24 +57,23 @@ export async function resumeOnce(deps: Deps, opts: ResumerOptions): Promise<numb
       } catch (err) { unreachable = true; logger.warn('gp2_resumer_lookup_failed', { operationId: id, error: String(err) }); break; }
     }
     if (unreachable) {
-      const late = Date.now() - new Date(created_at).getTime() > opts.reconcileAlertMs;
+      const late = Date.now() - new Date(op.created_at).getTime() > reconcileAlertMs;
       await setState(deps.db, id, late ? 'needs_reconciliation' : 'unknown');
       if (late && op.state !== 'needs_reconciliation') await notice(deps.db, op, 'reconciliation', { state: 'needs_reconciliation' });
-      await release(deps, id, s.processId); handled++; continue;
+      await release(deps, id, s.processId); return true;
     }
     if (validTx) {
       try {
         const rec = JSON.parse(await deps.ledger.evaluate(op.fabric_identity, 'GetOperation', [id])) as { outcome: string; rule?: string };
         await setState(deps.db, id, OUTCOME[rec.outcome] ?? 'unknown', { rule: rec.rule ?? null });
       } catch (err) { logger.warn('gp2_resumer_outcome_failed', { operationId: id, error: String(err) }); }
-      await release(deps, id, s.processId); handled++; continue;
+      await release(deps, id, s.processId); return true;
     }
     // No attempt is known to the ledger: send a new one with the same ledger_args (drive takes the lease again).
     await release(deps, id, s.processId);
     await drive(deps, id);
-    handled++;
+    return true;
   }
-  return handled;
 }
 
 const release = (deps: Deps, id: string, owner: string) => deps.db.query('UPDATE operations SET lease_owner = NULL, lease_until = NULL WHERE operation_id = $1 AND lease_owner = $2', [id, owner]);

@@ -263,7 +263,7 @@ describe('OpenAPI document', () => {
         if (layer.route) for (const m of Object.keys(layer.route.methods)) routes.push(`${m.toUpperCase()} ${prefix}${layer.route.path}`);
         else if (layer.name === 'router' && layer.handle?.stack) {
           const mount = String(layer.regexp?.source ?? '').replace(/^\^/, '').replace('\\/?(?=\\/|$)', '').replace(/\\\//g, '/');
-          const prefixPart = mount === '/api' ? '' : mount;
+          const prefixPart = mount.replace(/^\/api(?=\/|$)/, '');   // documented paths are relative to the /api server
           walk(layer.handle.stack, prefix + prefixPart);
         }
       }
