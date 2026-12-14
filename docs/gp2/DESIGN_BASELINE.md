@@ -132,3 +132,15 @@
 ### 9. ملاحظات بيئة من 00A (للـ CI وPhase 00B)
 
 - **DBC-53** خطوة E2E في `fabric.yml` لا تضبط `DEMO_ROLE_SWITCH=true` ولا `JWT_SECRET` ثابت منذ `c5be023`؛ الاختبار يفشل محليًا بدونهما وينجح بهما. التصحيح في P0-20.
+
+## 4. ملاحظات التنفيذ في Phase 00B (للمراجعة في PR #24)
+
+قرارات تنفيذ صغيرة اتُّخذت أثناء البناء لتطبيق DBC-45 (وظائف GP1 تبقى تعمل) دون تغيير التصميم المجمّد. كل بند قابل للتراجع قبل الدمج.
+
+- **IN-01 (P0-05)** سياسات القناة `Endorsement` و`LifecycleEndorsement` تُضبط إلى `AND(Org1.peer, Org2.peer)` **قبل** انضمام Org3 وOrg4، فيكفي توقيع Admin لـ Org1 وOrg2 (أغلبية من اثنين)، وإضافة Org4 تكفيها أغلبية من ثلاثة. لا حاجة لتوقيع Org3 المحلي عند الإنشاء (بخلاف الـ spike). أي تعديل لاحق للقناة يحتاج 3 من 4، ولهذا يُسجَّل Admin لـ Org3 وOrg4.
+- **IN-02 (P0-05)** قيم النطاق في `fabric/role-identities.conf` (`LOC-DS`، `LOC-DC`، `SUP-1`، `SUP-2`، `CAR-1`) [ASSUMPTION] من بيانات العرض، وتُعدَّل مع seed المراحل 01–04.
+- **IN-03 (P0-10)** مستمع أحداث GP1 يتجاهل أحداث `WethaqSupply`. اكتُشف على الشبكة الفعلية أن أول حدث GP2 كان يوقف إسقاط GP1 ويعيد نفس البلوك بلا نهاية. أحداث GP2 يطبقها الـ Projector (P0-17) من البلوكات الكاملة.
+- **IN-04 (P0-10)** `tx~txId` مشترك بين العقدين، وقيمته في GP2 `{ref, fn, contract: "WethaqSupply"}`. دالة GP1 `ReadTransactionRecord` تعيد فراغًا لمؤشر GP2 بدل أن تفشل.
+- **IN-05 (P0-11)** `users.role_id` وأسماء أدوار GP1 الستة تبقى لشاشات GP1. أدوار GP2 في `user_roles`، مع trigger يحوّل دور GP1 إلى دوره في GP2: Planner وDispatcher إلى Warehouse، وApprover إلى Management. حساب Receiver في GP1 بلا وحدة لا يأخذ دورًا في GP2 حتى يحدده الـ Admin. تطبيق الـ migration يرفع `session_version` لكل حساب، فيُطلب تسجيل دخول جديد مرة واحدة.
+- **IN-06 (P0-12)** `ledger_operations` في GP1 **لا يُعاد تسميته** (Database §2 كانت تقترح إعادة التسمية)، لأن كود GP1 يكتب فيه. عمليات GP2 تستخدم جدولي `operations` و`operation_attempts` جديدين. تعميم `ledger_records` (`ref_type`/`ref_id`) مؤجل إلى أول جدول إسقاط في GP2 (P0-17/P01).
+- **IN-07 (P0-13)** `wq_app` و`wq_projector` أدوار بلا LOGIN وبلا كلمة مرور في المستودع، والنشر يمنحها لحسابات الدخول. `wq_app` يحتفظ بصلاحية الكتابة على جداول GP1 لأن كود GP1 يكتبها. اختبار PRJ-3 على جداول إسقاط GP2 يأتي معها في P01، والإطار الحالي يختبر `operations.projection_status` و`processed_events`.
