@@ -63,3 +63,4 @@ html[data-theme="dark"] .gp2-root{--g-ink:#E6ECF0;--g-muted:#AEBBC6;--g-bg:#0E18
 .gp2-form-grid{display:grid;grid-template-columns:minmax(160px,240px) 1fr;align-items:center}.gp2-form-grid .gp2-actions{grid-column:1/-1}
 .gp2-root .gp2-badge{margin-left:6px}
 @media (max-width:760px){.gp2-form-grid{grid-template-columns:1fr}.gp2-grid{grid-template-columns:1fr}}
+.gp2-root p a:not(.gp2-btn),.gp2-root dd a:not(.gp2-btn){text-decoration:underline}

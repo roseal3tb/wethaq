@@ -35,11 +35,13 @@ export const ids = {
   management: { msp: 'Org1MSP', attrs: { 'wq.role': 'management' } },
   auditor: { msp: 'Org1MSP', attrs: { 'wq.role': 'auditor' } },
   warehouse: { msp: 'Org1MSP', attrs: { 'wq.role': 'warehouse' } },
+  procurement: { msp: 'Org1MSP', attrs: { 'wq.role': 'procurement' } },
   gp1App: { msp: 'Org1MSP', attrs: { 'wethaq.role': 'application' } },
   requesterDS: { msp: 'Org2MSP', attrs: { 'wq.role': 'requester', 'wq.unit': 'LOC-DS' } },
   requesterDC: { msp: 'Org2MSP', attrs: { 'wq.role': 'requester', 'wq.unit': 'LOC-DC' } },
   requesterNoUnit: { msp: 'Org2MSP', attrs: { 'wq.role': 'requester' } },
   supplier1: { msp: 'Org3MSP', attrs: { 'wq.role': 'supplier', 'wq.supplier': 'SUP-1' } },
+  supplier2: { msp: 'Org3MSP', attrs: { 'wq.role': 'supplier', 'wq.supplier': 'SUP-2' } },
   carrier1: { msp: 'Org4MSP', attrs: { 'wq.role': 'delivery', 'wq.carrier': 'CAR-1' } },
   org3AsManagement: { msp: 'Org3MSP', attrs: { 'wq.role': 'management' } }
 } satisfies Record<string, Identity>;

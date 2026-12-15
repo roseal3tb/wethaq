@@ -17,7 +17,7 @@ export function canReadOperation(caller: Scope, op: OperationRecord): boolean {
 }
 
 /** Object types GetObject (CC-R1) serves (Phases 01-02). */
-export const READABLE_TYPES = ['req', 'stock', 'policy', 'quota', 'pn', 'shp'];
+export const READABLE_TYPES = ['req', 'stock', 'policy', 'quota', 'pn', 'shp', 'po', 'pol', 'rcv', 'dsc'];
 const ORG1_READERS = ['management', 'warehouse', 'procurement', 'auditor', 'reconciler'];
 
 /**
@@ -26,6 +26,13 @@ const ORG1_READERS = ['management', 'warehouse', 'procurement', 'auditor', 'reco
  */
 export function canReadObject(caller: Scope, type: string, attrs: string[], value: Record<string, unknown>): boolean {
   if (caller.msp === 'Org1MSP') return ORG1_READERS.includes(caller.role);
+  // A supplier reads its own purchase orders and the inbound shipments it sent; nothing of other suppliers (SEC-4).
+  if (caller.msp === 'Org3MSP') {
+    if (!caller.supplier) return false;
+    if (type === 'po') return value.supplierId === caller.supplier;
+    if (type === 'shp') return value.direction === 'inbound' && value.from === caller.supplier;
+    return false;
+  }
   if (caller.msp !== 'Org2MSP' || !caller.unit) return false;
   if (type === 'req') return value.unitId === caller.unit;
   if (type === 'policy' || type === 'quota') return attrs[0] === caller.unit;

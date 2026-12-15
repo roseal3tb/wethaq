@@ -10,6 +10,7 @@ import { Context, Contract, Info, Returns, Transaction } from 'fabric-contract-a
 import { VOID_OPERATION } from './functions';
 import { PHASE01_FUNCTIONS as P1 } from './phase01';
 import { PHASE02_FUNCTIONS as P2 } from './phase02';
+import { PHASE03_FUNCTIONS as P3 } from './phase03';
 import { runWrite } from './operation';
 import { getObject, getOperation } from './reads';
 
@@ -68,7 +69,39 @@ export class SupplyContract extends Contract {
   @Transaction() @Returns('string')
   public async ContinueAllocation(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P2.ContinueAllocation, envelope); }
 
-  /** CC-R1. One object by type (req, stock, policy, quota, pn, shp) and its key attributes as a JSON array, if the caller may read it. */
+  /** CC-13. {needId, partId, qty, source: manual|forecast, alertId?, forecastRunId?, forecastHash?, reasonHash}. Org1 Warehouse. */
+  @Transaction() @Returns('string')
+  public async RaisePurchaseNeed(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P3.RaisePurchaseNeed, envelope); }
+
+  /** CC-14. {needId, approve, decisionHash}. Org1 Management, not the account that raised it. */
+  @Transaction() @Returns('string')
+  public async DecidePurchaseNeed(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P3.DecidePurchaseNeed, envelope); }
+
+  /** CC-15. {poId, supplierId, partId, needs[{needId, qty}], expectedDate}. Org1 Procurement (the purchase approval). */
+  @Transaction() @Returns('string')
+  public async IssuePurchaseOrder(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P3.IssuePurchaseOrder, envelope); }
+
+  /** CC-16. {needId, reason: Covered|Rejected, decisionHash}. Org1 Procurement: closes the unordered rest of a need. */
+  @Transaction() @Returns('string')
+  public async RejectPurchase(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P3.RejectPurchase, envelope); }
+
+  /** CC-17. {poId, accept, expectedDate?, declineReasonHash?}. Org3 Supplier of the order. */
+  @Transaction() @Returns('string')
+  public async RespondToPurchaseOrder(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P3.RespondToPurchaseOrder, envelope); }
+
+  /** CC-18. {poId, shipmentId, qty, sids?, serialListHash?}. Org3 Supplier of the order. */
+  @Transaction() @Returns('string')
+  public async ShipPurchaseOrder(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P3.ShipPurchaseOrder, envelope); }
+
+  /** CC-22. {shipmentId, receiptNo, acceptedQty, damagedQty, shortageQty, mismatchQty, final, *Sids?, damagedDiscrepancyId?, shortDiscrepancyId?}. Org1 Warehouse. */
+  @Transaction() @Returns('string')
+  public async ReceiveSupply(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P3.ReceiveSupply, envelope); }
+
+  /** CC-24. {discrepancyId, resolution, qty, sids?, decisionHash, dispositionHash?}. Org1 Management. Inbound in Phase 03. */
+  @Transaction() @Returns('string')
+  public async ResolveDiscrepancy(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P3.ResolveDiscrepancy, envelope); }
+
+  /** CC-R1. One object by type (req, stock, policy, quota, pn, shp, po, pol, rcv, dsc) and its key attributes as a JSON array, if the caller may read it. */
   @Transaction(false) @Returns('string')
   public async GetObject(ctx: Context, objectType: string, attributes: string): Promise<string> { return getObject(ctx as never, objectType, attributes); }
 

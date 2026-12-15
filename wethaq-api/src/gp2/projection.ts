@@ -1,5 +1,5 @@
 /**
- * Typed projection of Phase 01-02 objects (P1-11, P2-05; Database Design V1.2 §5.2-5.3, FDP-03, FDP-05). Called by
+ * Typed projection of Phase 01-03 objects (P1-11, P2-05, P3-10; Database Design V1.2 §5.2-5.3, FDP-03, FDP-05). Called by
  * applyWriteSet for every WethaqSupply key it applies to ledger_state, in the same PostgreSQL transaction and only
  * when the change is newer than the stored row, so the typed tables follow the same (block, txIndex) order.
  * Typed rows are a function of the ledger_state row alone (plus off-chain text for display), so verifyTypedProjection
@@ -11,7 +11,7 @@ type Json = Record<string, unknown>;
 const num = (v: unknown) => (typeof v === 'number' ? v : 0);
 
 /** The types this module projects; every other GP2 type stays in ledger_state only. */
-export const TYPED = new Set(['policy', 'quota', 'stock', 'wait', 'pn', 'ser', 'req', 'shp']);
+export const TYPED = new Set(['policy', 'quota', 'stock', 'wait', 'pn', 'ser', 'req', 'shp', 'po', 'pol', 'rcv', 'dsc']);
 
 export async function applyTyped(q: Queryable, type: string, attrs: string[], value: Json | null, block: number, txIndex: number): Promise<void> {
   const pos = [block, txIndex];
@@ -65,13 +65,7 @@ export async function applyTyped(q: Queryable, type: string, attrs: string[], va
     case 'ser': {
       const [part, sid] = attrs;
       if (!value) return;
-      // A serial that moves into a shipment gets a 'Listed' movement from its previous custody (P2-05).
-      if (value.custodyType === 'shipment') {
-        const before = (await q.query<{ custody_ref: string }>('SELECT custody_ref FROM serials WHERE sid = $1', [sid])).rows[0];
-        const to = (await q.query<{ to_ref: string }>('SELECT to_ref FROM gp2_shipments WHERE shipment_id = $1', [value.custodyRef])).rows[0];
-        await q.query(`INSERT INTO serial_movements (sid, part_id, shipment_id, from_ref, to_ref, event, ledger_block, ledger_tx_index) VALUES ($1, $2, $3, $4, $5, 'Listed', $6, $7)
-          ON CONFLICT (shipment_id, sid, event) DO NOTHING`, [sid, part, value.custodyRef, before?.custody_ref ?? null, to?.to_ref ?? null, ...pos]);
-      }
+      await serialMovement(q, part, sid, value, block, txIndex);
       await q.query(`INSERT INTO serials (sid, part_id, custody_type, custody_ref, status, ledger_block, ledger_tx_index) VALUES ($1, $2, $3, $4, $5, $6, $7)
         ON CONFLICT (sid) DO UPDATE SET custody_type = EXCLUDED.custody_type, custody_ref = EXCLUDED.custody_ref, status = EXCLUDED.status, ledger_block = EXCLUDED.ledger_block, ledger_tx_index = EXCLUDED.ledger_tx_index`,
       [sid, part, value.custodyType, value.custodyRef, value.status, ...pos]);
@@ -94,10 +88,79 @@ export async function applyTyped(q: Queryable, type: string, attrs: string[], va
         num(value.shortDeclared), num(value.awaiting), value.status, value.carrierId ?? null, value.serialized === true, value.serialListHash ?? null,
         value.deliveryConfirmedByCarrier === true, value.dispatchedBy, value.dispatchedAt, ...pos]);
       // A write set is applied in key order, so ser~ (listed movements) comes before shp~ in the same transaction.
-      await q.query('UPDATE serial_movements SET to_ref = $2 WHERE shipment_id = $1 AND to_ref IS NULL', [value.shipmentId, value.to]);
+      await q.query("UPDATE serial_movements SET to_ref = $2 WHERE shipment_id = $1 AND event = 'Listed' AND to_ref IS NULL", [value.shipmentId, value.to]);
+      return;
+    }
+    case 'po': {
+      if (!value) return;
+      const h = (value.history ?? {}) as Record<string, number>;
+      await q.query(`INSERT INTO purchase_orders (po_id, supplier_id, part_id, location_id, ordered_qty, unshipped_qty, in_transit_qty, disputed_qty, accepted_qty, short_closed_qty,
+          declined_qty, shipped_total, rejected_total, short_declared_total, found_total, replaced_total, closed_short_total, supplier_accepted, links, expected_date, status,
+          issued_by, issued_at, ledger_block, ledger_tx_index)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
+        ON CONFLICT (po_id) DO UPDATE SET unshipped_qty = EXCLUDED.unshipped_qty, in_transit_qty = EXCLUDED.in_transit_qty, disputed_qty = EXCLUDED.disputed_qty,
+          accepted_qty = EXCLUDED.accepted_qty, short_closed_qty = EXCLUDED.short_closed_qty, declined_qty = EXCLUDED.declined_qty, shipped_total = EXCLUDED.shipped_total,
+          rejected_total = EXCLUDED.rejected_total, short_declared_total = EXCLUDED.short_declared_total, found_total = EXCLUDED.found_total, replaced_total = EXCLUDED.replaced_total,
+          closed_short_total = EXCLUDED.closed_short_total, supplier_accepted = EXCLUDED.supplier_accepted, expected_date = EXCLUDED.expected_date, status = EXCLUDED.status,
+          ledger_block = EXCLUDED.ledger_block, ledger_tx_index = EXCLUDED.ledger_tx_index`,
+      [value.poId, value.supplierId, value.partId, value.loc, value.ordered, num(value.unshipped), num(value.inTransit), num(value.disputed), num(value.accepted),
+        num(value.shortClosed), num(value.declined), num(h.shippedTotal), num(h.rejectedTotal), num(h.shortDeclaredTotal), num(h.foundTotal), num(h.replacedTotal),
+        num(h.closedShortTotal), value.supplierAccepted === true, value.links ?? [], value.expectedDate, value.status, value.issuedBy, value.issuedAt, ...pos]);
+      return;
+    }
+    case 'pol': {
+      if (!value) return;
+      await q.query(`INSERT INTO purchase_order_needs (po_id, need_id, qty, delivered_qty, returned_qty, ledger_block, ledger_tx_index) VALUES ($1, $2, $3, $4, $5, $6, $7)
+        ON CONFLICT (po_id, need_id) DO UPDATE SET qty = EXCLUDED.qty, delivered_qty = EXCLUDED.delivered_qty, returned_qty = EXCLUDED.returned_qty,
+          ledger_block = EXCLUDED.ledger_block, ledger_tx_index = EXCLUDED.ledger_tx_index`,
+      [value.poId, value.needId, value.qty, num(value.delivered), num(value.returned), ...pos]);
+      return;
+    }
+    case 'rcv': {
+      if (!value) return;
+      await q.query(`INSERT INTO receipts (shipment_id, receipt_no, accepted_qty, damaged_qty, shortage_qty, mismatch_qty, total_qty, final, discrepancy_ids, received_by, received_at,
+          ledger_block, ledger_tx_index) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) ON CONFLICT (shipment_id, receipt_no) DO NOTHING`,
+      [value.shipmentId, value.receiptNo, num(value.accepted), num(value.damaged), num(value.shortage), num(value.mismatch), value.total, value.final === true,
+        value.discrepancyIds ?? [], value.receivedBy, value.receivedAt, ...pos]);
+      return;
+    }
+    case 'dsc': {
+      if (!value) return;
+      const res = (value.resolutions ?? []) as { resolution: string }[];
+      await q.query(`INSERT INTO discrepancies (discrepancy_id, direction, type, qty, resolved_qty, shipment_id, po_id, request_id, part_id, location_id, expected_serials,
+          presented_serials, status, last_resolution, raised_by, raised_at, ledger_block, ledger_tx_index)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+        ON CONFLICT (discrepancy_id) DO UPDATE SET resolved_qty = EXCLUDED.resolved_qty, status = EXCLUDED.status, last_resolution = EXCLUDED.last_resolution,
+          ledger_block = EXCLUDED.ledger_block, ledger_tx_index = EXCLUDED.ledger_tx_index`,
+      [value.discrepancyId, value.direction, value.type, value.qty, num(value.resolvedQty), value.shipmentId, value.poId ?? null, value.requestId ?? null, value.partId, value.loc,
+        ((value.expectedSids ?? []) as unknown[]).length, ((value.presentedSids ?? []) as unknown[]).length, value.status, res.length ? res[res.length - 1].resolution : null,
+        value.raisedBy, value.raisedAt, ...pos]);
       return;
     }
   }
+}
+
+/**
+ * serial_movements (P2-05, P3-10): one row per serial and shipment event, derived from the serial's previous custody
+ * (the serials row, still unchanged here) and its new one. Listed: into a shipment; Received / Rejected: from a
+ * shipment into a location; Held: missing at receipt; Found / WrittenOff / Lost: a discrepancy resolution.
+ */
+async function serialMovement(q: Queryable, part: string, sid: string, v: Json, block: number, txIndex: number) {
+  const before = (await q.query<{ custody_type: string; custody_ref: string; status: string }>('SELECT custody_type, custody_ref, status FROM serials WHERE sid = $1', [sid])).rows[0];
+  const lastShipment = async () => (await q.query<{ shipment_id: string }>('SELECT shipment_id FROM serial_movements WHERE sid = $1 ORDER BY ledger_block DESC, ledger_tx_index DESC, movement_id DESC LIMIT 1', [sid])).rows[0]?.shipment_id;
+  let event: string | null = null; let shipmentId: string | undefined; let from: string | null = null; let to: string | null = null;
+  if (v.custodyType === 'shipment' && v.status === 'In Transit') {
+    event = 'Listed'; shipmentId = v.custodyRef as string; from = before?.custody_ref ?? null;
+    to = (await q.query<{ to_ref: string }>('SELECT to_ref FROM gp2_shipments WHERE shipment_id = $1', [shipmentId])).rows[0]?.to_ref ?? null;
+  } else if (v.status === 'Held') { event = 'Held'; shipmentId = v.custodyRef as string; }
+  else if (v.status === 'Lost') { event = 'Lost'; shipmentId = v.custodyRef as string; }
+  else if (before?.custody_type === 'shipment' && v.custodyType === 'location') {
+    shipmentId = before.custody_ref; to = v.custodyRef as string;
+    event = before.status === 'Held' ? 'Found' : v.status === 'Rejected' ? 'Rejected' : 'Received';
+  } else if (v.status === 'WrittenOff' && before?.status !== 'WrittenOff') { event = 'WrittenOff'; shipmentId = await lastShipment(); from = v.custodyRef as string; }
+  if (!event || !shipmentId) return;
+  await q.query(`INSERT INTO serial_movements (sid, part_id, shipment_id, from_ref, to_ref, event, ledger_block, ledger_tx_index) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    ON CONFLICT (shipment_id, sid, event) DO NOTHING`, [sid, part, shipmentId, from, to, event, block, txIndex]);
 }
 
 async function projectRequest(q: Queryable, r: Json, block: number, txIndex: number) {
@@ -169,6 +232,21 @@ export async function verifyTypedProjection(q: Queryable): Promise<TypedDifferen
     UNION ALL SELECT 'ser', s.attributes[2], 'serial custody differs or is missing' FROM s
       LEFT JOIN serials x ON x.sid = s.attributes[2]
       WHERE s.object_type = 'ser' AND (x.sid IS NULL OR x.custody_ref <> s.value->>'custodyRef' OR x.status <> s.value->>'status')
+    UNION ALL SELECT 'po', s.attributes[1], 'purchase order differs or is missing' FROM s
+      LEFT JOIN purchase_orders o ON o.po_id = s.attributes[1]
+      WHERE s.object_type = 'po' AND (o.po_id IS NULL OR o.status <> s.value->>'status' OR o.unshipped_qty <> (s.value->>'unshipped')::int
+        OR o.in_transit_qty <> (s.value->>'inTransit')::int OR o.disputed_qty <> (s.value->>'disputed')::int OR o.accepted_qty <> (s.value->>'accepted')::int
+        OR o.short_closed_qty <> (s.value->>'shortClosed')::int OR o.declined_qty <> (s.value->>'declined')::int
+        OR o.replaced_total <> (s.value->'history'->>'replacedTotal')::int OR o.shipped_total <> (s.value->'history'->>'shippedTotal')::int)
+    UNION ALL SELECT 'pol', array_to_string(s.attributes, '/'), 'order link differs or is missing' FROM s
+      LEFT JOIN purchase_order_needs l ON l.po_id = s.attributes[1] AND l.need_id = s.attributes[2]
+      WHERE s.object_type = 'pol' AND (l.po_id IS NULL OR l.delivered_qty <> (s.value->>'delivered')::int OR l.returned_qty <> (s.value->>'returned')::int)
+    UNION ALL SELECT 'rcv', array_to_string(s.attributes, '/'), 'receipt differs or is missing' FROM s
+      LEFT JOIN receipts r ON r.shipment_id = s.attributes[1] AND r.receipt_no = s.attributes[2]::int
+      WHERE s.object_type = 'rcv' AND (r.shipment_id IS NULL OR r.total_qty <> (s.value->>'total')::int OR r.accepted_qty <> (s.value->>'accepted')::int)
+    UNION ALL SELECT 'dsc', s.attributes[1], 'discrepancy differs or is missing' FROM s
+      LEFT JOIN discrepancies d ON d.discrepancy_id = s.attributes[1]
+      WHERE s.object_type = 'dsc' AND (d.discrepancy_id IS NULL OR d.resolved_qty <> (s.value->>'resolvedQty')::int OR d.status <> s.value->>'status')
     ORDER BY 1, 2`)).rows;
   return rows;
 }

@@ -1,0 +1,87 @@
+/**
+ * Phase 03 data for the portals: purchase needs, purchase orders, inbound shipments, discrepancies and the supplier's
+ * own orders (API Design V1.1 §3.2, §3.3), plus the checks the forms show before sending. The chaincode decides.
+ */
+import { call } from './api';
+import type { Portal } from './operation';
+
+export interface NeedRow { needId: string; partId: string; partName: string; locationId: string; qty: number; unordered: number; onOrder: number; delivered: number; closed: number; source: string; requestId: string | null; status: string }
+export interface Coverage { shortfall: number; onOrder: number; uncovered: number; onHand: number; available: number; ip: number; waitingRequests: number; orderableNow: number }
+export interface NeedDetail {
+  needId: string; partId: string; partName: string; locationId: string; source: string; requestId: string | null; reason: string | null; status: string; qty: number;
+  quantities: { unordered: number; onOrder: number; delivered: number; closed: number }; closeReason: string | null; raisedBy: string | null; decidedBy: string | null;
+  coverage: Coverage; orders: { poId: string; supplierId: string; status: string; qty: number; delivered: number; returned: number }[];
+}
+export interface PoQuantities { unshipped: number; inTransit: number; disputed: number; accepted: number; shortClosed: number; declined: number }
+export interface PoHistory { shipped: number; rejected: number; shortDeclared: number; found: number; replaced: number; closedShort: number }
+export interface PoView {
+  poId: string; supplierId: string; supplierName: string; partId: string; partName: string; serialized: boolean; locationId: string; ordered: number; status: string;
+  supplierAccepted: boolean; expectedDate: string; quantities: PoQuantities; open: number; history: PoHistory; issuedBy?: string | null; issuedAt: string;
+}
+export interface InboundShipment { shipmentId: string; poId: string; partId: string; partName: string; supplierId: string; to: string; shipped: number; accepted: number; rejected: number; shortDeclared: number; awaiting: number; status: string; serialized: boolean; shippedAt: string }
+export interface SerialTrace { serialNo: string | null; events: string[]; status: string | null }
+export interface DiscrepancyRow { discrepancyId: string; direction: string; type: string; qty: number; resolved: number; open: number; shipmentId: string; poId: string | null; supplierId: string | null; partId: string; partName: string; serialized: boolean; locationId: string; status: string; lastResolution: string | null; raisedAt: string }
+export interface PoDetail extends PoView {
+  links?: { needId: string; qty: number; delivered: number; returned: number; open: number; needStatus: string; source: string; requestId: string | null }[];
+  shipments: InboundShipment[]; discrepancies: DiscrepancyRow[];
+}
+export interface InboundDetail extends InboundShipment {
+  serials: SerialTrace[]; nextReceiptNo: number;
+  receipts: { receiptNo: number; accepted: number; damaged: number; shortage: number; mismatch: number; final: boolean; discrepancyIds: string[]; receivedBy: string | null; receivedAt: string }[];
+}
+export interface DiscrepancyDetail extends DiscrepancyRow {
+  reason: string | null; expectedSerials: { serialNo: string | null; resolved: boolean }[]; presentedSerials: { serialNo: string | null }[];
+  resolutions: { resolution: string; qty: number; serials: (string | null)[]; by: string; at: string }[]; allowedResolutions: string[];
+}
+
+const get = <T,>(portal: Portal, path: string) => call<T>(portal, path).then(r => r.body);
+const e = encodeURIComponent;
+export const procurementApi = {
+  needs: (status?: string) => get<{ items: NeedRow[] }>('ops', `/ops/purchase-needs${status ? `?status=${e(status)}` : ''}`).then(r => r.items),
+  need: (id: string) => get<NeedDetail>('ops', `/ops/purchase-needs/${e(id)}`),
+  suppliers: () => get<{ items: { supplierId: string; name: string; active: boolean }[] }>('ops', '/ops/suppliers').then(r => r.items),
+  orders: () => get<{ items: PoView[] }>('ops', '/ops/purchase-orders').then(r => r.items),
+  order: (id: string) => get<PoDetail>('ops', `/ops/purchase-orders/${e(id)}`),
+  inbound: () => get<{ items: InboundShipment[] }>('ops', '/ops/inbound-shipments').then(r => r.items),
+  inboundOne: (id: string) => get<InboundDetail>('ops', `/ops/inbound-shipments/${e(id)}`),
+  discrepancies: () => get<{ items: DiscrepancyRow[] }>('ops', '/ops/discrepancies').then(r => r.items),
+  discrepancy: (id: string) => get<DiscrepancyDetail>('ops', `/ops/discrepancies/${e(id)}`),
+  supplierOrders: () => get<{ items: PoView[] }>('supplier', '/supplier/purchase-orders').then(r => r.items),
+  supplierOrder: (id: string) => get<PoDetail>('supplier', `/supplier/purchase-orders/${e(id)}`),
+  supplierShipments: () => get<{ items: InboundShipment[] }>('supplier', '/supplier/shipments').then(r => r.items)
+};
+
+/** FDP-01 buckets in the order of an order's life, for the bar and the table. */
+export const PO_BUCKETS: { key: keyof PoQuantities; label: string; tone: string }[] = [
+  { key: 'unshipped', label: 'Not shipped', tone: 'warning' },
+  { key: 'inTransit', label: 'In transit', tone: 'waiting' },
+  { key: 'disputed', label: 'Disputed', tone: 'danger' },
+  { key: 'accepted', label: 'Accepted', tone: 'success' },
+  { key: 'shortClosed', label: 'Closed short', tone: 'neutral' },
+  { key: 'declined', label: 'Declined', tone: 'neutral' }
+];
+
+/** What the issue form can order for one need now (CR-01): a shortfall need only up to what is uncovered. */
+export function orderProblems(input: { qty: number; unordered: number; orderableNow: number; supplierId: string; expectedDate: string; today: string }) {
+  const p: string[] = [];
+  if (!input.supplierId) p.push('Choose a supplier.');
+  if (!Number.isInteger(input.qty) || input.qty < 1) p.push('Enter a whole quantity of at least 1.');
+  else if (input.qty > input.unordered) p.push(`Only ${input.unordered} of this need is not ordered yet.`);
+  else if (input.qty > input.orderableNow) p.push(`Only ${input.orderableNow} is still uncovered now; the ledger would refuse more.`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.expectedDate)) p.push('Enter the expected delivery date.');
+  else if (input.expectedDate < input.today) p.push('The expected date is in the past.');
+  return p;
+}
+
+/** Receipt counts against what the shipment still awaits (FDP-06): accepted + damaged + short ≤ awaiting, at least 1. */
+export function receiptProblems(input: { awaiting: number; accepted: number; damaged: number; shortage: number; final: boolean; note: string; minChars: number }) {
+  const p: string[] = [];
+  const nums = [input.accepted, input.damaged, input.shortage];
+  if (nums.some(n => !Number.isInteger(n) || n < 0)) p.push('Quantities must be whole numbers, 0 or more.');
+  const counted = input.accepted + input.damaged + (input.final ? 0 : input.shortage);
+  if (counted > input.awaiting) p.push(`Only ${input.awaiting} units are still awaited in this shipment.`);
+  if (counted === 0 && !(input.final && input.awaiting > 0)) p.push('Count at least one unit.');
+  const short = input.final ? Math.max(0, input.awaiting - input.accepted - input.damaged) : input.shortage;
+  if ((input.damaged > 0 || short > 0) && input.note.trim().length < input.minChars) p.push(`Describe the damage or shortage (at least ${input.minChars} characters).`);
+  return p;
+}

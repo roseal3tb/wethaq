@@ -77,6 +77,42 @@ export interface ShipmentRecord {
 
 export interface SerialRecord { custodyType: 'location' | 'shipment'; custodyRef: string; status: 'In Stock' | 'In Transit' | 'Received' | 'Rejected' | 'Held' | 'Lost' | 'WrittenOff' }
 
+/**
+ * po~poId (FDP-01): one part. Operational buckets never overlap and always add up to ordered (PO-INV-1); the history
+ * counters only grow. links = the needs in issue order (FDP-02), each with a pol~poId~needId record.
+ */
+export const PO_BUCKETS = ['unshipped', 'inTransit', 'disputed', 'accepted', 'shortClosed', 'declined'] as const;
+export interface PurchaseOrderRecord {
+  poId: string; supplierId: string; partId: string; loc: string; ordered: number;
+  unshipped: number; inTransit: number; disputed: number; accepted: number; shortClosed: number; declined: number;
+  history: { shippedTotal: number; rejectedTotal: number; shortDeclaredTotal: number; foundTotal: number; replacedTotal: number; closedShortTotal: number };
+  supplierAccepted: boolean; links: string[]; expectedDate: string; status: string; issuedBy: string; issuedAt: string;
+}
+/** pol~poId~needId (FDP-02): open = qty - delivered - returned. */
+export interface PoLinkRecord { poId: string; needId: string; qty: number; delivered: number; returned: number }
+/** rcv~shipmentId~receiptNo: one receipt (CC-22, later CC-23). */
+export interface ReceiptRecord { shipmentId: string; receiptNo: number; accepted: number; damaged: number; shortage: number; mismatch: number; total: number; final: boolean; receivedBy: string; receivedAt: string; discrepancyIds: string[] }
+/** dsc~discrepancyId (FDP-06): partial resolutions until resolvedQty = qty. */
+export interface DiscrepancyRecord {
+  discrepancyId: string; direction: 'inbound' | 'outbound'; type: 'Damaged' | 'Shortage' | 'SerialMismatch';
+  qty: number; resolvedQty: number; shipmentId: string; poId?: string; requestId?: string; partId: string; loc: string;
+  expectedSids: string[]; presentedSids: string[]; status: 'Open' | 'Partially Resolved' | 'Resolved';
+  resolutions: { resolution: string; qty: number; sids?: string[]; decisionHash: string; dispositionHash?: string; by: string; at: string }[];
+  raisedBy: string; raisedAt: string;
+}
+
+/** derivePOStatus (FDP-01): the status of a purchase order follows from its buckets only. */
+export function derivePOStatus(p: Pick<PurchaseOrderRecord, PoBucket | 'ordered' | 'supplierAccepted'>): string {
+  const open = p.unshipped + p.inTransit + p.disputed;
+  if (p.declined === p.ordered) return 'Declined';
+  if (open === 0) return 'Closed';
+  if (!p.supplierAccepted) return 'Issued';
+  if (p.inTransit + p.disputed + p.accepted + p.shortClosed === 0) return 'Accepted';
+  return p.unshipped > 0 ? 'Partially Shipped' : 'Shipped';
+}
+export type PoBucket = typeof PO_BUCKETS[number];
+export const poOpen = (p: Pick<PurchaseOrderRecord, 'unshipped' | 'inTransit' | 'disputed'>) => p.unshipped + p.inTransit + p.disputed;
+
 /** Width of the approval sequence inside wait~ keys, so that Fabric's key order is the approval order (§5). */
 export const SEQ_WIDTH = 12;
 export const seqText = (seq: number) => String(seq).padStart(SEQ_WIDTH, '0');
@@ -91,7 +127,12 @@ export const keys = {
   wait: (tx: TxState, part: string, loc: string, seq: number, requestId: string) => tx.key('wait', [part, loc, seqText(seq), requestId]),
   pn: (tx: TxState, id: string) => tx.key('pn', [id]),
   ser: (tx: TxState, part: string, sid: string) => tx.key('ser', [part, sid]),
-  shp: (tx: TxState, id: string) => tx.key('shp', [id])
+  shp: (tx: TxState, id: string) => tx.key('shp', [id]),
+  pnsrc: (tx: TxState, alertId: string) => tx.key('pnsrc', [alertId]),
+  po: (tx: TxState, id: string) => tx.key('po', [id]),
+  pol: (tx: TxState, poId: string, needId: string) => tx.key('pol', [poId, needId]),
+  rcv: (tx: TxState, shipmentId: string, receiptNo: number) => tx.key('rcv', [shipmentId, String(receiptNo).padStart(6, '0')]),
+  dsc: (tx: TxState, id: string) => tx.key('dsc', [id])
 };
 
 /** Splits a composite key (U+0000 type U+0000 attr U+0000 ...) into its type and attributes. */
@@ -169,14 +210,30 @@ export async function assertPhase01Invariants(tx: TxState, changes: LedgerChange
       const n = c.value as NeedRecord;
       for (const k of ['qty', 'unordered', 'onOrder', 'delivered', 'closed'] as const) if (!nonNegativeInt(n[k])) fail(`PN-INV-1: need ${n.needId} ${k} = ${n[k]}`);
       if (n.qty < 1 || n.unordered + n.onOrder + n.delivered + n.closed !== n.qty) fail(`PN-INV-1: need ${n.needId} buckets do not sum to ${n.qty}`);
+      if (!['Raised', 'Rejected'].includes(n.status) && n.status !== deriveNeedStatus(n)) fail(`need ${n.needId} stored ${n.status}, derived ${deriveNeedStatus(n)}`);
     } else if (type === 'shp') {
       const h = c.value as ShipmentRecord;
       for (const k of ['shipped', 'accepted', 'rejected', 'shortDeclared', 'awaiting'] as const) if (!nonNegativeInt(h[k])) fail(`INV-8: shipment ${h.shipmentId} ${k} = ${h[k]}`);
       if (h.shipped < 1 || h.accepted + h.rejected + h.shortDeclared + h.awaiting !== h.shipped) fail(`INV-8: shipment ${h.shipmentId} quantities do not add up to shipped ${h.shipped}`);
     } else if (type === 'ser') {
       const r = c.value as SerialRecord;
-      // INV-9a: one custody at a time (one key per serial); its kind matches its status
-      if ((r.custodyType === 'shipment') !== (r.status === 'In Transit')) fail(`INV-9a: serial ${attrs.join('/')} custody ${r.custodyType} with status ${r.status}`);
+      // INV-9a: one custody at a time (one key per serial); its kind matches its status. A serial expected in a
+      // shipment but not found stays on that shipment as Held, and as Lost once the discrepancy is closed (FDP-06).
+      const onShipment = ['In Transit', 'Held', 'Lost'].includes(r.status);
+      if ((r.custodyType === 'shipment') !== onShipment && !(r.custodyType === 'location' && r.status === 'Lost')) fail(`INV-9a: serial ${attrs.join('/')} custody ${r.custodyType} with status ${r.status}`);
+    } else if (type === 'po') {
+      const p = c.value as PurchaseOrderRecord;
+      for (const k of PO_BUCKETS) if (!nonNegativeInt(p[k])) fail(`PO-INV-1: order ${p.poId} ${k} = ${p[k]}`);
+      if (p.ordered < 1 || PO_BUCKETS.reduce((a, k) => a + p[k], 0) !== p.ordered) fail(`PO-INV-1: order ${p.poId} buckets do not sum to ${p.ordered}`);
+      if (p.status !== derivePOStatus(p)) fail(`order ${p.poId} stored ${p.status}, derived ${derivePOStatus(p)}`);
+    } else if (type === 'pol') {
+      const l = c.value as PoLinkRecord;
+      if (![l.qty, l.delivered, l.returned].every(nonNegativeInt) || l.qty < 1 || l.delivered + l.returned > l.qty) fail(`link ${l.poId}/${l.needId} qty ${l.qty} delivered ${l.delivered} returned ${l.returned}`);
+    } else if (type === 'dsc') {
+      const d = c.value as DiscrepancyRecord;
+      if (!nonNegativeInt(d.resolvedQty) || d.qty < 1 || d.resolvedQty > d.qty) fail(`discrepancy ${d.discrepancyId} resolved ${d.resolvedQty} of ${d.qty}`);
+      const status = d.resolvedQty === 0 ? 'Open' : d.resolvedQty === d.qty ? 'Resolved' : 'Partially Resolved';
+      if (d.status !== status) fail(`discrepancy ${d.discrepancyId} stored ${d.status}, derived ${status}`);
     } else if (type === 'appseq') {
       if (!Number.isSafeInteger((c.value as { next: number }).next) || (c.value as { next: number }).next < 1) fail(`appseq ${attrs.join('/')}`);
     }

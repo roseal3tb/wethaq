@@ -233,6 +233,6 @@ describe('P2-05 projection and P2-08 legacy shipments', () => {
     expect(r.maxReserved['SP-003']).toBe(27);
     const out: { problem: string }[] = [];
     checkState(new Map([['\u0000stock\u0000P\u0000W\u0000', { onHand: 1, reserved: 2, quarantined: 0, shortfall: 0, onOrder: -1 }]]), 7, out as never);
-    expect(out.map(o => o.problem)).toEqual(['onOrder = -1', 'reserved 2 > onHand 1', 'stock.reserved 2 ≠ Σ request reserved 0']);
+    expect(out.map(o => o.problem)).toEqual(['onOrder = -1', 'reserved 2 > onHand 1', 'stock.reserved 2 ≠ Σ request reserved 0', 'stock.onOrder -1 ≠ Σ open order quantity 0']);
   });
 });
