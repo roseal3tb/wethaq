@@ -13,7 +13,11 @@
 import { logger } from '../logger.js';
 import { drive, getOperation, lease, notice, setState, DEFAULT_SETTINGS, type Deps, type OperationState, type Portal } from './operations.js';
 
-export interface ResumerOptions { portals: Portal[]; reconcileAlertMs: number }
+export interface ResumerOptions {
+  portals: Portal[]; reconcileAlertMs: number;
+  /** Runs before each pass, e.g. the ops gateway queuing ContinueAllocation after AllocationPending (P2-03). */
+  beforePass?: () => Promise<unknown>;
+}
 
 export async function markAfterRestart(deps: Deps, portals: Portal[]): Promise<number> {
   const rows = (await deps.db.query(`UPDATE operation_attempts a SET state = 'possibly_submitted', updated_at = now()
@@ -83,7 +87,7 @@ export function startResumer(deps: Deps, opts: ResumerOptions & { intervalMs: nu
   let timer: NodeJS.Timeout | undefined; let stopped = false; let running = false;
   const pass = async () => {
     if (running || stopped) return; running = true;
-    try { await resumeOnce(deps, opts); } catch (err) { logger.error('gp2_resumer_pass_failed', { error: String(err) }); } finally { running = false; }
+    try { await opts.beforePass?.(); await resumeOnce(deps, opts); } catch (err) { logger.error('gp2_resumer_pass_failed', { error: String(err) }); } finally { running = false; }
   };
   const ready = markAfterRestart(deps, opts.portals).then(n => { if (n) logger.info('gp2_resumer_restart', { possiblySubmitted: n }); return pass(); });
   if (opts.intervalMs > 0) { timer = setInterval(() => { void pass(); }, opts.intervalMs); timer.unref?.(); }

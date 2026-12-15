@@ -6571,9 +6571,9 @@
     },
     "/v1/ops/inventory": {
       "get": {
-        "summary": "GP2 stock per part and location: on hand, reserved, available, shortfall, on order, opening balance (synthetic)",
+        "summary": "GP2 stock per part and location (inventory_position): on hand, reserved, available, in transit, shortfall, on order, inventory position, waiting requests, allocationPending, opening balance (synthetic)",
         "tags": [
-          "GP2 requests"
+          "GP2 fulfilment"
         ],
         "responses": {
           "200": {
@@ -6689,9 +6689,9 @@
     },
     "/v1/ops/fulfilment-queue": {
       "get": {
-        "summary": "Reserved and waiting requests in approval order (Warehouse, Management)",
+        "summary": "Reserved and waiting requests in approval order, with serialized and dispatchable (Warehouse, Management)",
         "tags": [
-          "GP2 requests"
+          "GP2 fulfilment"
         ],
         "responses": {
           "200": {
@@ -6743,6 +6743,240 @@
             }
           }
         ]
+      }
+    },
+    "/v1/ops/shipments": {
+      "get": {
+        "summary": "GP2 outbound shipments, then GP1 shipments marked legacy:true (read-only); ?legacy=false leaves GP1 out",
+        "tags": [
+          "GP2 fulfilment"
+        ],
+        "responses": {
+          "200": {
+            "description": "{items}"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "legacy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "CC-11 DispatchShipment: moves reserved quantity to in transit; serialized parts need one serial per unit, held In Stock at the warehouse (Warehouse)",
+        "tags": [
+          "GP2 fulfilment"
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed on the ledger (the operation, with result)"
+          },
+          "202": {
+            "description": "Pending; Location and Retry-After"
+          },
+          "400": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, WRONG_PORTAL or a recorded SOD_VIOLATION"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "409": {
+            "description": "A recorded rejection (INVALID_STATE, ALREADY_EXISTS, PENDING_CANCELLATION), IDEMPOTENCY_KEY_REUSED or CONCURRENT_UPDATE"
+          },
+          "422": {
+            "description": "A business rule (recorded on the ledger) or REASON_TOO_SHORT before sending"
+          },
+          "503": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "201": {
+            "description": "Created and committed on the ledger"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Required. The same key returns the same operation; another body with it is 409 IDEMPOTENCY_KEY_REUSED."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "requestId": {
+                    "type": "string"
+                  },
+                  "qty": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "serials": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "carrierId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "requestId",
+                  "qty"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ops/shipments/{id}": {
+      "get": {
+        "summary": "One shipment with its serials and request",
+        "tags": [
+          "GP2 fulfilment"
+        ],
+        "responses": {
+          "200": {
+            "description": "Shipment"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/ops/allocations/continue": {
+      "post": {
+        "summary": "CC-12 ContinueAllocation: gives free stock to waiting requests in approval order, at most 25 per transaction (Warehouse; the gateway also sends it after AllocationPending)",
+        "tags": [
+          "GP2 fulfilment"
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed on the ledger (the operation, with result)"
+          },
+          "202": {
+            "description": "Pending; Location and Retry-After"
+          },
+          "400": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, WRONG_PORTAL or a recorded SOD_VIOLATION"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "409": {
+            "description": "A recorded rejection (INVALID_STATE, ALREADY_EXISTS, PENDING_CANCELLATION), IDEMPOTENCY_KEY_REUSED or CONCURRENT_UPDATE"
+          },
+          "422": {
+            "description": "A business rule (recorded on the ledger) or REASON_TOO_SHORT before sending"
+          },
+          "503": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Required. The same key returns the same operation; another body with it is 409 IDEMPOTENCY_KEY_REUSED."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "partId": {
+                    "type": "string"
+                  },
+                  "locationId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "partId",
+                  "locationId"
+                ]
+              }
+            }
+          }
+        }
       }
     }
   }

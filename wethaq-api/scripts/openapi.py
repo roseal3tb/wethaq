@@ -131,6 +131,7 @@ paths["/v1/ops/reconciliation/operations/{operationId}/void"]={"post":op("CC-04 
 
 # GP2 Phase 01: Request & Approval (P1-05, P1-10, P1-12)
 P1="GP2 requests"
+P2="GP2 fulfilment"
 def pid(name): return {"name":name,"in":"path","required":True,"schema":S}
 w2={"200":resp("Committed on the ledger (the operation, with result)"),"202":resp("Pending; Location and Retry-After"),"400":g2err,"401":g2err,"403":resp("FORBIDDEN_ROLE, WRONG_PORTAL or a recorded SOD_VIOLATION"),"404":g2err,"409":resp("A recorded rejection (INVALID_STATE, ALREADY_EXISTS, PENDING_CANCELLATION), IDEMPOTENCY_KEY_REUSED or CONCURRENT_UPDATE"),"422":resp("A business rule (recorded on the ledger) or REASON_TOO_SHORT before sending"),"503":g2err}
 w2c={**w2,"201":resp("Created and committed on the ledger")}
@@ -159,10 +160,16 @@ paths["/v1/ops/settings/{key}"]={"put":op("Change an off-chain setting, audited 
 paths["/v1/ops/reason-codes"]={"get":op("Reason codes (Management, Auditor)",P1,{"200":resp("{items}"),"401":g2err,"403":g2err}),
   "post":op("Add a reason code, audited (Management)",P1,{"201":resp("Reason code"),"400":g2err,"401":g2err,"403":g2err,"409":g2err},body=obj({"code":S,"label":S,"labelAr":S},["code","label","labelAr"]))}
 paths["/v1/ops/reason-codes/{code}"]={"patch":op("Change or deactivate a reason code, audited (Management)",P1,{"200":resp("Reason code"),"400":g2err,"401":g2err,"403":g2err,"404":g2err},params=[pid("code")],body=obj({"label":S,"labelAr":S,"active":{"type":"boolean"}}))}
-paths["/v1/ops/inventory"]={"get":op("GP2 stock per part and location: on hand, reserved, available, shortfall, on order, opening balance (synthetic)",P1,{"200":resp("{items}"),"401":g2err,"403":g2err})}
+paths["/v1/ops/inventory"]={"get":op("GP2 stock per part and location (inventory_position): on hand, reserved, available, in transit, shortfall, on order, inventory position, waiting requests, allocationPending, opening balance (synthetic)",P2,{"200":resp("{items}"),"401":g2err,"403":g2err})}
 paths["/v1/ops/inventory/opening-stock"]={"post":op("CC-03 RegisterOpeningStock, once per part and location; serial numbers stay off-chain, only their sids go on the ledger (Warehouse)",P1,w2c,params=[g2key],body=obj({"partId":S,"locationId":S,"onHand":{"type":"integer","minimum":0},"serials":{"type":"array","items":S},"source":S},["partId","locationId","onHand","source"]))}
-paths["/v1/ops/fulfilment-queue"]={"get":op("Reserved and waiting requests in approval order (Warehouse, Management)",P1,{"200":resp("{items}"),"401":g2err,"403":g2err})}
+paths["/v1/ops/fulfilment-queue"]={"get":op("Reserved and waiting requests in approval order, with serialized and dispatchable (Warehouse, Management)",P2,{"200":resp("{items}"),"401":g2err,"403":g2err})}
 paths["/v1/ops/purchase-needs"]={"get":op("Purchase needs with their buckets (unordered, on order, delivered, closed)",P1,{"200":resp("{items}"),"401":g2err,"403":g2err},params=[q("status")])}
+
+
+paths["/v1/ops/shipments"]={"get":op("GP2 outbound shipments, then GP1 shipments marked legacy:true (read-only); ?legacy=false leaves GP1 out",P2,{"200":resp("{items}"),"401":g2err,"403":g2err},params=[q("legacy")]),
+ "post":op("CC-11 DispatchShipment: moves reserved quantity to in transit; serialized parts need one serial per unit, held In Stock at the warehouse (Warehouse)",P2,w2c,params=[g2key],body=obj({"requestId":S,"qty":I,"serials":{"type":"array","items":S},"carrierId":S},["requestId","qty"]))}
+paths["/v1/ops/shipments/{id}"]={"get":op("One shipment with its serials and request",P2,{"200":resp("Shipment"),"401":g2err,"403":g2err,"404":g2err},params=[pid("id")])}
+paths["/v1/ops/allocations/continue"]={"post":op("CC-12 ContinueAllocation: gives free stock to waiting requests in approval order, at most 25 per transaction (Warehouse; the gateway also sends it after AllocationPending)",P2,w2,params=[g2key],body=obj({"partId":S,"locationId":S},["partId","locationId"]))}
 
 doc={"openapi":"3.0.3","info":{"title":"Wethaq API","version":"0.4.0","description":"Application service for Wethaq (GP482): Express + PostgreSQL, with shipment rules enforced by the Hyperledger Fabric chaincode (or, in development, by the local development ledger, which is not Fabric). All routes are under /api."},
  "servers":[{"url":"/api"}],"components":{"securitySchemes":{"bearerAuth":{"type":"http","scheme":"bearer","bearerFormat":"JWT"}},"schemas":schemas},"paths":paths}

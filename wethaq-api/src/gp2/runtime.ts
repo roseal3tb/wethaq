@@ -10,6 +10,7 @@ import { readRoleIdentities, type RoleIdentity, type SupplyLedger } from './ledg
 import { localSupplyLedger } from './localSupplyLedger.js';
 import { fabricSupplyLedger } from './fabricSupplyLedger.js';
 import { startResumer } from './resumer.js';
+import { enqueueContinueAllocation } from './phase02Routes.js';
 import { startProjector } from './projector.js';
 import { PORTALS } from './routes.js';
 import type { Portal } from './operations.js';
@@ -32,7 +33,8 @@ export async function startGp2(config: Config, db: Db, env: NodeJS.ProcessEnv = 
     });
   }
   const settings = { commitWaitMs: config.commitWaitMs, mvccRetries: config.mvccRetries };
-  const resumer = startResumer({ db, ledger, settings }, { portals, reconcileAlertMs: config.reconcileAlertMs, intervalMs: config.resumeIntervalMs });
+  const beforePass = portals.includes('ops') ? () => enqueueContinueAllocation(db, identities) : undefined;
+  const resumer = startResumer({ db, ledger, settings }, { portals, reconcileAlertMs: config.reconcileAlertMs, intervalMs: config.resumeIntervalMs, beforePass });
   const projector = portals.includes('ops') ? startProjector(db, ledger) : null;
   const options: Gp2AppOptions = { ledger, identities: all, portals, settings, reconcileAlertMs: config.reconcileAlertMs, serialPepper: env.SERIAL_PEPPER || null };
   return {

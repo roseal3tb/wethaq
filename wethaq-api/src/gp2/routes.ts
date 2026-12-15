@@ -27,6 +27,7 @@ import type { RoleIdentity, SupplyLedger } from './ledger.js';
 import { OperationError, getOperation, runOperation, view, type Deps, type OperationRow, type Portal } from './operations.js';
 import { resumeOne } from './resumer.js';
 import { phase01Routes } from './phase01Routes.js';
+import { phase02Routes } from './phase02Routes.js';
 
 export type Gp2Role = 'Requester' | 'Receiver' | 'Management' | 'Warehouse' | 'Procurement' | 'Admin' | 'Auditor' | 'Supplier' | 'Delivery';
 export const PORTALS: Portal[] = ['ops', 'unit', 'supplier', 'delivery'];
@@ -61,7 +62,7 @@ export class ApiError extends Error {
 }
 const RULE_CODE: Record<string, string> = {
   NOT_FOUND_OR_OUT_OF_SCOPE: 'NOT_FOUND', OperationAlreadyResolved: 'INVALID_STATE', NeedNoLongerRequired: 'NEED_NO_LONGER_REQUIRED', INVALID_INPUT: 'VALIDATION_FAILED',
-  RequestExists: 'ALREADY_EXISTS', StockAlreadyInitialized: 'ALREADY_EXISTS'
+  RequestExists: 'ALREADY_EXISTS', StockAlreadyInitialized: 'ALREADY_EXISTS', ShipmentExists: 'ALREADY_EXISTS'
 };
 /** API code of a chaincode rule (API Design §2.5): explicit names above, otherwise QuotaExceeded -> QUOTA_EXCEEDED. */
 export const ruleCode = (rule: string) => RULE_CODE[rule] ?? (/^[A-Z][a-z]/.test(rule) ? rule.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase() : rule);
@@ -243,10 +244,13 @@ export function gp2Router(o: Gp2Options) {
   }));
 
   // ---- Phase 01: Request & Approval ----------------------------------------------------------------------------
-  phase01Routes(router, {
+  const phaseContext: Parameters<typeof phase01Routes>[1] = {
     db, ledger: o.ledger, identities: o.identities, deps, wrap: wrap as never, roles: roles as never, idempotencyKey, sendOperation: sendOperation as never,
     fail: (status, code, message, extra) => { throw new ApiError(status, code, message, extra); }, serialPepper: o.serialPepper ?? null
-  });
+  };
+  phase01Routes(router, phaseContext);
+  // ---- Phase 02: Inventory & Fulfilment ------------------------------------------------------------------------
+  phase02Routes(router, phaseContext);
 
   // ---- SSE ----------------------------------------------------------------------------------------------------
   /**
