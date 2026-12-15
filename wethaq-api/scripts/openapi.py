@@ -173,7 +173,7 @@ paths["/v1/ops/allocations/continue"]={"post":op("CC-12 ContinueAllocation: give
 
 P3="GP2 procurement and supplier"
 ro=lambda summary,params=None,tag=P3:{"get":op(summary,tag,{"200":resp("Read"),"401":g2err,"403":g2err,"404":g2err},params=params)}
-paths["/v1/ops/purchase-needs"]["post"]=op("CC-13 RaisePurchaseNeed, manual (Warehouse); forecast needs come with Phase 05",P3,w2c,params=[g2key],body=reasonBody({"partId":S,"qty":I},["partId","qty"]))
+paths["/v1/ops/purchase-needs"]["post"]=op("CC-13 RaisePurchaseNeed, manual (Warehouse); a forecast need is POST /ops/alerts/{id}/purchase-need",P3,w2c,params=[g2key],body=reasonBody({"partId":S,"qty":I},["partId","qty"]))
 paths["/v1/ops/purchase-needs/{id}"]=ro("A need with its orders and the part's coverage now: shortfall, onOrder, uncovered, IP, orderableNow (CR-01)",[pid("id")])
 paths["/v1/ops/purchase-needs/{id}/decision"]={"post":op("CC-14 DecidePurchaseNeed; the account that raised the need cannot decide it, SOD_VIOLATION (Management)",P3,w2,params=[pid("id"),g2key],body=reasonBody({"approve":B},["approve"]))}
 paths["/v1/ops/purchase-needs/{id}/purchase-rejection"]={"post":op("CC-16 RejectPurchase: Rejected, or Covered for a shortfall need with nothing uncovered; closes the unordered quantity (Procurement)",P3,w2,params=[pid("id"),g2key],body=obj({"reason":{"type":"string","enum":["Rejected","Covered"]},"note":S},["reason","note"]))}
@@ -208,6 +208,15 @@ paths["/v1/delivery/assignments"]=ro("Shipments assigned to the caller's carrier
 paths["/v1/delivery/assignments/{id}"]=ro("One assignment of the caller's carrier",[pid("id")],tag=P4)
 paths["/v1/delivery/assignments/{id}/response"]={"post":op("CC-20 RespondToAssignment: accept, or decline with a reason (back to Created) (Delivery)",P4,w2,params=[pid("id"),g2key],body=obj({"accept":B,"reason":S},["accept"]))}
 paths["/v1/delivery/assignments/{id}/transport"]={"post":op("CC-21 RecordTransport: PickedUp, InTransit, Delivered in order; Issue is a note and needs one; Delivered changes no quantity (Delivery)",P4,w2,params=[pid("id"),g2key],body=obj({"event":{"type":"string","enum":["PickedUp","InTransit","Delivered","Issue"]},"note":S},["event"]))}
+
+P5="GP2 forecasting and alerts"
+paths["/v1/ops/forecasts/runs"]={**ro("Forecast runs, newest first (Warehouse, Management, Procurement, Auditor)",tag=P5),
+ "post":op("Queue a manual forecast run for the forecast service (Warehouse, Procurement). Nothing is approved or ordered from a forecast (BR-14)",P5,{"202":resp("{runId, state: queued}"),"401":g2err,"403":g2err,"409":resp("FORECAST_RUN_ACTIVE: a run is already queued or running (API-AC-16)")})}
+paths["/v1/ops/forecasts/runs/{id}"]=ro("One run: state, data cutoff, parameters, sha256, regimes, and the sha256 recomputed from the stored values (FR-AI-05)",[pid("id")],tag=P5)
+paths["/v1/ops/forecasts"]=ro("Forecasts of the latest succeeded run per part, with forecastStatus valid, stale (older than forecast_max_age_days) or none; none is never a zero (CR-17)",[q("partId")],tag=P5)
+paths["/v1/ops/alerts"]=ro("Alerts of one type (default Forecast shortage) with IP, expected demand in the lead time, recommendedQty and conversion",[q("type"),q("status",["Open","Closed"])],tag=P5)
+paths["/v1/ops/alerts/{id}"]=ro("One alert with its conversion",[pid("id")],tag=P5)
+paths["/v1/ops/alerts/{id}/purchase-need"]={"post":op("CC-13 RaisePurchaseNeed from an open Forecast shortage alert: source forecast, alertId, forecastRunId and forecastHash = the run's sha256; qty defaults to recommendedQty; the need is Raised and Management decides it (Warehouse)",P5,{**w2c,"409":resp("ALERT_ALREADY_CONVERTED (once per alert, CR-16), ALERT_CLOSED, FORECAST_STALE, or a recorded AlertAlreadyConverted")},params=[pid("id"),g2key],body=reasonBody({"qty":I}))}
 
 doc={"openapi":"3.0.3","info":{"title":"Wethaq API","version":"0.4.0","description":"Application service for Wethaq (GP482): Express + PostgreSQL, with shipment rules enforced by the Hyperledger Fabric chaincode (or, in development, by the local development ledger, which is not Fabric). All routes are under /api."},
  "servers":[{"url":"/api"}],"components":{"securitySchemes":{"bearerAuth":{"type":"http","scheme":"bearer","bearerFormat":"JWT"}},"schemas":schemas},"paths":paths}
