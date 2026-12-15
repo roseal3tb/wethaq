@@ -29,6 +29,7 @@ import { resumeOne } from './resumer.js';
 import { phase01Routes } from './phase01Routes.js';
 import { phase02Routes } from './phase02Routes.js';
 import { phase03Routes } from './phase03Routes.js';
+import { phase04Routes } from './phase04Routes.js';
 
 export type Gp2Role = 'Requester' | 'Receiver' | 'Management' | 'Warehouse' | 'Procurement' | 'Admin' | 'Auditor' | 'Supplier' | 'Delivery';
 export const PORTALS: Portal[] = ['ops', 'unit', 'supplier', 'delivery'];
@@ -255,6 +256,7 @@ export function gp2Router(o: Gp2Options) {
   phase02Routes(router, phaseContext);
   // ---- Phase 03: Procurement & Supplier -----------------------------------------------------------------------
   phase03Routes(router, phaseContext);
+  phase04Routes(router, phaseContext);
 
   // ---- SSE ----------------------------------------------------------------------------------------------------
   /**

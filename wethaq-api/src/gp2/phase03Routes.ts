@@ -6,7 +6,7 @@
  *   Warehouse:   POST /ops/purchase-needs (CC-13, manual) 201; GET /ops/inbound-shipments[/{id}];
  *                POST /ops/inbound-shipments/{id}/receipts (CC-22) 201
  *   Management:  POST /ops/purchase-needs/{id}/decision (CC-14) 200; GET /ops/discrepancies[/{id}];
- *                POST /ops/discrepancies/{id}/resolution (CC-24 inbound: Found, Replace, CloseShort) 200
+ *                POST /ops/discrepancies/{id}/resolution (CC-24: inbound Found, Replace, CloseShort; outbound Found, Reissue, Settle) 200
  *   Procurement: POST /ops/purchase-orders (CC-15) 201; POST /ops/purchase-needs/{id}/purchase-rejection (CC-16) 200
  *   Read (operations roles): GET /ops/purchase-needs/{id} (coverage), GET /ops/purchase-orders[/{id}], GET /ops/suppliers
  * Supplier portal (own orders only: another supplier's order is 404)
@@ -26,8 +26,8 @@ import { ID, content, qty, serialId, setting, text, type Phase01Context, type Re
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SERIAL = /^[A-Za-z0-9._/-]{1,64}$/;
 const year = () => new Date().getUTCFullYear();
-const seqId = async (q: Queryable, seq: string, prefix: string) => `${prefix}-${year()}-${String((await q.query<{ n: string }>(`SELECT nextval('${seq}') AS n`)).rows[0].n).padStart(6, '0')}`;
-const iso = (v: string | Date | null) => (v === null ? null : new Date(v).toISOString());
+export const seqId = async (q: Queryable, seq: string, prefix: string) => `${prefix}-${year()}-${String((await q.query<{ n: string }>(`SELECT nextval('${seq}') AS n`)).rows[0].n).padStart(6, '0')}`;
+export const iso = (v: string | Date | null) => (v === null ? null : new Date(v).toISOString());
 
 interface PoRow {
   po_id: string; supplier_id: string; supplier_name: string; part_id: string; part_name: string; serialized: boolean; location_id: string; ordered_qty: number;
@@ -73,7 +73,7 @@ async function inboundShipments(q: Queryable, where: string, args: unknown[]) {
     shippedAt: iso(s.dispatched_at) }));
 }
 
-async function shipmentSerials(q: Queryable, shipmentId: string) {
+export async function shipmentSerials(q: Queryable, shipmentId: string) {
   const rows = (await q.query<{ serial_no: string | null; event: string; status: string | null }>(
     `SELECT n.serial_no, m.event, x.status FROM serial_movements m LEFT JOIN serial_numbers n ON n.sid = m.sid LEFT JOIN serials x ON x.sid = m.sid
       WHERE m.shipment_id = $1 ORDER BY n.serial_no, m.ledger_block, m.ledger_tx_index`, [shipmentId])).rows;
@@ -86,7 +86,7 @@ async function shipmentSerials(q: Queryable, shipmentId: string) {
   return [...by.values()];
 }
 
-async function discrepancyRows(q: Queryable, where: string, args: unknown[]) {
+export async function discrepancyRows(q: Queryable, where: string, args: unknown[]) {
   const rows = (await q.query<{ discrepancy_id: string; direction: string; type: string; qty: number; resolved_qty: number; shipment_id: string; po_id: string | null;
     request_id: string | null; part_id: string; name: string; location_id: string; status: string; last_resolution: string | null; raised_at: string; supplier_id: string | null; serialized: boolean }>(
     `SELECT d.*, p.name, p.serialized, o.supplier_id FROM discrepancies d JOIN parts p ON p.part_id = d.part_id LEFT JOIN purchase_orders o ON o.po_id = d.po_id
@@ -94,6 +94,69 @@ async function discrepancyRows(q: Queryable, where: string, args: unknown[]) {
   return rows.map(d => ({ discrepancyId: d.discrepancy_id, direction: d.direction, type: d.type, qty: d.qty, resolved: d.resolved_qty, open: d.qty - d.resolved_qty,
     shipmentId: d.shipment_id, poId: d.po_id, requestId: d.request_id, supplierId: d.supplier_id, partId: d.part_id, partName: d.name, serialized: d.serialized,
     locationId: d.location_id, status: d.status, lastResolution: d.last_resolution, raisedAt: iso(d.raised_at) }));
+}
+
+export interface ReceiptShipment { shipment_id: string; part_id: string; serialized: boolean; awaiting_qty: number }
+
+/**
+ * The receipt body of CC-22 (inbound, Warehouse) and CC-23 (outbound, unit Receiver), FDP-06: acceptedQty, damagedQty,
+ * shortageQty, final, and for a serialized part acceptedSerials, damagedSerials, missingSerials (listed in the
+ * shipment, not there) and presentedUnknownSerials (there, not listed: mismatchQty is their count, CR-24). With final,
+ * every unit not counted is short and missingSerials defaults to the rest of the list. Discrepancy ids come from
+ * gp2_discrepancy_seq; the note goes off-chain with the operation (TX1).
+ */
+export async function receiptArgs(c: Phase01Context, b: Record<string, unknown>, s: ReceiptShipment) {
+  const { db, fail } = c;
+  const shipmentId = s.shipment_id;
+  const minReason = Number(await setting(db, 'min_reason_chars', 15));
+  const serialList = (v: unknown, field: string): string[] => {
+    if (v === undefined || v === null) return [];
+    if (!Array.isArray(v) || !v.every(x => typeof x === 'string' && SERIAL.test(x))) fail(400, 'VALIDATION_FAILED', `${field} must be a list of serial numbers`, { field });
+    if (new Set(v as string[]).size !== (v as string[]).length) fail(422, 'DUPLICATE_SERIAL', `A serial number repeats in ${field}`, { field });
+    return v as string[];
+  };
+  const acceptedQty = qty(b.acceptedQty ?? 0, 'acceptedQty', fail, 0);
+  const damagedQty = qty(b.damagedQty ?? 0, 'damagedQty', fail, 0);
+  let shortageQty = qty(b.shortageQty ?? 0, 'shortageQty', fail, 0);
+  if (b.final !== undefined && typeof b.final !== 'boolean') fail(400, 'VALIDATION_FAILED', 'final must be true or false', { field: 'final' });
+  const final = b.final === true;
+  const note = text(b, 'note', { min: minReason, optional: !(damagedQty > 0 || shortageQty > 0 || final) }, fail);
+  const receiptNo = b.receiptNo === undefined
+    ? 1 + Number((await db.query<{ n: number }>('SELECT COALESCE(max(receipt_no), 0)::int AS n FROM receipts WHERE shipment_id = $1', [shipmentId])).rows[0].n)
+    : qty(b.receiptNo, 'receiptNo', fail);
+  const lists: Record<string, string[]> = {};
+  let mismatchQty = 0;
+  if (s.serialized) {
+    const p = c.serialPepper ?? fail(503, 'SERIAL_PEPPER_MISSING', 'SERIAL_PEPPER is not configured on this server');
+    const sid = (n: string) => serialId(p, s.part_id, n);
+    const accepted = serialList(b.acceptedSerials, 'acceptedSerials'); const damaged = serialList(b.damagedSerials, 'damagedSerials');
+    const unknown = serialList(b.presentedUnknownSerials, 'presentedUnknownSerials');
+    mismatchQty = unknown.length;
+    let missing = serialList(b.missingSerials, 'missingSerials');
+    if (final && b.missingSerials === undefined) {
+      // the serials still in transit in this shipment that were not counted now
+      const inTransit = (await db.query<{ serial_no: string }>(`SELECT n.serial_no FROM serials x JOIN serial_numbers n ON n.sid = x.sid
+        WHERE x.custody_type = 'shipment' AND x.custody_ref = $1 AND x.status = 'In Transit'`, [shipmentId])).rows.map(r => r.serial_no);
+      missing = inTransit.filter(n => !accepted.includes(n) && !damaged.includes(n));
+    }
+    if (final) shortageQty = Math.max(0, s.awaiting_qty - acceptedQty - damagedQty - mismatchQty);
+    if (missing.length !== shortageQty + mismatchQty) fail(422, 'SERIAL_COUNT_MISMATCH', `missingSerials must list ${shortageQty + mismatchQty} serial numbers (short and mismatched units)`, { field: 'missingSerials' });
+    lists.acceptedSids = accepted.map(sid); lists.damagedSids = damaged.map(sid); lists.missingSids = missing.map(sid); lists.presentedUnknownSids = unknown.map(sid);
+    for (const [k, v] of Object.entries(lists)) if (!v.length) delete lists[k];
+  } else {
+    for (const f of ['acceptedSerials', 'damagedSerials', 'missingSerials', 'presentedUnknownSerials']) if (b[f] !== undefined) fail(400, 'VALIDATION_FAILED', 'This part is not serialized', { field: f });
+  }
+  const willBeShort = final ? s.awaiting_qty - acceptedQty - damagedQty > 0 : shortageQty + mismatchQty > 0;
+  const damagedDiscrepancyId = damagedQty > 0 ? await seqId(db, 'gp2_discrepancy_seq', 'DS') : undefined;
+  const shortDiscrepancyId = willBeShort ? await seqId(db, 'gp2_discrepancy_seq', 'DS') : undefined;
+  return {
+    ledgerArgs: { shipmentId, receiptNo, acceptedQty, damagedQty, shortageQty: final ? 0 : shortageQty, mismatchQty, final, ...lists,
+      ...(damagedDiscrepancyId ? { damagedDiscrepancyId } : {}), ...(shortDiscrepancyId ? { shortDiscrepancyId } : {}) },
+    tx1: (userId: string) => async (q: Queryable, operationId: string) => {
+      for (const id of [damagedDiscrepancyId, shortDiscrepancyId]) if (id && note) await content('dsc', id, userId, [{ field: 'reason', text: note }])(q, operationId);
+      if (note) await content('rcv', `${shipmentId}/${receiptNo}`, userId, [{ field: 'note', text: note }])(q, operationId);
+    }
+  };
 }
 
 export function phase03Routes(router: Router, c: Phase01Context) {
@@ -251,54 +314,14 @@ export function phase03Routes(router: Router, c: Phase01Context) {
    */
   router.post('/ops/inbound-shipments/:id/receipts', roles('Warehouse'), wrap(async (req, res) => {
     const key = c.idempotencyKey(req);
-    const b = body(req);
     const shipmentId = String(req.params.id);
-    const s = (await db.query<{ shipment_id: string; part_id: string; serialized: boolean; awaiting_qty: number }>(
+    const s = (await db.query<ReceiptShipment>(
       `SELECT shipment_id, part_id, serialized, awaiting_qty FROM gp2_shipments WHERE shipment_id = $1 AND direction = 'inbound'`, [shipmentId])).rows[0];
     if (!s) fail(404, 'NOT_FOUND', 'Not found');
-    const acceptedQty = qty(b.acceptedQty ?? 0, 'acceptedQty', fail, 0);
-    const damagedQty = qty(b.damagedQty ?? 0, 'damagedQty', fail, 0);
-    let shortageQty = qty(b.shortageQty ?? 0, 'shortageQty', fail, 0);
-    if (b.final !== undefined && typeof b.final !== 'boolean') fail(400, 'VALIDATION_FAILED', 'final must be true or false', { field: 'final' });
-    const final = b.final === true;
-    const note = text(b, 'note', { min: await minReason(), optional: !(damagedQty > 0 || shortageQty > 0 || final) }, fail);
-    const receiptNo = b.receiptNo === undefined
-      ? 1 + Number((await db.query<{ n: number }>('SELECT COALESCE(max(receipt_no), 0)::int AS n FROM receipts WHERE shipment_id = $1', [shipmentId])).rows[0].n)
-      : qty(b.receiptNo, 'receiptNo', fail);
-    const lists: Record<string, string[]> = {};
-    let mismatchQty = 0;
-    if (s!.serialized) {
-      const p = pepper();
-      const sid = (n: string) => serialId(p, s!.part_id, n);
-      const accepted = serialList(b.acceptedSerials, 'acceptedSerials'); const damaged = serialList(b.damagedSerials, 'damagedSerials');
-      const unknown = serialList(b.presentedUnknownSerials, 'presentedUnknownSerials');
-      mismatchQty = unknown.length;
-      let missing = serialList(b.missingSerials, 'missingSerials');
-      if (final && b.missingSerials === undefined) {
-        // the serials still in transit in this shipment that were not counted now
-        const inTransit = (await db.query<{ serial_no: string }>(`SELECT n.serial_no FROM serials x JOIN serial_numbers n ON n.sid = x.sid
-          WHERE x.custody_type = 'shipment' AND x.custody_ref = $1 AND x.status = 'In Transit'`, [shipmentId])).rows.map(r => r.serial_no);
-        missing = inTransit.filter(n => !accepted.includes(n) && !damaged.includes(n));
-      }
-      if (final) shortageQty = Math.max(0, s!.awaiting_qty - acceptedQty - damagedQty - mismatchQty);
-      if (missing.length !== shortageQty + mismatchQty) fail(422, 'SERIAL_COUNT_MISMATCH', `missingSerials must list ${shortageQty + mismatchQty} serial numbers (short and mismatched units)`, { field: 'missingSerials' });
-      lists.acceptedSids = accepted.map(sid); lists.damagedSids = damaged.map(sid); lists.missingSids = missing.map(sid); lists.presentedUnknownSids = unknown.map(sid);
-      for (const [k, v] of Object.entries(lists)) if (!v.length) delete lists[k];
-    } else {
-      for (const f of ['acceptedSerials', 'damagedSerials', 'missingSerials', 'presentedUnknownSerials']) if (b[f] !== undefined) fail(400, 'VALIDATION_FAILED', 'This part is not serialized', { field: f });
-    }
-    const willBeShort = final ? s!.awaiting_qty - acceptedQty - damagedQty > 0 : shortageQty + mismatchQty > 0;
-    const damagedDiscrepancyId = damagedQty > 0 ? await seqId(db, 'gp2_discrepancy_seq', 'DS') : undefined;
-    const shortDiscrepancyId = willBeShort ? await seqId(db, 'gp2_discrepancy_seq', 'DS') : undefined;
+    const r = await receiptArgs(c, body(req), s!);
     await op(req, res, 'ops', {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'ReceiveSupply', refType: 'shp', refId: shipmentId, identity: identity('wq-warehouse'), createdStatus: 201,
-      http: http(req, '/ops/inbound-shipments/:id/receipts'),
-      ledgerArgs: { shipmentId, receiptNo, acceptedQty, damagedQty, shortageQty: final ? 0 : shortageQty, mismatchQty, final, ...lists,
-        ...(damagedDiscrepancyId ? { damagedDiscrepancyId } : {}), ...(shortDiscrepancyId ? { shortDiscrepancyId } : {}) },
-      tx1: async (q, operationId) => {
-        for (const id of [damagedDiscrepancyId, shortDiscrepancyId]) if (id && note) await content('dsc', id, req.gp2!.id, [{ field: 'reason', text: note }])(q, operationId);
-        if (note) await content('rcv', `${shipmentId}/${receiptNo}`, req.gp2!.id, [{ field: 'note', text: note }])(q, operationId);
-      }
+      http: http(req, '/ops/inbound-shipments/:id/receipts'), ledgerArgs: r.ledgerArgs, tx1: r.tx1(req.gp2!.id)
     });
   }));
 
@@ -342,10 +365,12 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     const disposition = text(b, 'disposition', { min, optional: !(d!.type === 'Damaged' && b.resolution !== 'Found') }, fail);
     const serials = serialList(b.serials, 'serials');
     const sids = serials.length ? serials.map(n => serialId(pepper(), d!.part_id, n)) : undefined;
+    // FDP-07: an outbound Reissue may raise a shortfall need for what stock cannot cover; its id is drawn here
+    const needId = b.resolution === 'Reissue' ? await seqId(db, 'gp2_need_seq', 'PN') : undefined;
     await op(req, res, 'ops', {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'ResolveDiscrepancy', refType: 'dsc', refId: d!.discrepancy_id, identity: identity('wq-management'),
       http: http(req, '/ops/discrepancies/:id/resolution'),
-      ledgerArgs: { discrepancyId: d!.discrepancy_id, resolution: b.resolution, qty: quantity, ...(sids ? { sids } : {}), decisionHash: sha256(decision), ...(disposition ? { dispositionHash: sha256(disposition) } : {}) },
+      ledgerArgs: { discrepancyId: d!.discrepancy_id, resolution: b.resolution, qty: quantity, ...(sids ? { sids } : {}), ...(needId ? { needId } : {}), decisionHash: sha256(decision), ...(disposition ? { dispositionHash: sha256(disposition) } : {}) },
       tx1: content('dsc', d!.discrepancy_id, req.gp2!.id, [{ field: 'decision', text: decision }, { field: 'disposition', text: disposition }])
     });
   }));
