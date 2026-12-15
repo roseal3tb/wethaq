@@ -49,7 +49,7 @@ function failedText(rule: string) {
 const RULE_TEXT: Record<string, string> = {
   OperationAlreadyResolved: 'The target operation already has an outcome on the ledger.',
   NOT_FOUND_OR_OUT_OF_SCOPE: 'Not found or not available to you.',
-  SOD_VIOLATION: 'You cannot approve a request you raised (BR-06).',
+  SOD_VIOLATION: 'You cannot decide something you raised yourself (BR-06).',
   RequestExists: 'A request with this number already exists.',
   ItemNotAuthorized: 'This part is not authorized for the unit (BR-01).',
   PolicyExpired: 'The policy for this part is not in force today (BR-01).',
@@ -64,7 +64,26 @@ const RULE_TEXT: Record<string, string> = {
   SerialNotInStock: 'A serial number is not in stock at the warehouse (already shipped or elsewhere) (BR-11).',
   SerialsRequired: 'This part is serialized: list one serial number per unit (BR-11).',
   ShipmentExists: 'A shipment with this number already exists.',
-  NothingToAllocate: 'There is no free stock or no waiting request to allocate.'
+  NothingToAllocate: 'There is no free stock or no waiting request to allocate.',
+  NeedExists: 'A purchase need with this number already exists.',
+  ForecastHashMissing: 'A forecast need must carry its forecast run and hash.',
+  AlertAlreadyConverted: 'This alert has already been turned into a purchase need.',
+  PurchaseOrderExists: 'A purchase order with this number already exists.',
+  NeedNotApproved: 'The need is not approved, or nothing of it is left to order.',
+  PartMismatch: 'Every need on one order must be for the order\'s part and warehouse.',
+  QtyExceedsUnordered: 'The quantity is more than is still unordered on the need.',
+  NeedNoLongerRequired: 'The shortfall is already covered by stock or open orders: nothing is left to order (CR-01).',
+  CoveredNotAllowed: 'Only a need from a shortfall can be closed as covered.',
+  NotCovered: 'Part of the shortfall is still uncovered, so the need cannot be closed as covered.',
+  QtyExceedsOrdered: 'The quantity is more than is left to ship on this order.',
+  DuplicateSerial: 'A serial number is already registered on the ledger.',
+  ExcessQty: 'The counts are more than the shipment still awaits.',
+  ReceiptExists: 'This receipt number is already recorded for the shipment.',
+  DiscrepancyExists: 'A discrepancy with this number already exists.',
+  SerialNotInShipment: 'A serial number is not in this shipment, or was already counted.',
+  ResolutionNotAllowed: 'This resolution is not allowed for this discrepancy.',
+  QtyExceedsDispute: 'The quantity is more than is still open on the discrepancy.',
+  ResolutionSerialMismatch: 'A serial number is not one of the open serials of this discrepancy.'
 };
 export function ruleText(rule: string, details?: Record<string, unknown>) {
   const base = RULE_TEXT[rule] ?? `Rule ${rule}.`;

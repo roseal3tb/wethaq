@@ -14,6 +14,7 @@ import { Ctx, hasRole, usePortal, type PortalCtx } from './context';
 import { MyRequests, NewRequest, UnitRequestDetail } from './RequestPages';
 import { ApprovalsQueue, CancellationDecisions, Inventory, OpsRequestDetail, Policies, ReviewDecide, Settings } from './OpsPages';
 import { Dispatch, FulfilmentQueue, ShipmentDetailPage, Shipments } from './FulfilmentPages';
+import { DiscrepancyDetailPage, Discrepancies, InboundDetailPage, InboundShipments, NeedDetailPage, PurchaseNeeds, PurchaseOrderDetail, PurchaseOrders, SupplierShipments } from './ProcurementPages';
 import './gp2.css';
 
 const isPortal = (p: string | undefined): p is Portal => !!p && (PORTALS as string[]).includes(p);
@@ -113,6 +114,19 @@ function PortalSession() {
             <Route path="dispatch/:requestId" element={hasRole(user, 'Warehouse') ? <Dispatch /> : <NotAvailable />} />
             <Route path="shipments" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <Shipments /> : <NotAvailable />} />
             <Route path="shipments/:id" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <ShipmentDetailPage /> : <NotAvailable />} />
+            <Route path="purchase-needs" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <PurchaseNeeds /> : <NotAvailable />} />
+            <Route path="purchase-needs/:id" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <NeedDetailPage /> : <NotAvailable />} />
+            <Route path="purchase-orders" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <PurchaseOrders /> : <NotAvailable />} />
+            <Route path="purchase-orders/:id" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <PurchaseOrderDetail /> : <NotAvailable />} />
+            <Route path="inbound" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <InboundShipments /> : <NotAvailable />} />
+            <Route path="inbound/:id" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <InboundDetailPage /> : <NotAvailable />} />
+            <Route path="discrepancies" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <Discrepancies /> : <NotAvailable />} />
+            <Route path="discrepancies/:id" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <DiscrepancyDetailPage /> : <NotAvailable />} />
+          </>}
+          {portal === 'supplier' && <>
+            <Route path="purchase-orders" element={<PurchaseOrders supplier />} />
+            <Route path="purchase-orders/:id" element={<PurchaseOrderDetail supplier />} />
+            <Route path="shipments" element={<SupplierShipments />} />
           </>}
           <Route path="*" element={<NotAvailable />} />
         </Routes>
@@ -136,12 +150,14 @@ function PortalShell({ children }: { children: React.ReactNode }) {
           {portal === 'ops' && hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') && <Link to="/portal/ops/inventory">Inventory</Link>}
           {portal === 'ops' && hasRole(user, 'Warehouse', 'Management') && <Link to="/portal/ops/fulfilment">Fulfilment</Link>}
           {portal === 'ops' && hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') && <Link to="/portal/ops/shipments">Shipments</Link>}
+          {portal === 'ops' && hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') && <><Link to="/portal/ops/purchase-needs">Needs</Link><Link to="/portal/ops/purchase-orders">Orders</Link><Link to="/portal/ops/inbound">Inbound</Link><Link to="/portal/ops/discrepancies">Discrepancies</Link></>}
+          {portal === 'supplier' && <><Link to="/portal/supplier/purchase-orders">Orders</Link><Link to="/portal/supplier/shipments">My shipments</Link></>}
           {portal === 'ops' && hasRole(user, 'Management', 'Auditor') && <><Link to="/portal/ops/policies">Policies</Link><Link to="/portal/ops/settings">Settings</Link></>}
           {portal === 'ops' && user.roles.some(r => SUPERVISORS.includes(r)) && <Link to="/portal/ops/reconciliation">Reconciliation</Link>}
         </nav>
         <div className="gp2-user">
           <span className={`gp2-live ${connected ? 'on' : 'off'}`}><Radio size={14} aria-hidden="true" />{connected ? 'Live' : 'Reconnecting'}</span>
-          <span><strong>{user.name}</strong> · {user.roles.join(' + ')}{user.scope.unit ? ` · ${user.scope.unit}` : ''}</span>
+          <span><strong>{user.name}</strong> · {user.roles.join(' + ')}{user.scope.unit ? ` · ${user.scope.unit}` : ''}{user.scope.supplier ? ` · ${user.scope.supplier}` : ''}</span>
           <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void signOut()}><LogOut size={15} aria-hidden="true" /> Sign out</button>
         </div>
       </header>
