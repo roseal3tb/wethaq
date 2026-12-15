@@ -1,5 +1,5 @@
 /**
- * Ledger objects of Phase 01 (Chaincode Design V1.2 §2.1, §2.8, §2.10; FDP-03, FDP-12) and the invariants every
+ * Ledger objects of Phases 01-02 (Chaincode Design V1.2 §2.1, §2.8, §2.10; FDP-03, FDP-12) and the invariants every
  * write is checked against before flush (INV-1, 2, 4, 5, 10 and PN-INV-1). A failed invariant is a programming
  * error: it throws, so nothing is committed.
  */
@@ -52,7 +52,7 @@ export interface RequestRecord {
   cancellations?: { qty: number; approved: boolean; requestedBy: string; decidedBy: string; decisionHash: string; decidedAt: string }[];
 }
 
-export interface StockRecord { onHand: number; reserved: number; quarantined: number; shortfall: number; onOrder: number; opening?: { qty: number; txId: string } }
+export interface StockRecord { onHand: number; reserved: number; quarantined: number; shortfall: number; onOrder: number; opening?: { qty: number; txId: string }; serialized?: boolean }
 export const emptyStock = (): StockRecord => ({ onHand: 0, reserved: 0, quarantined: 0, shortfall: 0, onOrder: 0 });
 
 export interface PolicyRecord { unitId: string; partId: string; authorized: boolean; monthlyQuota: number; validFrom: string; validTo?: string; setBy: string }
@@ -64,6 +64,15 @@ export interface NeedRecord {
   unordered: number; onOrder: number; delivered: number; closed: number; closeReason?: 'Covered' | 'PurchaseRejected';
   source: NeedSource; requestId?: string; alertId?: string; forecastHash?: string;
   status: string; raisedBy: string; decidedBy?: string;
+}
+
+/** shp~shipmentId (CC-11, later CC-18..24). awaiting = shipped - accepted - rejected - shortDeclared (CR-03, INV-8). */
+export type ShipmentStatus = 'Created' | 'Assigned' | 'Picked Up' | 'In Transit' | 'Delivered' | 'Partially Received' | 'Received';
+export interface ShipmentRecord {
+  shipmentId: string; direction: 'outbound' | 'inbound'; requestId?: string; poId?: string; partId: string;
+  from: string; to: string; shipped: number; accepted: number; rejected: number; shortDeclared: number; awaiting: number;
+  status: ShipmentStatus; carrierId?: string; serialized: boolean; serialListHash?: string;
+  deliveryConfirmedByCarrier: boolean; dispatchedBy: string; dispatchedAt: string;
 }
 
 export interface SerialRecord { custodyType: 'location' | 'shipment'; custodyRef: string; status: 'In Stock' | 'In Transit' | 'Received' | 'Rejected' | 'Held' | 'Lost' | 'WrittenOff' }
@@ -81,7 +90,8 @@ export const keys = {
   appseq: (tx: TxState, part: string, loc: string) => tx.key('appseq', [part, loc]),
   wait: (tx: TxState, part: string, loc: string, seq: number, requestId: string) => tx.key('wait', [part, loc, seqText(seq), requestId]),
   pn: (tx: TxState, id: string) => tx.key('pn', [id]),
-  ser: (tx: TxState, part: string, sid: string) => tx.key('ser', [part, sid])
+  ser: (tx: TxState, part: string, sid: string) => tx.key('ser', [part, sid]),
+  shp: (tx: TxState, id: string) => tx.key('shp', [id])
 };
 
 /** Splits a composite key (U+0000 type U+0000 attr U+0000 ...) into its type and attributes. */
@@ -159,6 +169,14 @@ export async function assertPhase01Invariants(tx: TxState, changes: LedgerChange
       const n = c.value as NeedRecord;
       for (const k of ['qty', 'unordered', 'onOrder', 'delivered', 'closed'] as const) if (!nonNegativeInt(n[k])) fail(`PN-INV-1: need ${n.needId} ${k} = ${n[k]}`);
       if (n.qty < 1 || n.unordered + n.onOrder + n.delivered + n.closed !== n.qty) fail(`PN-INV-1: need ${n.needId} buckets do not sum to ${n.qty}`);
+    } else if (type === 'shp') {
+      const h = c.value as ShipmentRecord;
+      for (const k of ['shipped', 'accepted', 'rejected', 'shortDeclared', 'awaiting'] as const) if (!nonNegativeInt(h[k])) fail(`INV-8: shipment ${h.shipmentId} ${k} = ${h[k]}`);
+      if (h.shipped < 1 || h.accepted + h.rejected + h.shortDeclared + h.awaiting !== h.shipped) fail(`INV-8: shipment ${h.shipmentId} quantities do not add up to shipped ${h.shipped}`);
+    } else if (type === 'ser') {
+      const r = c.value as SerialRecord;
+      // INV-9a: one custody at a time (one key per serial); its kind matches its status
+      if ((r.custodyType === 'shipment') !== (r.status === 'In Transit')) fail(`INV-9a: serial ${attrs.join('/')} custody ${r.custodyType} with status ${r.status}`);
     } else if (type === 'appseq') {
       if (!Number.isSafeInteger((c.value as { next: number }).next) || (c.value as { next: number }).next < 1) fail(`appseq ${attrs.join('/')}`);
     }

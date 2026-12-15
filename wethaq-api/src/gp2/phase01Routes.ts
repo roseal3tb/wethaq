@@ -14,7 +14,7 @@
  *               POST /ops/requests/{id}/approval (CC-06), /rejection (CC-07), /cancellation-decision (CC-10);
  *               GET /ops/policies, PUT /ops/policies/{unitId}/{partId} (CC-01); PUT /ops/ledger-config/{key} (CC-02);
  *               GET/PUT /ops/settings[/{key}]; GET/POST/PATCH /ops/reason-codes[/{code}] (OFF + audit)
- *   Warehouse:  GET /ops/inventory, /ops/fulfilment-queue; POST /ops/inventory/opening-stock (CC-03)
+ *   Warehouse:  POST /ops/inventory/opening-stock (CC-03); inventory, fulfilment queue and shipments are in phase02Routes.ts
  *   Operations roles read /ops/purchase-needs.
  * The API checks input, role and scope only; every business rule is the chaincode's and is recorded (API Design §2.6).
  */
@@ -27,9 +27,9 @@ import { riyadhMonth } from '../../../chaincode/shipment/src/supply/time.js';
 import type { RoleIdentity, SupplyLedger } from './ledger.js';
 import { runOperation, view, type Deps, type Portal } from './operations.js';
 
-type Role = 'Requester' | 'Receiver' | 'Management' | 'Warehouse' | 'Procurement' | 'Admin' | 'Auditor' | 'Supplier' | 'Delivery';
-interface User { id: string; name: string; portal: Portal; roles: Role[]; scope: { unit?: string } }
-type Req = Request & { gp2?: User; requestId?: string };
+export type Role = 'Requester' | 'Receiver' | 'Management' | 'Warehouse' | 'Procurement' | 'Admin' | 'Auditor' | 'Supplier' | 'Delivery';
+export interface User { id: string; name: string; portal: Portal; roles: Role[]; scope: { unit?: string } }
+export type Req = Request & { gp2?: User; requestId?: string };
 type Handler = (req: Req, res: Response) => Promise<unknown>;
 type Mw = (req: Request, res: Response, next: NextFunction) => void;
 
@@ -47,7 +47,7 @@ export interface Phase01Context {
   serialPepper: string | null;
 }
 
-const ID = /^[A-Za-z0-9_-]{1,64}$/;
+export const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_QTY = 1_000_000;
 
@@ -60,7 +60,7 @@ export async function setting<T>(q: Queryable, key: string, fallback: T): Promis
 export const serialId = (pepper: string, partId: string, serialNo: string) => createHmac('sha256', pepper).update(`${partId}\u001f${serialNo}`, 'utf8').digest('hex');
 
 /** The request as the portals show it (API Design §3.1: status, pendingAction, quantities, timeline). */
-interface RequestRow {
+export interface RequestRow {
   request_id: string; part_id: string; part_name: string; location_id: string; unit_name: string; warehouse_id: string; requested_qty: number; approved_qty: number | null;
   priority: string; reason: string | null; reason_code: string; reason_hash: string; status: string; pending_action: string | null; pending_cancel_qty: number | null;
   requested_by: string; requested_by_name: string; requested_at: string; decided_by: string | null; decided_by_name: string | null; approved_at: string | null;
@@ -68,7 +68,7 @@ interface RequestRow {
   received_qty: number; settled_qty: number; cancelled_qty: number; repeat_warning_required: boolean | null; repeat_warning_acknowledged: boolean | null;
   ledger_block: string; ledger_tx_index: number; request_group_id: string | null;
 }
-const REQUEST_SELECT = `SELECT r.request_id, r.part_id, p.name AS part_name, r.location_id, l.name AS unit_name, r.warehouse_id, r.requested_qty, r.approved_qty, r.priority, r.reason,
+export const REQUEST_SELECT = `SELECT r.request_id, r.part_id, p.name AS part_name, r.location_id, l.name AS unit_name, r.warehouse_id, r.requested_qty, r.approved_qty, r.priority, r.reason,
     r.reason_code, r.reason_hash, r.status, r.pending_action, r.pending_cancel_qty, r.requested_by, u.name AS requested_by_name, r.requested_at, r.decided_by, d.name AS decided_by_name,
     r.approved_at, r.approval_seq, r.approval_month, r.unallocated_qty, r.reserved_qty, r.in_transit_qty, r.disputed_qty, r.received_qty, r.settled_qty, r.cancelled_qty,
     r.repeat_warning_required, r.repeat_warning_acknowledged, r.ledger_block, r.ledger_tx_index, r.request_group_id
@@ -76,7 +76,7 @@ const REQUEST_SELECT = `SELECT r.request_id, r.part_id, p.name AS part_name, r.l
   LEFT JOIN users u ON u.user_id = r.requested_by LEFT JOIN users d ON d.user_id = r.decided_by
   WHERE r.ledger_kind = 'supply'`;
 
-function requestDto(r: RequestRow) {
+export function requestDto(r: RequestRow) {
   return {
     requestId: r.request_id, requestGroupId: r.request_group_id ?? undefined, partId: r.part_id, partName: r.part_name, unitId: r.location_id, unitName: r.unit_name, warehouseId: r.warehouse_id,
     requestedQty: r.requested_qty, approvedQty: r.approved_qty, priority: r.priority, reasonCode: r.reason_code, reason: r.reason, status: r.status,
@@ -94,19 +94,28 @@ function requestDto(r: RequestRow) {
 
 const KIND_LABEL: Record<string, string> = {
   SubmitRequest: 'Submitted', ApproveRequest: 'Approval', RejectRequest: 'Rejection', CancelRequest: 'Cancelled before approval',
-  RequestCancellation: 'Cancellation requested', DecideCancellation: 'Cancellation decision'
+  RequestCancellation: 'Cancellation requested', DecideCancellation: 'Cancellation decision', DispatchShipment: 'Dispatched'
 };
 
 /** The request's timeline: every operation on it with its outcome (rejections included, they are on the ledger too). */
+/** The outbound shipments of a request (U-03, W-03): newest first. */
+export async function requestShipments(q: Queryable, requestId: string) {
+  const rows = (await q.query<{ shipment_id: string; shipped_qty: number; accepted_qty: number; rejected_qty: number; short_declared_qty: number; awaiting_qty: number; status: string; carrier_id: string | null; serialized: boolean; dispatched_at: string }>(
+    `SELECT shipment_id, shipped_qty, accepted_qty, rejected_qty, short_declared_qty, awaiting_qty, status, carrier_id, serialized, dispatched_at FROM gp2_shipments
+      WHERE request_id = $1 AND direction = 'outbound' ORDER BY dispatched_at DESC, shipment_id DESC`, [requestId])).rows;
+  return rows.map(r => ({ shipmentId: r.shipment_id, shipped: r.shipped_qty, accepted: r.accepted_qty, rejected: r.rejected_qty, shortDeclared: r.short_declared_qty,
+    awaiting: r.awaiting_qty, status: r.status, carrierId: r.carrier_id, serialized: r.serialized, dispatchedAt: new Date(r.dispatched_at).toISOString() }));
+}
+
 async function timeline(q: Queryable, requestId: string) {
   const rows = (await q.query<{ operation_id: string; kind: string; state: string; rule: string | null; created_at: string; resolved_at: string | null; name: string; result: Record<string, unknown> | null }>(
     `SELECT o.operation_id, o.kind, o.state, o.rule, o.created_at, o.resolved_at, u.name, o.result FROM operations o JOIN users u ON u.user_id = o.user_id
-      WHERE o.ref_type = 'req' AND o.ref_id = $1 ORDER BY o.created_at`, [requestId])).rows;
+      WHERE (o.ref_type = 'req' AND o.ref_id = $1) OR (o.kind = 'DispatchShipment' AND o.ledger_args->>'requestId' = $1) ORDER BY o.created_at`, [requestId])).rows;
   return rows.map(r => ({ operationId: r.operation_id, step: KIND_LABEL[r.kind] ?? r.kind, kind: r.kind, state: r.state, rule: r.rule ?? undefined, by: r.name,
     at: new Date(r.resolved_at ?? r.created_at).toISOString(), result: r.state === 'committed' ? r.result ?? undefined : undefined }));
 }
 
-async function loadRequest(q: Queryable, id: string): Promise<RequestRow | undefined> {
+export async function loadRequest(q: Queryable, id: string): Promise<RequestRow | undefined> {
   return (await q.query<RequestRow>(`${REQUEST_SELECT} AND r.request_id = $1`, [id])).rows[0];
 }
 
@@ -121,7 +130,7 @@ async function repeatWarning(q: Queryable, r: { request_id: string; location_id:
 }
 
 /** Text whose SHA-256 goes on the ledger; the text itself is written in TX1 (gp2_content). */
-function text(body: Record<string, unknown>, field: string, { min, max = 2000, optional = false }: { min: number; max?: number; optional?: boolean }, fail: Phase01Context['fail']): string | undefined {
+export function text(body: Record<string, unknown>, field: string, { min, max = 2000, optional = false }: { min: number; max?: number; optional?: boolean }, fail: Phase01Context['fail']): string | undefined {
   const v = body[field];
   if (v === undefined || v === null || v === '') { if (optional) return undefined; fail(422, 'REASON_TOO_SHORT', `${field} is required (at least ${min} characters)`, { field }); }
   if (typeof v !== 'string') fail(400, 'VALIDATION_FAILED', `${field} must be text`, { field });
@@ -130,11 +139,11 @@ function text(body: Record<string, unknown>, field: string, { min, max = 2000, o
   if (t.length > max) fail(400, 'VALIDATION_FAILED', `${field} must have at most ${max} characters`, { field });
   return t;
 }
-function qty(v: unknown, field: string, fail: Phase01Context['fail'], min = 1): number {
+export function qty(v: unknown, field: string, fail: Phase01Context['fail'], min = 1): number {
   if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < min || v > MAX_QTY) fail(400, 'VALIDATION_FAILED', `${field} must be a whole number from ${min} to ${MAX_QTY}`, { field });
   return v as number;
 }
-const content = (refType: string, refId: string, userId: string, items: { field: string; text?: string }[]) => async (q: Queryable, operationId: string) => {
+export const content = (refType: string, refId: string, userId: string, items: { field: string; text?: string }[]) => async (q: Queryable, operationId: string) => {
   for (const i of items) if (i.text !== undefined) {
     await q.query('INSERT INTO gp2_content (ref_type, ref_id, field, operation_id, text, text_hash, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7)', [refType, refId, i.field, operationId, i.text, sha256(i.text), userId]);
   }
@@ -179,7 +188,7 @@ export function phase01Routes(router: Router, c: Phase01Context) {
 
   router.get('/unit/requests/:id', roles('Requester', 'Receiver'), wrap(async (req, res) => {
     const r = await ownRequest(req);
-    res.json({ ...requestDto(r), timeline: await timeline(db, r.request_id) });
+    res.json({ ...requestDto(r), timeline: await timeline(db, r.request_id), shipments: await requestShipments(db, r.request_id) });
   }));
 
   router.post('/unit/requests', roles('Requester'), wrap(async (req, res) => {
@@ -248,7 +257,7 @@ export function phase01Routes(router: Router, c: Phase01Context) {
 
   router.get('/ops/requests/:id', roles('Management', 'Warehouse', 'Procurement', 'Auditor'), wrap(async (req, res) => {
     const r = await anyRequest(req);
-    res.json({ ...requestDto(r), timeline: await timeline(db, r.request_id) });
+    res.json({ ...requestDto(r), timeline: await timeline(db, r.request_id), shipments: await requestShipments(db, r.request_id) });
   }));
 
   /**
@@ -425,18 +434,7 @@ export function phase01Routes(router: Router, c: Phase01Context) {
   }));
 
   // ---- Operations portal: Warehouse ---------------------------------------------------------------------------
-  router.get('/ops/inventory', roles('Warehouse', 'Management', 'Procurement', 'Auditor'), wrap(async (_req, res) => {
-    const rows = (await db.query<{ part_id: string; name: string; location_id: string; on_hand: number; reserved: number; quarantined: number; shortfall: number; on_order: number; opening_qty: number | null; serialized: boolean }>(
-      `SELECT s.part_id, p.name, s.location_id, s.on_hand, s.reserved, s.quarantined, s.shortfall, s.on_order, s.opening_qty, p.serialized
-         FROM gp2_stock s JOIN parts p ON p.part_id = s.part_id ORDER BY s.part_id, s.location_id`)).rows;
-    res.json({ items: rows.map(r => ({ partId: r.part_id, name: r.name, locationId: r.location_id, serialized: r.serialized, onHand: r.on_hand, reserved: r.reserved, available: r.on_hand - r.reserved,
-      quarantined: r.quarantined, shortfall: r.shortfall, onOrder: r.on_order, openingBalance: r.opening_qty === null ? null : { qty: r.opening_qty, synthetic: true } })) });
-  }));
-
-  router.get('/ops/fulfilment-queue', roles('Warehouse', 'Management'), wrap(async (_req, res) => {
-    const rows = (await db.query<RequestRow>(`${REQUEST_SELECT} AND (r.reserved_qty > 0 OR r.unallocated_qty > 0) ORDER BY r.part_id, r.approval_seq`)).rows;
-    res.json({ items: rows.map(requestDto) });
-  }));
+  // GET /ops/inventory and /ops/fulfilment-queue: phase02Routes.ts (inventory_position, dispatchable quantities).
 
   router.post('/ops/inventory/opening-stock', roles('Warehouse'), wrap(async (req, res) => {
     const key = c.idempotencyKey(req);

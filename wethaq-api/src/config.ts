@@ -64,7 +64,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     pendingExpiryMs: Number(env.PENDING_EXPIRY_MS ?? 5 * 60_000),
     portal,
     commitWaitMs: Number(env.COMMIT_WAIT_MS ?? 2000),
-    mvccRetries: Number(env.MVCC_RETRIES ?? 1),
+    mvccRetries: Number(env.MVCC_RETRIES ?? 20),
     reconcileAlertMs: Number(env.RECONCILE_ALERT_MINUTES ?? 15) * 60_000,
     resumeIntervalMs: Number(env.RESUME_INTERVAL_S ?? 10) * 1000,
     roleIdentities: env.ROLE_IDENTITIES || '../fabric/role-identities.conf'

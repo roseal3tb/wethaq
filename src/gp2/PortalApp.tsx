@@ -12,7 +12,8 @@ import { OPEN_STATES, PORTALS, PORTAL_NAME, newIdempotencyKey, type OperationVie
 import { useOperation } from './useOperation';
 import { Ctx, hasRole, usePortal, type PortalCtx } from './context';
 import { MyRequests, NewRequest, UnitRequestDetail } from './RequestPages';
-import { ApprovalsQueue, CancellationDecisions, FulfilmentQueue, Inventory, OpsRequestDetail, Policies, ReviewDecide, Settings } from './OpsPages';
+import { ApprovalsQueue, CancellationDecisions, Inventory, OpsRequestDetail, Policies, ReviewDecide, Settings } from './OpsPages';
+import { Dispatch, FulfilmentQueue, ShipmentDetailPage, Shipments } from './FulfilmentPages';
 import './gp2.css';
 
 const isPortal = (p: string | undefined): p is Portal => !!p && (PORTALS as string[]).includes(p);
@@ -109,6 +110,9 @@ function PortalSession() {
             <Route path="settings" element={hasRole(user, 'Management', 'Auditor') ? <Settings /> : <NotAvailable />} />
             <Route path="inventory" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <Inventory /> : <NotAvailable />} />
             <Route path="fulfilment" element={hasRole(user, 'Warehouse', 'Management') ? <FulfilmentQueue /> : <NotAvailable />} />
+            <Route path="dispatch/:requestId" element={hasRole(user, 'Warehouse') ? <Dispatch /> : <NotAvailable />} />
+            <Route path="shipments" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <Shipments /> : <NotAvailable />} />
+            <Route path="shipments/:id" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <ShipmentDetailPage /> : <NotAvailable />} />
           </>}
           <Route path="*" element={<NotAvailable />} />
         </Routes>
@@ -131,6 +135,7 @@ function PortalShell({ children }: { children: React.ReactNode }) {
           {portal === 'ops' && hasRole(user, 'Management') && <><Link to="/portal/ops/approvals">Approvals</Link><Link to="/portal/ops/cancellations">Cancellations</Link></>}
           {portal === 'ops' && hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') && <Link to="/portal/ops/inventory">Inventory</Link>}
           {portal === 'ops' && hasRole(user, 'Warehouse', 'Management') && <Link to="/portal/ops/fulfilment">Fulfilment</Link>}
+          {portal === 'ops' && hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') && <Link to="/portal/ops/shipments">Shipments</Link>}
           {portal === 'ops' && hasRole(user, 'Management', 'Auditor') && <><Link to="/portal/ops/policies">Policies</Link><Link to="/portal/ops/settings">Settings</Link></>}
           {portal === 'ops' && user.roles.some(r => SUPERVISORS.includes(r)) && <Link to="/portal/ops/reconciliation">Reconciliation</Link>}
         </nav>

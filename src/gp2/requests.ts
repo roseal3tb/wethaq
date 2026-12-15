@@ -18,7 +18,15 @@ export interface RequestView {
   ledger: { block: number; txIndex: number };
 }
 export interface TimelineEntry { operationId: string; step: string; kind: string; state: OperationView['state']; rule?: string; by: string; at: string; result?: Record<string, unknown> }
-export interface RequestDetail extends RequestView { timeline: TimelineEntry[] }
+export interface ShipmentSummary { shipmentId: string; shipped: number; accepted: number; rejected: number; shortDeclared: number; awaiting: number; status: string; carrierId: string | null; serialized: boolean; dispatchedAt: string }
+export interface RequestDetail extends RequestView { timeline: TimelineEntry[]; shipments?: ShipmentSummary[] }
+export interface QueueItem extends RequestView { serialized: boolean; dispatchable: number }
+export interface ShipmentRow { shipmentId: string; legacy: boolean; requestId: string | null; partId: string; partName: string; from: string; to: string; shipped: number; awaiting: number | null; accepted: number; status: string; carrierId: string | null; serialized: boolean; dispatchedAt: string; dispatchedBy: string | null }
+export interface ShipmentDetail {
+  shipmentId: string; direction: string; requestId: string | null; partId: string; from: string; to: string | null; shipped: number; awaiting: number; accepted: number; rejected: number; shortDeclared: number;
+  status: string; carrierId: string | null; serialized: boolean; serialListHash: string | null; dispatchedAt: string; ledger: { block: number; txIndex: number };
+  serials: { serialNo: string | null; event: string; from: string | null; to: string | null }[]; request: RequestView | null;
+}
 export interface CatalogItem { partId: string; name: string; criticality: string; serialized: boolean; monthlyQuota: number; usedThisMonth: number; remainingThisMonth: number; validFrom: string; validTo: string | null }
 export interface ReasonCode { code: string; label: string; labelAr?: string; active?: boolean }
 export interface RepeatWarning { required: boolean; days: number; prior: { requestId: string; requestedAt: string; status: string; requestedQty: number }[] }
@@ -30,7 +38,10 @@ export interface Review {
 }
 export interface Policy { unitId: string; unitName: string; partId: string; partName: string; authorized: boolean; monthlyQuota: number; validFrom: string; validTo: string | null }
 export interface Setting { key: string; value: unknown; updatedAt: string }
-export interface StockRow { partId: string; name: string; locationId: string; serialized: boolean; onHand: number; reserved: number; available: number; quarantined: number; shortfall: number; onOrder: number; openingBalance: { qty: number; synthetic: boolean } | null }
+export interface StockRow {
+  partId: string; name: string; locationId: string; serialized: boolean; onHand: number; reserved: number; available: number; quarantined: number; shortfall: number; onOrder: number;
+  inTransit: number; ip: number; waitingRequests: number; allocationPending: boolean; openingBalance: { qty: number; synthetic: boolean } | null;
+}
 export interface VerifyResult { requestId: string; verified: boolean; ledger: { block: number; txIndex: number }; checks: { field: string; ledger: unknown; projection: unknown; ok: boolean }[]; reason: { status: string } }
 
 const q = (o: Record<string, string | undefined>) => {
@@ -54,7 +65,9 @@ export const requestsApi = {
   addReasonCode: (b: { code: string; label: string; labelAr?: string }) => call<ReasonCode>('ops', '/ops/reason-codes', { method: 'POST', body: b }).then(r => r.body),
   patchReasonCode: (code: string, b: { active?: boolean; label?: string }) => call<ReasonCode>('ops', `/ops/reason-codes/${encodeURIComponent(code)}`, { method: 'PATCH', body: b }).then(r => r.body),
   inventory: () => get<{ items: StockRow[] }>('ops', '/ops/inventory').then(r => r.items),
-  fulfilment: () => get<{ items: RequestView[] }>('ops', '/ops/fulfilment-queue').then(r => r.items)
+  fulfilment: () => get<{ items: QueueItem[] }>('ops', '/ops/fulfilment-queue').then(r => r.items),
+  shipments: () => get<{ items: ShipmentRow[] }>('ops', '/ops/shipments').then(r => r.items),
+  shipment: (id: string) => get<ShipmentDetail>('ops', `/ops/shipments/${encodeURIComponent(id)}`)
 };
 
 /** Loads data and loads it again when the ledger view changes (a projection or operation notice). */
@@ -118,3 +131,25 @@ export const fmtDate = (iso: string | null | undefined) => iso ? new Date(iso).t
 const PENDING: Record<string, string> = { CancellationRequested: 'Cancellation requested' };
 export const pendingLabel = (a: string) => PENDING[a] ?? a;
 export const statusLabel = (r: Pick<RequestView, 'status' | 'pendingAction'>) => r.pendingAction ? `${r.status} · ${pendingLabel(r.pendingAction)}` : r.status;
+
+/** Serial numbers as typed (one per line, or separated by commas or spaces) and what is wrong with them for qty units (W-03). */
+export function parseSerials(text: string, qty: number) {
+  const serials = text.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
+  const problems: string[] = [];
+  const seen = new Set<string>(); const dup = new Set<string>();
+  for (const s of serials) { if (seen.has(s)) dup.add(s); seen.add(s); }
+  const bad = serials.filter(s => !/^[A-Za-z0-9._/-]{1,64}$/.test(s));
+  if (bad.length) problems.push(`Not a valid serial number: ${bad.join(', ')}.`);
+  if (dup.size) problems.push(`Repeated: ${[...dup].join(', ')}.`);
+  if (Number.isInteger(qty) && qty > 0 && serials.length !== qty) problems.push(`Enter exactly ${qty} serial number${qty === 1 ? '' : 's'} (${serials.length} entered).`);
+  return { serials, problems };
+}
+
+/** The dispatch form (W-03): a whole quantity from 1 to what can be dispatched, and the serials of a serialized part. */
+export function dispatchProblems(input: { qty: number; dispatchable: number; serialized: boolean; serialsText: string }) {
+  const p: string[] = [];
+  if (!Number.isInteger(input.qty) || input.qty < 1) p.push('Quantity must be a whole number of at least 1.');
+  else if (input.qty > input.dispatchable) p.push(`At most ${input.dispatchable} can be dispatched now (reserved and not asked to cancel).`);
+  if (input.serialized) p.push(...parseSerials(input.serialsText, input.qty).problems);
+  return p;
+}

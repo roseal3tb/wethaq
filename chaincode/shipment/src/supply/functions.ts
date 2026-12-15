@@ -6,6 +6,7 @@ import { sha256 } from './canonical';
 import { WqError } from './errors';
 import type { Scope } from './identity';
 import { PHASE01_FUNCTIONS } from './phase01';
+import { PHASE02_FUNCTIONS } from './phase02';
 import { opKey, type OperationRecord, type WriteSpec } from './operation';
 
 export const MSPS = ['Org1MSP', 'Org2MSP', 'Org3MSP', 'Org4MSP'] as const;
@@ -53,5 +54,6 @@ export const VOID_OPERATION: WriteSpec<VoidInput> = {
 /** Every write function by name, as the contract and the local ledger call them. */
 export const WRITE_FUNCTIONS: Record<string, WriteSpec<never>> = {
   VoidOperation: VOID_OPERATION as WriteSpec<never>,
-  ...(PHASE01_FUNCTIONS as unknown as Record<string, WriteSpec<never>>)
+  ...(PHASE01_FUNCTIONS as unknown as Record<string, WriteSpec<never>>),
+  ...(PHASE02_FUNCTIONS as unknown as Record<string, WriteSpec<never>>)
 };
