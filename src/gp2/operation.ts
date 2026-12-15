@@ -83,7 +83,9 @@ const RULE_TEXT: Record<string, string> = {
   SerialNotInShipment: 'A serial number is not in this shipment, or was already counted.',
   ResolutionNotAllowed: 'This resolution is not allowed for this discrepancy.',
   QtyExceedsDispute: 'The quantity is more than is still open on the discrepancy.',
-  ResolutionSerialMismatch: 'A serial number is not one of the open serials of this discrepancy.'
+  ResolutionSerialMismatch: 'A serial number is not one of the open serials of this discrepancy.',
+  InvalidTransition: 'Transport steps go in order: picked up, in transit, delivered.',
+  QtyExceedsUnallocated: 'The quantity is more than is still waiting for stock on this request.'
 };
 export function ruleText(rule: string, details?: Record<string, unknown>) {
   const base = RULE_TEXT[rule] ?? `Rule ${rule}.`;

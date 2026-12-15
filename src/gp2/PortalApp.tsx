@@ -8,6 +8,7 @@ import { Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-rou
 import { ArrowRight, LogOut, Radio } from 'lucide-react';
 import { PortalApiError, portalApi, portalSession, subscribeEvents, type PortalEvent, type PortalUser } from './api';
 import { ErrorBanner, NotAvailable, OperationCenter, OperationStatusCard } from './components';
+import { AssignmentDetail, DeliveryAssignments, UnitDiscrepancies, UnitShipmentDetail, UnitShipments } from './DeliveryPages';
 import { OPEN_STATES, PORTALS, PORTAL_NAME, newIdempotencyKey, type OperationView, type Portal } from './operation';
 import { useOperation } from './useOperation';
 import { Ctx, hasRole, usePortal, type PortalCtx } from './context';
@@ -101,6 +102,9 @@ function PortalSession() {
             <Route path="requests" element={<MyRequests />} />
             <Route path="requests/new" element={hasRole(user, 'Requester') ? <NewRequest /> : <NotAvailable />} />
             <Route path="requests/:id" element={<UnitRequestDetail />} />
+            <Route path="shipments" element={<UnitShipments />} />
+            <Route path="shipments/:id" element={<UnitShipmentDetail />} />
+            <Route path="discrepancies" element={<UnitDiscrepancies />} />
           </>}
           {portal === 'ops' && <>
             <Route path="approvals" element={hasRole(user, 'Management') ? <ApprovalsQueue /> : <NotAvailable />} />
@@ -128,6 +132,10 @@ function PortalSession() {
             <Route path="purchase-orders/:id" element={<PurchaseOrderDetail supplier />} />
             <Route path="shipments" element={<SupplierShipments />} />
           </>}
+          {portal === 'delivery' && <>
+            <Route path="assignments" element={<DeliveryAssignments />} />
+            <Route path="assignments/:id" element={<AssignmentDetail />} />
+          </>}
           <Route path="*" element={<NotAvailable />} />
         </Routes>
       </PortalShell>
@@ -146,6 +154,8 @@ function PortalShell({ children }: { children: React.ReactNode }) {
           <Link to={`/portal/${portal}`}>Overview</Link>
           {portal === 'unit' && <Link to="/portal/unit/requests">My requests</Link>}
           {portal === 'unit' && hasRole(user, 'Requester') && <Link to="/portal/unit/requests/new">New request</Link>}
+          {portal === 'unit' && <><Link to="/portal/unit/shipments">Shipments</Link><Link to="/portal/unit/discrepancies">Discrepancies</Link></>}
+          {portal === 'delivery' && <Link to="/portal/delivery/assignments">Assignments</Link>}
           {portal === 'ops' && hasRole(user, 'Management') && <><Link to="/portal/ops/approvals">Approvals</Link><Link to="/portal/ops/cancellations">Cancellations</Link></>}
           {portal === 'ops' && hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') && <Link to="/portal/ops/inventory">Inventory</Link>}
           {portal === 'ops' && hasRole(user, 'Warehouse', 'Management') && <Link to="/portal/ops/fulfilment">Fulfilment</Link>}
@@ -157,7 +167,7 @@ function PortalShell({ children }: { children: React.ReactNode }) {
         </nav>
         <div className="gp2-user">
           <span className={`gp2-live ${connected ? 'on' : 'off'}`}><Radio size={14} aria-hidden="true" />{connected ? 'Live' : 'Reconnecting'}</span>
-          <span><strong>{user.name}</strong> · {user.roles.join(' + ')}{user.scope.unit ? ` · ${user.scope.unit}` : ''}{user.scope.supplier ? ` · ${user.scope.supplier}` : ''}</span>
+          <span><strong>{user.name}</strong> · {user.roles.join(' + ')}{user.scope.unit ? ` · ${user.scope.unit}` : ''}{user.scope.supplier ? ` · ${user.scope.supplier}` : ''}{user.scope.carrier ? ` · ${user.scope.carrier}` : ''}</span>
           <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void signOut()}><LogOut size={15} aria-hidden="true" /> Sign out</button>
         </div>
       </header>

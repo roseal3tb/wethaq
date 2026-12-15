@@ -114,6 +114,8 @@ export function phase02Routes(router: Router, c: Phase01Context) {
     res.json({
       shipmentId: s!.shipment_id, direction: s!.direction, requestId: s!.request_id, partId: s!.part_id, from: s!.from_ref, to: s!.to_ref, shipped: s!.shipped_qty, awaiting: s!.awaiting_qty,
       accepted: s!.accepted_qty, rejected: s!.rejected_qty, shortDeclared: s!.short_declared_qty, status: s!.status, carrierId: s!.carrier_id, serialized: s!.serialized,
+      carrierAccepted: s!.carrier_accepted, carrierDeclines: s!.carrier_declines, deliveryConfirmedByCarrier: s!.delivery_confirmed_by_carrier,
+      transport: ((s!.transport_events ?? []) as { event: string; at: string; effect: boolean; noteHash?: string }[]).map(t => ({ event: t.event, at: t.at, effect: t.effect, note: !!t.noteHash })),
       serialListHash: s!.serial_list_hash, dispatchedAt: new Date(s!.dispatched_at).toISOString(), ledger: { block: Number(s!.ledger_block), txIndex: s!.ledger_tx_index },
       serials: serials.map(x => ({ serialNo: x.serial_no, event: x.event, from: x.from_ref, to: x.to_ref })),
       request: s!.request_id ? requestDto((await loadRequest(db, s!.request_id))!) : null
