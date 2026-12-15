@@ -4,7 +4,7 @@
  * W-05 / W-09 Inbound shipments and Receive, M-05 Discrepancies (inbound resolution); supplier portal S-01..S-04
  * (orders, respond, ship with serials, own shipments). Every write is an operation recorded on the ledger.
  */
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorBanner, NotAvailable, OperationStatusCard } from './components';
 import { hasRole, usePortal } from './context';
@@ -20,6 +20,12 @@ const isOpen = (run: OperationRun) => !!run.operation && OPEN_STATES.includes(ru
 const busy = (run: OperationRun) => run.sending || isOpen(run);
 const Loading = () => <p className="gp2-muted" role="status">Loading…</p>;
 const today = () => new Date().toISOString().slice(0, 10);
+/** Stays true once cond was true on this page, so an action panel keeps its outcome card after the ledger change it made. */
+function useSticky(key: string, cond: boolean) {
+  const seen = useRef(new Set<string>());
+  if (cond) seen.current.add(key);
+  return seen.current.has(key);
+}
 
 function Outcome({ run, title }: { run: OperationRun; title: string }) {
   return (
@@ -93,6 +99,9 @@ export function NeedDetailPage() {
   const { id = '' } = useParams();
   const { user, events } = usePortal();
   const n = useLoad(() => procurementApi.need(id), events, [id]);
+  const st = n.data?.status ?? '';
+  const showDecide = useSticky(`decide:${id}`, st === 'Raised' && hasRole(user, 'Management'));
+  const showOrder = useSticky(`order:${id}`, ['Approved', 'Partially Ordered'].includes(st) && (n.data?.quantities.unordered ?? 0) > 0 && hasRole(user, 'Procurement'));
   if (n.error) return <ErrorBanner status={n.error.status} body={n.error.body} onRefresh={() => void n.reload()} />;
   if (!n.data) return <Loading />;
   const d = n.data; const c = d.coverage;
@@ -112,8 +121,8 @@ export function NeedDetailPage() {
         {d.orders.length > 0 && <table className="gp2-table"><caption>Orders for this need</caption><thead><tr><th scope="col">Order</th><th scope="col">Supplier</th><th scope="col">Linked</th><th scope="col">Delivered</th><th scope="col">Returned</th><th scope="col">Order status</th></tr></thead>
           <tbody>{d.orders.map(o => <tr key={o.poId}><td><Link to={`/portal/ops/purchase-orders/${o.poId}`}>{o.poId}</Link></td><td>{o.supplierId}</td><td>{o.qty}</td><td>{o.delivered}</td><td>{o.returned}</td><td>{o.status}</td></tr>)}</tbody></table>}
       </section>
-      {d.status === 'Raised' && hasRole(user, 'Management') && <DecideNeed id={d.needId} />}
-      {['Approved', 'Partially Ordered'].includes(d.status) && d.quantities.unordered > 0 && hasRole(user, 'Procurement') && <>
+      {showDecide && <DecideNeed id={d.needId} />}
+      {showOrder && <>
         <IssueOrder need={d} />
         <PurchaseRejection id={d.needId} covered={d.source === 'shortfall' && c.uncovered === 0} />
       </>}
@@ -233,14 +242,16 @@ export function PurchaseOrderDetail({ supplier = false }: { supplier?: boolean }
   const { id = '' } = useParams();
   const { events } = usePortal();
   const o = useLoad(() => (supplier ? procurementApi.supplierOrder(id) : procurementApi.order(id)), events, [id, supplier]);
+  const showRespond = useSticky(`respond:${id}`, supplier && o.data?.status === 'Issued');
+  const showShip = useSticky(`ship:${id}`, supplier && !!o.data?.supplierAccepted && (o.data?.quantities.unshipped ?? 0) > 0);
   if (o.error) return o.error.status === 404 ? <NotAvailable /> : <ErrorBanner status={o.error.status} body={o.error.body} onRefresh={() => void o.reload()} />;
   if (!o.data) return <Loading />;
   const d: PoDetail = o.data;
   return (
     <>
       <div className="gp2-title"><h1>Order {d.poId}</h1><p className="gp2-muted">{d.partId} · {d.partName} · {d.ordered} ordered · supplier {d.supplierId} · expected {d.expectedDate} · <strong>{d.status}</strong></p></div>
-      {supplier && d.status === 'Issued' && <RespondOrder poId={d.poId} />}
-      {supplier && d.supplierAccepted && d.quantities.unshipped > 0 && <ShipOrder po={d} />}
+      {showRespond && <RespondOrder poId={d.poId} />}
+      {showShip && <ShipOrder po={d} />}
       <OrderFacts o={d} />
       {d.links && <section className="gp2-panel" aria-labelledby="ol-title"><h2 id="ol-title">Needs covered</h2>
         <table className="gp2-table"><thead><tr><th scope="col">Need</th><th scope="col">Linked</th><th scope="col">Delivered</th><th scope="col">Returned</th><th scope="col">Open</th><th scope="col">Need status</th></tr></thead>
@@ -340,6 +351,7 @@ export function InboundDetailPage() {
   const { id = '' } = useParams();
   const { user, events } = usePortal();
   const s = useLoad(() => procurementApi.inboundOne(id), events, [id]);
+  const showReceive = useSticky(`receive:${id}`, (s.data?.awaiting ?? 0) > 0 && hasRole(user, 'Warehouse'));
   if (s.error) return s.error.status === 404 ? <NotAvailable /> : <ErrorBanner status={s.error.status} body={s.error.body} onRefresh={() => void s.reload()} />;
   if (!s.data) return <Loading />;
   const d = s.data;
@@ -349,7 +361,7 @@ export function InboundDetailPage() {
       <section className="gp2-panel" aria-labelledby="ib-facts"><h2 id="ib-facts">Counts</h2>
         <dl className="gp2-facts"><dt>Shipped</dt><dd>{d.shipped}</dd><dt>Accepted</dt><dd>{d.accepted}</dd><dt>Rejected (damaged)</dt><dd>{d.rejected}</dd><dt>Declared short</dt><dd>{d.shortDeclared}</dd><dt>Still awaited</dt><dd><strong>{d.awaiting}</strong></dd></dl>
       </section>
-      {d.awaiting > 0 && hasRole(user, 'Warehouse') && <ReceiveForm d={d} />}
+      {showReceive && <ReceiveForm d={d} />}
       {d.receipts.length > 0 && <section className="gp2-panel" aria-labelledby="ib-rc"><h2 id="ib-rc">Receipts</h2>
         <table className="gp2-table"><thead><tr><th scope="col">No.</th><th scope="col">Accepted</th><th scope="col">Damaged</th><th scope="col">Short</th><th scope="col">Mismatch</th><th scope="col">Discrepancies</th><th scope="col">By</th><th scope="col">At</th></tr></thead>
           <tbody>{d.receipts.map(r => <tr key={r.receiptNo}><td>{r.receiptNo}{r.final ? ' (final)' : ''}</td><td>{r.accepted}</td><td>{r.damaged}</td><td>{r.shortage}</td><td>{r.mismatch}</td>
@@ -442,6 +454,7 @@ export function DiscrepancyDetailPage() {
   const { id = '' } = useParams();
   const { user, events } = usePortal();
   const d = useLoad(() => procurementApi.discrepancy(id), events, [id]);
+  const showResolve = useSticky(`resolve:${id}`, (d.data?.open ?? 0) > 0 && d.data?.direction === 'inbound' && hasRole(user, 'Management'));
   if (d.error) return d.error.status === 404 ? <NotAvailable /> : <ErrorBanner status={d.error.status} body={d.error.body} onRefresh={() => void d.reload()} />;
   if (!d.data) return <Loading />;
   const x = d.data;
@@ -455,7 +468,7 @@ export function DiscrepancyDetailPage() {
         {x.resolutions.length > 0 && <table className="gp2-table"><caption>Resolutions</caption><thead><tr><th scope="col">Resolution</th><th scope="col">Qty</th><th scope="col">Serials</th><th scope="col">By</th><th scope="col">At</th></tr></thead>
           <tbody>{x.resolutions.map((r, i) => <tr key={i}><td>{r.resolution}</td><td>{r.qty}</td><td>{r.serials.join(', ')}</td><td>{r.by}</td><td>{fmtDate(r.at)}</td></tr>)}</tbody></table>}
       </section>
-      {x.open > 0 && hasRole(user, 'Management') && x.direction === 'inbound' && <ResolveForm d={x} />}
+      {showResolve && <ResolveForm d={x} />}
     </>
   );
 }
