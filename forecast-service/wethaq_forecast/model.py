@@ -12,7 +12,8 @@ criticality) and lead time. Output: one flat forecast per part for each of the n
                history, FR-AI-08). With no group estimate the part gets no forecast at all: no zero is stored as a
                forecast (CR-17).
 
-The history of a part starts at its first month with approved demand; months without demand after that are zeros.
+Each series starts at the first month of the data (the first month with any approved demand), with zeros before and
+between a part's demands, as in analysis/scripts/forecast.py; a part's own history k counts from its first demand.
 Everything here is deterministic: the same input gives the same rows and the same sha256 (NFR-05).
 """
 from __future__ import annotations
@@ -25,7 +26,7 @@ from dataclasses import dataclass
 SMOOTHING = 0.1          # SES / SBA constant, the same as the evaluated baselines (analysis/scripts/forecast.py)
 ADI_CUTOFF = 1.32        # Syntetos-Boylan: intermittent or lumpy at or above this average inter-demand interval
 Z90 = 1.645              # two-sided 90 % band
-MODEL_VERSION = "wethaq-forecast 1.0"
+MODEL_VERSION = "wethaq-forecast 1.1"
 
 
 @dataclass(frozen=True)
@@ -114,13 +115,19 @@ def r4(x: float) -> float:
 
 def forecast(demand: dict[str, dict[str, int]], parts: dict[str, str], cutoff: str, params: Params = Params()) -> list[dict]:
     """demand: part -> {month: approved qty} (months <= cutoff are used); parts: part -> group key, the parts to forecast."""
+    # Every series starts at the first month with any approved demand (the start of the data), so months before a part's
+    # first demand count as zeros, as in the evaluated baselines (analysis/scripts/forecast.py). k, the part's own
+    # history, counts from its first demand and decides the regime.
+    used = {p: sorted(m for m, q in demand.get(p, {}).items() if m <= cutoff and q > 0) for p in parts}
+    firsts = [ms[0] for ms in used.values() if ms]
     series: dict[str, list[float]] = {}
-    for part in sorted(parts):
-        months = sorted(m for m, q in demand.get(part, {}).items() if m <= cutoff and q > 0)
-        if not months:
-            continue
-        n = months_between(months[0], cutoff)
-        series[part] = [float(demand[part].get(month_add(months[0], i), 0)) for i in range(n)]
+    own: dict[str, int] = {}
+    if firsts:
+        start = min(firsts); n = months_between(start, cutoff)
+        for part in sorted(parts):
+            if used[part]:
+                series[part] = [float(demand[part].get(month_add(start, i), 0)) for i in range(n)]
+                own[part] = months_between(used[part][0], cutoff)
 
     def group_estimate(part: str) -> tuple[float, float] | None:
         means = [sum(y) / len(y) for p, y in series.items() if p != part and parts.get(p) == parts[part]]
@@ -132,7 +139,7 @@ def forecast(demand: dict[str, dict[str, int]], parts: dict[str, str], cutoff: s
 
     rows: list[dict] = []
     for part in sorted(parts):
-        y = series.get(part); k = len(y) if y else 0
+        y = series.get(part); k = own.get(part, 0)
         grp = group_estimate(part)
         alpha = None
         if k >= params.warm_up_months:

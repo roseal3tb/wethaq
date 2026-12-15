@@ -64,6 +64,16 @@ class Regimes(unittest.TestCase):
         b = forecast({"P1": {"2026-11": 3, "2026-12": 3}}, {"P1": "g"}, "2026-12", Params(horizon=1))
         self.assertEqual(a, b)
 
+    def test_series_start_at_the_data_start_with_leading_zeros(self):
+        # P2 first asked for in 2026-11: its series has zeros from 2026-01 (the data start), as forecast.py's baselines;
+        # its own history k is still 2 months (warm-up).
+        demand = {"P1": {f"2026-{m:02d}": 5 for m in range(1, 13)}, "P2": {"2026-11": 6, "2026-12": 6}}
+        r = {x["part_id"]: x for x in forecast(demand, {"P1": "a", "P2": "b"}, "2026-12", Params(horizon=1))}
+        self.assertEqual(r["P2"]["history_months"], 2)
+        self.assertEqual(r["P2"]["regime"], "warm_up")
+        self.assertEqual(r["P2"]["method"], "SBA")                              # 2 demands in 12 months: intermittent
+        self.assertAlmostEqual(r["P2"]["value"], round(sba([0.0] * 10 + [6.0, 6.0])[0], 4))
+
     def test_intermittent_uses_sba(self):
         demand = {"P1": {"2026-01": 4, "2026-04": 4, "2026-08": 4, "2026-12": 4}}
         rows = forecast(demand, {"P1": "g"}, "2026-12", Params(horizon=1))
@@ -82,13 +92,13 @@ class Reproducible(unittest.TestCase):
     def test_canonical_text_is_fixed(self):
         rows = [{"part_id": "P1", "month": "2027-01", "method": "SES", "regime": "established", "value": 2.5, "lower": 0.0, "upper": 5.0, "history_months": 7, "alpha": None}]
         self.assertEqual(canonical("2026-12", Params(horizon=1), rows),
-                         '{"cutoff":"2026-12","model":"wethaq-forecast 1.0","params":{"adi_cutoff":"1.3200","gamma":"1.0000","horizon":"1.0000","smoothing":"0.1000","warm_up_months":"6.0000"},'
+                         '{"cutoff":"2026-12","model":"wethaq-forecast 1.1","params":{"adi_cutoff":"1.3200","gamma":"1.0000","horizon":"1.0000","smoothing":"0.1000","warm_up_months":"6.0000"},'
                          '"rows":[{"alpha":null,"history_months":7,"lower":"0.0000","method":"SES","month":"2027-01","part_id":"P1","regime":"established","upper":"5.0000","value":"2.5000"}]}')
 
     def test_shared_fixture_with_the_api(self):             # the API test (gp2-phase05.test.ts) checks canonicalRun gives the same sha256
         rows = [{"part_id": "SP-002", "month": "2027-01", "method": "SES+group", "regime": "warm_up", "value": 4.0, "lower": 0.0, "upper": 9.1234, "history_months": 3, "alpha": 0.5},
                 {"part_id": "SP-001", "month": "2027-01", "method": "SES", "regime": "established", "value": 12.5, "lower": 3.25, "upper": 21.75, "history_months": 8, "alpha": None}]
-        self.assertEqual(digest("2026-12", Params(), rows), "2f3c48a7ee3969633bd545968bc5ef1bb99c610c2b61ecb30bb2ab5c54e7e275")
+        self.assertEqual(digest("2026-12", Params(), rows), "4521e4420f332c15418ecc0e7c09d680c63801f13d17e53229412a435904bbc3")
 
 
 if __name__ == "__main__":

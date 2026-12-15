@@ -26,7 +26,8 @@
     "forecast.py": "570741d1f24016fc5097d8a12366f3a0ca26a98b3507a2fbc979eb0682b1ff9e",
     "inventory_sim.py": "b2ea636bec15ec897f4cfda9f3337a2b325a76e47ea313f6625356bed219ce0a",
     "raf_export.py": "e76e786e91839777adea7172fea92171b19d37dcaf2c0ed054fcda503348f885",
-    "rolling_raf.py": "c50d3f2ed569975e919d2bba23b3d72b92b9fa1703fd85a0b210c626e1a232b5"
+    "rolling_raf.py": "c50d3f2ed569975e919d2bba23b3d72b92b9fa1703fd85a0b210c626e1a232b5",
+    "walkforward_service.py": "a5a21d9fd0a81a9dcaedb681f03c66700c5bc56937596ea4a1ff4a1de4c8f6e7"
   },
   "results": {
     "assessment.json": {
@@ -64,6 +65,14 @@
       "bytes": 10001,
       "scripts": [
         "inventory_sim.py",
+        "forecast.py"
+      ]
+    },
+    "raf_walkforward_service.json": {
+      "sha256": "8523859b9a1d68a928d177b8fac8e992aebf4ad0fd4ff67714413bc6c0a3de2a",
+      "bytes": 6173,
+      "scripts": [
+        "walkforward_service.py",
         "forecast.py"
       ]
     }

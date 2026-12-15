@@ -57,7 +57,7 @@ const flat = (part: string, value: number, cutoff = '2026-12'): Row[] => Array.f
   const t = Number(cutoff.slice(0, 4)) * 12 + Number(cutoff.slice(5, 7)) + i; const month = `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`;
   return { part_id: part, month, method: 'SES', regime: 'established', value, lower: Math.max(0, value - 2), upper: value + 2, history_months: 8, alpha: null };
 });
-const sha = (cutoff: string, rows: Row[]) => createHash('sha256').update(canonicalRun({ data_cutoff: cutoff, code_version: 'wethaq-forecast 1.0', params: PARAMS },
+const sha = (cutoff: string, rows: Row[]) => createHash('sha256').update(canonicalRun({ data_cutoff: cutoff, code_version: 'wethaq-forecast 1.1', params: PARAMS },
   rows.map(r => ({ ...r, run_id: '', value: String(r.value), lower: String(r.lower), upper: String(r.upper), alpha: r.alpha === null ? null : String(r.alpha) })))).digest('hex');
 
 /** What forecast-service does with a claimed run (wethaq_forecast/service.py execute()). */
@@ -65,7 +65,7 @@ async function completeRun(runId: string, rows: Row[], cutoff = '2026-12') {
   await db.query("UPDATE forecast_runs SET state = 'running', started_at = now() WHERE run_id = $1", [runId]);
   for (const r of rows) await db.query(`INSERT INTO forecast_values (run_id, part_id, month, method, regime, value, lower, upper, history_months, alpha) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
     [runId, r.part_id, r.month, r.method, r.regime, r.value.toFixed(4), r.lower.toFixed(4), r.upper.toFixed(4), r.history_months, r.alpha === null ? null : r.alpha.toFixed(4)]);
-  await db.query(`UPDATE forecast_runs SET state = 'succeeded', finished_at = now(), data_cutoff = $2, code_version = 'wethaq-forecast 1.0', params = $3, sha256 = $4 WHERE run_id = $1`,
+  await db.query(`UPDATE forecast_runs SET state = 'succeeded', finished_at = now(), data_cutoff = $2, code_version = 'wethaq-forecast 1.1', params = $3, sha256 = $4 WHERE run_id = $1`,
     [runId, cutoff, JSON.stringify(PARAMS), sha(cutoff, rows)]);
 }
 async function newRun(rows: Row[]) {
@@ -105,7 +105,7 @@ describe('Forecast runs (FR-AI-01, API-AC-16) and the shared canonical form (NFR
     const rows: Row[] = [
       { part_id: 'SP-002', month: '2027-01', method: 'SES+group', regime: 'warm_up', value: 4, lower: 0, upper: 9.1234, history_months: 3, alpha: 0.5 },
       { part_id: 'SP-001', month: '2027-01', method: 'SES', regime: 'established', value: 12.5, lower: 3.25, upper: 21.75, history_months: 8, alpha: null }];
-    expect(sha('2026-12', rows)).toBe('2f3c48a7ee3969633bd545968bc5ef1bb99c610c2b61ecb30bb2ab5c54e7e275');
+    expect(sha('2026-12', rows)).toBe('4521e4420f332c15418ecc0e7c09d680c63801f13d17e53229412a435904bbc3');
   });
 
   it('only Warehouse and Procurement queue a run; a second while one is active is 409 FORECAST_RUN_ACTIVE', async () => {
