@@ -69,7 +69,12 @@ jobs:
         working-directory: wethaq-api
         run: sleep 65 && npm run nfr
       - name: End-to-end browser test on Fabric (the test starts and restarts the API itself)
+        # The test restarts the API, so it needs one JWT secret for both processes, and it switches demo roles.
+        # Both are opt-in since c5be023 (DESIGN_BASELINE DBC-53).
+        env:
+          DEMO_ROLE_SWITCH: 'true'
         run: |
+          export JWT_SECRET=$(openssl rand -hex 32)
           pkill -f "src/server.ts" || true
           npx playwright install --with-deps chromium
           npx playwright test -c playwright.fabric.config.ts

@@ -13,6 +13,8 @@ COPY wethaq-api/src wethaq-api/src
 COPY wethaq-api/migrations wethaq-api/migrations
 COPY wethaq-api/openapi.json wethaq-api/openapi.json
 COPY chaincode/shipment/src chaincode/shipment/src
+# GP2 role identities (names, organizations and scopes; no keys): read by the API at start.
+COPY fabric/role-identities.conf fabric/role-identities.conf
 COPY src/data src/data
 COPY src/types.ts src/types.ts
 COPY src/utils src/utils
