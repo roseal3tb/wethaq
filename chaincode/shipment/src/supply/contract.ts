@@ -3,12 +3,13 @@
  * (Implementation Plan P0-10). GP1 functions keep their names; GP2 functions are called as WethaqSupply:<name>.
  * The logic lives in functions.ts and reads.ts (no Fabric imports); this class only exposes it to Fabric.
  * Phase 00B: the prelude (operation.ts), CC-04 VoidOperation and CC-R2 GetOperation. Phase 01: CC-01..03,
- * CC-05..10 (phase01.ts) and CC-R1 GetObject. CC-11..25 and CC-R3..R5 come in Phases 02-04.
+ * CC-05..10 (phase01.ts) and CC-R1 GetObject. Phase 02: CC-11, CC-12 (phase02.ts). CC-13..25 and CC-R3..R5 come in Phases 02-04.
  * Every write takes one JSON envelope {operationId, actorId, ...function fields}.
  */
 import { Context, Contract, Info, Returns, Transaction } from 'fabric-contract-api';
 import { VOID_OPERATION } from './functions';
 import { PHASE01_FUNCTIONS as P1 } from './phase01';
+import { PHASE02_FUNCTIONS as P2 } from './phase02';
 import { runWrite } from './operation';
 import { getObject, getOperation } from './reads';
 
@@ -59,7 +60,15 @@ export class SupplyContract extends Contract {
   @Transaction() @Returns('string')
   public async DecideCancellation(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P1.DecideCancellation, envelope); }
 
-  /** CC-R1. One object by type (req, stock, policy, quota, pn) and its key attributes as a JSON array, if the caller may read it. */
+  /** CC-11. {shipmentId, requestId, qty, sids?, serialListHash?, carrierId?}. Org1 Warehouse; partial dispatches allowed. */
+  @Transaction() @Returns('string')
+  public async DispatchShipment(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P2.DispatchShipment, envelope); }
+
+  /** CC-12. {partId, locationId}. Org1 Warehouse (or the gateway after AllocationPending). */
+  @Transaction() @Returns('string')
+  public async ContinueAllocation(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P2.ContinueAllocation, envelope); }
+
+  /** CC-R1. One object by type (req, stock, policy, quota, pn, shp) and its key attributes as a JSON array, if the caller may read it. */
   @Transaction(false) @Returns('string')
   public async GetObject(ctx: Context, objectType: string, attributes: string): Promise<string> { return getObject(ctx as never, objectType, attributes); }
 

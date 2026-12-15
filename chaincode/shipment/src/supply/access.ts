@@ -16,8 +16,8 @@ export function canReadOperation(caller: Scope, op: OperationRecord): boolean {
   return sameScope(caller, op.scope);
 }
 
-/** Object types GetObject (CC-R1) serves in Phase 01. */
-export const READABLE_TYPES = ['req', 'stock', 'policy', 'quota', 'pn'];
+/** Object types GetObject (CC-R1) serves (Phases 01-02). */
+export const READABLE_TYPES = ['req', 'stock', 'policy', 'quota', 'pn', 'shp'];
 const ORG1_READERS = ['management', 'warehouse', 'procurement', 'auditor', 'reconciler'];
 
 /**
@@ -30,5 +30,6 @@ export function canReadObject(caller: Scope, type: string, attrs: string[], valu
   if (type === 'req') return value.unitId === caller.unit;
   if (type === 'policy' || type === 'quota') return attrs[0] === caller.unit;
   if (type === 'stock') return attrs[1] === caller.unit;
+  if (type === 'shp') return value.direction === 'outbound' && value.to === caller.unit;   // a unit sees the shipments sent to it
   return false;
 }
