@@ -186,7 +186,7 @@ paths["/v1/ops/inbound-shipments/{id}"]=ro("One inbound shipment with its serial
 paths["/v1/ops/inbound-shipments/{id}/receipts"]={"post":op("CC-22 ReceiveSupply: accepted to stock and FIFO, damaged to quarantine, short or mismatched as one discrepancy (Warehouse)",P3,w2c,params=[pid("id"),g2key],body=obj({"receiptNo":I,"acceptedQty":I,"damagedQty":I,"shortageQty":I,"final":B,"acceptedSerials":{"type":"array","items":S},"damagedSerials":{"type":"array","items":S},"missingSerials":{"type":"array","items":S},"presentedUnknownSerials":{"type":"array","items":S},"note":S}))}
 paths["/v1/ops/discrepancies"]=ro("Discrepancies; ?direction=inbound|outbound, ?status=open|Open|Partially Resolved|Resolved",[q("direction"),q("status")])
 paths["/v1/ops/discrepancies/{id}"]=ro("One discrepancy with expected and presented serials and its resolutions",[pid("id")])
-paths["/v1/ops/discrepancies/{id}/resolution"]={"post":op("CC-24 ResolveDiscrepancy, inbound: Found, Replace or CloseShort, partly or fully; damaged units need a disposition except Found (Management)",P3,w2,params=[pid("id"),g2key],body=obj({"resolution":{"type":"string","enum":["Found","Replace","CloseShort","Reissue","Settle"]},"qty":I,"serials":{"type":"array","items":S},"decision":S,"disposition":S},["resolution","qty","decision"]))}
+paths["/v1/ops/discrepancies/{id}/resolution"]={"post":op("CC-24 ResolveDiscrepancy: inbound Found, Replace or CloseShort; outbound Found, Reissue (a shortfall need for what stock cannot cover, FDP-07) or Settle; partly or fully; damaged units need a disposition except Found; the raiser cannot resolve (Management)",P3,w2,params=[pid("id"),g2key],body=obj({"resolution":{"type":"string","enum":["Found","Replace","CloseShort","Reissue","Settle"]},"qty":I,"serials":{"type":"array","items":S},"decision":S,"disposition":S},["resolution","qty","decision"]))}
 paths["/v1/supplier/purchase-orders"]=ro("The supplier's own purchase orders")
 paths["/v1/supplier/purchase-orders/{id}"]=ro("One own purchase order with its shipments and discrepancies; another supplier's is 404",[pid("id")])
 paths["/v1/supplier/purchase-orders/{id}/response"]={"post":op("CC-17 RespondToPurchaseOrder: accept, or decline the whole order with a reason (Supplier)",P3,w2,params=[pid("id"),g2key],body=obj({"accept":B,"expectedDate":{"type":"string","format":"date"},"reason":S},["accept"]))}
@@ -194,6 +194,20 @@ paths["/v1/supplier/purchase-orders/{id}/shipments"]={"post":op("CC-18 ShipPurch
 paths["/v1/supplier/shipments"]=ro("The supplier's own inbound shipments")
 paths["/v1/supplier/shipments/{id}"]=ro("One own shipment with its serials",[pid("id")])
 paths["/v1/supplier/discrepancies"]=ro("Discrepancies on the supplier's own orders")
+
+P4="GP2 delivery and receipt"
+recBody=obj({"receiptNo":I,"acceptedQty":I,"damagedQty":I,"shortageQty":I,"final":B,"acceptedSerials":{"type":"array","items":S},"damagedSerials":{"type":"array","items":S},"missingSerials":{"type":"array","items":S},"presentedUnknownSerials":{"type":"array","items":S},"note":S})
+paths["/v1/ops/carriers"]=ro("Carriers (Warehouse, Management, Auditor)",tag=P4)
+paths["/v1/ops/shipments/{id}/carrier"]={"post":op("CC-19 AssignCarrier: from Created, or Assigned before the carrier accepted (Warehouse)",P4,w2,params=[pid("id"),g2key],body=obj({"carrierId":S},["carrierId"]))}
+paths["/v1/ops/requests/{id}/settlements"]={"post":op("CC-25 SettleQuantity: closes part of the unallocated quantity; the quota is not released (Management, not the requester)",P4,w2,params=[pid("id"),g2key],body=reasonBody({"qty":I},["qty"]))}
+paths["/v1/unit/shipments"]=ro("Outbound shipments to the caller's unit; ?open=true for those still awaiting",[q("open")],tag=P4)
+paths["/v1/unit/shipments/{id}"]=ro("One shipment to the caller's unit with serials, receipts and whether it is receivable",[pid("id")],tag=P4)
+paths["/v1/unit/shipments/{id}/receipts"]={"post":op("CC-23 ConfirmReceipt: from In Transit (shortcut), Delivered or Partially Received; not the dispatcher or the carrier (Receiver)",P4,w2c,params=[pid("id"),g2key],body=recBody)}
+paths["/v1/unit/discrepancies"]=ro("Outbound discrepancies raised by the unit's receipts",tag=P4)
+paths["/v1/delivery/assignments"]=ro("Shipments assigned to the caller's carrier; no request, serials or reasons",tag=P4)
+paths["/v1/delivery/assignments/{id}"]=ro("One assignment of the caller's carrier",[pid("id")],tag=P4)
+paths["/v1/delivery/assignments/{id}/response"]={"post":op("CC-20 RespondToAssignment: accept, or decline with a reason (back to Created) (Delivery)",P4,w2,params=[pid("id"),g2key],body=obj({"accept":B,"reason":S},["accept"]))}
+paths["/v1/delivery/assignments/{id}/transport"]={"post":op("CC-21 RecordTransport: PickedUp, InTransit, Delivered in order; Issue is a note and needs one; Delivered changes no quantity (Delivery)",P4,w2,params=[pid("id"),g2key],body=obj({"event":{"type":"string","enum":["PickedUp","InTransit","Delivered","Issue"]},"note":S},["event"]))}
 
 doc={"openapi":"3.0.3","info":{"title":"Wethaq API","version":"0.4.0","description":"Application service for Wethaq (GP482): Express + PostgreSQL, with shipment rules enforced by the Hyperledger Fabric chaincode (or, in development, by the local development ledger, which is not Fabric). All routes are under /api."},
  "servers":[{"url":"/api"}],"components":{"securitySchemes":{"bearerAuth":{"type":"http","scheme":"bearer","bearerFormat":"JWT"}},"schemas":schemas},"paths":paths}

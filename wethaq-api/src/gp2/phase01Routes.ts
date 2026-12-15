@@ -94,7 +94,8 @@ export function requestDto(r: RequestRow) {
 
 const KIND_LABEL: Record<string, string> = {
   SubmitRequest: 'Submitted', ApproveRequest: 'Approval', RejectRequest: 'Rejection', CancelRequest: 'Cancelled before approval',
-  RequestCancellation: 'Cancellation requested', DecideCancellation: 'Cancellation decision', DispatchShipment: 'Dispatched'
+  RequestCancellation: 'Cancellation requested', DecideCancellation: 'Cancellation decision', DispatchShipment: 'Dispatched',
+  SettleQuantity: 'Settled'
 };
 
 /** The request's timeline: every operation on it with its outcome (rejections included, they are on the ledger too). */

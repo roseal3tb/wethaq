@@ -20,7 +20,7 @@ export interface PoView {
 }
 export interface InboundShipment { shipmentId: string; poId: string; partId: string; partName: string; supplierId: string; to: string; shipped: number; accepted: number; rejected: number; shortDeclared: number; awaiting: number; status: string; serialized: boolean; shippedAt: string }
 export interface SerialTrace { serialNo: string | null; events: string[]; status: string | null }
-export interface DiscrepancyRow { discrepancyId: string; direction: string; type: string; qty: number; resolved: number; open: number; shipmentId: string; poId: string | null; supplierId: string | null; partId: string; partName: string; serialized: boolean; locationId: string; status: string; lastResolution: string | null; raisedAt: string }
+export interface DiscrepancyRow { discrepancyId: string; direction: string; type: string; qty: number; resolved: number; open: number; shipmentId: string; poId: string | null; requestId?: string | null; supplierId: string | null; partId: string; partName: string; serialized: boolean; locationId: string; status: string; lastResolution: string | null; raisedAt: string }
 export interface PoDetail extends PoView {
   links?: { needId: string; qty: number; delivered: number; returned: number; open: number; needStatus: string; source: string; requestId: string | null }[];
   shipments: InboundShipment[]; discrepancies: DiscrepancyRow[];

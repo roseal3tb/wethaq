@@ -375,9 +375,10 @@ export function InboundDetailPage() {
   );
 }
 
-function ReceiveForm({ d }: { d: { shipmentId: string; awaiting: number; serialized: boolean } }) {
+/** W-09 and U-07 (FDP-06): the same receipt form for an inbound shipment at the warehouse and an outbound one at a unit. */
+export function ReceiveForm({ d, portal = 'ops', path, intro }: { d: { shipmentId: string; awaiting: number; serialized: boolean }; portal?: 'ops' | 'unit'; path?: string; intro?: string }) {
   const { events } = usePortal();
-  const run = useOperation('ops', events);
+  const run = useOperation(portal, events);
   const [f, setF] = useState({ accepted: '', damaged: '0', shortage: '0', note: '', acc: '', dam: '', missing: '', unknown: '' });
   const [final, setFinal] = useState(false); const [tried, setTried] = useState(false);
   const num = (v: string) => (v === '' ? 0 : Number(v));
@@ -393,7 +394,7 @@ function ReceiveForm({ d }: { d: { shipmentId: string; awaiting: number; seriali
   const submit = (ev: React.FormEvent) => {
     ev.preventDefault(); setTried(true);
     if (problems.length) return;
-    void run.submit(`/ops/inbound-shipments/${d.shipmentId}/receipts`, {
+    void run.submit(path ?? `/ops/inbound-shipments/${d.shipmentId}/receipts`, {
       acceptedQty: accepted, damagedQty: counts.damaged, shortageQty: final ? 0 : counts.shortage, final, ...(f.note.trim() ? { note: f.note.trim() } : {}),
       ...(d.serialized ? { acceptedSerials: lines(f.acc), damagedSerials: lines(f.dam), ...(lines(f.missing).length ? { missingSerials: lines(f.missing) } : {}), ...(lines(f.unknown).length ? { presentedUnknownSerials: lines(f.unknown) } : {}) } : {})
     });
@@ -401,7 +402,7 @@ function ReceiveForm({ d }: { d: { shipmentId: string; awaiting: number; seriali
   const area = (id: string, label: string, k: 'acc' | 'dam' | 'missing' | 'unknown') => <><label htmlFor={id}>{label}</label><textarea id={id} rows={3} spellCheck={false} value={f[k]} onChange={e => set(k)(e.target.value)} /></>;
   return (
     <section className="gp2-panel" aria-labelledby="rc-title"><h2 id="rc-title">Receive</h2>
-      <p className="gp2-muted">Accepted units go to stock and to waiting requests first-come first-served. Damaged units go to quarantine. Short or wrong units open one discrepancy.</p>
+      <p className="gp2-muted">{intro ?? 'Accepted units go to stock and to waiting requests first-come first-served. Damaged units go to quarantine. Short or wrong units open one discrepancy.'}</p>
       <form className="gp2-form gp2-form-grid" noValidate onSubmit={submit}>
         <label htmlFor="rc-acc">Accepted</label><input id="rc-acc" type="number" min={0} step={1} value={f.accepted === '' ? String(d.awaiting) : f.accepted} onChange={e => set('accepted')(e.target.value)} />
         <label htmlFor="rc-dam">Damaged</label><input id="rc-dam" type="number" min={0} step={1} value={f.damaged} onChange={e => set('damaged')(e.target.value)} />
@@ -413,7 +414,7 @@ function ReceiveForm({ d }: { d: { shipmentId: string; awaiting: number; seriali
           {area('rc-sm', 'Listed but missing serial numbers (empty with Final: the rest of the list)', 'missing')}
           {area('rc-su', 'Serial numbers that arrived but are not on the list', 'unknown')}
         </>}
-        <ReasonField id="rc-note" label="Note on damage or shortage" value={f.note} onChange={set('note')} optional={!(counts.damaged > 0 || counts.shortage > 0 || final)} />
+        <ReasonField id="rc-note" label="Note on damage or shortage" value={f.note} onChange={set('note')} optional={!(counts.damaged > 0 || counts.shortage > 0 || (final && accepted + counts.damaged < d.awaiting))} />
         {tried && problems.length > 0 && <ul className="gp2-problems" role="alert">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
         <div className="gp2-actions"><button type="submit" className="gp2-btn gp2-btn-primary" disabled={busy(run) || run.operation?.state === 'committed'}>Record receipt</button></div>
       </form>
@@ -447,20 +448,24 @@ export function Discrepancies() {
 const RESOLUTION_HELP: Record<string, string> = {
   Found: 'The units are here after all: they go to stock and to waiting requests.',
   Replace: 'The supplier sends them again: they go back to not shipped on the order.',
-  CloseShort: 'Not coming: the order closes these units and the needs can order them again.'
+  CloseShort: 'Not coming: the order closes these units and the needs can order them again.',
+  // outbound (a unit's receipt), FDP-07
+  Reissue: 'Send them again: the request waits at its original place in line; if no stock is free, a purchase need is raised.',
+  Settle: 'Close them for this request: the unit will not get them and the quota is not returned.'
 };
+const OUTBOUND_FOUND = 'The units are at the unit after all: they count as received there.';
 
 export function DiscrepancyDetailPage() {
   const { id = '' } = useParams();
   const { user, events } = usePortal();
   const d = useLoad(() => procurementApi.discrepancy(id), events, [id]);
-  const showResolve = useSticky(`resolve:${id}`, (d.data?.open ?? 0) > 0 && d.data?.direction === 'inbound' && hasRole(user, 'Management'));
+  const showResolve = useSticky(`resolve:${id}`, (d.data?.open ?? 0) > 0 && hasRole(user, 'Management'));
   if (d.error) return d.error.status === 404 ? <NotAvailable /> : <ErrorBanner status={d.error.status} body={d.error.body} onRefresh={() => void d.reload()} />;
   if (!d.data) return <Loading />;
   const x = d.data;
   return (
     <>
-      <div className="gp2-title"><h1>Discrepancy {x.discrepancyId}</h1><p className="gp2-muted">{x.type} · {x.direction} · {x.partId} · shipment {x.shipmentId}{x.poId ? <> · order <Link to={`/portal/ops/purchase-orders/${x.poId}`}>{x.poId}</Link></> : ''} · <strong>{x.status}</strong></p></div>
+      <div className="gp2-title"><h1>Discrepancy {x.discrepancyId}</h1><p className="gp2-muted">{x.type} · {x.direction} · {x.partId} · shipment {x.shipmentId}{x.requestId ? <> · request <Link to={`/portal/ops/requests/${x.requestId}`}>{x.requestId}</Link></> : ''}{x.poId ? <> · order <Link to={`/portal/ops/purchase-orders/${x.poId}`}>{x.poId}</Link></> : ''} · <strong>{x.status}</strong></p></div>
       <section className="gp2-panel" aria-labelledby="dd-facts"><h2 id="dd-facts">Details</h2>
         <dl className="gp2-facts"><dt>Quantity</dt><dd>{x.qty}</dd><dt>Resolved</dt><dd>{x.resolved}</dd><dt>Open</dt><dd><strong>{x.open}</strong></dd>{x.reason && <><dt>Reason</dt><dd>{x.reason}</dd></>}</dl>
         {x.expectedSerials.length > 0 && <p>Listed serials: {x.expectedSerials.map(s => `${s.serialNo ?? '?'}${s.resolved ? ' (resolved)' : ''}`).join(', ')}</p>}
@@ -473,7 +478,7 @@ export function DiscrepancyDetailPage() {
   );
 }
 
-function ResolveForm({ d }: { d: { discrepancyId: string; type: string; open: number; serialized: boolean; allowedResolutions: string[]; expectedSerials: { serialNo: string | null; resolved: boolean }[] } }) {
+function ResolveForm({ d }: { d: { discrepancyId: string; direction: string; type: string; open: number; serialized: boolean; allowedResolutions: string[]; expectedSerials: { serialNo: string | null; resolved: boolean }[] } }) {
   const { events } = usePortal();
   const run = useOperation('ops', events);
   const [resolution, setResolution] = useState(''); const [qty, setQty] = useState(''); const [serials, setSerials] = useState<string[]>([]);
@@ -490,7 +495,7 @@ function ResolveForm({ d }: { d: { discrepancyId: string; type: string; open: nu
       <form className="gp2-form gp2-form-grid" noValidate onSubmit={ev => { ev.preventDefault(); setTried(true); if (!problems.length) void run.submit(`/ops/discrepancies/${d.discrepancyId}/resolution`, {
         resolution, qty: n, ...(d.serialized ? { serials } : {}), decision: decision.trim(), ...(disposition.trim() ? { disposition: disposition.trim() } : {}) }); }}>
         <fieldset><legend>Resolution</legend>
-          {d.allowedResolutions.map(r => <label key={r} className="gp2-check"><input type="radio" name="rs" value={r} checked={resolution === r} onChange={() => { setResolution(r); changed(); }} /> {r} <span className="gp2-muted">{RESOLUTION_HELP[r]}</span></label>)}
+          {d.allowedResolutions.map(r => <label key={r} className="gp2-check"><input type="radio" name="rs" value={r} checked={resolution === r} onChange={() => { setResolution(r); changed(); }} /> {r} <span className="gp2-muted">{d.direction === 'outbound' && r === 'Found' ? OUTBOUND_FOUND : RESOLUTION_HELP[r]}</span></label>)}
         </fieldset>
         {d.serialized ? <fieldset><legend>Serial numbers</legend>{open.map(s => <label key={s.serialNo} className="gp2-check"><input type="checkbox" checked={serials.includes(s.serialNo!)}
           onChange={e => { setSerials(x => e.target.checked ? [...x, s.serialNo!] : x.filter(y => y !== s.serialNo)); changed(); }} /> {s.serialNo}</label>)}</fieldset>

@@ -1,5 +1,5 @@
 /** WethaqSupply read functions (CC-R1..R5), without Fabric decorators. Phase 00B: CC-R2 GetOperation. Phase 01: CC-R1 GetObject. */
-import { canReadObject, canReadOperation, READABLE_TYPES } from './access';
+import { canReadObject, canReadOperation, READABLE_TYPES, redactFor } from './access';
 import { stableStringify } from './canonical';
 import type { SupplyCtx } from './ctx';
 import { WqError } from './errors';
@@ -31,8 +31,14 @@ export async function getObject(ctx: SupplyCtx, objectType: string, attributes: 
   const caller = callerScope(ctx);
   const tx = new TxState(ctx.stub);
   const value = await tx.get<Record<string, unknown>>(tx.key(objectType, attrs as string[]));
-  if (!value || !canReadObject(caller, objectType, attrs as string[], value)) throw new WqError('NOT_FOUND_OR_OUT_OF_SCOPE');
-  return stableStringify({ objectType, attributes: attrs, value });
+  if (!value) throw new WqError('NOT_FOUND_OR_OUT_OF_SCOPE');
+  let allowed = canReadObject(caller, objectType, attrs as string[], value);
+  if (!allowed && objectType === 'rcv' && caller.msp === 'Org2MSP' && caller.unit) {          // a unit reads the receipts of shipments sent to it
+    const shp = await tx.get<Record<string, unknown>>(tx.key('shp', [String(value.shipmentId)]));
+    allowed = !!shp && shp.direction === 'outbound' && shp.to === caller.unit;
+  }
+  if (!allowed) throw new WqError('NOT_FOUND_OR_OUT_OF_SCOPE');
+  return stableStringify({ objectType, attributes: attrs, value: redactFor(caller, objectType, value) });
 }
 
 export const READ_FUNCTIONS: Record<string, (ctx: SupplyCtx, ...args: string[]) => Promise<string>> = { GetOperation: getOperation, GetObject: getObject };

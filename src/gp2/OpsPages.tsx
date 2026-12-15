@@ -3,7 +3,7 @@
  * RepeatWarningPanel), M-03 Cancellation decisions, M-06 Policies & quotas, M-07 Settings & reason codes,
  * W-01 Inventory (opening stock), and the request detail for Operations roles. W-02..W-04: FulfilmentPages.tsx.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
 import { PortalApiError } from './api';
@@ -11,6 +11,7 @@ import { ErrorBanner, NotAvailable, OperationStatusCard } from './components';
 import { hasRole, usePortal } from './context';
 import { OPEN_STATES, type ApiErrorBody } from './operation';
 import { RequestDetailView, RequestFacts, RequestsTable } from './RequestPages';
+import { SettlePanel } from './DeliveryPages';
 import {
   approvalProblems, fmtDate, requestsApi, statusLabel, useLoad,
   type Policy, type RepeatWarning, type RequestView, type Review, type RuleResult, type StockRow
@@ -206,11 +207,15 @@ export function OpsRequestDetail() {
   const { id } = useParams();
   const { user, events } = usePortal();
   const d = useLoad(() => requestsApi.opsDetail(id!), events, [id]);
+  const settled = useRef(new Set<string>());
+  if ((d.data?.quantities?.unallocated ?? 0) > 0 && hasRole(user, 'Management')) settled.current.add(id!);   // keeps the outcome card after the change (M-08)
+  const showSettle = settled.current.has(id!);
   if (d.error?.status === 404) return <NotAvailable />;
   if (d.error) return <ErrorBanner status={d.error.status} body={d.error.body} onRefresh={() => void d.reload()} />;
   if (!d.data) return <Loading />;
   return <RequestDetailView portal="ops" r={d.data}>
     {d.data.status === 'Submitted' && hasRole(user, 'Management') && <p className="gp2-actions"><Link to={`/portal/ops/approvals/${d.data.requestId}`} className="gp2-btn gp2-btn-primary">Review and decide</Link></p>}
+    {showSettle && <SettlePanel requestId={d.data.requestId} unallocated={d.data.quantities?.unallocated ?? 0} />}
   </RequestDetailView>;
 }
 

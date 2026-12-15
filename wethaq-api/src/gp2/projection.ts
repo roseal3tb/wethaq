@@ -79,14 +79,17 @@ export async function applyTyped(q: Queryable, type: string, attrs: string[], va
     case 'shp': {
       if (!value) return;
       await q.query(`INSERT INTO gp2_shipments (shipment_id, direction, request_id, po_id, part_id, from_ref, to_ref, shipped_qty, accepted_qty, rejected_qty, short_declared_qty,
-          awaiting_qty, status, carrier_id, serialized, serial_list_hash, delivery_confirmed_by_carrier, dispatched_by, dispatched_at, ledger_block, ledger_tx_index)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+          awaiting_qty, status, carrier_id, serialized, serial_list_hash, delivery_confirmed_by_carrier, dispatched_by, dispatched_at, ledger_block, ledger_tx_index,
+          carrier_accepted, carrier_actor, carrier_declines, transport_events)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
         ON CONFLICT (shipment_id) DO UPDATE SET accepted_qty = EXCLUDED.accepted_qty, rejected_qty = EXCLUDED.rejected_qty, short_declared_qty = EXCLUDED.short_declared_qty,
           awaiting_qty = EXCLUDED.awaiting_qty, status = EXCLUDED.status, carrier_id = EXCLUDED.carrier_id, delivery_confirmed_by_carrier = EXCLUDED.delivery_confirmed_by_carrier,
-          ledger_block = EXCLUDED.ledger_block, ledger_tx_index = EXCLUDED.ledger_tx_index`,
+          carrier_accepted = EXCLUDED.carrier_accepted, carrier_actor = EXCLUDED.carrier_actor, carrier_declines = EXCLUDED.carrier_declines,
+          transport_events = EXCLUDED.transport_events, ledger_block = EXCLUDED.ledger_block, ledger_tx_index = EXCLUDED.ledger_tx_index`,
       [value.shipmentId, value.direction, value.requestId ?? null, value.poId ?? null, value.partId, value.from, value.to, value.shipped, num(value.accepted), num(value.rejected),
         num(value.shortDeclared), num(value.awaiting), value.status, value.carrierId ?? null, value.serialized === true, value.serialListHash ?? null,
-        value.deliveryConfirmedByCarrier === true, value.dispatchedBy, value.dispatchedAt, ...pos]);
+        value.deliveryConfirmedByCarrier === true, value.dispatchedBy, value.dispatchedAt, ...pos,
+        value.carrierAccepted === true, value.carrierActor ?? null, ((value.carrierDeclines ?? []) as unknown[]).length, JSON.stringify(value.transport ?? [])]);
       // A write set is applied in key order, so ser~ (listed movements) comes before shp~ in the same transaction.
       await q.query("UPDATE serial_movements SET to_ref = $2 WHERE shipment_id = $1 AND event = 'Listed' AND to_ref IS NULL", [value.shipmentId, value.to]);
       return;
@@ -228,7 +231,8 @@ export async function verifyTypedProjection(q: Queryable): Promise<TypedDifferen
     UNION ALL SELECT 'shp', s.attributes[1], 'shipment differs or is missing' FROM s
       LEFT JOIN gp2_shipments h ON h.shipment_id = s.attributes[1]
       WHERE s.object_type = 'shp' AND (h.shipment_id IS NULL OR h.shipped_qty <> (s.value->>'shipped')::int OR h.awaiting_qty <> (s.value->>'awaiting')::int
-        OR h.accepted_qty <> (s.value->>'accepted')::int OR h.status <> s.value->>'status')
+        OR h.accepted_qty <> (s.value->>'accepted')::int OR h.status <> s.value->>'status' OR h.carrier_id IS DISTINCT FROM s.value->>'carrierId'
+        OR h.carrier_accepted <> COALESCE((s.value->>'carrierAccepted')::boolean, false) OR h.transport_events <> COALESCE(s.value->'transport', '[]'::jsonb))
     UNION ALL SELECT 'ser', s.attributes[2], 'serial custody differs or is missing' FROM s
       LEFT JOIN serials x ON x.sid = s.attributes[2]
       WHERE s.object_type = 'ser' AND (x.sid IS NULL OR x.custody_ref <> s.value->>'custodyRef' OR x.status <> s.value->>'status')

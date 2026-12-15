@@ -3,6 +3,7 @@
  * (quantity and SerialEntry), W-04 Shipments (GP2 outbound, GP1 shipments as Legacy, read-only) and the shipment
  * detail. Dispatch is four steps: W-02 -> W-03 -> quantity and serials -> Dispatch.
  */
+import { CarrierPanel } from './DeliveryPages';
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorBanner, NotAvailable, OperationStatusCard } from './components';
@@ -164,6 +165,7 @@ export function ShipmentDetailPage() {
           <dt>From</dt><dd>{s.from}</dd><dt>To</dt><dd>{s.to ?? '—'}</dd><dt>Shipped</dt><dd>{s.shipped}</dd><dt>Awaiting receipt</dt><dd>{s.awaiting}</dd>
           <dt>Accepted</dt><dd>{s.accepted}</dd><dt>Carrier</dt><dd>{s.carrierId ?? 'Not assigned'}</dd><dt>Dispatched</dt><dd>{fmtDate(s.dispatchedAt)}</dd></dl>
       </section>
+      <CarrierPanel s={s} />
       {s.serialized && <section className="gp2-panel" aria-labelledby="s-ser"><h2 id="s-ser">Serial numbers</h2>
         <table className="gp2-table"><caption className="gp2-sr">Serial numbers in this shipment</caption>
           <thead><tr><th scope="col">Serial number</th><th scope="col">Movement</th><th scope="col">From</th><th scope="col">To</th></tr></thead>

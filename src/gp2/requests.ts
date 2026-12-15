@@ -25,6 +25,7 @@ export interface ShipmentRow { shipmentId: string; legacy: boolean; requestId: s
 export interface ShipmentDetail {
   shipmentId: string; direction: string; requestId: string | null; partId: string; from: string; to: string | null; shipped: number; awaiting: number; accepted: number; rejected: number; shortDeclared: number;
   status: string; carrierId: string | null; serialized: boolean; serialListHash: string | null; dispatchedAt: string; ledger: { block: number; txIndex: number };
+  carrierAccepted?: boolean; carrierDeclines?: number; deliveryConfirmedByCarrier?: boolean; transport?: { event: string; at: string; effect: boolean; note: boolean }[];
   serials: { serialNo: string | null; event: string; from: string | null; to: string | null }[]; request: RequestView | null;
 }
 export interface CatalogItem { partId: string; name: string; criticality: string; serialized: boolean; monthlyQuota: number; usedThisMonth: number; remainingThisMonth: number; validFrom: string; validTo: string | null }
