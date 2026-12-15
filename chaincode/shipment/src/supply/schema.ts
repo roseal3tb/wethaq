@@ -10,6 +10,9 @@ export type Field =
   | { type: 'hash'; optional?: boolean }                   // SHA-256, 64 lowercase hex
   | { type: 'int'; min?: number; max?: number; optional?: boolean }
   | { type: 'instant'; optional?: boolean }                // ISO-8601 with an explicit offset
+  | { type: 'date'; optional?: boolean }                   // calendar date YYYY-MM-DD
+  | { type: 'bool'; optional?: boolean }
+  | { type: 'scalar'; optional?: boolean }                 // a short identifier or a whole number (checked by the function)
   | { type: 'enum'; values: readonly string[]; optional?: boolean }
   | { type: 'object'; fields: Schema; optional?: boolean }
   | { type: 'list'; of: Field; maxItems: number; unique?: boolean; optional?: boolean };
@@ -17,6 +20,9 @@ export type Schema = Record<string, Field>;
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const HASH = /^[0-9a-f]{64}$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** A real calendar date (rejects 2026-02-30 and 2026-13-01). */
+const isCalendarDate = (v: string) => { const ms = Date.parse(`${v}T00:00:00Z`); return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === v; };
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/;
 
 /** Fields every envelope carries: the stable operation id and the employee account that acts. */
@@ -28,6 +34,9 @@ function check(path: string, f: Field, v: unknown): void {
     case 'id': if (typeof v !== 'string' || !ID.test(v)) bad('must be an identifier'); break;
     case 'hash': if (typeof v !== 'string' || !HASH.test(v)) bad('must be a SHA-256 hex digest'); break;
     case 'instant': if (typeof v !== 'string' || !INSTANT.test(v) || !Number.isFinite(Date.parse(v))) bad('must be an ISO-8601 instant with an offset'); break;
+    case 'date': if (typeof v !== 'string' || !DATE.test(v) || !isCalendarDate(v)) bad('must be a date YYYY-MM-DD'); break;
+    case 'scalar': if (!((typeof v === 'string' && ID.test(v)) || (typeof v === 'number' && Number.isSafeInteger(v)))) bad('must be an identifier or a whole number'); break;
+    case 'bool': if (typeof v !== 'boolean') bad('must be true or false'); break;
     case 'int':
       if (typeof v !== 'number' || !Number.isSafeInteger(v)) bad('must be a whole number');
       if (f.min !== undefined && (v as number) < f.min) bad(`must be at least ${f.min}`);
