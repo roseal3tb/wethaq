@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SupplyContract } from '../../dist/supply/contract';
 import { sha256 } from '../../dist/supply/canonical';
-import { sidListHash } from '../../dist/supply/phase02';
+import { dispatchableQty, sidListHash } from '../../dist/supply/phase02';
 import { FabricLikeStub, context, ids, type Identity } from './fabricStub';
 
 let stub: FabricLikeStub;
@@ -139,6 +139,25 @@ describe('CC-11 DispatchShipment (P2-02)', () => {
     await call(ids.management, 'DecideCancellation', { actorId: 'u-mgmt-2', requestId: 'R1', approve: true, decisionHash: H('ok') });
     expect(req('R1')).toMatchObject({ status: 'In Delivery', qty: { reserved: 0, inTransit: 15, cancelled: 10 } });
     balanced();
+  });
+
+  it('lets the reserved quantity leave when a pending cancellation is covered by the waiting quantity (CC-10 takes unallocated first)', async () => {
+    await setup({ onHand: 5 }); await approved('R1', 25);                              // reserved 5, waiting 20
+    await call(ids.requesterDS, 'RequestCancellation', { actorId: 'u-req-1', requestId: 'R1', qty: 20, reasonHash: H('cx') });
+    expect(dispatchableQty({ reserved: 5, unallocated: 20 }, 20)).toBe(5);
+    expect(dispatchableQty({ reserved: 5, unallocated: 20 }, 22)).toBe(3);
+    expect((await call(ids.warehouse, 'DispatchShipment', dispatch('SH-1', 'R1', 5))).outcome).toBe('Committed');
+    await call(ids.management, 'DecideCancellation', { actorId: 'u-mgmt-2', requestId: 'R1', approve: true, decisionHash: H('ok') });
+    expect(req('R1')).toMatchObject({ qty: { unallocated: 0, reserved: 0, inTransit: 5, cancelled: 20 } });
+    balanced();
+  });
+
+  it('refuses to move serialized stock without its serials (BR-11 on the ledger: SerialsRequired)', async () => {
+    const sids = ['a', 'b'].map(H);
+    await setup({ part: 'SP-SER', onHand: 2, sids }); await approved('R1', 2, { part: 'SP-SER' });
+    expect(read(key('stock', 'SP-SER', 'LOC-CW'))).toMatchObject({ serialized: true });
+    expect((await rejected(ids.warehouse, 'DispatchShipment', dispatch('SH-1', 'R1', 2))).rule).toBe('SerialsRequired');
+    expect(read(key('ser', 'SP-SER', sids[0]))).toMatchObject({ status: 'In Stock' });
   });
 
   it('records ShipmentExists, out-of-scope requests, and a request not approved yet; only Warehouse may dispatch', async () => {

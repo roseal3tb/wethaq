@@ -89,6 +89,8 @@ export const REGISTER_OPENING_STOCK: WriteSpec<OpeningStockInput> = {
     for (const sid of i.sids ?? []) if (await tx.get(keys.ser(tx, i.partId, sid))) return { reject: 'SerialExists' };
     stock.onHand += i.onHand;
     stock.opening = { qty: i.onHand, txId: op.txId };
+    // BR-11 on the ledger: stock opened with serials is serialized, so a later dispatch must name its serials.
+    if (i.sids && i.sids.length > 0) stock.serialized = true;
     tx.put(stockKey, stock);
     for (const sid of i.sids ?? []) tx.put(keys.ser(tx, i.partId, sid), { custodyType: 'location', custodyRef: i.locationId, status: 'In Stock' } satisfies SerialRecord);
     // Requests approved before the opening balance wait for it: they get it in approval order (FIFO, §5).

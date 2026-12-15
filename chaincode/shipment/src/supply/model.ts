@@ -52,7 +52,7 @@ export interface RequestRecord {
   cancellations?: { qty: number; approved: boolean; requestedBy: string; decidedBy: string; decisionHash: string; decidedAt: string }[];
 }
 
-export interface StockRecord { onHand: number; reserved: number; quarantined: number; shortfall: number; onOrder: number; opening?: { qty: number; txId: string } }
+export interface StockRecord { onHand: number; reserved: number; quarantined: number; shortfall: number; onOrder: number; opening?: { qty: number; txId: string }; serialized?: boolean }
 export const emptyStock = (): StockRecord => ({ onHand: 0, reserved: 0, quarantined: 0, shortfall: 0, onOrder: 0 });
 
 export interface PolicyRecord { unitId: string; partId: string; authorized: boolean; monthlyQuota: number; validFrom: string; validTo?: string; setBy: string }

@@ -19,6 +19,13 @@ const OUT_OF_SCOPE = { reject: 'NOT_FOUND_OR_OUT_OF_SCOPE' } as const;
 export interface DispatchInput { operationId: string; actorId: string; shipmentId: string; requestId: string; qty: number; sids?: string[]; serialListHash?: string; carrierId?: string }
 
 /** The hash of a sid list as the API computes it (sorted, newline-separated), so the list itself can stay off-chain. */
+/**
+ * What can leave now: the reserved quantity less the part of a pending cancellation that DecideCancellation would
+ * take from reserved. It takes from unallocated first (CC-10), so only the excess over unallocated is held back.
+ */
+export const dispatchableQty = (q: { reserved: number; unallocated: number }, pendingCancel: number) =>
+  Math.max(0, q.reserved - Math.max(0, pendingCancel - q.unallocated));
+
 export const sidListHash = (sids: string[]) => sha256([...sids].sort().join('\n'));
 
 export const DISPATCH_SHIPMENT: WriteSpec<DispatchInput> = {
@@ -44,9 +51,13 @@ export const DISPATCH_SHIPMENT: WriteSpec<DispatchInput> = {
     if (await tx.get(shpKey)) return { reject: 'ShipmentExists' };
     // FR-RQ-06, CC-09: the quantity a unit asked to cancel cannot leave while Management decides.
     const pendingCancel = req.pendingAction === 'CancellationRequested' ? req.cancelRequest?.qty ?? 0 : 0;
-    const dispatchable = Math.max(0, req.qty.reserved - pendingCancel);
+    const dispatchable = dispatchableQty(req.qty, pendingCancel);
     if (i.qty > dispatchable) return { reject: 'QtyExceedsReserved', detail: { dispatchable, reserved: req.qty.reserved, pendingCancelQty: pendingCancel } };
     const loc = req.warehouseId;
+    const stockKey = keys.stock(tx, req.partId, loc);
+    const stock = (await tx.get<StockRecord>(stockKey)) ?? emptyStock();
+    // BR-11: a serialized stock leaves only with its serials (the stock was opened with serials, CC-03).
+    if (stock.serialized && !i.sids) return { reject: 'SerialsRequired', detail: { partId: req.partId } };
     // §2.11 check (4), INV-9b: every serial is In Stock at this warehouse (a business rule: recorded).
     const serials: { key: string; rec: SerialRecord }[] = [];
     for (const sid of i.sids ?? []) {
@@ -55,8 +66,6 @@ export const DISPATCH_SHIPMENT: WriteSpec<DispatchInput> = {
       if (!rec || rec.custodyType !== 'location' || rec.custodyRef !== loc || rec.status !== 'In Stock') return { reject: 'SerialNotInStock', detail: { sid } };
       serials.push({ key, rec });
     }
-    const stockKey = keys.stock(tx, req.partId, loc);
-    const stock = (await tx.get<StockRecord>(stockKey)) ?? emptyStock();
     if (stock.reserved < i.qty || stock.onHand < i.qty) throw new WqError('INVARIANT_VIOLATION', `stock ${req.partId}/${loc} cannot cover reserved ${i.qty}`);
 
     // writes

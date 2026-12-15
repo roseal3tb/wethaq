@@ -87,7 +87,9 @@ export function startResumer(deps: Deps, opts: ResumerOptions & { intervalMs: nu
   let timer: NodeJS.Timeout | undefined; let stopped = false; let running = false;
   const pass = async () => {
     if (running || stopped) return; running = true;
-    try { await opts.beforePass?.(); await resumeOnce(deps, opts); } catch (err) { logger.error('gp2_resumer_pass_failed', { error: String(err) }); } finally { running = false; }
+    // A failing beforePass (the automatic ContinueAllocation) must not stop the follow-up of open operations.
+    try { await opts.beforePass?.(); } catch (err) { logger.error('gp2_resumer_before_pass_failed', { error: String(err) }); }
+    try { await resumeOnce(deps, opts); } catch (err) { logger.error('gp2_resumer_pass_failed', { error: String(err) }); } finally { running = false; }
   };
   const ready = markAfterRestart(deps, opts.portals).then(n => { if (n) logger.info('gp2_resumer_restart', { possiblySubmitted: n }); return pass(); });
   if (opts.intervalMs > 0) { timer = setInterval(() => { void pass(); }, opts.intervalMs); timer.unref?.(); }

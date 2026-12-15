@@ -59,7 +59,12 @@ const RULE_TEXT: Record<string, string> = {
   StockAlreadyInitialized: 'Opening stock is already registered for this part and location.',
   SerialExists: 'A serial number is already registered.',
   PendingCancellation: 'A cancellation request is already waiting for a decision.',
-  QtyExceedsCancellable: 'The quantity is more than can still be cancelled (waiting + reserved).'
+  QtyExceedsCancellable: 'The quantity is more than can still be cancelled (waiting + reserved).',
+  QtyExceedsReserved: 'The quantity is more than can be dispatched now (reserved, less any quantity asked to cancel).',
+  SerialNotInStock: 'A serial number is not in stock at the warehouse (already shipped or elsewhere) (BR-11).',
+  SerialsRequired: 'This part is serialized: list one serial number per unit (BR-11).',
+  ShipmentExists: 'A shipment with this number already exists.',
+  NothingToAllocate: 'There is no free stock or no waiting request to allocate.'
 };
 export function ruleText(rule: string, details?: Record<string, unknown>) {
   const base = RULE_TEXT[rule] ?? `Rule ${rule}.`;

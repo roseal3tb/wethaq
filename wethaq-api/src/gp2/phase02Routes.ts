@@ -12,7 +12,7 @@
 import type { Router } from 'express';
 import type { Queryable } from '../db.js';
 import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
-import { sidListHash } from '../../../chaincode/shipment/src/supply/phase02.js';
+import { dispatchableQty, sidListHash } from '../../../chaincode/shipment/src/supply/phase02.js';
 import { newOperationId, ledgerPayloadHash, notice, runOperation } from './operations.js';
 import { ID, REQUEST_SELECT, loadRequest, qty, requestDto, serialId, type Phase01Context, type Req, type RequestRow } from './phase01Routes.js';
 
@@ -40,7 +40,7 @@ export function phase02Routes(router: Router, c: Phase01Context) {
   router.get('/ops/fulfilment-queue', roles('Warehouse', 'Management'), wrap(async (_req, res) => {
     const rows = (await db.query<RequestRow & { serialized: boolean }>(
       `SELECT x.*, p.serialized FROM (${REQUEST_SELECT} AND (r.reserved_qty > 0 OR r.unallocated_qty > 0)) x JOIN parts p ON p.part_id = x.part_id ORDER BY x.part_id, x.approval_seq`)).rows;
-    res.json({ items: rows.map(r => ({ ...requestDto(r), serialized: r.serialized, dispatchable: Math.max(0, r.reserved_qty - (r.pending_cancel_qty ?? 0)) })) });
+    res.json({ items: rows.map(r => ({ ...requestDto(r), serialized: r.serialized, dispatchable: dispatchableQty({ reserved: r.reserved_qty, unallocated: r.unallocated_qty }, r.pending_cancel_qty ?? 0) })) });
   }));
 
   router.post('/ops/shipments', roles('Warehouse'), wrap(async (req, res) => {
@@ -125,8 +125,11 @@ export function phase02Routes(router: Router, c: Phase01Context) {
  * P2-03: when stock is free while requests wait (an AllocationPending after a capped allocation, a cancellation or an
  * approval behind older waiters), the gateway records a ContinueAllocation operation for the Resumer to send. Its key
  * is fixed by the stock row's ledger position, so each state of the stock gets at most one automatic operation, on
- * every process and after any restart (UNIQUE (user_id, idempotency_key)). Returns the operations it created.
+ * every process and after any restart (UNIQUE (user_id, idempotency_key)). An automatic operation that ended failed
+ * or voided is queued again with the next retry suffix, up to AUTO_CONTINUE_RETRIES times for the same stock state.
+ * Returns the operations it created.
  */
+const AUTO_CONTINUE_RETRIES = 5;
 export async function enqueueContinueAllocation(q: Queryable, identities: Map<string, unknown>): Promise<string[]> {
   if (!identities.has('wq-warehouse')) return [];
   const actor = (await q.query<{ user_id: string }>("SELECT min(user_id) AS user_id FROM user_roles WHERE role = 'Warehouse'")).rows[0]?.user_id;
@@ -135,7 +138,11 @@ export async function enqueueContinueAllocation(q: Queryable, identities: Map<st
     `SELECT part_id, location_id, ledger_block, ledger_tx_index FROM inventory_position WHERE available > 0 AND waiting_requests > 0`)).rows;
   const created: string[] = [];
   for (const d of due) {
-    const idempotencyKey = `auto-continue:${d.part_id}:${d.location_id}:${d.ledger_block}.${d.ledger_tx_index}`;
+    const base = `auto-continue:${d.part_id}:${d.location_id}:${d.ledger_block}.${d.ledger_tx_index}`;
+    const ended = (await q.query<{ n: number }>(`SELECT count(*)::int AS n FROM operations WHERE user_id = $1 AND (idempotency_key = $2 OR idempotency_key LIKE $3)
+      AND state IN ('failed', 'voided')`, [actor, base, `${base}:retry-%`])).rows[0].n;
+    if (ended > AUTO_CONTINUE_RETRIES) continue;                 // left for a person: W-02 "Continue allocation"
+    const idempotencyKey = ended === 0 ? base : `${base}:retry-${ended}`;
     const operationId = newOperationId();
     const envelope = { partId: d.part_id, locationId: d.location_id, operationId, actorId: actor };
     const http = { method: 'POST', route: '/api/v1/ops/allocations/continue', params: {}, body: { partId: d.part_id, locationId: d.location_id } };

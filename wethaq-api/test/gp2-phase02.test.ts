@@ -179,6 +179,32 @@ describe('P2-03 ContinueAllocation (CC-12)', () => {
   }, 60_000);
 });
 
+describe('P2-03 automatic ContinueAllocation after a failure', () => {
+  it('queues the same stock state again when the earlier automatic operation failed, and stops after the retry limit', async () => {
+    // A synthetic AllocationPending row (PGlite only; removed again so the projection check below stays exact).
+    await db.query(`INSERT INTO gp2_stock (part_id, location_id, on_hand, reserved, quarantined, shortfall, on_order, ledger_block, ledger_tx_index) VALUES ('SP-009', 'LOC-CW', 3, 0, 0, 1, 0, 9999, 0)`);
+    await db.query(`INSERT INTO fifo_waits (part_id, location_id, approval_seq, request_id, ledger_block, ledger_tx_index) VALUES ('SP-009', 'LOC-CW', 1, 'RQ-FAKE', 9999, 0)`);
+    try {
+      const first = await enqueueContinueAllocation(db, identities);
+      expect(first.length).toBe(1);
+      expect(await enqueueContinueAllocation(db, identities)).toEqual([]);              // still open: nothing new
+      const keys: string[] = [];
+      for (let i = 1; i <= 6; i++) {
+        await db.query("UPDATE operations SET state = 'failed', rule = 'CONCURRENT_UPDATE', resolved_at = now() WHERE kind = 'ContinueAllocation' AND ref_id = 'SP-009/LOC-CW' AND resolved_at IS NULL");
+        const again = await enqueueContinueAllocation(db, identities);
+        if (i <= 5) expect(again.length, `retry ${i}`).toBe(1); else expect(again).toEqual([]);
+        if (again[0]) keys.push((await db.query<{ k: string }>('SELECT idempotency_key AS k FROM operations WHERE operation_id = $1', [again[0]])).rows[0].k);
+      }
+      expect(keys.map(k => k.split(':').at(-1))).toEqual(['retry-1', 'retry-2', 'retry-3', 'retry-4', 'retry-5']);
+    } finally {
+      await db.query("DELETE FROM fifo_waits WHERE request_id = 'RQ-FAKE'");
+      await db.query("DELETE FROM gp2_stock WHERE part_id = 'SP-009' AND location_id = 'LOC-CW'");
+      // operations are kept by design (append-only); the synthetic ones all end failed here
+      await db.query("UPDATE operations SET state = 'failed', rule = 'CONCURRENT_UPDATE', resolved_at = now() WHERE ref_id = 'SP-009/LOC-CW' AND resolved_at IS NULL");
+    }
+  });
+});
+
 describe('P2-05 projection and P2-08 legacy shipments', () => {
   it('lists GP2 shipments and GP1 shipments as Legacy (read-only); ?legacy=false leaves GP1 out', async () => {
     const all = (await get('wh', '/ops/shipments')).body.items as { legacy: boolean; shipmentId: string }[];
