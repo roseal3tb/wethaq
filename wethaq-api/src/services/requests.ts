@@ -38,7 +38,7 @@ interface RequestRow {
   reason: string; status: string; requested_by: string; requested_at: Date | string; decided_by: string | null; decided_at: Date | string | null;
   decision_note: string | null; shipment_id: string | null; last_tx_id: string | null;
 }
-const getRequest = async (q: Queryable, id: string) => (await q.query<RequestRow>('SELECT * FROM supply_requests WHERE request_id = $1', [id])).rows[0];
+const getRequest = async (q: Queryable, id: string) => (await q.query<RequestRow>("SELECT * FROM supply_requests WHERE request_id = $1 AND ledger_kind = 'legacy_request_loop'", [id])).rows[0];
 
 /** Who did the step and what they wrote, for the request's timeline. */
 interface Actor { userId: string; userName: string; note?: string | null; }
@@ -230,7 +230,7 @@ const toPolicy = (r: RequestRow): PolicyRequest => ({ id: r.request_id, partId: 
 
 async function policyFor(q: Queryable, row: RequestRow, qty: number) {
   const criticality = (await q.query<{ criticality: 'Critical' | 'Standard' }>('SELECT criticality FROM parts WHERE part_id = $1', [row.part_id])).rows[0]?.criticality ?? 'Standard';
-  const others = (await q.query<RequestRow>('SELECT * FROM supply_requests WHERE location_id = $1 AND part_id = $2', [row.location_id, row.part_id])).rows;
+  const others = (await q.query<RequestRow>("SELECT * FROM supply_requests WHERE location_id = $1 AND part_id = $2 AND ledger_kind = 'legacy_request_loop'", [row.location_id, row.part_id])).rows;
   return checkRequestPolicy(toPolicy(row), criticality, others.map(toPolicy), qty, await allowanceFor(q, row.location_id, row.part_id));
 }
 
@@ -256,7 +256,7 @@ export async function listRequests(q: Queryable, user: ApiUser) {
        LEFT JOIN users d ON d.user_id = r.decided_by
        LEFT JOIN shipments s ON s.shipment_id = r.shipment_id
        LEFT JOIN inventory i ON i.part_id = r.part_id AND i.location_id = 'LOC-CW'
-      WHERE r.last_tx_id IS NOT NULL ${own ? 'AND r.location_id = $1' : ''}
+      WHERE r.last_tx_id IS NOT NULL AND r.ledger_kind = 'legacy_request_loop' ${own ? 'AND r.location_id = $1' : ''}
       ORDER BY r.requested_at DESC, r.request_id DESC`, own ? [user.locationId ?? ''] : [])).rows;
   const events = (await q.query<Record<string, any>>(
     `SELECT e.*, COALESCE(u.name, 'Ledger client') AS actor FROM supply_request_events e LEFT JOIN users u ON u.user_id = e.actor_id
