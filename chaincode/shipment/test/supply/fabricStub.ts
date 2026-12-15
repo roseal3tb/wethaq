@@ -43,6 +43,9 @@ export const ids = {
   supplier1: { msp: 'Org3MSP', attrs: { 'wq.role': 'supplier', 'wq.supplier': 'SUP-1' } },
   supplier2: { msp: 'Org3MSP', attrs: { 'wq.role': 'supplier', 'wq.supplier': 'SUP-2' } },
   carrier1: { msp: 'Org4MSP', attrs: { 'wq.role': 'delivery', 'wq.carrier': 'CAR-1' } },
+  carrier2: { msp: 'Org4MSP', attrs: { 'wq.role': 'delivery', 'wq.carrier': 'CAR-2' } },
+  receiverDS: { msp: 'Org2MSP', attrs: { 'wq.role': 'receiver', 'wq.unit': 'LOC-DS' } },
+  receiverDC: { msp: 'Org2MSP', attrs: { 'wq.role': 'receiver', 'wq.unit': 'LOC-DC' } },
   org3AsManagement: { msp: 'Org3MSP', attrs: { 'wq.role': 'management' } }
 } satisfies Record<string, Identity>;
 

@@ -73,6 +73,11 @@ export interface ShipmentRecord {
   from: string; to: string; shipped: number; accepted: number; rejected: number; shortDeclared: number; awaiting: number;
   status: ShipmentStatus; carrierId?: string; serialized: boolean; serialListHash?: string;
   deliveryConfirmedByCarrier: boolean; dispatchedBy: string; dispatchedAt: string;
+  // Phase 04 (CC-19..21): the carrier's answer, who accepted (SoD for CC-23), and every transport event, a late
+  // Delivered after the unit's shortcut receipt included as a note without effect (§2.12).
+  carrierAccepted?: boolean; carrierActor?: string;
+  carrierDeclines?: { carrierId: string; reasonHash: string; at: string }[];
+  transport?: { event: string; by: string; at: string; noteHash?: string; effect: boolean }[];
 }
 
 export interface SerialRecord { custodyType: 'location' | 'shipment'; custodyRef: string; status: 'In Stock' | 'In Transit' | 'Received' | 'Rejected' | 'Held' | 'Lost' | 'WrittenOff' }

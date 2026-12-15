@@ -17,6 +17,7 @@ import {
 } from './model';
 import type { OpContext, WriteSpec } from './operation';
 import { sidListHash } from './phase02';
+import { resolveOutbound } from './outbound';
 import type { TxState } from './txstate';
 
 const ORG1 = 'Org1MSP' as const;
@@ -387,11 +388,11 @@ export const RECEIVE_SUPPLY: WriteSpec<ReceiveSupplyInput> = {
 };
 
 // ---------------------------------------------------------------------------------------------------------------
-// CC-24 ResolveDiscrepancy (inbound: Found, Replace, CloseShort; partial resolution FDP-06 §6; outbound in Phase 04)
+// CC-24 ResolveDiscrepancy (inbound: Found, Replace, CloseShort; outbound in outbound.ts; partial resolution FDP-06 §6)
 
 export interface ResolveInput {
   operationId: string; actorId: string; discrepancyId: string; resolution: 'Found' | 'Replace' | 'CloseShort' | 'Reissue' | 'Settle';
-  qty: number; sids?: string[]; decisionHash: string; dispositionHash?: string;
+  qty: number; sids?: string[]; decisionHash: string; dispositionHash?: string; needId?: string;
 }
 
 export const RESOLVE_DISCREPANCY: WriteSpec<ResolveInput> = {
@@ -399,7 +400,8 @@ export const RESOLVE_DISCREPANCY: WriteSpec<ResolveInput> = {
   grants: [{ msp: ORG1, roles: ['management'] }],
   schema: {
     discrepancyId: { type: 'id' }, resolution: { type: 'enum', values: ['Found', 'Replace', 'CloseShort', 'Reissue', 'Settle'] },
-    qty: { type: 'int', min: 1, max: MAX_QTY }, sids: sidList(), decisionHash: { type: 'hash' }, dispositionHash: { type: 'hash', optional: true }
+    qty: { type: 'int', min: 1, max: MAX_QTY }, sids: sidList(), decisionHash: { type: 'hash' }, dispositionHash: { type: 'hash', optional: true },
+    needId: { type: 'id', optional: true }
   },
   ref: i => i.discrepancyId,
   async execute(tx, i, op) {
@@ -407,7 +409,9 @@ export const RESOLVE_DISCREPANCY: WriteSpec<ResolveInput> = {
     const d = await tx.get<DiscrepancyRecord>(dk);
     if (!d) return OUT_OF_SCOPE;
     if (d.status === 'Resolved') return { reject: 'InvalidState', detail: { status: d.status } };
-    if (d.direction !== 'inbound' || !['Found', 'Replace', 'CloseShort'].includes(i.resolution)) return { reject: 'ResolutionNotAllowed', detail: { direction: d.direction } };
+    const allowed = d.direction === 'inbound' ? ['Found', 'Replace', 'CloseShort'] : ['Found', 'Reissue', 'Settle'];
+    if (!allowed.includes(i.resolution)) return { reject: 'ResolutionNotAllowed', detail: { direction: d.direction } };
+    if (d.raisedBy === i.actorId) return { reject: 'SOD_VIOLATION' };                                       // FDP-08: not who received
     const left = d.qty - d.resolvedQty;
     if (i.qty > left) return { reject: 'QtyExceedsDispute', detail: { open: left } };                        // CT-PO-5, CT-SN-6
     const serialized = d.expectedSids.length > 0;
@@ -417,6 +421,19 @@ export const RESOLVE_DISCREPANCY: WriteSpec<ResolveInput> = {
     for (const sid of i.sids ?? []) if (!d.expectedSids.includes(sid) || resolved.has(sid)) return { reject: 'ResolutionSerialMismatch', detail: { sid } };   // CT-SN-5
     const quarantined = d.type === 'Damaged';
     if (quarantined && i.resolution !== 'Found' && !i.dispositionHash) throw new WqError('INVALID_INPUT', 'dispositionHash is required to take quarantined units out');
+    const record = () => {
+      d.resolvedQty += i.qty;
+      d.resolutions.push({ resolution: i.resolution, qty: i.qty, ...(i.sids ? { sids: i.sids } : {}), decisionHash: i.decisionHash, ...(i.dispositionHash ? { dispositionHash: i.dispositionHash } : {}), by: i.actorId, at: at(op) });
+      d.status = d.resolvedQty === d.qty ? 'Resolved' : 'Partially Resolved';
+      tx.put(dk, d);
+    };
+    if (d.direction === 'outbound') {                                                                        // Phase 04
+      const out = await resolveOutbound(tx, d, { resolution: i.resolution, qty: i.qty, sids: i.sids, needId: i.needId, actorId: i.actorId });
+      if (!('done' in out)) return out;
+      record();
+      return { result: { discrepancyId: d.discrepancyId, status: d.status, open: d.qty - d.resolvedQty, ...out.done } };
+    }
+    if (i.needId) throw new WqError('INVALID_INPUT', 'needId applies to an outbound Reissue only');
     const pk = keys.po(tx, d.poId!);
     const po = (await tx.get<PurchaseOrderRecord>(pk))!;
     const sk = keys.stock(tx, d.partId, d.loc);
@@ -443,10 +460,7 @@ export const RESOLVE_DISCREPANCY: WriteSpec<ResolveInput> = {
     po.status = derivePOStatus(po);
     tx.put(pk, po);
     for (const sid of i.sids ?? []) tx.put(keys.ser(tx, d.partId, sid), serialStatus);
-    d.resolvedQty += i.qty;
-    d.resolutions.push({ resolution: i.resolution, qty: i.qty, ...(i.sids ? { sids: i.sids } : {}), decisionHash: i.decisionHash, ...(i.dispositionHash ? { dispositionHash: i.dispositionHash } : {}), by: i.actorId, at: at(op) });
-    d.status = d.resolvedQty === d.qty ? 'Resolved' : 'Partially Resolved';
-    tx.put(dk, d);
+    record();
     const fifo = i.resolution === 'Found' ? await allocateFifo(tx, d.partId, d.loc) : { allocations: [], allocationPending: false };
     return { result: { discrepancyId: d.discrepancyId, status: d.status, open: d.qty - d.resolvedQty, poId: po.poId, poStatus: po.status, ...fifo, pending: fifo.allocationPending } };
   }

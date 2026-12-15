@@ -11,6 +11,7 @@ import { VOID_OPERATION } from './functions';
 import { PHASE01_FUNCTIONS as P1 } from './phase01';
 import { PHASE02_FUNCTIONS as P2 } from './phase02';
 import { PHASE03_FUNCTIONS as P3 } from './phase03';
+import { PHASE04_FUNCTIONS as P4 } from './phase04';
 import { runWrite } from './operation';
 import { getObject, getOperation } from './reads';
 
@@ -97,7 +98,27 @@ export class SupplyContract extends Contract {
   @Transaction() @Returns('string')
   public async ReceiveSupply(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P3.ReceiveSupply, envelope); }
 
-  /** CC-24. {discrepancyId, resolution, qty, sids?, decisionHash, dispositionHash?}. Org1 Management. Inbound in Phase 03. */
+  /** CC-19. {shipmentId, carrierId}. Org1 Warehouse. From Created, or Assigned before the carrier accepted. */
+  @Transaction() @Returns('string')
+  public async AssignCarrier(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P4.AssignCarrier, envelope); }
+
+  /** CC-20. {shipmentId, accept, reasonHash?}. Org4 Delivery of the assigned carrier. A decline returns the shipment to Created. */
+  @Transaction() @Returns('string')
+  public async RespondToAssignment(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P4.RespondToAssignment, envelope); }
+
+  /** CC-21. {shipmentId, event: PickedUp|InTransit|Delivered|Issue, noteHash?}. Org4 Delivery. Delivered changes no quantity. */
+  @Transaction() @Returns('string')
+  public async RecordTransport(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P4.RecordTransport, envelope); }
+
+  /** CC-23. {shipmentId, receiptNo, acceptedQty, damagedQty, shortageQty, mismatchQty, final, sids lists, discrepancy ids}. Org2 Receiver of the unit. */
+  @Transaction() @Returns('string')
+  public async ConfirmReceipt(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P4.ConfirmReceipt, envelope); }
+
+  /** CC-25. {requestId, qty, reasonHash}. Org1 Management. qty <= unallocated; the quota is not released. */
+  @Transaction() @Returns('string')
+  public async SettleQuantity(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P4.SettleQuantity, envelope); }
+
+  /** CC-24. {discrepancyId, resolution, qty, sids?, needId?, decisionHash, dispositionHash?}. Org1 Management. Inbound (Phase 03) and outbound (Phase 04). */
   @Transaction() @Returns('string')
   public async ResolveDiscrepancy(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P3.ResolveDiscrepancy, envelope); }
 
