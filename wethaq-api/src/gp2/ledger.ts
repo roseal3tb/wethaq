@@ -27,8 +27,8 @@ export interface Write { key: string; value: string | null }
  * PostgreSQL text and JSONB cannot hold U+0000, which separates the parts of a Fabric composite key. Keys are stored
  * in PostgreSQL with U+2400 (the visible NUL symbol) in its place, which no chaincode identifier can contain.
  */
-export const pgKey = (key: string) => key.replace(/\u0000/g, '\u2400');
-export const fabricKey = (key: string) => key.replace(/\u2400/g, '\u0000');
+export const pgKey = (key: string) => key.split('\u0000').join('\u2400');
+export const fabricKey = (key: string) => key.split('\u2400').join('\u0000');
 export interface BlockTx { txIndex: number; txId: string; code: string; writes: Write[] }
 export type BlockHandler = (block: number, txs: BlockTx[]) => Promise<void>;
 

@@ -3,6 +3,7 @@
 **/.env.*
 **/nfr-results
 fabric
+!fabric/role-identities.conf
 dist
 test-results
 playwright-report

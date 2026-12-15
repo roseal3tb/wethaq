@@ -4475,39 +4475,33 @@
     },
     "/v1/auth/login": {
       "post": {
+        "summary": "GP2 sign-in to one portal; the token carries portal, roles[], scope and the session version",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "GP2 sign-in to one portal; the token carries portal, roles[], scope and the session version",
         "responses": {
           "200": {
             "description": "{token, user}"
           },
           "400": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "403": {
             "description": "WRONG_PORTAL, FORBIDDEN_ROLE or PASSWORD_CHANGE_REQUIRED"
           },
           "429": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
         },
-        "security": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "email",
-                  "password",
-                  "portal"
-                ],
                 "properties": {
                   "email": {
                     "type": "string"
@@ -4524,7 +4518,12 @@
                       "delivery"
                     ]
                   }
-                }
+                },
+                "required": [
+                  "email",
+                  "password",
+                  "portal"
+                ]
               }
             }
           }
@@ -4533,95 +4532,89 @@
     },
     "/v1/auth/me": {
       "get": {
+        "summary": "The signed-in portal user",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "The signed-in portal user",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "User"
           },
           "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/auth/logout": {
       "post": {
+        "summary": "Ends this token (TOKEN_REVOKED afterwards)",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "Ends this token (TOKEN_REVOKED afterwards)",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "Signed out"
           },
           "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/ops/health": {
       "get": {
+        "summary": "ops portal health",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "ops portal health",
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "ok"
           }
-        },
-        "security": []
+        }
       }
     },
     "/v1/ops/operations": {
       "get": {
+        "summary": "The caller's own operations (mine=true), optionally by state (open or a list)",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "The caller's own operations (mine=true), optionally by state (open or a list)",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "{items}"
+          },
+          "400": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "mine",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string",
               "enum": [
@@ -4632,6 +4625,7 @@
           {
             "name": "state",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -4641,24 +4635,29 @@
     },
     "/v1/ops/operations/{operationId}": {
       "get": {
+        "summary": "One of the caller's operations: state, ledgerStatus, projectionStatus, rule, result",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "One of the caller's operations: state, ledgerStatus, projectionStatus, rule, result",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "Operation"
           },
           "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "operationId",
@@ -4673,25 +4672,31 @@
     },
     "/v1/ops/events": {
       "get": {
+        "summary": "Server-Sent Events: the caller's operation notices; resumes from Last-Event-ID",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "Server-Sent Events: operation notices; resumes from Last-Event-ID",
         "responses": {
           "200": {
             "description": "text/event-stream"
           },
           "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "Last-Event-ID",
             "in": "header",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -4701,51 +4706,47 @@
     },
     "/v1/unit/health": {
       "get": {
+        "summary": "unit portal health",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "unit portal health",
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "ok"
           }
-        },
-        "security": []
+        }
       }
     },
     "/v1/unit/operations": {
       "get": {
+        "summary": "The caller's own operations (mine=true), optionally by state (open or a list)",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "The caller's own operations (mine=true), optionally by state (open or a list)",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "{items}"
+          },
+          "400": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "mine",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string",
               "enum": [
@@ -4756,6 +4757,7 @@
           {
             "name": "state",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -4765,24 +4767,29 @@
     },
     "/v1/unit/operations/{operationId}": {
       "get": {
+        "summary": "One of the caller's operations: state, ledgerStatus, projectionStatus, rule, result",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "One of the caller's operations: state, ledgerStatus, projectionStatus, rule, result",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "Operation"
           },
           "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "operationId",
@@ -4797,25 +4804,31 @@
     },
     "/v1/unit/events": {
       "get": {
+        "summary": "Server-Sent Events: the caller's operation notices; resumes from Last-Event-ID",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "Server-Sent Events: operation notices; resumes from Last-Event-ID",
         "responses": {
           "200": {
             "description": "text/event-stream"
           },
           "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "Last-Event-ID",
             "in": "header",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -4825,51 +4838,47 @@
     },
     "/v1/supplier/health": {
       "get": {
+        "summary": "supplier portal health",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "supplier portal health",
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "ok"
           }
-        },
-        "security": []
+        }
       }
     },
     "/v1/supplier/operations": {
       "get": {
+        "summary": "The caller's own operations (mine=true), optionally by state (open or a list)",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "The caller's own operations (mine=true), optionally by state (open or a list)",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "{items}"
+          },
+          "400": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "mine",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string",
               "enum": [
@@ -4880,6 +4889,7 @@
           {
             "name": "state",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -4889,24 +4899,29 @@
     },
     "/v1/supplier/operations/{operationId}": {
       "get": {
+        "summary": "One of the caller's operations: state, ledgerStatus, projectionStatus, rule, result",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "One of the caller's operations: state, ledgerStatus, projectionStatus, rule, result",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "Operation"
           },
           "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "operationId",
@@ -4921,25 +4936,31 @@
     },
     "/v1/supplier/events": {
       "get": {
+        "summary": "Server-Sent Events: the caller's operation notices; resumes from Last-Event-ID",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "Server-Sent Events: operation notices; resumes from Last-Event-ID",
         "responses": {
           "200": {
             "description": "text/event-stream"
           },
           "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "Last-Event-ID",
             "in": "header",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -4949,51 +4970,47 @@
     },
     "/v1/delivery/health": {
       "get": {
+        "summary": "delivery portal health",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "delivery portal health",
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "ok"
           }
-        },
-        "security": []
+        }
       }
     },
     "/v1/delivery/operations": {
       "get": {
+        "summary": "The caller's own operations (mine=true), optionally by state (open or a list)",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "The caller's own operations (mine=true), optionally by state (open or a list)",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "{items}"
+          },
+          "400": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "mine",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string",
               "enum": [
@@ -5004,6 +5021,7 @@
           {
             "name": "state",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -5013,24 +5031,29 @@
     },
     "/v1/delivery/operations/{operationId}": {
       "get": {
+        "summary": "One of the caller's operations: state, ledgerStatus, projectionStatus, rule, result",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "One of the caller's operations: state, ledgerStatus, projectionStatus, rule, result",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "Operation"
           },
           "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "operationId",
@@ -5045,25 +5068,31 @@
     },
     "/v1/delivery/events": {
       "get": {
+        "summary": "Server-Sent Events: the caller's operation notices; resumes from Last-Event-ID",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "Server-Sent Events: operation notices; resumes from Last-Event-ID",
         "responses": {
           "200": {
             "description": "text/event-stream"
           },
           "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "Last-Event-ID",
             "in": "header",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -5073,28 +5102,31 @@
     },
     "/v1/ops/reconciliation/operations": {
       "get": {
+        "summary": "Operations without a known outcome (Management, Auditor, Admin)",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "Operations without a known outcome (Management, Auditor, Admin)",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "{items}"
           },
           "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
-          },
-          "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "state",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -5104,24 +5136,29 @@
     },
     "/v1/ops/reconciliation/operations/{operationId}/check": {
       "post": {
+        "summary": "Ask the ledger about every txId of the operation and apply the known outcome (Management)",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "Ask the ledger about every txId of the operation and apply the known outcome (Management)",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "{operationId, before, state, rule, leaseHeldBy}"
           },
-          "401": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+          "400": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "operationId",
@@ -5137,19 +5174,19 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 8,
-              "maxLength": 128
-            }
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Required. The same key returns the same operation; another body with it is 409 IDEMPOTENCY_KEY_REUSED."
           }
         ]
       }
     },
     "/v1/ops/reconciliation/operations/{operationId}/void": {
       "post": {
+        "summary": "CC-04 VoidOperation of an unknown or needs_reconciliation operation, signed by wq-reconciler (Management)",
         "tags": [
           "GP2 portals"
         ],
-        "summary": "CC-04 VoidOperation of an unknown or needs_reconciliation operation, signed by wq-reconciler (Management)",
         "responses": {
           "200": {
             "description": "Committed on the ledger"
@@ -5158,24 +5195,29 @@
             "description": "Pending; Location and Retry-After"
           },
           "400": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "403": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "404": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "409": {
-            "description": "INVALID_STATE, IDEMPOTENCY_KEY_REUSED, CONCURRENT_UPDATE"
+            "description": "INVALID_STATE, IDEMPOTENCY_KEY_REUSED, CONCURRENT_UPDATE, or a recorded rejection"
           },
           "422": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           },
           "503": {
-            "description": "Error body of API Design V1.1 \u00a72.5: {error: {code, message, ...}, requestId}"
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "operationId",
@@ -5191,9 +5233,9 @@
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 8,
-              "maxLength": 128
-            }
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Required. The same key returns the same operation; another body with it is 409 IDEMPOTENCY_KEY_REUSED."
           }
         ],
         "requestBody": {
@@ -5202,16 +5244,16 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "reason"
-                ],
                 "properties": {
                   "reason": {
                     "type": "string",
                     "minLength": 10,
                     "maxLength": 500
                   }
-                }
+                },
+                "required": [
+                  "reason"
+                ]
               }
             }
           }

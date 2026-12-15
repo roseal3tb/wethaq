@@ -112,7 +112,7 @@ export function gp2Router(o: Gp2Options) {
   /** Verifies the GP2 token. An older session version (password or role change, SEC-6) or a revoked jti is 401. */
   const authenticate = async (req: Gp2Request, portal: Portal | null) => {
     const header = req.headers.authorization || '';
-    const token = header.startsWith('Bearer ') ? header.slice(7) : String(req.query.access_token ?? '');
+    const token = header.startsWith('Bearer ') ? header.slice(7) : '';   // never in the URL (it would reach logs)
     if (!token) throw new ApiError(401, 'UNAUTHENTICATED', 'Sign in required');
     let p: jwt.JwtPayload;
     try { p = jwt.verify(token, o.jwtSecret, { algorithms: ['HS256'] }) as jwt.JwtPayload; } catch { throw new ApiError(401, 'UNAUTHENTICATED', 'Session expired. Sign in again.'); }

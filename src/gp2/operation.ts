@@ -1,0 +1,113 @@
+/**
+ * GP2 operation rules for the dashboard (P0-19; UI/UX V1 §4.1 and §4.5 with FDP-09). Pure functions, so the
+ * key policy and the texts are tested without a browser (tests/gp2-operation.test.ts).
+ */
+export type Portal = 'ops' | 'unit' | 'supplier' | 'delivery';
+export const PORTALS: Portal[] = ['ops', 'unit', 'supplier', 'delivery'];
+export const PORTAL_NAME: Record<Portal, string> = { ops: 'Operations', unit: 'Unit', supplier: 'Supplier', delivery: 'Delivery' };
+
+export type OperationState = 'pending' | 'in_flight' | 'committed' | 'rejected' | 'failed' | 'unknown' | 'needs_reconciliation' | 'voided';
+export const OPEN_STATES: OperationState[] = ['pending', 'in_flight', 'unknown', 'needs_reconciliation'];
+export interface OperationView {
+  operationId: string; state: OperationState; ledgerStatus?: string; projectionStatus?: string;
+  rule?: string | null; result?: Record<string, unknown>; kind?: string; ref?: { type: string; id: string }; createdAt?: string;
+  /** OFF operations (no Fabric, FDP-09): ledgerStatus not_applicable. */
+}
+export interface ApiErrorBody { code: string; message?: string; operationId?: string; rule?: string; recordedOnLedger?: boolean; retryable?: boolean; state?: OperationState; details?: Record<string, unknown> }
+
+export type Tone = 'waiting' | 'success' | 'danger' | 'neutral' | 'warning';
+export interface StatusView { tone: Tone; title: string; detail: string; recordedOnLedger: boolean; final: boolean; action: 'none' | 'open' | 'edit-new' | 'try-again-new' | 'submit-new' | 'check' }
+
+/** What the user sees for an operation (UI/UX §4.1, FDP-09 corrects the failed row: a new key, never the same). */
+export function statusView(op: OperationView | null, sending = false, opts: { canCheck?: boolean } = {}): StatusView {
+  if (sending || !op) return { tone: 'waiting', title: 'Submitting…', detail: 'Sending the request.', recordedOnLedger: false, final: false, action: 'none' };
+  if (op.ledgerStatus === 'not_applicable') return { tone: 'success', title: 'Saved', detail: 'Saved in the system database. This action is not recorded on the ledger.', recordedOnLedger: false, final: true, action: 'open' };
+  switch (op.state) {
+    case 'pending': case 'in_flight':
+      return { tone: 'waiting', title: 'Waiting for ledger confirmation', detail: 'You can leave this page; the result will appear in the Operation Center.', recordedOnLedger: false, final: false, action: 'none' };
+    case 'committed':
+      return op.projectionStatus === 'applied'
+        ? { tone: 'success', title: 'Confirmed on ledger', detail: 'The change is committed and the view is up to date.', recordedOnLedger: true, final: true, action: 'open' }
+        : { tone: 'success', title: 'Confirmed on ledger — updating view', detail: 'Committed on the ledger. The page data is being updated; older values are not shown as the result.', recordedOnLedger: true, final: true, action: 'none' };
+    case 'rejected':
+      return { tone: 'danger', title: 'Rejected', detail: ruleText(op.rule ?? '', op.result), recordedOnLedger: true, final: true, action: 'edit-new' };
+    case 'failed':
+      return { tone: 'danger', title: 'Not completed', detail: failedText(op.rule ?? ''), recordedOnLedger: false, final: true, action: 'try-again-new' };
+    case 'unknown': case 'needs_reconciliation':
+      return { tone: 'warning', title: 'Outcome not yet known — under reconciliation', detail: 'Do not submit it again. The reserved quantity stays shown until the ledger answers.', recordedOnLedger: false, final: false, action: opts.canCheck ? 'check' : 'none' };
+    case 'voided':
+      return { tone: 'neutral', title: 'Cancelled by reconciliation. Nothing changed.', detail: 'The operation was voided on the ledger before it could run.', recordedOnLedger: true, final: true, action: 'submit-new' };
+  }
+}
+
+function failedText(rule: string) {
+  if (rule === 'LEDGER_UNAVAILABLE') return 'Ledger unavailable. Nothing was sent.';
+  if (rule === 'CONCURRENT_UPDATE') return 'Another update happened at the same time. Try again.';
+  return 'Not sent. Nothing changed.';
+}
+
+const RULE_TEXT: Record<string, string> = {
+  OperationAlreadyResolved: 'The target operation already has an outcome on the ledger.',
+  NOT_FOUND_OR_OUT_OF_SCOPE: 'Not found or not available to you.',
+  SOD_VIOLATION: 'You cannot approve a request you raised (BR-06).'
+};
+export function ruleText(rule: string, details?: Record<string, unknown>) {
+  const base = RULE_TEXT[rule] ?? `Rule ${rule}.`;
+  const remaining = details && typeof details.remaining === 'number' ? ` Remaining: ${details.remaining}.` : '';
+  return `${base}${remaining} Recorded on ledger.`;
+}
+
+/** The text of an error answer (UI/UX §4.5). The 404 text is the same for missing and out of scope (UI-AC-05). */
+export function errorText(status: number, body: ApiErrorBody | undefined): { title: string; detail: string; recordedOnLedger: boolean; refresh: boolean } {
+  const code = body?.code ?? '';
+  const recorded = !!body?.recordedOnLedger;
+  if (recorded && body?.rule) return { title: 'Rejected', detail: ruleText(body.rule, body.details), recordedOnLedger: true, refresh: status === 409 };
+  if (status === 404) return { title: 'Not found or not available to you.', detail: '', recordedOnLedger: false, refresh: false };
+  if (code === 'FORBIDDEN_ROLE') return { title: 'Your role cannot perform this action.', detail: '', recordedOnLedger: false, refresh: false };
+  if (code === 'WRONG_PORTAL') return { title: 'This page belongs to another portal.', detail: 'Sign in to that portal to continue.', recordedOnLedger: false, refresh: false };
+  if (code === 'CONCURRENT_UPDATE') return { title: 'Another update happened at the same time. Try again.', detail: '', recordedOnLedger: false, refresh: false };
+  if (status === 409) return { title: 'This item changed since you opened it. Refresh and review.', detail: body?.message ?? '', recordedOnLedger: false, refresh: true };
+  if (status === 401) return { title: 'Your session has ended. Sign in again.', detail: '', recordedOnLedger: false, refresh: false };
+  if (status === 503) return { title: 'Ledger unavailable. Nothing was sent.', detail: '', recordedOnLedger: false, refresh: false };
+  if (status === 400 || status === 422) return { title: body?.message ?? 'Check the form and try again.', detail: '', recordedOnLedger: false, refresh: false };
+  return { title: 'Something went wrong. Nothing was changed by this page.', detail: body?.message ?? '', recordedOnLedger: false, refresh: false };
+}
+
+/**
+ * Idempotency-Key policy (FDP-09): one key per form until a final outcome. Same key for a double click, a
+ * network retry and while the outcome is open; a new key after any input change and for every new attempt
+ * after rejected, failed or voided. A committed form closes.
+ */
+export type KeyEvent = 'input-changed' | 'network-retry' | 'double-submit' | 'outcome';
+export function nextKey(current: string, event: KeyEvent, state: OperationState | null, newKey: () => string): string {
+  if (event === 'input-changed') return newKey();
+  if (event === 'outcome' && state && ['rejected', 'failed', 'voided'].includes(state)) return newKey();
+  return current;
+}
+export function newIdempotencyKey(): string {
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  return `ui-${Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** WCAG relative luminance contrast of two #RRGGBB colours (used to test the GP2 tokens). */
+export function contrast(a: string, b: string): number {
+  const lum = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** GP2 status colours, text on its tinted background, per theme (src/gp2/gp2.css uses the same values). */
+export const TONES: Record<'light' | 'dark', Record<Tone, { fg: string; bg: string }>> = {
+  light: {
+    waiting: { fg: '#1D4E7A', bg: '#E7F0F8' }, success: { fg: '#1E5E34', bg: '#E5F3E9' }, danger: { fg: '#8E1B1B', bg: '#FBE9E9' },
+    neutral: { fg: '#3D4954', bg: '#EEF1F3' }, warning: { fg: '#6B4500', bg: '#FCF1DC' }
+  },
+  dark: {
+    waiting: { fg: '#A9CDEE', bg: '#13283B' }, success: { fg: '#9FD9AF', bg: '#11291A' }, danger: { fg: '#F3B1B1', bg: '#341515' },
+    neutral: { fg: '#C9D2D9', bg: '#1E2832' }, warning: { fg: '#F2CC85', bg: '#33260C' }
+  }
+};

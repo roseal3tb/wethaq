@@ -112,6 +112,23 @@ paths["/analytics/v1/inventory-policies"]=v1("Headline result per inventory poli
 paths["/analytics/v1/provenance"]=v1("Provenance of every result file")
 schemas["AnalyticsV1"]=obj({"version":{"type":"string","enum":["v1"]},"data":{},"sources":{"type":"array","items":{"type":"object"}},"limitations":{"type":"array","items":S}},["version","data","sources"])
 
+# GP2 portals (Phase 00B, P0-14/P0-18): /api/v1, error body of API Design V1.1 section 2.5
+g2err=resp("Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)")
+g2key={**idem,"required":True,"description":"Required. The same key returns the same operation; another body with it is 409 IDEMPOTENCY_KEY_REUSED."}
+g2id={"name":"operationId","in":"path","required":True,"schema":S}
+paths["/v1/auth/login"]={"post":op("GP2 sign-in to one portal; the token carries portal, roles[], scope and the session version","GP2 portals",{"200":resp("{token, user}"),"400":g2err,"401":g2err,"403":resp("WRONG_PORTAL, FORBIDDEN_ROLE or PASSWORD_CHANGE_REQUIRED"),"429":g2err},False,body=obj({"email":S,"password":S,"portal":{"type":"string","enum":["ops","unit","supplier","delivery"]}},["email","password","portal"]))}
+paths["/v1/auth/me"]={"get":op("The signed-in portal user","GP2 portals",{"200":resp("User"),"401":g2err})}
+paths["/v1/auth/logout"]={"post":op("Ends this token (TOKEN_REVOKED afterwards)","GP2 portals",{"200":resp("Signed out"),"401":g2err})}
+for portal in ["ops","unit","supplier","delivery"]:
+    b=f"/v1/{portal}"
+    paths[b+"/health"]={"get":op(f"{portal} portal health","GP2 portals",{"200":resp("ok")},False)}
+    paths[b+"/operations"]={"get":op("The caller's own operations (mine=true), optionally by state (open or a list)","GP2 portals",{"200":resp("{items}"),"400":g2err,"401":g2err,"403":g2err},params=[q("mine",["true"]),q("state")])}
+    paths[b+"/operations/{operationId}"]={"get":op("One of the caller's operations: state, ledgerStatus, projectionStatus, rule, result","GP2 portals",{"200":resp("Operation"),"401":g2err,"403":g2err,"404":g2err},params=[g2id])}
+    paths[b+"/events"]={"get":op("Server-Sent Events: the caller's operation notices; resumes from Last-Event-ID","GP2 portals",{"200":{"description":"text/event-stream"},"401":g2err,"403":g2err},params=[{"name":"Last-Event-ID","in":"header","required":False,"schema":S}])}
+paths["/v1/ops/reconciliation/operations"]={"get":op("Operations without a known outcome (Management, Auditor, Admin)","GP2 portals",{"200":resp("{items}"),"401":g2err,"403":g2err},params=[q("state")])}
+paths["/v1/ops/reconciliation/operations/{operationId}/check"]={"post":op("Ask the ledger about every txId of the operation and apply the known outcome (Management)","GP2 portals",{"200":resp("{operationId, before, state, rule, leaseHeldBy}"),"400":g2err,"403":g2err,"404":g2err},params=[g2id,g2key])}
+paths["/v1/ops/reconciliation/operations/{operationId}/void"]={"post":op("CC-04 VoidOperation of an unknown or needs_reconciliation operation, signed by wq-reconciler (Management)","GP2 portals",{"200":resp("Committed on the ledger"),"202":resp("Pending; Location and Retry-After"),"400":g2err,"403":g2err,"404":g2err,"409":resp("INVALID_STATE, IDEMPOTENCY_KEY_REUSED, CONCURRENT_UPDATE, or a recorded rejection"),"422":g2err,"503":g2err},params=[g2id,g2key],body=obj({"reason":{"type":"string","minLength":10,"maxLength":500}},["reason"]))}
+
 doc={"openapi":"3.0.3","info":{"title":"Wethaq API","version":"0.4.0","description":"Application service for Wethaq (GP482): Express + PostgreSQL, with shipment rules enforced by the Hyperledger Fabric chaincode (or, in development, by the local development ledger, which is not Fabric). All routes are under /api."},
  "servers":[{"url":"/api"}],"components":{"securitySchemes":{"bearerAuth":{"type":"http","scheme":"bearer","bearerFormat":"JWT"}},"schemas":schemas},"paths":paths}
 import os
