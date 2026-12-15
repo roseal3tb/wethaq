@@ -213,7 +213,8 @@ export async function verifyTypedProjection(q: Queryable): Promise<TypedDifferen
       WHERE s.object_type = 'quota' AND (u.part_id IS NULL OR u.approved_qty <> (s.value->>'approved')::int OR u.released_qty <> (s.value->>'released')::int)
     UNION ALL SELECT 'stock', array_to_string(s.attributes, '/'), 'stock differs or is missing' FROM s
       LEFT JOIN gp2_stock g ON g.part_id = s.attributes[1] AND g.location_id = s.attributes[2]
-      WHERE s.object_type = 'stock' AND (g.part_id IS NULL OR g.on_hand <> (s.value->>'onHand')::int OR g.reserved <> (s.value->>'reserved')::int OR g.shortfall <> (s.value->>'shortfall')::int)
+      WHERE s.object_type = 'stock' AND (g.part_id IS NULL OR g.on_hand <> (s.value->>'onHand')::int OR g.reserved <> (s.value->>'reserved')::int OR g.shortfall <> (s.value->>'shortfall')::int
+        OR g.quarantined <> COALESCE((s.value->>'quarantined')::int, 0) OR g.on_order <> COALESCE((s.value->>'onOrder')::int, 0))
     UNION ALL SELECT 'wait', array_to_string(s.attributes, '/'), 'wait row missing' FROM s
       LEFT JOIN fifo_waits w ON w.part_id = s.attributes[1] AND w.location_id = s.attributes[2] AND w.approval_seq = s.attributes[3]::bigint AND w.request_id = s.attributes[4]
       WHERE s.object_type = 'wait' AND w.request_id IS NULL
@@ -221,18 +222,28 @@ export async function verifyTypedProjection(q: Queryable): Promise<TypedDifferen
       WHERE NOT EXISTS (SELECT 1 FROM s WHERE s.object_type = 'wait' AND s.attributes[4] = w.request_id AND s.attributes[3]::bigint = w.approval_seq)
     UNION ALL SELECT 'pn', s.attributes[1], 'need differs or is missing' FROM s
       LEFT JOIN purchase_needs n ON n.need_id = s.attributes[1]
-      WHERE s.object_type = 'pn' AND (n.need_id IS NULL OR n.unordered_qty <> (s.value->>'unordered')::int OR n.status <> s.value->>'status')
+      WHERE s.object_type = 'pn' AND (n.need_id IS NULL OR n.unordered_qty <> (s.value->>'unordered')::int OR n.status <> s.value->>'status'
+        OR n.qty <> (s.value->>'qty')::int OR n.on_order_qty <> (s.value->>'onOrder')::int OR n.delivered_qty <> (s.value->>'delivered')::int
+        OR n.closed_qty <> (s.value->>'closed')::int OR n.part_id <> s.value->>'partId' OR n.location_id <> s.value->>'loc')
     UNION ALL SELECT 'req', s.attributes[1], 'request differs or is missing' FROM s
       LEFT JOIN supply_requests r ON r.request_id = s.attributes[1] AND r.ledger_kind = 'supply'
       WHERE s.object_type = 'req' AND (r.request_id IS NULL OR r.status <> s.value->>'status'
         OR r.reserved_qty <> COALESCE((s.value->'qty'->>'reserved')::int, 0) OR r.unallocated_qty <> COALESCE((s.value->'qty'->>'unallocated')::int, 0)
         OR r.cancelled_qty <> COALESCE((s.value->'qty'->>'cancelled')::int, 0) OR r.in_transit_qty <> COALESCE((s.value->'qty'->>'inTransit')::int, 0)
-        OR r.pending_action IS DISTINCT FROM s.value->>'pendingAction')
+        OR r.pending_action IS DISTINCT FROM s.value->>'pendingAction'
+        -- GF E-03: the fields fixed at creation or decision are covered too (NFR-02: every field with a value on the ledger)
+        OR r.requested_qty <> (s.value->>'requestedQty')::int OR r.approved_qty IS DISTINCT FROM (s.value->>'approvedQty')::int
+        OR r.part_id <> s.value->>'partId' OR r.location_id <> s.value->>'unitId' OR r.warehouse_id IS DISTINCT FROM s.value->>'warehouseId'
+        OR r.reason_hash IS DISTINCT FROM s.value->>'reasonHash' OR r.approval_seq IS DISTINCT FROM (s.value->>'approvalSeq')::bigint
+        OR r.received_qty <> COALESCE((s.value->'qty'->>'received')::int, 0) OR r.disputed_qty <> COALESCE((s.value->'qty'->>'disputed')::int, 0)
+        OR r.settled_qty <> COALESCE((s.value->'qty'->>'settled')::int, 0))
     UNION ALL SELECT 'shp', s.attributes[1], 'shipment differs or is missing' FROM s
       LEFT JOIN gp2_shipments h ON h.shipment_id = s.attributes[1]
       WHERE s.object_type = 'shp' AND (h.shipment_id IS NULL OR h.shipped_qty <> (s.value->>'shipped')::int OR h.awaiting_qty <> (s.value->>'awaiting')::int
         OR h.accepted_qty <> (s.value->>'accepted')::int OR h.status <> s.value->>'status' OR h.carrier_id IS DISTINCT FROM s.value->>'carrierId'
-        OR h.carrier_accepted <> COALESCE((s.value->>'carrierAccepted')::boolean, false) OR h.transport_events <> COALESCE(s.value->'transport', '[]'::jsonb))
+        OR h.carrier_accepted <> COALESCE((s.value->>'carrierAccepted')::boolean, false) OR h.transport_events <> COALESCE(s.value->'transport', '[]'::jsonb)
+        OR h.part_id <> s.value->>'partId' OR h.direction <> s.value->>'direction' OR h.from_ref IS DISTINCT FROM s.value->>'from' OR h.to_ref IS DISTINCT FROM s.value->>'to'
+        OR h.request_id IS DISTINCT FROM s.value->>'requestId' OR h.po_id IS DISTINCT FROM s.value->>'poId' OR h.rejected_qty <> COALESCE((s.value->>'rejected')::int, 0))
     UNION ALL SELECT 'ser', s.attributes[2], 'serial custody differs or is missing' FROM s
       LEFT JOIN serials x ON x.sid = s.attributes[2]
       WHERE s.object_type = 'ser' AND (x.sid IS NULL OR x.custody_ref <> s.value->>'custodyRef' OR x.status <> s.value->>'status')
@@ -241,7 +252,8 @@ export async function verifyTypedProjection(q: Queryable): Promise<TypedDifferen
       WHERE s.object_type = 'po' AND (o.po_id IS NULL OR o.status <> s.value->>'status' OR o.unshipped_qty <> (s.value->>'unshipped')::int
         OR o.in_transit_qty <> (s.value->>'inTransit')::int OR o.disputed_qty <> (s.value->>'disputed')::int OR o.accepted_qty <> (s.value->>'accepted')::int
         OR o.short_closed_qty <> (s.value->>'shortClosed')::int OR o.declined_qty <> (s.value->>'declined')::int
-        OR o.replaced_total <> (s.value->'history'->>'replacedTotal')::int OR o.shipped_total <> (s.value->'history'->>'shippedTotal')::int)
+        OR o.replaced_total <> (s.value->'history'->>'replacedTotal')::int OR o.shipped_total <> (s.value->'history'->>'shippedTotal')::int
+        OR o.ordered_qty <> (s.value->>'ordered')::int OR o.supplier_id <> s.value->>'supplierId' OR o.part_id <> s.value->>'partId' OR o.location_id <> s.value->>'loc')
     UNION ALL SELECT 'pol', array_to_string(s.attributes, '/'), 'order link differs or is missing' FROM s
       LEFT JOIN purchase_order_needs l ON l.po_id = s.attributes[1] AND l.need_id = s.attributes[2]
       WHERE s.object_type = 'pol' AND (l.po_id IS NULL OR l.delivered_qty <> (s.value->>'delivered')::int OR l.returned_qty <> (s.value->>'returned')::int)
