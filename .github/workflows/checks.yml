@@ -193,6 +193,9 @@ jobs:
       - name: The dashboard's copies of the exported results are the published ones
         run: |
           cmp analysis/results/raf-forecasts.json src/data/raf-forecasts.json && echo "src/data/raf-forecasts.json matches analysis/results"
+      - name: Forecast service model tests (Phase 05, standard library only)
+        working-directory: forecast-service
+        run: python3 -m unittest discover -s tests -v
 
   docker:
     name: Docker · build the API and chaincode images, start the API with PostgreSQL
