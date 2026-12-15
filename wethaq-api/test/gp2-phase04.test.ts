@@ -210,4 +210,28 @@ describe('projection and per-block check', () => {
     const r = await blockcheck(supply, cp.complete ? cp.block : cp.block - 1);
     expect(r.violations).toEqual([]);
   });
+
+  it('GF E-03: a hand edit of a field fixed at creation (requested qty, need part, shipment destination, supplier) is reported', async () => {
+    const edits = [
+      { type: 'req', table: 'supply_requests', id: 'request_id', col: 'requested_qty', to: 'requested_qty + 1', where: `ledger_kind = 'supply'` },
+      { type: 'pn', table: 'purchase_needs', id: 'need_id', col: 'part_id', to: `'P-X'`, where: 'TRUE' },
+      { type: 'shp', table: 'gp2_shipments', id: 'shipment_id', col: 'to_ref', to: `'LOC-X'`, where: 'TRUE' },
+      { type: 'po', table: 'purchase_orders', id: 'po_id', col: 'supplier_id', to: `'SUP-X'`, where: 'TRUE' }
+    ];
+    const done: { e: typeof edits[number]; key: string; old: unknown }[] = [];
+    for (const e of edits) {
+      const row = (await db.query(`SELECT ${e.id} AS key, ${e.col} AS old FROM ${e.table} WHERE ${e.where} ORDER BY ${e.id} LIMIT 1`)).rows[0];
+      if (!row) continue;
+      await db.query(`UPDATE ${e.table} SET ${e.col} = ${e.to} WHERE ${e.id} = $1`, [row.key]);
+      done.push({ e, key: String(row.key), old: row.old });
+    }
+    expect(done.length).toBeGreaterThanOrEqual(3);
+    try {
+      const keys = (await verifyTypedProjection(db)).map(d => `${d.type}:${d.key}`);
+      expect(keys).toEqual(expect.arrayContaining(done.map(d => `${d.e.type}:${d.key}`)));
+    } finally {
+      for (const d of done) await db.query(`UPDATE ${d.e.table} SET ${d.e.col} = $2 WHERE ${d.e.id} = $1`, [d.key, d.old]);
+    }
+    expect(await verifyTypedProjection(db)).toEqual([]);
+  });
 });

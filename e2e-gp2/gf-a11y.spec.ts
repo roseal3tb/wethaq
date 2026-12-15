@@ -1,0 +1,75 @@
+// GF E-06: accessibility sweep over every GP2 portal screen a role can open (UI/UX V1 Must screens), on the live API.
+// Per screen: axe (WCAG 2.0/2.1/2.2 A+AA, which includes target-size 2.5.8) in light and dark, then the first detail
+// page linked from its table, and the checks axe cannot make: reflow at 320 CSS px (no page-level horizontal
+// scroll; wide tables may scroll inside their own box, 1.4.10), and a visible focus indicator on the first 6 Tab stops.
+// Screens that answer "Not found or not available to you." for the role are skipped (scope, not a defect).
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const PASSWORD = process.env.GP2_PASSWORD || 'demo';
+const SCREENS = ['', 'requests', 'requests/new', 'approvals', 'cancellations', 'inventory', 'fulfilment', 'shipments', 'policies', 'purchase-needs',
+  'purchase-orders', 'inbound', 'discrepancies', 'assignments', 'forecasts', 'alerts', 'reconciliation', 'settings'];
+const ROLES: [string, string][] = [['unit', 'unita@wethaq.demo'], ['ops', 'management@wethaq.demo'], ['ops', 'dispatcher@wethaq.demo'], ['ops', 'procurement@wethaq.demo'],
+  ['ops', 'auditor1@wethaq.demo'], ['ops', 'admin@wethaq.demo'], ['supplier', 'supplier1@wethaq.demo'], ['delivery', 'carrier1@wethaq.demo']];
+const NOT_FOUND = 'Not found or not available to you.';
+
+async function axe(page: Page, label: string, out: string[]) {
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(t => { localStorage.setItem('wethaq.theme', t); document.documentElement.dataset.theme = t; }, theme);
+    const r = await new AxeBuilder({ page }).include('.gp2-root').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    out.push(...r.violations.map(v => `${label} ${theme}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`));
+  }
+  await page.evaluate(() => { localStorage.setItem('wethaq.theme', 'light'); document.documentElement.dataset.theme = 'light'; });
+}
+// The portal keeps its event stream (SSE) open, so 'networkidle' never comes: wait for the heading and for loading to end.
+async function settle(page: Page) {
+  await page.locator('.gp2-root h1').first().waitFor({ timeout: 15_000 }).catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('.gp2-root [aria-busy="true"]'), null, { timeout: 10_000 }).catch(() => {});
+  await page.waitForTimeout(400);
+}
+async function manual(page: Page, label: string, out: string[]) {
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.waitForTimeout(150);
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (over > 1) out.push(`${label}: reflow at 320 px overflows the page by ${over} px`);
+  await page.setViewportSize(size);
+  await page.locator('body').click({ position: { x: 1, y: 1 } });
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    const f = await page.evaluate(() => {
+      const e = document.activeElement as HTMLElement | null; if (!e || e === document.body) return null;
+      const s = getComputedStyle(e); const visible = (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || (s.boxShadow && s.boxShadow !== 'none');
+      return { tag: e.tagName, text: (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 30), visible };
+    });
+    if (f && !f.visible) out.push(`${label}: Tab stop ${i + 1} (${f.tag} "${f.text}") has no visible focus indicator`);
+  }
+}
+
+for (const [portal, email] of ROLES) {
+  test(`E-06 ${portal} as ${email}`, async ({ page }) => {
+    test.setTimeout(600_000);
+    const problems: string[] = []; const seen: string[] = [];
+    await page.goto(`/portal/${portal}/login`);
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByTestId('operation-center')).toBeVisible();
+    for (const s of SCREENS) {
+      await page.goto(`/portal/${portal}/${s}`);
+      await settle(page);
+      if (await page.getByRole('heading', { name: NOT_FOUND }).count()) continue;
+      const label = `/portal/${portal}/${s}`; seen.push(label);
+      await axe(page, label, problems); await manual(page, label, problems);
+      const link = page.locator('.gp2-root main table a[href*="/portal/"]').first();
+      if (await link.count()) {
+        await link.click(); await settle(page);
+        const d = new URL(page.url()).pathname; seen.push(d);
+        await axe(page, d, problems); await manual(page, d, problems);
+      }
+    }
+    console.log(`${email}: ${seen.length} screens checked: ${seen.join(', ')}`);
+    if (problems.length) console.log(problems.join('\n'));
+    expect(problems).toEqual([]);
+  });
+}
