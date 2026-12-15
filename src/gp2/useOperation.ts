@@ -12,7 +12,7 @@ export interface OperationRun {
   operation: OperationView | null;
   error: { status: number; body?: ApiErrorBody } | null;
   /** Sends (or re-sends with the same key while the outcome is open). */
-  submit: (path: string, body: unknown) => Promise<void>;
+  submit: (path: string, body: unknown, method?: 'POST' | 'PUT') => Promise<void>;
   /** The inputs changed: the next submit is a new operation. */
   inputsChanged: () => void;
   /** After rejected, failed or voided: start a new operation with the same inputs (a new key). */
@@ -40,13 +40,13 @@ export function useOperation(portal: Portal, events: { subscribe(fn: (e: PortalE
     if (operation && ['rejected', 'failed', 'voided'].includes(operation.state)) setKey(k => nextKey(k, 'outcome', operation.state, newIdempotencyKey));
   }, [operation]);
 
-  const submit = useCallback(async (path: string, body: unknown) => {
+  const submit = useCallback(async (path: string, body: unknown, method: 'POST' | 'PUT' = 'POST') => {
     if (inFlight.current) return;                         // double click: the button is disabled, and this guards it too
     inFlight.current = true; setSending(true); setError(null);
     try {
       for (let attempt = 0; ; attempt++) {
         try {
-          const r = await call<OperationView & { operationId: string }>(portal, path, { method: 'POST', body, idempotencyKey: key });
+          const r = await call<OperationView & { operationId: string }>(portal, path, { method, body, idempotencyKey: key });
           setOperation(r.body);
           return;
         } catch (err) {

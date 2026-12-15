@@ -1,0 +1,120 @@
+/**
+ * Phase 01 (Request & Approval) client: the API shapes of /unit/requests and /ops/requests, and the pure rules the
+ * screens use (seven-state bar, what can be cancelled, the review checklist). Pure parts are tested in
+ * tests/gp2-requests.test.ts without a browser.
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { PortalApiError, call } from './api';
+import type { ApiErrorBody, OperationView, Portal } from './operation';
+import type { PortalEvents } from './context';
+
+export interface Quantities { unallocated: number; reserved: number; inTransit: number; disputed: number; received: number; settled: number; cancelled: number }
+export interface RequestView {
+  requestId: string; requestGroupId?: string; partId: string; partName: string; unitId: string; unitName: string; warehouseId: string;
+  requestedQty: number; approvedQty: number | null; priority: 'Routine' | 'Urgent'; reasonCode: string; reason: string | null; status: string;
+  pendingAction?: string; pendingCancelQty?: number; quantities: Quantities | null;
+  requestedBy: { id: string; name: string }; requestedAt: string; decidedBy: { id: string; name: string } | null; approvedAt: string | null;
+  approvalSeq: number | null; quotaMonth: string | null; repeatWarning: { required: boolean; acknowledged: boolean } | null;
+  ledger: { block: number; txIndex: number };
+}
+export interface TimelineEntry { operationId: string; step: string; kind: string; state: OperationView['state']; rule?: string; by: string; at: string; result?: Record<string, unknown> }
+export interface RequestDetail extends RequestView { timeline: TimelineEntry[] }
+export interface CatalogItem { partId: string; name: string; criticality: string; serialized: boolean; monthlyQuota: number; usedThisMonth: number; remainingThisMonth: number; validFrom: string; validTo: string | null }
+export interface ReasonCode { code: string; label: string; labelAr?: string; active?: boolean }
+export interface RepeatWarning { required: boolean; days: number; prior: { requestId: string; requestedAt: string; status: string; requestedQty: number }[] }
+export interface RuleResult { rule: string; ok: boolean; detail?: Record<string, number>; informational?: boolean }
+export interface Review {
+  request: RequestView; quota: { month: string; monthlyQuota: number; used: number; remaining: number };
+  stock: { warehouseId: string; onHand: number; reserved: number; available: number; waitingRequests: number };
+  repeatWarning: RepeatWarning; history: RequestView[]; rules: RuleResult[];
+}
+export interface Policy { unitId: string; unitName: string; partId: string; partName: string; authorized: boolean; monthlyQuota: number; validFrom: string; validTo: string | null }
+export interface Setting { key: string; value: unknown; updatedAt: string }
+export interface StockRow { partId: string; name: string; locationId: string; serialized: boolean; onHand: number; reserved: number; available: number; quarantined: number; shortfall: number; onOrder: number; openingBalance: { qty: number; synthetic: boolean } | null }
+export interface VerifyResult { requestId: string; verified: boolean; ledger: { block: number; txIndex: number }; checks: { field: string; ledger: unknown; projection: unknown; ok: boolean }[]; reason: { status: string } }
+
+const q = (o: Record<string, string | undefined>) => {
+  const s = Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v!)}`).join('&');
+  return s ? `?${s}` : '';
+};
+const get = <T,>(portal: Portal, path: string) => call<T>(portal, path).then(r => r.body);
+export const requestsApi = {
+  catalog: () => get<{ unitId: string; quotaMonth: string; items: CatalogItem[] }>('unit', '/unit/catalog'),
+  reasonCodes: () => get<{ minReasonChars: number; items: ReasonCode[] }>('unit', '/unit/reason-codes'),
+  mine: () => get<{ items: RequestView[] }>('unit', '/unit/requests').then(r => r.items),
+  unitDetail: (id: string) => get<RequestDetail>('unit', `/unit/requests/${encodeURIComponent(id)}`),
+  verify: (portal: Portal, id: string) => get<VerifyResult>(portal, `/${portal}/requests/${encodeURIComponent(id)}/verify`),
+  opsList: (f: { status?: string; unitId?: string; partId?: string; pendingAction?: string } = {}) => get<{ items: RequestView[] }>('ops', `/ops/requests${q(f)}`).then(r => r.items),
+  opsDetail: (id: string) => get<RequestDetail>('ops', `/ops/requests/${encodeURIComponent(id)}`),
+  review: (id: string) => get<Review>('ops', `/ops/requests/${encodeURIComponent(id)}/review`),
+  policies: () => get<{ items: Policy[] }>('ops', '/ops/policies').then(r => r.items),
+  settings: () => get<{ items: Setting[] }>('ops', '/ops/settings').then(r => r.items),
+  putSetting: (key: string, value: number) => call<{ key: string; value: number }>('ops', `/ops/settings/${encodeURIComponent(key)}`, { method: 'PUT', body: { value } }).then(r => r.body),
+  opsReasonCodes: () => get<{ items: ReasonCode[] }>('ops', '/ops/reason-codes').then(r => r.items),
+  addReasonCode: (b: { code: string; label: string; labelAr?: string }) => call<ReasonCode>('ops', '/ops/reason-codes', { method: 'POST', body: b }).then(r => r.body),
+  patchReasonCode: (code: string, b: { active?: boolean; label?: string }) => call<ReasonCode>('ops', `/ops/reason-codes/${encodeURIComponent(code)}`, { method: 'PATCH', body: b }).then(r => r.body),
+  inventory: () => get<{ items: StockRow[] }>('ops', '/ops/inventory').then(r => r.items),
+  fulfilment: () => get<{ items: RequestView[] }>('ops', '/ops/fulfilment-queue').then(r => r.items)
+};
+
+/** Loads data and loads it again when the ledger view changes (a projection or operation notice). */
+export function useLoad<T>(load: () => Promise<T>, events: PortalEvents, deps: unknown[] = []) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<{ status: number; body?: ApiErrorBody } | null>(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const run = useCallback(() => load().then(d => { setData(d); setError(null); }).catch(err => setError(err instanceof PortalApiError ? { status: err.status, body: err.body } : { status: 0 })), deps);
+  useEffect(() => { void run(); return events.subscribe(e => { if (e.kind === 'projection' || e.kind === 'operation') void run(); }); }, [run, events]);
+  return { data, error, reload: run };
+}
+
+/** The seven states in the order of the request's life (CC V1.2 §2.10). */
+export const SEVEN: { key: keyof Quantities; label: string; tone: string }[] = [
+  { key: 'unallocated', label: 'Waiting for stock', tone: 'warning' },
+  { key: 'reserved', label: 'Reserved', tone: 'waiting' },
+  { key: 'inTransit', label: 'In transit', tone: 'waiting' },
+  { key: 'disputed', label: 'Disputed', tone: 'danger' },
+  { key: 'received', label: 'Received', tone: 'success' },
+  { key: 'settled', label: 'Settled', tone: 'success' },
+  { key: 'cancelled', label: 'Cancelled', tone: 'neutral' }
+];
+
+/** INV-1 as the screen shows it: the seven states always add up to the approved quantity. */
+export function sevenStateSegments(approvedQty: number, qty: Quantities) {
+  const total = SEVEN.reduce((s, x) => s + qty[x.key], 0);
+  return {
+    consistent: total === approvedQty,
+    total,
+    segments: SEVEN.filter(x => qty[x.key] > 0).map(x => ({ ...x, qty: qty[x.key], percent: approvedQty > 0 ? (qty[x.key] / approvedQty) * 100 : 0 }))
+  };
+}
+
+/** Received and outstanding as U-02 shows them. Outstanding = what is still coming (not yet received, settled or cancelled). */
+export function progress(r: Pick<RequestView, 'approvedQty' | 'quantities'>) {
+  if (r.approvedQty === null || !r.quantities) return { approved: null, received: 0, outstanding: null };
+  const q = r.quantities;
+  return { approved: r.approvedQty, received: q.received + q.settled, outstanding: q.unallocated + q.reserved + q.inTransit + q.disputed };
+}
+
+/** What a requester may do now (U-04): cancel directly before approval; after approval ask to cancel up to unallocated + reserved. */
+export function cancelOptions(r: Pick<RequestView, 'status' | 'pendingAction' | 'quantities'>) {
+  if (r.status === 'Submitted') return { mode: 'direct' as const, max: 0 };
+  if (r.pendingAction || !r.quantities) return { mode: 'none' as const, max: 0 };
+  const max = r.quantities.unallocated + r.quantities.reserved;
+  return max > 0 ? { mode: 'request' as const, max } : { mode: 'none' as const, max: 0 };
+}
+
+/** The approval form (M-02): a reduction needs a reason; a repeat warning needs acknowledgement and a reason. */
+export function approvalProblems(input: { requestedQty: number; approvedQty: number; reductionReason: string; warningRequired: boolean; acknowledged: boolean; warningReason: string; minChars: number }) {
+  const p: string[] = [];
+  if (!Number.isInteger(input.approvedQty) || input.approvedQty < 1) p.push('Approved quantity must be a whole number of at least 1.');
+  else if (input.approvedQty > input.requestedQty) p.push(`Approved quantity must be at most the requested ${input.requestedQty}.`);
+  else if (input.approvedQty < input.requestedQty && input.reductionReason.trim().length < input.minChars) p.push(`Give the reason for the reduction (at least ${input.minChars} characters).`);
+  if (input.warningRequired && !input.acknowledged) p.push('Acknowledge the repeat warning.');
+  if (input.warningRequired && input.warningReason.trim().length < input.minChars) p.push(`Give the reason for approving despite the warning (at least ${input.minChars} characters).`);
+  return p;
+}
+
+export const fmtDate = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleString([], { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+const PENDING: Record<string, string> = { CancellationRequested: 'Cancellation requested' };
+export const pendingLabel = (a: string) => PENDING[a] ?? a;
+export const statusLabel = (r: Pick<RequestView, 'status' | 'pendingAction'>) => r.pendingAction ? `${r.status} · ${pendingLabel(r.pendingAction)}` : r.status;

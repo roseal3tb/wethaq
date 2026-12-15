@@ -126,7 +126,7 @@ export function initialRequests(): SupplyRequest[] {
  */
 export const UNIT_AUTHORIZATIONS: { location: Location; partId: string; maxQuantity: number }[] = [
   { location: 'Deployment Site', partId: 'SP-003', maxQuantity: 10 },
-  { location: 'Deployment Site', partId: 'SP-008', maxQuantity: 40 },
+  { location: 'Deployment Site', partId: 'SP-008', maxQuantity: 25 },
   { location: 'Deployment Site', partId: 'SP-010', maxQuantity: 10 },
   { location: 'Deployment Site', partId: 'SP-012', maxQuantity: 10 },
   { location: 'Deployment Site', partId: 'SP-020', maxQuantity: 10 }

@@ -5,7 +5,8 @@
  * Warning rules alert management without preventing approval.
  */
 
-export const MAX_QTY_PER_REQUEST = { Critical: 20, Standard: 50 } as const;
+// P1-14: the fixed 20/50 per-request cap is removed. The limit is the unit's authorization (here, the allowance;
+// in GP2, the monthly quota of BR-02, checked by the chaincode). The repeat rule stays a warning (FR-RQ-05).
 export const REQUEST_INTERVAL_DAYS = 30;
 export const MIN_REASON_LENGTH = 15;
 
@@ -60,8 +61,7 @@ export function checkRequestPolicy(
   maxQuantity: number | null
 ): { passed: boolean; rules: PolicyRule[] } {
 
-  const limit = MAX_QTY_PER_REQUEST[criticality];
-  const quantityOk = Number.isInteger(qty) && qty > 0 && qty <= limit;
+  const quantityOk = Number.isInteger(qty) && qty > 0;
 
   const requestedAt = new Date(request.requestedAt).getTime();
 
@@ -90,10 +90,10 @@ export function checkRequestPolicy(
   const rules: PolicyRule[] = [
     {
       key: 'quantityLimit',
-      label: 'Within the quantity allowed per request',
+      label: 'A whole quantity above zero',
       passed: quantityOk,
       severity: 'blocking',
-      detail: `${criticality} parts: at most ${limit} per request; this approval is for ${qty}`
+      detail: `${criticality} part; this approval is for ${qty}. The most allowed is the unit's allowance below.`
     },
     {
       key: 'requestInterval',

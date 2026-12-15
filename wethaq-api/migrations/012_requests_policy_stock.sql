@@ -16,6 +16,10 @@
 -- Serialized parts carry one sid per unit on the ledger (§2.11).
 ALTER TABLE parts ADD COLUMN serialized BOOLEAN NOT NULL DEFAULT FALSE;
 
+-- Databases seeded before 009 have no location kind, and a warehouse_id must name a warehouse (SetConfig).
+-- The demo data has one central warehouse; every other existing location is a unit.
+UPDATE locations SET kind = CASE WHEN location_id = 'LOC-CW' THEN 'warehouse' ELSE 'unit' END WHERE kind IS NULL;
+
 -- OFF: request reason codes, edited by Management (FR-RQ-13).
 CREATE TABLE reason_codes (
   code        TEXT PRIMARY KEY CHECK (code ~ '^[A-Z0-9_-]{2,40}$'),

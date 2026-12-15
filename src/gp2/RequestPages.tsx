@@ -1,0 +1,276 @@
+/**
+ * Unit portal, Phase 01 (UI/UX V1): U-01 New Request, U-02 My Requests, U-03 Request Detail, U-04 Cancel /
+ * Request cancellation. Shared pieces used by the Operations portal too: QuantityBar, Timeline, VerifyPanel.
+ */
+import React, { useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ShieldCheck } from 'lucide-react';
+import { PortalApiError } from './api';
+import { ErrorBanner, NotAvailable, OperationStatusCard } from './components';
+import { hasRole, usePortal } from './context';
+import { OPEN_STATES, statusView, type ApiErrorBody, type Portal } from './operation';
+import {
+  cancelOptions, fmtDate, pendingLabel, progress, requestsApi, sevenStateSegments, statusLabel, useLoad,
+  type RequestDetail, type RequestView, type TimelineEntry, type VerifyResult
+} from './requests';
+import { useOperation } from './useOperation';
+
+// ---- Shared pieces ------------------------------------------------------------------------------------------------
+
+/** The seven states of an approved request as one bar (INV-1: they add up to the approved quantity). */
+export function QuantityBar({ approvedQty, quantities }: Pick<RequestView, 'approvedQty' | 'quantities'>) {
+  if (approvedQty === null || !quantities) return <p className="gp2-muted">Not approved yet. Quantities appear after approval.</p>;
+  const v = sevenStateSegments(approvedQty, quantities);
+  return (
+    <figure className="gp2-qbar" data-testid="quantity-bar" aria-label={`Approved ${approvedQty}: ${v.segments.map(s => `${s.label} ${s.qty}`).join(', ')}`}>
+      <div className="gp2-qbar-track" aria-hidden="true">
+        {v.segments.map(s => <span key={s.key} className={`gp2-qbar-seg gp2-tone-${s.tone}`} style={{ width: `${s.percent}%` }} />)}
+      </div>
+      <figcaption>
+        <ul className="gp2-qbar-legend">
+          {v.segments.map(s => <li key={s.key}><span className={`gp2-dot gp2-tone-${s.tone}`} aria-hidden="true" />{s.label}: <strong>{s.qty}</strong></li>)}
+          <li>Approved: <strong>{approvedQty}</strong></li>
+        </ul>
+        {!v.consistent && <p className="gp2-inline-error" role="alert">The quantities add up to {v.total}, not {approvedQty}. Run Verify.</p>}
+      </figcaption>
+    </figure>
+  );
+}
+
+export function Timeline({ items }: { items: TimelineEntry[] }) {
+  if (items.length === 0) return <p className="gp2-empty">No steps yet.</p>;
+  return (
+    <ol className="gp2-timeline" data-testid="timeline">
+      {items.map(t => {
+        const v = statusView({ operationId: t.operationId, state: t.state, rule: t.rule, result: t.result, projectionStatus: 'applied' });
+        return <li key={t.operationId} className={`gp2-tone-${v.tone}`}>
+          <strong>{t.step}</strong> · {v.title}{t.rule && t.state === 'rejected' ? ` (${t.rule})` : ''}
+          <span className="gp2-muted"> · {t.by} · {fmtDate(t.at)}</span>
+        </li>;
+      })}
+    </ol>
+  );
+}
+
+/** Verify (FR-IN-03): compares the view with the ledger and the stored texts with their hashes. */
+export function VerifyPanel({ portal, requestId }: { portal: Portal; requestId: string }) {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<VerifyResult | null>(null);
+  const [error, setError] = useState<{ status: number; body?: ApiErrorBody } | null>(null);
+  const run = async () => {
+    setBusy(true); setError(null);
+    try { setResult(await requestsApi.verify(portal, requestId)); }
+    catch (err) { setError(err instanceof PortalApiError ? { status: err.status, body: err.body } : { status: 0 }); }
+    finally { setBusy(false); }
+  };
+  return (
+    <section className="gp2-panel" aria-labelledby="verify-title">
+      <h2 id="verify-title">Verify on ledger</h2>
+      <p className="gp2-muted">Reads the request from the ledger and checks the view and the stored reasons against it.</p>
+      <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void run()} disabled={busy}><ShieldCheck size={15} aria-hidden="true" /> {busy ? 'Verifying…' : 'Verify'}</button>
+      {error && <ErrorBanner status={error.status} body={error.body} />}
+      {result && <div className={`gp2-card gp2-tone-${result.verified ? 'success' : 'danger'}`} role="status" data-testid="verify-result">
+        <p className="gp2-card-title">{result.verified ? 'Verified: the view and the reason match the ledger.' : 'Differences found. They are recorded for the auditor.'}</p>
+        <ul className="gp2-checks">
+          {result.checks.map(c => <li key={c.field}>{c.ok ? '✓' : '✗'} {c.field}{c.ok ? '' : `: ledger ${String(c.ledger)}, view ${String(c.projection)}`}</li>)}
+          <li>{result.reason.status === 'Verified' ? '✓' : '✗'} Reason text: {result.reason.status}</li>
+        </ul>
+      </div>}
+    </section>
+  );
+}
+
+export function RequestFacts({ r }: { r: RequestView }) {
+  return (
+    <dl className="gp2-facts">
+      <div><dt>Part</dt><dd>{r.partId} · {r.partName}</dd></div>
+      <div><dt>Unit</dt><dd>{r.unitId} · {r.unitName}</dd></div>
+      <div><dt>Requested</dt><dd>{r.requestedQty}</dd></div>
+      <div><dt>Approved</dt><dd>{r.approvedQty ?? '—'}</dd></div>
+      <div><dt>Priority</dt><dd>{r.priority}</dd></div>
+      <div><dt>Reason code</dt><dd>{r.reasonCode}</dd></div>
+      <div><dt>Requested by</dt><dd>{r.requestedBy.name} · {fmtDate(r.requestedAt)}</dd></div>
+      {r.decidedBy && <div><dt>Decided by</dt><dd>{r.decidedBy.name}{r.approvedAt ? ` · ${fmtDate(r.approvedAt)}` : ''}</dd></div>}
+      {r.approvalSeq !== null && <div><dt>FIFO position</dt><dd>{r.approvalSeq}</dd></div>}
+      <div className="gp2-facts-wide"><dt>Reason</dt><dd>{r.reason ?? <em>Text not available</em>}</dd></div>
+    </dl>
+  );
+}
+
+const Status = ({ r }: { r: RequestView }) => <span className="gp2-status" data-testid="request-status">{statusLabel(r)}</span>;
+
+// ---- U-01 New Request -----------------------------------------------------------------------------------------------
+
+export function NewRequest() {
+  const { events } = usePortal();
+  const navigate = useNavigate();
+  const catalog = useLoad(requestsApi.catalog, events);
+  const codes = useLoad(requestsApi.reasonCodes, events);
+  const run = useOperation('unit', events);
+  const [partId, setPartId] = useState(''); const [quantity, setQuantity] = useState('1');
+  const [priority, setPriority] = useState<'Routine' | 'Urgent'>('Routine'); const [reasonCode, setReasonCode] = useState(''); const [reason, setReason] = useState('');
+  const part = catalog.data?.items.find(i => i.partId === partId);
+  const min = codes.data?.minReasonChars ?? 15;
+  const n = Number(quantity);
+  const overQuota = part && Number.isInteger(n) && n > part.remainingThisMonth;
+  const changed = () => { if (run.operation || run.error) run.inputsChanged(); };
+  const open = !!run.operation && OPEN_STATES.includes(run.operation.state);
+  const done = run.operation?.state === 'committed';
+  const submit = (e: React.FormEvent) => { e.preventDefault(); void run.submit('/unit/requests', { partId, quantity: n, priority, reasonCode, reason }); };
+  const requestId = run.operation?.ref?.id ?? (run.operation?.result?.requestId as string | undefined);
+  return (
+    <>
+      <div className="gp2-title"><h1>New request</h1><p className="gp2-muted">Only parts authorized for your unit are listed. Every rule is checked again on the ledger.</p></div>
+      {(catalog.error || codes.error) && <ErrorBanner status={(catalog.error ?? codes.error)!.status} body={(catalog.error ?? codes.error)!.body} />}
+      <section className="gp2-panel">
+        <form className="gp2-form" onSubmit={submit} aria-label="New request">
+          <label htmlFor="rq-part">Part</label>
+          <select id="rq-part" required value={partId} onChange={e => { setPartId(e.target.value); changed(); }}>
+            <option value="">Choose a part…</option>
+            {catalog.data?.items.map(i => <option key={i.partId} value={i.partId}>{i.partId} · {i.name}</option>)}
+          </select>
+          {catalog.data && catalog.data.items.length === 0 && <p className="gp2-empty">No part is authorized for your unit now. Ask Management to set a policy.</p>}
+          {part && <p className="gp2-note" data-testid="quota-left">Quota left this month ({catalog.data!.quotaMonth}): <strong>{part.remainingThisMonth}</strong> of {part.monthlyQuota}</p>}
+          <label htmlFor="rq-qty">Quantity</label>
+          <input id="rq-qty" type="number" min={1} step={1} required value={quantity} onChange={e => { setQuantity(e.target.value); changed(); }} aria-describedby={overQuota ? 'rq-qty-warn' : undefined} />
+          {overQuota && <p id="rq-qty-warn" className="gp2-tone-warning gp2-hint">More than the quota left this month. You can still submit; Management may approve less or the ledger will reject it.</p>}
+          <fieldset className="gp2-radios"><legend>Priority</legend>
+            {(['Routine', 'Urgent'] as const).map(p => <label key={p}><input type="radio" name="rq-priority" value={p} checked={priority === p} onChange={() => { setPriority(p); changed(); }} /> {p}</label>)}
+          </fieldset>
+          <label htmlFor="rq-code">Reason code</label>
+          <select id="rq-code" required value={reasonCode} onChange={e => { setReasonCode(e.target.value); changed(); }}>
+            <option value="">Choose a reason…</option>
+            {codes.data?.items.map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
+          </select>
+          <label htmlFor="rq-reason">Details</label>
+          <textarea id="rq-reason" rows={3} required minLength={min} maxLength={2000} value={reason} onChange={e => { setReason(e.target.value); changed(); }} aria-describedby="rq-reason-count" />
+          <p id="rq-reason-count" className={reason.trim().length < min ? 'gp2-hint gp2-muted' : 'gp2-hint gp2-tone-success'}>{reason.trim().length} / at least {min} characters</p>
+          <div className="gp2-actions">
+            <button type="submit" className="gp2-btn gp2-btn-primary" disabled={run.sending || open || done || reason.trim().length < min}>{run.sending ? 'Submitting…' : 'Submit request'}</button>
+            <Link to="/portal/unit/requests" className="gp2-btn gp2-btn-secondary">Back to my requests</Link>
+          </div>
+        </form>
+        {run.error && !run.operation && <ErrorBanner status={run.error.status} body={run.error.body} />}
+        {(run.sending || run.operation) && <OperationStatusCard title="Submit request" operation={run.operation} sending={run.sending}
+          onAction={a => { if (a === 'edit-new' || a === 'try-again-new' || a === 'submit-new') run.startNew(); }} />}
+        {done && requestId && <div className="gp2-actions"><button type="button" className="gp2-btn gp2-btn-primary" onClick={() => navigate(`/portal/unit/requests/${requestId}`)}>Open {requestId}</button></div>}
+      </section>
+    </>
+  );
+}
+
+// ---- U-02 My Requests -------------------------------------------------------------------------------------------------
+
+export function RequestsTable({ items, base, caption, showUnit }: { items: RequestView[]; base: string; caption: string; showUnit?: boolean }) {
+  if (items.length === 0) return <p className="gp2-empty">No requests.</p>;
+  return (
+    <table className="gp2-table" data-testid="requests-table">
+      <caption className="gp2-sr">{caption}</caption>
+      <thead><tr><th scope="col">Request</th>{showUnit && <th scope="col">Unit</th>}<th scope="col">Part</th><th scope="col">Status</th><th scope="col">Requested</th><th scope="col">Approved</th><th scope="col">Received</th><th scope="col">Outstanding</th><th scope="col">Date</th></tr></thead>
+      <tbody>
+        {items.map(r => {
+          const p = progress(r);
+          return <tr key={r.requestId}>
+            <td><Link to={`${base}/${r.requestId}`}>{r.requestId}</Link>{r.priority === 'Urgent' && <span className="gp2-badge gp2-tone-warning">Urgent</span>}</td>
+            {showUnit && <td>{r.unitId}</td>}
+            <td>{r.partId} · {r.partName}</td><td>{statusLabel(r)}</td><td>{r.requestedQty}</td><td>{p.approved ?? '—'}</td><td>{p.received}</td><td>{p.outstanding ?? '—'}</td><td>{fmtDate(r.requestedAt)}</td>
+          </tr>;
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+const FILTERS: Record<string, (r: RequestView) => boolean> = {
+  All: () => true,
+  Open: r => !r.status.startsWith('Closed') && !['Rejected', 'Cancelled'].includes(r.status),
+  'Waiting for decision': r => r.status === 'Submitted' || !!r.pendingAction,
+  Closed: r => r.status.startsWith('Closed') || ['Rejected', 'Cancelled'].includes(r.status)
+};
+
+export function MyRequests() {
+  const { user, events } = usePortal();
+  const list = useLoad(requestsApi.mine, events);
+  const [filter, setFilter] = useState('Open'); const [search, setSearch] = useState('');
+  const items = useMemo(() => (list.data ?? []).filter(FILTERS[filter]).filter(r => !search || `${r.requestId} ${r.partId} ${r.partName}`.toLowerCase().includes(search.toLowerCase())), [list.data, filter, search]);
+  return (
+    <>
+      <div className="gp2-title gp2-title-row">
+        <div><h1>My requests</h1><p className="gp2-muted">Requests of {user.scope.unit}. Status and quantities come from the ledger.</p></div>
+        {hasRole(user, 'Requester') && <Link to="/portal/unit/requests/new" className="gp2-btn gp2-btn-primary">New request</Link>}
+      </div>
+      {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
+      <section className="gp2-panel">
+        <div className="gp2-filters">
+          <div role="group" aria-label="Filter">{Object.keys(FILTERS).map(f => <button key={f} type="button" aria-pressed={filter === f} className={`gp2-btn ${filter === f ? 'gp2-btn-primary' : 'gp2-btn-secondary'}`} onClick={() => setFilter(f)}>{f}</button>)}</div>
+          <label className="gp2-sr" htmlFor="rq-search">Search</label>
+          <input id="rq-search" type="search" placeholder="Search number or part" value={search} onChange={e => setSearch(e.target.value)} />
+        </div>
+        {list.data ? <RequestsTable items={items} base="/portal/unit/requests" caption="My requests" /> : <p className="gp2-muted">Loading…</p>}
+      </section>
+    </>
+  );
+}
+
+// ---- U-03 Request Detail + U-04 Cancel ----------------------------------------------------------------------------------
+
+export function RequestDetailView({ portal, r, children }: { portal: Portal; r: RequestDetail; children?: React.ReactNode }) {
+  return (
+    <>
+      <div className="gp2-title"><h1>{r.requestId}</h1><p className="gp2-muted"><Status r={r} /> · ledger block {r.ledger.block}</p></div>
+      <section className="gp2-panel" aria-labelledby="qty-title"><h2 id="qty-title">Quantities</h2><QuantityBar approvedQty={r.approvedQty} quantities={r.quantities} />
+        {r.pendingAction && <p className="gp2-note">{pendingLabel(r.pendingAction)}{r.pendingCancelQty ? `: ${r.pendingCancelQty}` : ''}. Waiting for Management.</p>}
+      </section>
+      <section className="gp2-panel" aria-labelledby="facts-title"><h2 id="facts-title">Request</h2><RequestFacts r={r} /></section>
+      {children}
+      <section className="gp2-panel" aria-labelledby="tl-title"><h2 id="tl-title">Timeline</h2><Timeline items={r.timeline} /></section>
+      <section className="gp2-panel" aria-labelledby="ship-title"><h2 id="ship-title">Shipments and discrepancies</h2><p className="gp2-empty">None yet. Shipments start in Phase 02.</p></section>
+      <VerifyPanel portal={portal} requestId={r.requestId} />
+    </>
+  );
+}
+
+export function UnitRequestDetail() {
+  const { id } = useParams();
+  const { user, events } = usePortal();
+  const d = useLoad(() => requestsApi.unitDetail(id!), events, [id]);
+  if (d.error?.status === 404) return <NotAvailable />;
+  if (d.error) return <ErrorBanner status={d.error.status} body={d.error.body} onRefresh={() => void d.reload()} />;
+  if (!d.data) return <p className="gp2-muted" role="status">Loading…</p>;
+  return <RequestDetailView portal="unit" r={d.data}>{hasRole(user, 'Requester') && <CancelPanel r={d.data} />}</RequestDetailView>;
+}
+
+function CancelPanel({ r }: { r: RequestView }) {
+  const { events } = usePortal();
+  const run = useOperation('unit', events);
+  const [reason, setReason] = useState(''); const [quantity, setQuantity] = useState('');
+  const opt = cancelOptions(r);
+  const min = 15;
+  if (opt.mode === 'none' && !run.operation) return null;
+  const open = !!run.operation && OPEN_STATES.includes(run.operation.state);
+  const n = Number(quantity);
+  const changed = () => { if (run.operation || run.error) run.inputsChanged(); };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (opt.mode === 'direct') void run.submit(`/unit/requests/${encodeURIComponent(r.requestId)}/cancel`, { reason });
+    else void run.submit(`/unit/requests/${encodeURIComponent(r.requestId)}/cancellation-requests`, { quantity: n, reason });
+  };
+  const title = opt.mode === 'direct' ? 'Cancel request' : 'Request cancellation';
+  return (
+    <section className="gp2-panel" aria-labelledby="cancel-title">
+      <h2 id="cancel-title">{title}</h2>
+      <p className="gp2-muted">{opt.mode === 'direct' ? 'Not decided yet: the request is cancelled at once.' : `Management decides. You can ask to cancel up to ${opt.max} (waiting for stock + reserved).`}</p>
+      <form className="gp2-form" onSubmit={submit}>
+        {opt.mode === 'request' && <>
+          <label htmlFor="cx-qty">Quantity to cancel</label>
+          <input id="cx-qty" type="number" min={1} max={opt.max} step={1} required value={quantity} onChange={e => { setQuantity(e.target.value); changed(); }} />
+        </>}
+        <label htmlFor="cx-reason">Reason</label>
+        <textarea id="cx-reason" rows={2} required minLength={min} value={reason} onChange={e => { setReason(e.target.value); changed(); }} />
+        <div className="gp2-actions"><button type="submit" className="gp2-btn gp2-btn-danger" disabled={run.sending || open || run.operation?.state === 'committed' || reason.trim().length < min}>{run.sending ? 'Submitting…' : title}</button></div>
+      </form>
+      {run.error && !run.operation && <ErrorBanner status={run.error.status} body={run.error.body} />}
+      {(run.sending || run.operation) && <OperationStatusCard title={title} operation={run.operation} sending={run.sending} onAction={a => { if (a !== 'check' && a !== 'open') run.startNew(); }} />}
+    </section>
+  );
+}

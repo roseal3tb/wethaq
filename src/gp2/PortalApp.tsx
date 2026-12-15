@@ -3,18 +3,18 @@
  * portal), /portal/:portal (Overview + Operation Center), /portal/ops/reconciliation (Management, Auditor, Admin).
  * The GP1 dashboard routes are unchanged. English UI, as GP1.
  */
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, LogOut, Radio } from 'lucide-react';
 import { PortalApiError, portalApi, portalSession, subscribeEvents, type PortalEvent, type PortalUser } from './api';
-import { ErrorBanner, OperationCenter, OperationStatusCard } from './components';
+import { ErrorBanner, NotAvailable, OperationCenter, OperationStatusCard } from './components';
 import { OPEN_STATES, PORTALS, PORTAL_NAME, newIdempotencyKey, type OperationView, type Portal } from './operation';
 import { useOperation } from './useOperation';
+import { Ctx, hasRole, usePortal, type PortalCtx } from './context';
+import { MyRequests, NewRequest, UnitRequestDetail } from './RequestPages';
+import { ApprovalsQueue, CancellationDecisions, FulfilmentQueue, Inventory, OpsRequestDetail, Policies, ReviewDecide, Settings } from './OpsPages';
 import './gp2.css';
 
-interface PortalCtx { portal: Portal; user: PortalUser; events: { subscribe(fn: (e: PortalEvent) => void): () => void }; connected: boolean; signOut(): Promise<void> }
-const Ctx = createContext<PortalCtx | null>(null);
-const usePortal = () => useContext(Ctx)!;
 const isPortal = (p: string | undefined): p is Portal => !!p && (PORTALS as string[]).includes(p);
 
 export default function PortalApp() {
@@ -95,6 +95,21 @@ function PortalSession() {
         <Routes>
           <Route index element={<PortalOverview />} />
           <Route path="reconciliation" element={portal === 'ops' ? <Reconciliation /> : <NotAvailable />} />
+          {portal === 'unit' && <>
+            <Route path="requests" element={<MyRequests />} />
+            <Route path="requests/new" element={hasRole(user, 'Requester') ? <NewRequest /> : <NotAvailable />} />
+            <Route path="requests/:id" element={<UnitRequestDetail />} />
+          </>}
+          {portal === 'ops' && <>
+            <Route path="approvals" element={hasRole(user, 'Management') ? <ApprovalsQueue /> : <NotAvailable />} />
+            <Route path="approvals/:id" element={hasRole(user, 'Management') ? <ReviewDecide /> : <NotAvailable />} />
+            <Route path="cancellations" element={hasRole(user, 'Management') ? <CancellationDecisions /> : <NotAvailable />} />
+            <Route path="requests/:id" element={hasRole(user, 'Management', 'Warehouse', 'Procurement', 'Auditor') ? <OpsRequestDetail /> : <NotAvailable />} />
+            <Route path="policies" element={hasRole(user, 'Management', 'Auditor') ? <Policies /> : <NotAvailable />} />
+            <Route path="settings" element={hasRole(user, 'Management', 'Auditor') ? <Settings /> : <NotAvailable />} />
+            <Route path="inventory" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <Inventory /> : <NotAvailable />} />
+            <Route path="fulfilment" element={hasRole(user, 'Warehouse', 'Management') ? <FulfilmentQueue /> : <NotAvailable />} />
+          </>}
           <Route path="*" element={<NotAvailable />} />
         </Routes>
       </PortalShell>
@@ -111,6 +126,12 @@ function PortalShell({ children }: { children: React.ReactNode }) {
         <Link to={`/portal/${portal}`} className="gp2-brand">Wethaq · {PORTAL_NAME[portal]}</Link>
         <nav aria-label="Portal">
           <Link to={`/portal/${portal}`}>Overview</Link>
+          {portal === 'unit' && <Link to="/portal/unit/requests">My requests</Link>}
+          {portal === 'unit' && hasRole(user, 'Requester') && <Link to="/portal/unit/requests/new">New request</Link>}
+          {portal === 'ops' && hasRole(user, 'Management') && <><Link to="/portal/ops/approvals">Approvals</Link><Link to="/portal/ops/cancellations">Cancellations</Link></>}
+          {portal === 'ops' && hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') && <Link to="/portal/ops/inventory">Inventory</Link>}
+          {portal === 'ops' && hasRole(user, 'Warehouse', 'Management') && <Link to="/portal/ops/fulfilment">Fulfilment</Link>}
+          {portal === 'ops' && hasRole(user, 'Management', 'Auditor') && <><Link to="/portal/ops/policies">Policies</Link><Link to="/portal/ops/settings">Settings</Link></>}
           {portal === 'ops' && user.roles.some(r => SUPERVISORS.includes(r)) && <Link to="/portal/ops/reconciliation">Reconciliation</Link>}
         </nav>
         <div className="gp2-user">
@@ -124,9 +145,6 @@ function PortalShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function NotAvailable() {
-  return <section className="gp2-panel"><h1>Not found or not available to you.</h1><Link to=".." relative="path" className="gp2-link">Back to Overview</Link></section>;
-}
 
 /** The open operations of this user, refreshed when a notice for one of them (or a new one) arrives. */
 function useOpenOperations() {
