@@ -1,0 +1,302 @@
+// GF E-05: the Final A–Z Acceptance Scenario S0..S15 (Implementation Plan V1 §12) on real Fabric through the running
+// API, the forecast service and, for S2(b) and the Auditor's ledger read, the Fabric gateway directly.
+// Invariants are checked after every step: INV-1 per request, PO-INV-1 per order, PN-INV-1 per need,
+// reserved <= onHand, onOrder = open quantity of the part's orders, quota used <= 20.
+// Usage (from wethaq-api): API=... PASS=<demo password> DATABASE_URL=... FORECAST_DIR=../forecast-service ROOT=.. \
+//   node ../evaluation/gf/gf-az.mjs <part>       (part: an unused serialized part, gf-demo.sql P-1042..1049)
+import { randomUUID, createHash, createPrivateKey } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const require = createRequire(process.cwd() + '/');
+const { Client } = require('pg');
+const grpc = require('@grpc/grpc-js');
+const { connect, signers } = require('@hyperledger/fabric-gateway');
+
+const API = (process.env.API ?? 'http://127.0.0.1:4000') + '/api/v1';
+const PASS = process.env.PASS ?? 'demo';
+const ROOT = process.env.ROOT ?? '..';
+const FDIR = process.env.FORECAST_DIR ?? '../forecast-service';
+const [P] = process.argv.slice(2);
+const tok = {}; const portal = {}; const users = {};
+let failures = 0; let passes = 0;
+const log = (...a) => console.log(new Date().toISOString().slice(11, 23), ...a);
+const check = (ok, what, extra) => { if (!ok) failures++; else passes++; log(ok ? 'PASS' : 'FAIL', what, extra === undefined ? '' : JSON.stringify(extra)); };
+const step = s => log(`==== ${s}`);
+const H = s => createHash('sha256').update(s).digest('hex');
+const sleep = ms => new Promise(res => setTimeout(res, ms));
+async function http(who, method, path, body, key = randomUUID()) {
+  const headers = { Accept: 'application/json', Authorization: `Bearer ${tok[who]}` };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (method !== 'GET') headers['Idempotency-Key'] = key;
+  const r = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const t = await r.text(); return { status: r.status, body: t ? JSON.parse(t) : undefined };
+}
+async function settle(who, opId) {
+  for (let i = 0; i < 1200; i++) {
+    const o = (await http(who, 'GET', `/${portal[who]}/operations/${opId}`)).body;
+    if (!['pending', 'in_flight', 'unknown'].includes(o.state) && (o.state !== 'committed' || o.projectionStatus === 'applied')) return o;
+    await sleep(100);
+  }
+  throw new Error(`operation ${opId} did not settle`);
+}
+async function write(who, method, path, body) {
+  const r = await http(who, method, path, body);
+  if (r.status >= 400 && !r.body?.error?.operationId && !r.body?.operationId) return { http: r.status, error: r.body?.error };
+  return { http: r.status, ...(await settle(who, r.body?.operationId ?? r.body.error.operationId)) };
+}
+const must = (r, what) => { check(r.state === 'committed', what, r.state === 'committed' ? undefined : { http: r.http, state: r.state, rule: r.rule, error: r.error }); return r; };
+const rejected = (r, rule, what) => check(r.state === 'rejected' && r.rule === rule, `${what}: ${r.http} ${rule}, recorded on the ledger`, { http: r.http, state: r.state, rule: r.rule });
+const today = new Date().toISOString().slice(0, 10);
+const expected = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+const NOTE = 'Checked against the delivery papers today';
+
+const req = async id => (await http('mgt', 'GET', `/ops/requests/${id}`)).body;
+const stock = async (loc = 'LOC-CW') => (await http('wh', 'GET', '/ops/inventory')).body.items.find(s => s.partId === P && s.locationId === loc);
+const needs = async () => (await http('proc', 'GET', '/ops/purchase-needs')).body.items.filter(n => n.partId === P);
+const need = async id => (await needs()).find(n => n.needId === id);
+const orders = async () => (await http('proc', 'GET', '/ops/purchase-orders')).body.items.filter(o => o.partId === P);
+const po = async id => (await http('proc', 'GET', `/ops/purchase-orders/${id}`)).body;
+const sum = q => Object.values(q).reduce((a, b) => a + b, 0);
+const reqIds = [];
+
+/** The invariants of §12, after each step. */
+async function invariants(s) {
+  const bad = [];
+  for (const id of reqIds) { const r = await req(id); if (r.approvedQty == null) continue; if (sum(r.quantities) !== r.approvedQty) bad.push(`INV-1 ${id} ${JSON.stringify(r.quantities)} != ${r.approvedQty}`); }
+  const os = await orders();
+  for (const o of os) if (sum(o.quantities) !== o.ordered) bad.push(`PO-INV-1 ${o.poId}`);
+  for (const n of await needs()) if (n.unordered + n.onOrder + n.delivered + n.closed !== n.qty) bad.push(`PN-INV-1 ${n.needId}`);
+  const st = await stock();
+  if (st && st.reserved > st.onHand) bad.push(`reserved ${st.reserved} > onHand ${st.onHand}`);
+  const open = os.reduce((a, o) => a + o.open, 0);
+  if (st && st.onOrder !== open) bad.push(`onOrder ${st.onOrder} != open ${open}`);
+  const cat = (await http('unitA', 'GET', '/unit/catalog')).body.items.find(i => i.partId === P);
+  if (cat && cat.usedThisMonth > 20) bad.push(`quota ${cat.usedThisMonth} > 20`);
+  check(bad.length === 0, `${s}: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)`, bad.length ? bad : undefined);
+}
+async function transport(sh, events = ['PickedUp', 'InTransit', 'Delivered']) {
+  must(await write('car1', 'POST', `/delivery/assignments/${sh}/response`, { accept: true }), `CAR-1 accepts ${sh}`);
+  for (const event of events) must(await write('car1', 'POST', `/delivery/assignments/${sh}/transport`, { event }), `CAR-1 ${event} ${sh}`);
+}
+
+// ---- Fabric gateway (S2b and the Auditor's ledger read) ----------------------------------------------------------------------
+const NET = `${ROOT}/fabric/fabric-samples/test-network`;
+const tls = readFileSync(`${NET}/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt`);
+const gclient = new grpc.Client('localhost:7051', grpc.credentials.createSsl(tls), { 'grpc.ssl_target_name_override': 'peer0.org1.example.com' });
+const gw = name => { const dir = `${ROOT}/fabric/identities/org1/${name}/msp`;
+  return connect({ client: gclient, identity: { mspId: 'Org1MSP', credentials: readFileSync(`${dir}/signcerts/cert.pem`) }, signer: signers.newPrivateKeySigner(createPrivateKey(readFileSync(`${dir}/keystore/key.pem`))) }); };
+const supply = name => gw(name).getNetwork('wethaq').getContract('wethaq', 'WethaqSupply');
+const gmsg = e => [e.message, ...(e.details ?? []).map(d => d.message)].join(' | ');
+
+const pg = new Client({ connectionString: process.env.DATABASE_URL }); await pg.connect();
+for (const [who, email, p] of [['mgt', 'management@wethaq.demo', 'ops'], ['mgt2', 'management2@wethaq.demo', 'ops'], ['wh', 'dispatcher@wethaq.demo', 'ops'], ['proc', 'procurement@wethaq.demo', 'ops'],
+  ['aud', 'auditor1@wethaq.demo', 'ops'], ['unitA', 'unita@wethaq.demo', 'unit'], ['sup1', 'supplier1@wethaq.demo', 'supplier'], ['car1', 'carrier1@wethaq.demo', 'delivery']]) {
+  const r = await fetch(API + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: PASS, portal: p }) });
+  const b = await r.json(); if (r.status !== 200) throw new Error(`${email}: ${JSON.stringify(b)}`); tok[who] = b.token; portal[who] = p; users[who] = b.user;
+}
+log('GF A–Z on Fabric, part', P, 'unitA roles', users.unitA.roles);
+const S = n => `${P}-S${n}`, T = n => `${P}-T${n}`;
+
+step('S0 set-up: SetPolicy A x P = 20, SetConfig, RegisterOpeningStock 6 (S1-S6)');
+must(await write('mgt', 'PUT', `/ops/policies/LOC-DS/${P}`, { authorized: true, monthlyQuota: 20, validFrom: today }), `SetPolicy LOC-DS/${P} quota 20`);
+must(await write('mgt', 'PUT', '/ops/ledger-config/max_allocations_per_tx', { value: 25 }), 'SetConfig max_allocations_per_tx = 25');
+must(await write('wh', 'POST', '/ops/inventory/opening-stock', { partId: P, locationId: 'LOC-CW', onHand: 6, serials: [1, 2, 3, 4, 5, 6].map(S), source: 'Physical count (synthetic) for the A-Z run' }), 'RegisterOpeningStock 6 serials');
+let st = await stock();
+check(st.onHand === 6 && st.reserved === 0, 'stock onHand 6, reserved 0', st);
+
+step('S1 R1: request 10, Urgent');
+const s1 = must(await write('unitA', 'POST', '/unit/requests', { partId: P, quantity: 10, priority: 'Urgent', reasonCode: 'SCHEDULED_MAINTENANCE', reason: 'Radar overhaul of the squadron this month' }), 'R1 submitted');
+const R1 = s1.result.requestId; reqIds.push(R1);
+check((await req(R1)).status === 'Submitted', `${R1} Submitted`);
+
+step('S2 separation of duties');
+const opsBefore = (await pg.query('SELECT count(*)::int AS n FROM operations')).rows[0].n;
+const a2 = await http('unitA', 'POST', `/ops/requests/${R1}/approval`, { approvedQty: 10 });
+const opsAfter = (await pg.query('SELECT count(*)::int AS n FROM operations')).rows[0].n;
+check([401, 403].includes(a2.status) && opsAfter === opsBefore, `(a) the requester forcing the approval route: ${a2.status}, nothing sent`, a2.body?.error);
+const sodOp = `gf-sod-${randomUUID()}`;
+const now = new Date(); const month = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit' }).format(now).slice(0, 7);
+let sod;
+try {
+  sod = JSON.parse(Buffer.from(await supply('wq-management').submitTransaction('ApproveRequest', JSON.stringify({ operationId: sodOp, actorId: users.unitA.id, requestId: R1, approvedQty: 10,
+    approvedAt: now.toISOString().replace('Z', '+00:00'), quotaMonth: month, repeatWarningRequired: false, repeatWarningAcknowledged: false }))).toString());
+} catch (e) { sod = { err: gmsg(e) }; }
+check(sod.outcome === 'Rejected' && sod.rule === 'SOD_VIOLATION', '(b) direct ApproveRequest, Management identity, actorId = the requester: SOD_VIOLATION recorded (op~ Rejected + rej~)', sod);
+check((await req(R1)).status === 'Submitted', `${R1} still Submitted`);
+await invariants('S2');
+
+step('S3 approve R1 10');
+must(await write('mgt', 'POST', `/ops/requests/${R1}/approval`, { approvedQty: 10 }), `approve ${R1} 10`);
+let r1 = await req(R1);
+let ns = await needs();
+const PN1 = ns.find(n => n.requestId === R1)?.needId;
+check(r1.quantities.reserved === 6 && r1.quantities.unallocated === 4 && r1.status === 'Partially Reserved', `${R1}: reserved 6, unallocated 4, Partially Reserved`, { q: r1.quantities, status: r1.status, seq: r1.approvalSeq });
+check(PN1 && ns.find(n => n.needId === PN1).qty === 4 && ns.find(n => n.needId === PN1).source === 'shortfall', `PN-1 ${PN1}: 4, shortfall`);
+let cat = (await http('unitA', 'GET', '/unit/catalog')).body.items.find(i => i.partId === P);
+check(cat.usedThisMonth === 10, 'quota used 10', cat);
+await invariants('S3');
+
+step('S4 R2: request 2; repeat warning must be acknowledged');
+const R2 = must(await write('unitA', 'POST', '/unit/requests', { partId: P, quantity: 2, priority: 'Routine', reasonCode: 'SCHEDULED_MAINTENANCE', reason: 'Second radar set needs the same module' }), 'R2 submitted').result.requestId;
+reqIds.push(R2);
+const noAck = await http('mgt', 'POST', `/ops/requests/${R2}/approval`, { approvedQty: 2 });
+check(noAck.status === 422 && noAck.body.error.code === 'REPEAT_WARNING_NOT_ACKNOWLEDGED' && !noAck.body.error.operationId, 'approval without acknowledgement: 422 before sending', noAck.body.error?.code);
+must(await write('mgt', 'POST', `/ops/requests/${R2}/approval`, { approvedQty: 2, acknowledgeRepeatWarning: true, repeatWarningReason: 'Separate radar set, confirmed with the unit' }), `approve ${R2} 2 with acknowledgement`);
+const r2 = await req(R2);
+ns = await needs(); const PN2 = ns.find(n => n.requestId === R2)?.needId;
+st = await stock();
+check(r2.quantities.unallocated === 2 && PN2 && st.shortfall === 6, `${R2}: unallocated 2; PN-2 ${PN2}; shortfall 6`, { q: r2.quantities, shortfall: st.shortfall });
+const onChainR2 = (await http('mgt', 'GET', `/ops/requests/${R2}/verify`)).body;
+check(onChainR2.verified === true, `${R2} verified against the ledger (the repeat-warning fields are on chain)`, onChainR2.checks?.filter(c => /repeat/i.test(c.field ?? c.name ?? '')));
+cat = (await http('unitA', 'GET', '/unit/catalog')).body.items.find(i => i.partId === P);
+check(cat.usedThisMonth === 12, 'quota used 12', cat.usedThisMonth);
+await invariants('S4');
+
+step('S5 dispatch 6 (S1-S6) to R1, CAR-1, transport, receipt by serial');
+const SH1 = must(await write('wh', 'POST', '/ops/shipments', { requestId: R1, qty: 6, serials: [1, 2, 3, 4, 5, 6].map(S), carrierId: 'CAR-1' }), 'dispatch 6 with CAR-1').result.shipmentId;
+await transport(SH1);
+must(await write('unitA', 'POST', `/unit/shipments/${SH1}/receipts`, { acceptedQty: 6, acceptedSerials: [1, 2, 3, 4, 5, 6].map(S), final: true }), 'unitA receives 6 by serial');
+r1 = await req(R1);
+check(r1.quantities.received === 6 && r1.quantities.unallocated === 4 && r1.status === 'Partially Received', `${R1}: received 6, unallocated 4, Partially Received`, { q: r1.quantities, status: r1.status });
+await invariants('S5');
+
+step('S6 approve PN-1 and PN-2, issue PO-1 to SUP-1 (PN-1 4 + PN-2 2)');
+for (const id of [PN1, PN2]) {
+  const self = await write('mgt', 'POST', `/ops/purchase-needs/${id}/decision`, { approve: true, reason: NOTE });
+  if (self.rule === 'SOD_VIOLATION') check(true, `${id} was raised by the approving manager: SOD_VIOLATION, decided by the second manager`);
+  must(await write('mgt2', 'POST', `/ops/purchase-needs/${id}/decision`, { approve: true, reason: NOTE }), `approve ${id}`);
+}
+const cov = (await http('proc', 'GET', `/ops/purchase-needs/${PN1}`)).body.coverage;
+check(cov && cov.uncovered === 6, 'coverage before the order: uncovered 6', cov);
+const PO1 = must(await write('proc', 'POST', '/ops/purchase-orders', { supplierId: 'SUP-1', partId: P, needs: [{ needId: PN1, qty: 4 }, { needId: PN2, qty: 2 }], expectedDate: expected }), 'PO-1 issued').result.poId;
+let o1 = await po(PO1); st = await stock();
+check(o1.ordered === 6 && o1.quantities.unshipped === 6 && st.onOrder === 6, `${PO1}: ordered 6, unshipped 6; onOrder 6`, { q: o1.quantities, onOrder: st.onOrder });
+check((await need(PN1)).status === 'Ordered' && (await need(PN2)).status === 'Ordered', 'PN-1 and PN-2 Ordered');
+await invariants('S6');
+
+step('S7 SUP-1 accepts with a date and ships 6 (T1-T6)');
+must(await write('sup1', 'POST', `/supplier/purchase-orders/${PO1}/response`, { accept: true, expectedDate: expected }), 'SUP-1 accepts');
+const IB1 = must(await write('sup1', 'POST', `/supplier/purchase-orders/${PO1}/shipments`, { qty: 6, serials: [1, 2, 3, 4, 5, 6].map(T) }), 'SUP-1 ships 6').result.shipmentId;
+o1 = await po(PO1);
+check(o1.quantities.inTransit === 6 && o1.status === 'Shipped', `${PO1}: inTransit 6, Shipped`, { q: o1.quantities, status: o1.status });
+await invariants('S7');
+
+step('S8 inbound receipt: 5 accepted (T1-T5), 1 damaged (T6)');
+const rc = must(await write('wh', 'POST', `/ops/inbound-shipments/${IB1}/receipts`, { acceptedQty: 5, damagedQty: 1, acceptedSerials: [1, 2, 3, 4, 5].map(T), damagedSerials: [T(6)], final: true, note: 'T6 casing cracked on arrival' }), 'receive 5 + 1 damaged');
+const DSC1 = rc.result.discrepancyIds?.[0];
+o1 = await po(PO1); st = await stock(); r1 = await req(R1); let r2b = await req(R2);
+check(o1.quantities.accepted === 5 && o1.quantities.disputed === 1, `${PO1}: accepted 5, disputed 1`, o1.quantities);
+check(st.onHand === 5 && st.quarantined === 1 && st.onOrder === 1 && st.shortfall === 1, 'stock: onHand 5, quarantined 1, onOrder 1, shortfall 1', st);
+check(r1.quantities.reserved === 4 && r2b.quantities.reserved === 1, `FIFO: ${R1} +4 (reserved 4), ${R2} +1`, { r1: r1.quantities, r2: r2b.quantities });
+check((await need(PN1)).status === 'Closed – Fulfilled' && (await need(PN2)).delivered === 1 && (await need(PN2)).onOrder === 1, 'PN-1 Closed – Fulfilled; PN-2 delivered 1, onOrder 1');
+check(!!DSC1, `DSC-1 ${DSC1} (Damaged 1)`);
+await invariants('S8');
+
+step('S9 DSC-1 Replace 1 -> SUP-1 ships T7 -> receive');
+must(await write('mgt', 'POST', `/ops/discrepancies/${DSC1}/resolution`, { resolution: 'Replace', qty: 1, serials: [T(6)], decision: 'Supplier replaces the cracked module', disposition: 'Written off and returned with the replacement' }), 'Replace 1');
+const IB2 = must(await write('sup1', 'POST', `/supplier/purchase-orders/${PO1}/shipments`, { qty: 1, serials: [T(7)] }), 'SUP-1 ships T7').result.shipmentId;
+must(await write('wh', 'POST', `/ops/inbound-shipments/${IB2}/receipts`, { acceptedQty: 1, acceptedSerials: [T(7)], final: true }), 'receive T7');
+o1 = await po(PO1); st = await stock(); r2b = await req(R2);
+check(o1.quantities.accepted === 6 && o1.status === 'Closed', `${PO1}: accepted 6, Closed`, { q: o1.quantities, status: o1.status });
+const ib1 = (await http('wh', 'GET', `/ops/inbound-shipments/${IB1}`)).body;
+check(ib1.serials?.find(x => x.serialNo === T(6))?.status === 'WrittenOff', 'T6 WrittenOff', ib1.serials?.find(x => x.serialNo === T(6)));
+check(r2b.quantities.reserved === 2 && (await need(PN2)).status === 'Closed – Fulfilled' && st.shortfall === 0 && st.onOrder === 0, `FIFO: ${R2} reserved 2; PN-2 Closed – Fulfilled; shortfall 0, onOrder 0`, { r2: r2b.quantities, st });
+await invariants('S9');
+
+step('S10 dispatch R2 2 (T5, T7) -> transport -> receive');
+const SH2 = must(await write('wh', 'POST', '/ops/shipments', { requestId: R2, qty: 2, serials: [T(5), T(7)], carrierId: 'CAR-1' }), 'dispatch R2').result.shipmentId;
+await transport(SH2);
+must(await write('unitA', 'POST', `/unit/shipments/${SH2}/receipts`, { acceptedQty: 2, acceptedSerials: [T(5), T(7)], final: true }), 'receive 2');
+check((await req(R2)).status === 'Closed – Fulfilled', `${R2} Closed – Fulfilled`);
+await invariants('S10');
+
+step('S11 dispatch R1 4 (T1-T4); the receiver finds X9 instead of T4');
+const SH3 = must(await write('wh', 'POST', '/ops/shipments', { requestId: R1, qty: 4, serials: [1, 2, 3, 4].map(T), carrierId: 'CAR-1' }), 'dispatch R1 4').result.shipmentId;
+await transport(SH3);
+const before11 = JSON.stringify((await req(R1)).quantities);
+rejected(await write('unitA', 'POST', `/unit/shipments/${SH3}/receipts`, { acceptedQty: 4, acceptedSerials: [T(1), T(2), T(3), `${P}-X9`] }), 'SerialNotInShipment', '(a) accepting X9');
+check(JSON.stringify((await req(R1)).quantities) === before11, '(a) nothing changed');
+const rc11 = must(await write('unitA', 'POST', `/unit/shipments/${SH3}/receipts`, { acceptedQty: 3, acceptedSerials: [1, 2, 3].map(T), missingSerials: [T(4)], presentedUnknownSerials: [`${P}-X9`], final: true, note: 'X9 arrived in place of T4' }), '(b) accept T1-T3, mismatch T4 / X9');
+const DSC2 = rc11.result.discrepancyIds?.[0];
+r1 = await req(R1);
+const dsc2 = (await http('mgt', 'GET', `/ops/discrepancies/${DSC2}`)).body;
+check(r1.quantities.received === 9 && r1.quantities.disputed === 1, `${R1}: received 9, disputed 1`, r1.quantities);
+check(dsc2.type === 'SerialMismatch', `DSC-2 ${DSC2} SerialMismatch`, { type: dsc2.type, expected: dsc2.expectedSerials, presented: dsc2.presentedSerials });
+const t4 = (await http('unitA', 'GET', `/unit/shipments/${SH3}`)).body.serials.find(x => x.serialNo === T(4));
+check(t4?.status === 'Held', 'T4 Held', t4);
+await invariants('S11');
+
+step('S12 DSC-2 Reissue T4 (Management, not the receiver)');
+const re = must(await write('mgt', 'POST', `/ops/discrepancies/${DSC2}/resolution`, { resolution: 'Reissue', qty: 1, serials: [T(4)], decision: 'Send another module, T4 declared lost' }), 'Reissue');
+const PN3 = re.result.needId;
+r1 = await req(R1); st = await stock();
+const t4b = (await http('unitA', 'GET', `/unit/shipments/${SH3}`)).body.serials.find(x => x.serialNo === T(4));
+check(t4b?.status === 'Lost', 'T4 Lost', t4b?.status);
+check(r1.quantities.unallocated === 1 && st.onHand === 0 && PN3 && (await need(PN3)).source === 'shortfall' && (await need(PN3)).qty === 1, `${R1} unallocated 1, onHand 0, PN-3 ${PN3} (1, shortfall)`, { q: r1.quantities, onHand: st.onHand });
+check(r1.status === 'Partially Received', `${R1} Partially Received (awaiting procurement)`, r1.status);
+await invariants('S12');
+
+step('S13 PN-3 -> PO-2 1 -> SUP-1 ships T8 -> receive -> FIFO -> dispatch -> transport -> receipt');
+must(await write('mgt2', 'POST', `/ops/purchase-needs/${PN3}/decision`, { approve: true, reason: NOTE }), 'approve PN-3 (second manager; the reissuing manager raised it)');
+const PO2 = must(await write('proc', 'POST', '/ops/purchase-orders', { supplierId: 'SUP-1', partId: P, needs: [{ needId: PN3, qty: 1 }], expectedDate: expected }), 'PO-2 issued').result.poId;
+must(await write('sup1', 'POST', `/supplier/purchase-orders/${PO2}/response`, { accept: true, expectedDate: expected }), 'SUP-1 accepts PO-2');
+const IB3 = must(await write('sup1', 'POST', `/supplier/purchase-orders/${PO2}/shipments`, { qty: 1, serials: [T(8)] }), 'SUP-1 ships T8').result.shipmentId;
+must(await write('wh', 'POST', `/ops/inbound-shipments/${IB3}/receipts`, { acceptedQty: 1, acceptedSerials: [T(8)], final: true }), 'receive T8');
+check((await req(R1)).quantities.reserved === 1, `FIFO reserves T8 for ${R1}`);
+const SH4 = must(await write('wh', 'POST', '/ops/shipments', { requestId: R1, qty: 1, serials: [T(8)], carrierId: 'CAR-1' }), 'dispatch T8').result.shipmentId;
+await transport(SH4);
+must(await write('unitA', 'POST', `/unit/shipments/${SH4}/receipts`, { acceptedQty: 1, acceptedSerials: [T(8)], final: true }), 'receive T8');
+r1 = await req(R1);
+check((await po(PO2)).status === 'Closed' && (await need(PN3)).status === 'Closed – Fulfilled' && r1.quantities.received === 10 && r1.status === 'Closed – Fulfilled',
+  `PO-2 Closed; PN-3 Closed – Fulfilled; ${R1} received 10, Closed – Fulfilled`, { q: r1.quantities, status: r1.status });
+await invariants('S13');
+
+step('S14 manual forecast -> alert without stock movement -> PN-4 -> second conversion 409 -> Management rejects PN-4');
+const stockKey = (await pg.query('SELECT ledger_block, ledger_tx_index FROM gp2_stock WHERE part_id = $1 AND location_id = $2', [P, 'LOC-CW'])).rows[0];
+const run = await http('wh', 'POST', '/ops/forecasts/runs');
+check(run.status === 202, 'manual run queued', run.body);
+const out = execFileSync('python3', ['-m', 'wethaq_forecast.service', '--once', '--no-monthly'], { cwd: FDIR, env: process.env, encoding: 'utf8' }).trim();
+check(out.includes(`${run.body.runId} succeeded`), `forecast service ran ${run.body.runId}`, out);
+let alert;
+for (let i = 0; i < 60 && !alert; i++) { alert = (await http('wh', 'GET', '/ops/alerts?status=Open')).body.items.find(a => a.partId === P); if (!alert) await sleep(500); }
+const stockKey2 = (await pg.query('SELECT ledger_block, ledger_tx_index FROM gp2_stock WHERE part_id = $1 AND location_id = $2', [P, 'LOC-CW'])).rows[0];
+check(alert && alert.forecast.runId === run.body.runId && alert.forecast.recommendedQty > 0 && JSON.stringify(stockKey) === JSON.stringify(stockKey2),
+  'alert for the part with a recommendation, with no new stock movement', { forecast: alert?.forecast, stock: stockKey2 });
+const conv = must(await write('wh', 'POST', `/ops/alerts/${alert.alertId}/purchase-need`, { reason: 'Forecast shortage for the radar module' }), 'convert to PN-4');
+const PN4 = conv.result.needId;
+const pn4 = (await pg.query('SELECT forecast_hash, source FROM purchase_needs WHERE need_id = $1', [PN4])).rows[0];
+const runSha = (await pg.query('SELECT sha256 FROM forecast_runs WHERE run_id = $1', [run.body.runId])).rows[0].sha256;
+check(pn4.source === 'forecast' && pn4.forecast_hash === runSha, `PN-4 ${PN4}: forecast hash on the ledger = run sha256`, pn4);
+const twice = await http('wh', 'POST', `/ops/alerts/${alert.alertId}/purchase-need`, { reason: 'Forecast shortage for the radar module' });
+check(twice.status === 409, 'second conversion: 409', twice.body.error?.code);
+must(await write('mgt', 'POST', `/ops/purchase-needs/${PN4}/decision`, { approve: false, reason: 'Stock plan covers next quarter already' }), 'Management rejects PN-4');
+check((await need(PN4)).status === 'Rejected' && !(await orders()).some(o => o.links?.includes?.(PN4)), 'PN-4 Rejected; no purchase order from the forecast');
+await invariants('S14');
+
+step('S15 verification, tampering, rebuild, the Auditor');
+let v = (await http('aud', 'GET', `/ops/requests/${R1}/verify`)).body;
+check(v.verified === true && v.reason.status === 'Verified', `Auditor: ${R1} Verified`, { verified: v.verified, reason: v.reason?.status });
+const content = (await pg.query("SELECT operation_id AS id, text FROM gp2_content WHERE ref_type = 'req' AND ref_id = $1 AND field = 'reason' ORDER BY created_at DESC LIMIT 1", [R1])).rows[0];
+await pg.query("UPDATE gp2_content SET text = $2 WHERE operation_id = $1 AND field = 'reason'", [content.id, content.text + ' (edited)']);
+v = (await http('aud', 'GET', `/ops/requests/${R1}/verify`)).body;
+check(v.verified === false && v.reason.status === 'Integrity Mismatch', 'a manual edit of the R1 reason in PostgreSQL: Integrity Mismatch', v.reason);
+await sleep(11000);
+const still = (await pg.query("SELECT text FROM gp2_content WHERE operation_id = $1 AND field = 'reason'", [content.id])).rows[0].text;
+const finding = (await pg.query("SELECT kind, status FROM integrity_findings WHERE ref_type = 'req' AND ref_id = $1 AND field = 'reason'", [R1])).rows;
+check(still.endsWith('(edited)') && finding.some(f => f.kind === 'Integrity Mismatch' && f.status === 'Open'), 'finding recorded (Open); the text was not silently corrected', finding);
+await pg.query("UPDATE gp2_content SET text = $2 WHERE operation_id = $1 AND field = 'reason'", [content.id, content.text]);          // restore the demo text by hand; the finding stays
+check((await http('aud', 'GET', `/ops/requests/${R1}/verify`)).body.reason.status === 'Verified', 'after restoring the text by hand: Verified again (the finding stays on record)');
+let ledgerOp;
+try { ledgerOp = JSON.parse(Buffer.from(await supply('wq-auditor').evaluateTransaction('GetOperation', sodOp)).toString()); } catch (e) { ledgerOp = { err: gmsg(e) }; }
+check(ledgerOp.outcome === 'Rejected' && ledgerOp.rule === 'SOD_VIOLATION', 'Auditor reads the S2(b) rejected attempt from the ledger', ledgerOp);
+const tl = (await http('aud', 'GET', `/ops/requests/${R1}`)).body.timeline ?? [];
+check(tl.length >= 2, `Auditor sees ${R1}'s committed operations in its timeline`, tl.map(t => `${t.kind}:${t.state ?? t.outcome}`));
+const rej = await http('aud', 'GET', `/ops/shipments/${SH3}`);
+check(rej.status === 200, `Auditor reads shipment ${SH3} (the S11 rejected receipt is on the ledger and in operations)`);
+const rejRow = (await pg.query("SELECT state, rule FROM operations WHERE kind = 'ConfirmReceipt' AND ref_id = $1 AND state = 'rejected'", [SH3])).rows;
+check(rejRow.some(x => x.rule === 'SerialNotInShipment'), 'the rejected receipt attempt is recorded', rejRow);
+
+await pg.end(); gclient.close();
+log(`GF A–Z: ${passes} PASS, ${failures} FAIL`, { R1, R2, PO1, PO2, PN1, PN2, PN3, PN4, DSC1, DSC2 });
+process.exit(failures ? 1 : 0);
