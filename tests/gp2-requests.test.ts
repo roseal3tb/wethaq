@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { approvalProblems, cancelOptions, progress, sevenStateSegments, statusLabel, type Quantities } from '../src/gp2/requests';
+import { approvalProblems, dispatchProblems, parseSerials, cancelOptions, progress, sevenStateSegments, statusLabel, type Quantities } from '../src/gp2/requests';
 import { ruleText } from '../src/gp2/operation';
 
 const q = (o: Partial<Quantities> = {}): Quantities => ({ unallocated: 0, reserved: 0, inTransit: 0, disputed: 0, received: 0, settled: 0, cancelled: 0, ...o });
@@ -52,4 +52,23 @@ describe('M-02 approval form', () => {
 describe('texts', () => {
   it('joins status and pending action', () => expect(statusLabel({ status: 'Reserved', pendingAction: 'CancellationRequested' })).toBe('Reserved · Cancellation requested'));
   it('explains a quota rejection with what is left', () => expect(ruleText('QuotaExceeded', { remaining: 3 })).toBe('The quantity is more than the quota left this month (BR-02). Remaining: 3. Recorded on ledger.'));
+});
+
+describe('W-03 dispatch form and SerialEntry', () => {
+  it('reads serials one per line, or separated by commas and spaces', () => {
+    expect(parseSerials('SN-1\nSN-2, SN-3  SN-4', 4)).toEqual({ serials: ['SN-1', 'SN-2', 'SN-3', 'SN-4'], problems: [] });
+  });
+  it('reports a wrong count, a repeat and an invalid serial', () => {
+    expect(parseSerials('SN-1', 2).problems).toEqual(['Enter exactly 2 serial numbers (1 entered).']);
+    expect(parseSerials('SN-1 SN-1', 2).problems).toEqual(['Repeated: SN-1.']);
+    expect(parseSerials('SN-1 bad#1', 2).problems).toEqual(['Not a valid serial number: bad#1.']);
+  });
+  it('allows 1..dispatchable, and needs serials only for a serialized part', () => {
+    const base = { qty: 3, dispatchable: 5, serialized: false, serialsText: '' };
+    expect(dispatchProblems(base)).toEqual([]);
+    expect(dispatchProblems({ ...base, qty: 6 })).toEqual(['At most 5 can be dispatched now (reserved and not asked to cancel).']);
+    expect(dispatchProblems({ ...base, qty: 0 })).toHaveLength(1);
+    expect(dispatchProblems({ ...base, serialized: true })).toEqual(['Enter exactly 3 serial numbers (0 entered).']);
+    expect(dispatchProblems({ ...base, serialized: true, serialsText: 'A-1 A-2 A-3' })).toEqual([]);
+  });
 });

@@ -14,6 +14,7 @@ import {
   type RequestDetail, type RequestView, type TimelineEntry, type VerifyResult
 } from './requests';
 import { useOperation } from './useOperation';
+import { RequestShipments } from './FulfilmentPages';
 
 // ---- Shared pieces ------------------------------------------------------------------------------------------------
 
@@ -224,7 +225,7 @@ export function RequestDetailView({ portal, r, children }: { portal: Portal; r: 
       <section className="gp2-panel" aria-labelledby="facts-title"><h2 id="facts-title">Request</h2><RequestFacts r={r} /></section>
       {children}
       <section className="gp2-panel" aria-labelledby="tl-title"><h2 id="tl-title">Timeline</h2><Timeline items={r.timeline} /></section>
-      <section className="gp2-panel" aria-labelledby="ship-title"><h2 id="ship-title">Shipments and discrepancies</h2><p className="gp2-empty">None yet. Shipments start in Phase 02.</p></section>
+      <section className="gp2-panel" aria-labelledby="ship-title"><h2 id="ship-title">Shipments</h2><RequestShipments items={r.shipments} portal={portal === 'unit' ? 'unit' : 'ops'} /></section>
       <VerifyPanel portal={portal} requestId={r.requestId} />
     </>
   );

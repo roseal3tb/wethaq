@@ -1,7 +1,7 @@
 /**
  * Operations portal, Phase 01 (UI/UX V1): M-01 Approvals queue, M-02 Review & Decide (RuleChecklist,
  * RepeatWarningPanel), M-03 Cancellation decisions, M-06 Policies & quotas, M-07 Settings & reason codes,
- * W-01 Inventory (opening stock), W-02 Fulfilment queue, and the request detail for Operations roles.
+ * W-01 Inventory (opening stock), and the request detail for Operations roles. W-02..W-04: FulfilmentPages.tsx.
  */
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -366,14 +366,14 @@ function ReasonCodes({ items, manage, reload }: { items: { code: string; label: 
   );
 }
 
-// ---- W-01 Inventory and opening stock, W-02 Fulfilment queue --------------------------------------------------------------
+// ---- W-01 Inventory and opening stock --------------------------------------------------------------
 
 export function Inventory() {
   const { user, events } = usePortal();
   const list = useLoad(requestsApi.inventory, events);
   return (
     <>
-      <div className="gp2-title"><h1>Inventory</h1><p className="gp2-muted">Stock as recorded on the ledger. Available = on hand − reserved.</p></div>
+      <div className="gp2-title"><h1>Inventory</h1><p className="gp2-muted">Stock as recorded on the ledger. Available = on hand − reserved. Inventory position = on hand + on order − reserved − shortfall.</p></div>
       {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
       <section className="gp2-panel">
         {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No stock recorded yet. Register the opening stock first.</p> : <StockTable items={list.data} />}
@@ -386,10 +386,11 @@ export function Inventory() {
 function StockTable({ items }: { items: StockRow[] }) {
   return (
     <table className="gp2-table" data-testid="inventory-table"><caption className="gp2-sr">Stock by part and location</caption>
-      <thead><tr><th scope="col">Part</th><th scope="col">Location</th><th scope="col">On hand</th><th scope="col">Reserved</th><th scope="col">Available</th><th scope="col">Shortfall</th><th scope="col">On order</th><th scope="col">Quarantined</th><th scope="col">Opening</th></tr></thead>
+      <thead><tr><th scope="col">Part</th><th scope="col">Location</th><th scope="col">On hand</th><th scope="col">Reserved</th><th scope="col">Available</th><th scope="col">In transit</th><th scope="col">Waiting requests</th><th scope="col">Shortfall</th><th scope="col">On order</th><th scope="col">Inventory position</th><th scope="col">Quarantined</th><th scope="col">Opening</th></tr></thead>
       <tbody>{items.map(s => <tr key={`${s.partId}/${s.locationId}`}>
         <td>{s.partId} · {s.name}{s.serialized && <span className="gp2-badge">Serialized</span>}</td><td>{s.locationId}</td><td>{s.onHand}</td><td>{s.reserved}</td><td><strong>{s.available}</strong></td>
-        <td>{s.shortfall}</td><td>{s.onOrder}</td><td>{s.quarantined}</td><td>{s.openingBalance ? `${s.openingBalance.qty} (opening balance)` : '—'}</td>
+        <td>{s.inTransit}</td><td>{s.waitingRequests}{s.allocationPending && <span className="gp2-badge">Allocation pending</span>}</td>
+        <td>{s.shortfall}</td><td>{s.onOrder}</td><td>{s.ip}</td><td>{s.quarantined}</td><td>{s.openingBalance ? `${s.openingBalance.qty} (opening balance)` : '—'}</td>
       </tr>)}</tbody>
     </table>
   );
@@ -420,25 +421,5 @@ function OpeningStockForm() {
       {run.error && !run.operation && <ErrorBanner status={run.error.status} body={run.error.body} />}
       {(run.sending || run.operation) && <OperationStatusCard title="Opening stock" operation={run.operation} sending={run.sending} onAction={resetOn(run)} />}
     </section>
-  );
-}
-
-export function FulfilmentQueue() {
-  const { events } = usePortal();
-  const list = useLoad(requestsApi.fulfilment, events);
-  return (
-    <>
-      <div className="gp2-title"><h1>Fulfilment queue</h1><p className="gp2-muted">Approved requests with reserved stock or waiting for stock, in FIFO order per part. Shipping starts in Phase 02.</p></div>
-      {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
-      <section className="gp2-panel">
-        {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">Nothing to fulfil.</p> : (
-          <table className="gp2-table" data-testid="fulfilment-table"><caption className="gp2-sr">Fulfilment queue</caption>
-            <thead><tr><th scope="col">FIFO</th><th scope="col">Request</th><th scope="col">Unit</th><th scope="col">Part</th><th scope="col">Reserved</th><th scope="col">Waiting for stock</th><th scope="col">Approved</th></tr></thead>
-            <tbody>{list.data.map(r => <tr key={r.requestId}><td>{r.approvalSeq}</td><td><Link to={`/portal/ops/requests/${r.requestId}`}>{r.requestId}</Link></td><td>{r.unitId}</td><td>{r.partId}</td>
-              <td>{r.quantities?.reserved ?? 0}</td><td>{r.quantities?.unallocated ?? 0}</td><td>{fmtDate(r.approvedAt)}</td></tr>)}</tbody>
-          </table>
-        )}
-      </section>
-    </>
   );
 }
