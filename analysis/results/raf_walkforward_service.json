@@ -1,0 +1,277 @@
+{
+ "design": {
+  "grouping": "all RAF series form one group (cold start and warm-up use its mean)",
+  "horizon": 6,
+  "origins": [
+   60,
+   66,
+   72,
+   78
+  ],
+  "series": 5000
+ },
+ "environment": {
+  "numpy": "2.5.3",
+  "pandas": "3.0.5",
+  "python": "3.13.18"
+ },
+ "model": {
+  "model_py_sha256": "76c5911550debc503dd8e97dcb52064b1ac04a635602bf724a531c96c8bac4c3",
+  "params": {
+   "adi_cutoff": 1.32,
+   "gamma": 1.0,
+   "horizon": 6,
+   "smoothing": 0.1,
+   "warm_up_months": 6
+  },
+  "version": "wethaq-forecast 1.1"
+ },
+ "note": "RAF series are real RAF spare-parts demand, not Wethaq parts. The result shows how the service method behaves on real intermittent demand; it does not measure Wethaq demand.",
+ "regimes_by_origin": {
+  "60": {
+   "established": 5000
+  },
+  "66": {
+   "established": 5000
+  },
+  "72": {
+   "established": 5000
+  },
+  "78": {
+   "established": 5000
+  }
+ },
+ "summary_mean_over_windows": {
+  "Moving average 12m": {
+   "Bias (ME)": 0.036221,
+   "MAE": 2.326748,
+   "MASE": 1.053856,
+   "MASE vs Naive": 1.029208,
+   "RMSE": 14.452874,
+   "RMSSE": 0.60153,
+   "RMSSE vs Naive": 0.961339
+  },
+  "Naive": {
+   "Bias (ME)": -0.154108,
+   "MAE": 2.249642,
+   "MASE": 1.023949,
+   "MASE vs Naive": 1.0,
+   "RMSE": 18.632785,
+   "RMSSE": 0.625721,
+   "RMSSE vs Naive": 1.0
+  },
+  "Wethaq service model": {
+   "Bias (ME)": 0.578485,
+   "MAE": 2.754097,
+   "MASE": 1.200335,
+   "MASE vs Naive": 1.172261,
+   "RMSE": 14.399641,
+   "RMSSE": 0.619621,
+   "RMSSE vs Naive": 0.990252
+  },
+  "Zero (always 0)": {
+   "Bias (ME)": -1.243558,
+   "MAE": 1.243558,
+   "MASE": 0.636668,
+   "MASE vs Naive": 0.621777,
+   "RMSE": 14.283708,
+   "RMSSE": 0.504231,
+   "RMSSE vs Naive": 0.80584
+  }
+ },
+ "title": "Walk-forward evaluation of the Wethaq forecast service model on RAF (GP2 Phase 05, P5-08)",
+ "windows": [
+  {
+   "Bias (ME)": 0.577868,
+   "Coverage % (sum fcst >= sum demand)": 69.22,
+   "Forecast/Actual total": 1.429099,
+   "MAE": 2.927158,
+   "MASE": 1.280314,
+   "RMSE": 15.483331,
+   "RMSSE": 0.671062,
+   "method": "Wethaq service model",
+   "origin": 60,
+   "series": 5000
+  },
+  {
+   "Bias (ME)": -0.5985,
+   "Coverage % (sum fcst >= sum demand)": 51.84,
+   "Forecast/Actual total": 0.55558,
+   "MAE": 2.0181,
+   "MASE": 1.011112,
+   "RMSE": 17.872591,
+   "RMSSE": 0.654747,
+   "method": "Naive",
+   "origin": 60,
+   "series": 5000
+  },
+  {
+   "Bias (ME)": -0.01365,
+   "Coverage % (sum fcst >= sum demand)": 60.36,
+   "Forecast/Actual total": 0.989864,
+   "MAE": 2.43765,
+   "MASE": 1.105229,
+   "RMSE": 15.191055,
+   "RMSSE": 0.643213,
+   "method": "Moving average 12m",
+   "origin": 60,
+   "series": 5000
+  },
+  {
+   "Bias (ME)": -1.3467,
+   "Coverage % (sum fcst >= sum demand)": 48.68,
+   "Forecast/Actual total": 0.0,
+   "MAE": 1.3467,
+   "MASE": 0.706294,
+   "RMSE": 15.265157,
+   "RMSSE": 0.563386,
+   "method": "Zero (always 0)",
+   "origin": 60,
+   "series": 5000
+  },
+  {
+   "Bias (ME)": 0.575586,
+   "Coverage % (sum fcst >= sum demand)": 70.1,
+   "Forecast/Actual total": 1.448229,
+   "MAE": 2.818663,
+   "MASE": 1.321914,
+   "RMSE": 13.249442,
+   "RMSSE": 0.708308,
+   "method": "Wethaq service model",
+   "origin": 66,
+   "series": 5000
+  },
+  {
+   "Bias (ME)": 0.270067,
+   "Coverage % (sum fcst >= sum demand)": 54.28,
+   "Forecast/Actual total": 1.21031,
+   "MAE": 2.709667,
+   "MASE": 1.264295,
+   "RMSE": 18.483479,
+   "RMSSE": 0.771311,
+   "method": "Naive",
+   "origin": 66,
+   "series": 5000
+  },
+  {
+   "Bias (ME)": 0.010167,
+   "Coverage % (sum fcst >= sum demand)": 60.36,
+   "Forecast/Actual total": 1.007917,
+   "MAE": 2.39045,
+   "MASE": 1.185465,
+   "RMSE": 13.332947,
+   "RMSSE": 0.703394,
+   "method": "Moving average 12m",
+   "origin": 66,
+   "series": 5000
+  },
+  {
+   "Bias (ME)": -1.284133,
+   "Coverage % (sum fcst >= sum demand)": 50.58,
+   "Forecast/Actual total": 0.0,
+   "MAE": 1.284133,
+   "MASE": 0.763415,
+   "RMSE": 12.924891,
+   "RMSSE": 0.60555,
+   "method": "Zero (always 0)",
+   "origin": 66,
+   "series": 5000
+  },
+  {
+   "Bias (ME)": 0.702693,
+   "Coverage % (sum fcst >= sum demand)": 75.94,
+   "Forecast/Actual total": 1.657603,
+   "MAE": 2.558062,
+   "MASE": 1.060271,
+   "RMSE": 12.276232,
+   "RMSSE": 0.520467,
+   "method": "Wethaq service model",
+   "origin": 72,
+   "series": 5000
+  },
+  {
+   "Bias (ME)": -0.337367,
+   "Coverage % (sum fcst >= sum demand)": 62.34,
+   "Forecast/Actual total": 0.684281,
+   "MAE": 1.7349,
+   "MASE": 0.895094,
+   "RMSE": 13.882695,
+   "RMSSE": 0.517034,
+   "method": "Naive",
+   "origin": 72,
+   "series": 5000
+  },
+  {
+   "Bias (ME)": 0.24685,
+   "Coverage % (sum fcst >= sum demand)": 68.5,
+   "Forecast/Actual total": 1.23101,
+   "MAE": 2.195244,
+   "MASE": 0.945959,
+   "RMSE": 12.313306,
+   "RMSSE": 0.507301,
+   "method": "Moving average 12m",
+   "origin": 72,
+   "series": 5000
+  },
+  {
+   "Bias (ME)": -1.068567,
+   "Coverage % (sum fcst >= sum demand)": 60.02,
+   "Forecast/Actual total": 0.0,
+   "MAE": 1.068567,
+   "MASE": 0.498699,
+   "RMSE": 12.158154,
+   "RMSSE": 0.395539,
+   "method": "Zero (always 0)",
+   "origin": 72,
+   "series": 5000
+  },
+  {
+   "Bias (ME)": 0.457794,
+   "Coverage % (sum fcst >= sum demand)": 76.64,
+   "Forecast/Actual total": 1.359101,
+   "MAE": 2.712506,
+   "MASE": 1.138841,
+   "RMSE": 16.589558,
+   "RMSSE": 0.578646,
+   "method": "Wethaq service model",
+   "origin": 78,
+   "series": 5000
+  },
+  {
+   "Bias (ME)": 0.049367,
+   "Coverage % (sum fcst >= sum demand)": 63.98,
+   "Forecast/Actual total": 1.038724,
+   "MAE": 2.5359,
+   "MASE": 0.925295,
+   "RMSE": 24.292377,
+   "RMSSE": 0.55979,
+   "method": "Naive",
+   "origin": 78,
+   "series": 5000
+  },
+  {
+   "Bias (ME)": -0.098483,
+   "Coverage % (sum fcst >= sum demand)": 68.88,
+   "Forecast/Actual total": 0.922748,
+   "MAE": 2.28365,
+   "MASE": 0.978773,
+   "RMSE": 16.974188,
+   "RMSSE": 0.55221,
+   "method": "Moving average 12m",
+   "origin": 78,
+   "series": 5000
+  },
+  {
+   "Bias (ME)": -1.274833,
+   "Coverage % (sum fcst >= sum demand)": 61.48,
+   "Forecast/Actual total": 0.0,
+   "MAE": 1.274833,
+   "MASE": 0.578263,
+   "RMSE": 16.786631,
+   "RMSSE": 0.452448,
+   "method": "Zero (always 0)",
+   "origin": 78,
+   "series": 5000
+  }
+ ]
+}

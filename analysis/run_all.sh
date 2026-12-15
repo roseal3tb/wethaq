@@ -37,6 +37,9 @@ python3 "$S/inventory_sim.py" "$SYN" "$S/forecast.py" "$GEN" "$OUT" "$OUT/sprint
 echo "7/8 Export inventory results for the dashboard"
 python3 "$S/inventory_export.py" "$OUT/sprint4/inventory_sim.json" "$OUT/inventory-sim.json"
 
+echo "7b/8 Walk-forward of the GP2 forecast service model on RAF (Phase 05, P5-08)"
+python3 "$S/walkforward_service.py" "$RAF" "$S/forecast.py" "$HERE/../forecast-service" "$OUT/sprint4" > "$OUT/walkforward_service.log"
+
 echo "8/8 Checksums of the results, scripts and datasets (MANIFEST.json)"
 python3 "$S/write_manifest.py" "$OUT" "$DATA" "$S"
 

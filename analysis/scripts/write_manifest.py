@@ -16,6 +16,7 @@ RESULTS = {
     'raf-forecasts.json': ['raf_export.py', 'forecast.py'],
     'raf_rolling.json': ['rolling_raf.py', 'forecast.py'],
     'inventory_sim.json': ['inventory_sim.py', 'forecast.py'],
+    'raf_walkforward_service.json': ['walkforward_service.py', 'forecast.py'],
 }
 DATASETS = [
     '01_RAF_Spare_Parts_Demand/Data/RAF_long.csv',

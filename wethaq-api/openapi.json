@@ -6745,7 +6745,7 @@
         ]
       },
       "post": {
-        "summary": "CC-13 RaisePurchaseNeed, manual (Warehouse); forecast needs come with Phase 05",
+        "summary": "CC-13 RaisePurchaseNeed, manual (Warehouse); a forecast need is POST /ops/alerts/{id}/purchase-need",
         "tags": [
           "GP2 procurement and supplier"
         ],
@@ -8840,6 +8840,307 @@
                 },
                 "required": [
                   "event"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ops/forecasts/runs": {
+      "get": {
+        "summary": "Forecast runs, newest first (Warehouse, Management, Procurement, Auditor)",
+        "tags": [
+          "GP2 forecasting and alerts"
+        ],
+        "responses": {
+          "200": {
+            "description": "Read"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Queue a manual forecast run for the forecast service (Warehouse, Procurement). Nothing is approved or ordered from a forecast (BR-14)",
+        "tags": [
+          "GP2 forecasting and alerts"
+        ],
+        "responses": {
+          "202": {
+            "description": "{runId, state: queued}"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "409": {
+            "description": "FORECAST_RUN_ACTIVE: a run is already queued or running (API-AC-16)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/ops/forecasts/runs/{id}": {
+      "get": {
+        "summary": "One run: state, data cutoff, parameters, sha256, regimes, and the sha256 recomputed from the stored values (FR-AI-05)",
+        "tags": [
+          "GP2 forecasting and alerts"
+        ],
+        "responses": {
+          "200": {
+            "description": "Read"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/ops/forecasts": {
+      "get": {
+        "summary": "Forecasts of the latest succeeded run per part, with forecastStatus valid, stale (older than forecast_max_age_days) or none; none is never a zero (CR-17)",
+        "tags": [
+          "GP2 forecasting and alerts"
+        ],
+        "responses": {
+          "200": {
+            "description": "Read"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/ops/alerts": {
+      "get": {
+        "summary": "Alerts of one type (default Forecast shortage) with IP, expected demand in the lead time, recommendedQty and conversion",
+        "tags": [
+          "GP2 forecasting and alerts"
+        ],
+        "responses": {
+          "200": {
+            "description": "Read"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Open",
+                "Closed"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/v1/ops/alerts/{id}": {
+      "get": {
+        "summary": "One alert with its conversion",
+        "tags": [
+          "GP2 forecasting and alerts"
+        ],
+        "responses": {
+          "200": {
+            "description": "Read"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/ops/alerts/{id}/purchase-need": {
+      "post": {
+        "summary": "CC-13 RaisePurchaseNeed from an open Forecast shortage alert: source forecast, alertId, forecastRunId and forecastHash = the run's sha256; qty defaults to recommendedQty; the need is Raised and Management decides it (Warehouse)",
+        "tags": [
+          "GP2 forecasting and alerts"
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed on the ledger (the operation, with result)"
+          },
+          "202": {
+            "description": "Pending; Location and Retry-After"
+          },
+          "400": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, WRONG_PORTAL or a recorded SOD_VIOLATION"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "409": {
+            "description": "ALERT_ALREADY_CONVERTED (once per alert, CR-16), ALERT_CLOSED, FORECAST_STALE, or a recorded AlertAlreadyConverted"
+          },
+          "422": {
+            "description": "A business rule (recorded on the ledger) or REASON_TOO_SHORT before sending"
+          },
+          "503": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "201": {
+            "description": "Created and committed on the ledger"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Required. The same key returns the same operation; another body with it is 409 IDEMPOTENCY_KEY_REUSED."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 15,
+                    "maxLength": 2000
+                  },
+                  "qty": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "reason"
                 ]
               }
             }

@@ -30,6 +30,7 @@ import { phase01Routes } from './phase01Routes.js';
 import { phase02Routes } from './phase02Routes.js';
 import { phase03Routes } from './phase03Routes.js';
 import { phase04Routes } from './phase04Routes.js';
+import { forecastRoutes } from './forecasting.js';
 
 export type Gp2Role = 'Requester' | 'Receiver' | 'Management' | 'Warehouse' | 'Procurement' | 'Admin' | 'Auditor' | 'Supplier' | 'Delivery';
 export const PORTALS: Portal[] = ['ops', 'unit', 'supplier', 'delivery'];
@@ -257,6 +258,8 @@ export function gp2Router(o: Gp2Options) {
   // ---- Phase 03: Procurement & Supplier -----------------------------------------------------------------------
   phase03Routes(router, phaseContext);
   phase04Routes(router, phaseContext);
+  // ---- Phase 05: AI & Forecasting ------------------------------------------------------------------------------
+  forecastRoutes(router, phaseContext);
 
   // ---- SSE ----------------------------------------------------------------------------------------------------
   /**

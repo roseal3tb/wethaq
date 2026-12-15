@@ -8,6 +8,7 @@ import { Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-rou
 import { ArrowRight, LogOut, Radio } from 'lucide-react';
 import { PortalApiError, portalApi, portalSession, subscribeEvents, type PortalEvent, type PortalUser } from './api';
 import { ErrorBanner, NotAvailable, OperationCenter, OperationStatusCard } from './components';
+import { ForecastAlertPage, ForecastAlerts, ForecastRunPage, Forecasts } from './ForecastPages';
 import { AssignmentDetail, DeliveryAssignments, UnitDiscrepancies, UnitShipmentDetail, UnitShipments } from './DeliveryPages';
 import { OPEN_STATES, PORTALS, PORTAL_NAME, newIdempotencyKey, type OperationView, type Portal } from './operation';
 import { useOperation } from './useOperation';
@@ -126,6 +127,10 @@ function PortalSession() {
             <Route path="inbound/:id" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <InboundDetailPage /> : <NotAvailable />} />
             <Route path="discrepancies" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <Discrepancies /> : <NotAvailable />} />
             <Route path="discrepancies/:id" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <DiscrepancyDetailPage /> : <NotAvailable />} />
+            <Route path="forecasts" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <Forecasts /> : <NotAvailable />} />
+            <Route path="forecasts/runs/:id" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <ForecastRunPage /> : <NotAvailable />} />
+            <Route path="alerts" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <ForecastAlerts /> : <NotAvailable />} />
+            <Route path="alerts/:id" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <ForecastAlertPage /> : <NotAvailable />} />
           </>}
           {portal === 'supplier' && <>
             <Route path="purchase-orders" element={<PurchaseOrders supplier />} />
@@ -161,6 +166,7 @@ function PortalShell({ children }: { children: React.ReactNode }) {
           {portal === 'ops' && hasRole(user, 'Warehouse', 'Management') && <Link to="/portal/ops/fulfilment">Fulfilment</Link>}
           {portal === 'ops' && hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') && <Link to="/portal/ops/shipments">Shipments</Link>}
           {portal === 'ops' && hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') && <><Link to="/portal/ops/purchase-needs">Needs</Link><Link to="/portal/ops/purchase-orders">Orders</Link><Link to="/portal/ops/inbound">Inbound</Link><Link to="/portal/ops/discrepancies">Discrepancies</Link></>}
+          {portal === 'ops' && hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') && <><Link to="/portal/ops/forecasts">Forecasts</Link><Link to="/portal/ops/alerts">Alerts</Link></>}
           {portal === 'supplier' && <><Link to="/portal/supplier/purchase-orders">Orders</Link><Link to="/portal/supplier/shipments">My shipments</Link></>}
           {portal === 'ops' && hasRole(user, 'Management', 'Auditor') && <><Link to="/portal/ops/policies">Policies</Link><Link to="/portal/ops/settings">Settings</Link></>}
           {portal === 'ops' && user.roles.some(r => SUPERVISORS.includes(r)) && <Link to="/portal/ops/reconciliation">Reconciliation</Link>}
