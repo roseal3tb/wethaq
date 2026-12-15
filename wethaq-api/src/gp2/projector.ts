@@ -10,6 +10,7 @@ import type { Db, Queryable } from '../db.js';
 import { logger } from '../logger.js';
 import { getOperation, notice } from './operations.js';
 import { pgKey, type BlockTx, type SupplyLedger, type Write } from './ledger.js';
+import { applyTyped, TYPED } from './projection.js';
 
 export const CHECKPOINT = 'gp2-projector';
 const LOCK_ID = 7_141_201;   // pg advisory lock: one projector at a time (DBC-17)
@@ -50,8 +51,11 @@ export async function applyWriteSet(q: Queryable, table: 'ledger_state' | 'ledge
       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, ledger_block = EXCLUDED.ledger_block, ledger_tx_index = EXCLUDED.ledger_tx_index, deleted_at = EXCLUDED.deleted_at
       WHERE (s.ledger_block, s.ledger_tx_index) < (EXCLUDED.ledger_block, EXCLUDED.ledger_tx_index) RETURNING key`,
     [pgKey(w.key), w.type, w.attributes, w.value, block, txIndex]);
-    if (r.rows.length) applied++;
-    else logger.warn('gp2_projector_older_change_ignored', { key: w.type, block, txIndex });
+    if (r.rows.length) {
+      applied++;
+      // Typed tables (Phase 01+) follow ledger_state in the same transaction; the rebuild compares ledger_state only.
+      if (table === 'ledger_state' && TYPED.has(w.type)) await applyTyped(q, w.type, w.attributes, w.value === null ? null : JSON.parse(w.value), block, txIndex);
+    } else logger.warn('gp2_projector_older_change_ignored', { key: w.type, block, txIndex });
   }
   return applied;
 }

@@ -82,11 +82,11 @@ describe('supply requests', () => {
     const outside = (await requests('Approver')).find(r => r.partId === 'SP-008');
     const res = await request(app).post(`/api/requests/${outside.id}/decision`).set(as('Approver')).send({ decision: 'approve' });
     expect(res.status).toBe(422);
-    expect(res.body.error).toMatch(/quantity allowed/);
+    expect(res.body.error).toMatch(/authorized for this unit/);   // 30 is over the unit's allowance of 25 (the fixed 20/50 cap is gone, P1-14)
     expect((await request(app).post(`/api/requests/${outside.id}/decision`).set(as('Approver')).send({ decision: 'reject' })).status).toBe(400);
-    const rejected = await request(app).post(`/api/requests/${outside.id}/decision`).set(as('Approver')).send({ decision: 'reject', note: 'Critical parts: at most 20 per request' });
+    const rejected = await request(app).post(`/api/requests/${outside.id}/decision`).set(as('Approver')).send({ decision: 'reject', note: 'Over the unit allowance of 25 for this part' });
     expect(rejected.status).toBe(200);
-    expect(await find(outside.id, 'Requester')).toMatchObject({ status: 'Rejected', decisionNote: 'Critical parts: at most 20 per request' });
+    expect(await find(outside.id, 'Requester')).toMatchObject({ status: 'Rejected', decisionNote: 'Over the unit allowance of 25 for this part' });
   });
 
   it('refuses to approve a part the unit is not authorized for', async () => {

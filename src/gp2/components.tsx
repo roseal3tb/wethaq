@@ -1,5 +1,6 @@
 /** GP2 shared UI pieces (P0-19, UI/UX V1 §4.1 and §4.5): OperationStatusCard, ErrorBanner, OperationCenter. */
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, CircleSlash, Clock3, ShieldCheck, XCircle } from 'lucide-react';
 import { errorText, statusView, type ApiErrorBody, type OperationView, type Tone } from './operation';
 
@@ -68,4 +69,8 @@ export function OperationCenter({ items, loading, error }: { items: OperationVie
       )}
     </section>
   );
+}
+
+export function NotAvailable() {
+  return <section className="gp2-panel"><h1>Not found or not available to you.</h1><Link to=".." relative="path" className="gp2-link">Back to Overview</Link></section>;
 }

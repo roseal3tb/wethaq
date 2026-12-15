@@ -1,0 +1,168 @@
+/**
+ * Ledger objects of Phase 01 (Chaincode Design V1.2 §2.1, §2.8, §2.10; FDP-03, FDP-12) and the invariants every
+ * write is checked against before flush (INV-1, 2, 4, 5, 10 and PN-INV-1). A failed invariant is a programming
+ * error: it throws, so nothing is committed.
+ */
+import { WqError } from './errors';
+import { registerInvariant } from './operation';
+import type { TxState, LedgerChange } from './txstate';
+
+/** The seven non-overlapping states of an approved quantity (§2.8). approved = their sum. */
+export interface Quantities {
+  unallocated: number; reserved: number; inTransit: number; disputed: number; received: number; settled: number; cancelled: number;
+}
+export const QUANTITY_STATES = ['unallocated', 'reserved', 'inTransit', 'disputed', 'received', 'settled', 'cancelled'] as const;
+export const zeroQuantities = (): Quantities => ({ unallocated: 0, reserved: 0, inTransit: 0, disputed: 0, received: 0, settled: 0, cancelled: 0 });
+
+export type RequestStatus =
+  | 'Submitted' | 'Rejected' | 'Cancelled'
+  | 'Reserved' | 'Partially Reserved' | 'Awaiting Procurement' | 'In Delivery' | 'Partially Received'
+  | 'Closed – Fulfilled' | 'Closed – Settled' | 'Closed – Partially Fulfilled';
+
+export interface RequestRecord {
+  requestId: string;
+  requestGroupId?: string;
+  unitId: string;
+  partId: string;
+  warehouseId: string;
+  requestedQty: number;
+  priority: string;
+  reasonCode: string;
+  reasonHash: string;
+  status: RequestStatus;
+  submittedBy: string;
+  submittedAt: string;
+  // decision (CC-06 / CC-07)
+  decidedBy?: string;
+  decisionHash?: string;
+  approvedQty?: number;
+  approvedAt?: string;
+  quotaMonth?: string;
+  approvalSeq?: number;
+  reductionReasonHash?: string;
+  repeatWarning?: { required: boolean; acknowledged: boolean; reasonHash?: string };
+  shortfallNeedIds?: string[];
+  qty?: Quantities;
+  // cancellation before approval (CC-08)
+  cancelledBy?: string;
+  cancelReasonHash?: string;
+  // cancellation after approval (CC-09, CC-10): pendingAction sits next to the status, it does not replace it
+  pendingAction?: 'CancellationRequested';
+  cancelRequest?: { qty: number; actorId: string; reasonHash: string; requestedAt: string };
+  cancellations?: { qty: number; approved: boolean; requestedBy: string; decidedBy: string; decisionHash: string; decidedAt: string }[];
+}
+
+export interface StockRecord { onHand: number; reserved: number; quarantined: number; shortfall: number; onOrder: number; opening?: { qty: number; txId: string } }
+export const emptyStock = (): StockRecord => ({ onHand: 0, reserved: 0, quarantined: 0, shortfall: 0, onOrder: 0 });
+
+export interface PolicyRecord { unitId: string; partId: string; authorized: boolean; monthlyQuota: number; validFrom: string; validTo?: string; setBy: string }
+export interface QuotaRecord { approved: number; released: number }
+
+export type NeedSource = 'shortfall' | 'forecast' | 'manual';
+export interface NeedRecord {
+  needId: string; partId: string; loc: string; qty: number;
+  unordered: number; onOrder: number; delivered: number; closed: number; closeReason?: 'Covered' | 'PurchaseRejected';
+  source: NeedSource; requestId?: string; alertId?: string; forecastHash?: string;
+  status: string; raisedBy: string; decidedBy?: string;
+}
+
+export interface SerialRecord { custodyType: 'location' | 'shipment'; custodyRef: string; status: 'In Stock' | 'In Transit' | 'Received' | 'Rejected' | 'Held' | 'Lost' | 'WrittenOff' }
+
+/** Width of the approval sequence inside wait~ keys, so that Fabric's key order is the approval order (§5). */
+export const SEQ_WIDTH = 12;
+export const seqText = (seq: number) => String(seq).padStart(SEQ_WIDTH, '0');
+
+export const keys = {
+  cfg: (tx: TxState, name: string) => tx.key('cfg', [name]),
+  policy: (tx: TxState, unit: string, part: string) => tx.key('policy', [unit, part]),
+  quota: (tx: TxState, unit: string, part: string, month: string) => tx.key('quota', [unit, part, month]),
+  req: (tx: TxState, id: string) => tx.key('req', [id]),
+  stock: (tx: TxState, part: string, loc: string) => tx.key('stock', [part, loc]),
+  appseq: (tx: TxState, part: string, loc: string) => tx.key('appseq', [part, loc]),
+  wait: (tx: TxState, part: string, loc: string, seq: number, requestId: string) => tx.key('wait', [part, loc, seqText(seq), requestId]),
+  pn: (tx: TxState, id: string) => tx.key('pn', [id]),
+  ser: (tx: TxState, part: string, sid: string) => tx.key('ser', [part, sid])
+};
+
+/** Splits a composite key (U+0000 type U+0000 attr U+0000 ...) into its type and attributes. */
+export function splitKey(key: string): { type: string; attrs: string[] } {
+  const parts = key.split('\u0000');
+  return { type: parts[1] ?? '', attrs: parts.slice(2, -1) };
+}
+
+export const openQty = (q: Quantities) => q.unallocated + q.reserved + q.inTransit + q.disputed;
+export const sumQuantities = (q: Quantities) => QUANTITY_STATES.reduce((s, k) => s + q[k], 0);
+
+/**
+ * deriveRequestStatus (§2.10, CR-04): the status of an approved request follows from its quantities only.
+ * No function sets the status of an approved request itself.
+ */
+export function deriveRequestStatus(q: Quantities, approved: number): RequestStatus {
+  const open = openQty(q);
+  if (open === 0) {
+    if (q.received === approved) return 'Closed – Fulfilled';
+    if (q.cancelled === approved) return 'Cancelled';
+    if (q.settled > 0) return 'Closed – Settled';
+    if (q.cancelled > 0 && q.received > 0) return 'Closed – Partially Fulfilled';
+    throw new WqError('INVARIANT_VIOLATION', 'closed request without received, cancelled or settled quantity');
+  }
+  if (q.received > 0) return 'Partially Received';
+  if (q.inTransit + q.disputed > 0) return 'In Delivery';
+  if (q.reserved > 0 && q.unallocated > 0) return 'Partially Reserved';
+  if (q.reserved === open) return 'Reserved';
+  return 'Awaiting Procurement';
+}
+
+/** deriveNeedStatus (FDP-03) for a need after Management's decision. */
+export function deriveNeedStatus(n: NeedRecord): string {
+  const open = n.unordered + n.onOrder;
+  if (open === 0) {
+    if (n.closed === 0) return 'Closed – Fulfilled';
+    if (n.delivered === 0) return n.closeReason === 'Covered' ? 'Closed – Covered' : 'Closed – Purchase Rejected';
+    return 'Closed – Partially Fulfilled';
+  }
+  if (n.onOrder === 0) return 'Approved';
+  return n.unordered > 0 ? 'Partially Ordered' : 'Ordered';
+}
+
+const fail = (why: string): never => { throw new WqError('INVARIANT_VIOLATION', why); };
+const nonNegativeInt = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0;
+
+/** Checks every changed object of Phase 01 against its invariants, on the values about to be written. */
+export async function assertPhase01Invariants(tx: TxState, changes: LedgerChange[]): Promise<void> {
+  for (const c of changes) {
+    if (c.action !== 'PUT') continue;
+    const { type, attrs } = splitKey(c.key);
+    if (type === 'req') {
+      const r = c.value as RequestRecord;
+      if (!r.qty) {
+        if (!['Submitted', 'Rejected', 'Cancelled'].includes(r.status)) fail(`request ${r.requestId} has status ${r.status} without quantities`);
+        continue;
+      }
+      const approved = r.approvedQty ?? 0;
+      if (approved < 1 || approved > r.requestedQty) fail(`INV-1: request ${r.requestId} approved ${approved} of ${r.requestedQty}`);
+      for (const k of QUANTITY_STATES) if (!nonNegativeInt(r.qty[k])) fail(`INV-2: request ${r.requestId} ${k} = ${r.qty[k]}`);
+      if (sumQuantities(r.qty) !== approved) fail(`INV-2: request ${r.requestId} states sum to ${sumQuantities(r.qty)}, approved ${approved}`);
+      if (r.status !== deriveRequestStatus(r.qty, approved)) fail(`CT-X13: request ${r.requestId} stored ${r.status}, derived ${deriveRequestStatus(r.qty, approved)}`);
+      if (r.pendingAction && (!r.cancelRequest || r.cancelRequest.qty < 1)) fail(`request ${r.requestId} has a pending action without its quantity`);
+      // INV-10 (FIFO): a request waits for stock exactly while part of it is unallocated
+      const waiting = await tx.get(keys.wait(tx, r.partId, r.warehouseId, r.approvalSeq ?? -1, r.requestId));
+      if ((r.qty.unallocated > 0) !== (waiting !== null)) fail(`INV-10: request ${r.requestId} unallocated ${r.qty.unallocated} but wait key ${waiting ? 'present' : 'absent'}`);
+    } else if (type === 'stock') {
+      const s = c.value as StockRecord;
+      for (const k of ['onHand', 'reserved', 'quarantined', 'shortfall', 'onOrder'] as const) if (!nonNegativeInt(s[k])) fail(`INV-5: stock ${attrs.join('/')} ${k} = ${s[k]}`);
+      if (s.reserved > s.onHand) fail(`INV-5: stock ${attrs.join('/')} reserved ${s.reserved} > onHand ${s.onHand}`);
+    } else if (type === 'quota') {
+      const q = c.value as QuotaRecord;
+      if (!nonNegativeInt(q.approved) || !nonNegativeInt(q.released) || q.released > q.approved) fail(`quota ${attrs.join('/')} approved ${q.approved} released ${q.released}`);
+    } else if (type === 'pn') {
+      const n = c.value as NeedRecord;
+      for (const k of ['qty', 'unordered', 'onOrder', 'delivered', 'closed'] as const) if (!nonNegativeInt(n[k])) fail(`PN-INV-1: need ${n.needId} ${k} = ${n[k]}`);
+      if (n.qty < 1 || n.unordered + n.onOrder + n.delivered + n.closed !== n.qty) fail(`PN-INV-1: need ${n.needId} buckets do not sum to ${n.qty}`);
+    } else if (type === 'appseq') {
+      if (!Number.isSafeInteger((c.value as { next: number }).next) || (c.value as { next: number }).next < 1) fail(`appseq ${attrs.join('/')}`);
+    }
+  }
+}
+
+registerInvariant(assertPhase01Invariants);

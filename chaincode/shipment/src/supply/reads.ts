@@ -1,5 +1,5 @@
-/** WethaqSupply read functions (CC-R1..R5), without Fabric decorators. Phase 00B: CC-R2 GetOperation. */
-import { canReadOperation } from './access';
+/** WethaqSupply read functions (CC-R1..R5), without Fabric decorators. Phase 00B: CC-R2 GetOperation. Phase 01: CC-R1 GetObject. */
+import { canReadObject, canReadOperation, READABLE_TYPES } from './access';
 import { stableStringify } from './canonical';
 import type { SupplyCtx } from './ctx';
 import { WqError } from './errors';
@@ -19,4 +19,20 @@ export async function getOperation(ctx: SupplyCtx, operationId: string): Promise
   return stableStringify({ operationId, ...op });
 }
 
-export const READ_FUNCTIONS: Record<string, (ctx: SupplyCtx, ...args: string[]) => Promise<string>> = { GetOperation: getOperation };
+/**
+ * CC-R1. One object by type and key attributes (a JSON array of identifiers), e.g. GetObject("req", '["REQ-1"]').
+ * A missing object and one the caller may not read give the same NOT_FOUND_OR_OUT_OF_SCOPE.
+ */
+export async function getObject(ctx: SupplyCtx, objectType: string, attributes: string): Promise<string> {
+  if (!READABLE_TYPES.includes(objectType)) throw new WqError('INVALID_INPUT', `objectType must be one of ${READABLE_TYPES.join(', ')}`);
+  let attrs: unknown;
+  try { attrs = JSON.parse(attributes); } catch { throw new WqError('INVALID_INPUT', 'attributes must be a JSON array'); }
+  if (!Array.isArray(attrs) || attrs.length < 1 || attrs.length > 4 || !attrs.every(a => typeof a === 'string' && OPERATION_ID.test(a))) throw new WqError('INVALID_INPUT', 'attributes must be 1-4 identifiers');
+  const caller = callerScope(ctx);
+  const tx = new TxState(ctx.stub);
+  const value = await tx.get<Record<string, unknown>>(tx.key(objectType, attrs as string[]));
+  if (!value || !canReadObject(caller, objectType, attrs as string[], value)) throw new WqError('NOT_FOUND_OR_OUT_OF_SCOPE');
+  return stableStringify({ objectType, attributes: attrs, value });
+}
+
+export const READ_FUNCTIONS: Record<string, (ctx: SupplyCtx, ...args: string[]) => Promise<string>> = { GetOperation: getOperation, GetObject: getObject };

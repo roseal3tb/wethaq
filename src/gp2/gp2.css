@@ -39,3 +39,27 @@ html[data-theme="dark"] .gp2-root{--g-ink:#E6ECF0;--g-muted:#AEBBC6;--g-bg:#0E18
 .gp2-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:760px){.gp2-main{padding:16px}.gp2-header{padding:12px 16px}.gp2-user{margin-left:0}}
 @media (prefers-reduced-motion:reduce){.gp2-root *{transition:none!important;animation:none!important}}
+/* Phase 01 screens */
+.gp2-root select{font:inherit;color:var(--g-ink);background:var(--g-surface);border:1px solid var(--g-muted);border-radius:8px;padding:9px 11px}
+.gp2-title-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.gp2-hint{margin:0;font-size:13px;padding:2px 6px;border-radius:6px;background:transparent}
+.gp2-radios{border:none;padding:0;margin:0;display:flex;gap:16px}.gp2-radios legend{font-weight:650;padding:0;margin-bottom:4px}
+.gp2-check{display:flex;align-items:center;gap:6px;font-weight:650}
+.gp2-filters{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-bottom:12px}.gp2-filters [role=group]{display:flex;gap:6px;flex-wrap:wrap}
+.gp2-status{font-weight:700}
+.gp2-qbar{margin:0}.gp2-qbar-track{display:flex;height:18px;border-radius:999px;overflow:hidden;border:1px solid var(--g-line);background:var(--g-bg)}
+.gp2-qbar-seg{display:block;height:100%;background:currentColor}
+.gp2-qbar-legend{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px 16px}
+.gp2-qbar-legend li{display:flex;align-items:center;gap:6px;background:transparent}.gp2-dot{width:12px;height:12px;border-radius:50%;background:currentColor;display:inline-block}
+.gp2-timeline{list-style:none;padding:0;margin:0;display:grid;gap:6px}.gp2-timeline li{padding:8px 10px;border-radius:8px}
+.gp2-timeline .gp2-muted{color:inherit;opacity:.9}
+.gp2-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 18px;margin:0}
+.gp2-facts dt{font-size:12px;font-weight:700;color:var(--g-muted)}.gp2-facts dd{margin:0}.gp2-facts-wide{grid-column:1/-1}
+.gp2-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}
+.gp2-rules{list-style:none;padding:0;margin:0;display:grid;gap:6px}.gp2-rules li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border-radius:8px}
+.gp2-rule-detail{margin-left:auto;font-size:13px}
+.gp2-checks{list-style:none;padding:0;margin:6px 0 0}
+.gp2-inline-form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.gp2-form-grid{display:grid;grid-template-columns:minmax(160px,240px) 1fr;align-items:center}.gp2-form-grid .gp2-actions{grid-column:1/-1}
+.gp2-root .gp2-badge{margin-left:6px}
+@media (max-width:760px){.gp2-form-grid{grid-template-columns:1fr}.gp2-grid{grid-template-columns:1fr}}

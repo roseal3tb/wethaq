@@ -41,6 +41,8 @@ export interface OperationRequest {
   holds?: { kind: 'stock' | 'quota'; partId: string; locationId: string; qty: number }[];
   /** 201 for an operation that creates a resource, 200 for an action. */
   createdStatus?: 200 | 201;
+  /** Off-chain rows written in TX1 with the operation (the text behind a hash, serial numbers), before anything is sent. */
+  tx1?: (q: Queryable, operationId: string) => Promise<void>;
 }
 
 export interface OperationRow {
@@ -107,7 +109,8 @@ export async function runOperation(deps: Deps, req: OperationRequest): Promise<{
   const now = Date.now();
   const operationId = newOperationId(now);
   const dated = req.dated ? { approvedAt: riyadhInstant(now), quotaMonth: riyadhMonth(now) } : null;
-  const envelope = { ...req.ledgerArgs, ...(dated ? { approvedAt: dated.approvedAt } : {}), operationId, actorId: req.userId };
+  // A dated operation carries the gateway's approvedAt and its Asia/Riyadh quota month, fixed here for every attempt.
+  const envelope = { ...req.ledgerArgs, ...(dated ? { approvedAt: dated.approvedAt, quotaMonth: dated.quotaMonth } : {}), operationId, actorId: req.userId };
   const inserted = await deps.db.transaction(async q => {
     const row = (await q.query<{ operation_id: string }>(`INSERT INTO operations (operation_id, user_id, idempotency_key, request_payload_hash, portal, kind, ref_type, ref_id,
         fabric_identity, ledger_args, ledger_payload_hash, approved_at, quota_month)
@@ -115,6 +118,7 @@ export async function runOperation(deps: Deps, req: OperationRequest): Promise<{
     [operationId, req.userId, req.idempotencyKey, requestPayloadHash, req.portal, req.kind, req.refType, req.refId, req.identity,
       JSON.stringify(envelope), ledgerPayloadHash(req.kind, envelope), dated?.approvedAt ?? null, dated?.quotaMonth ?? null])).rows[0];
     if (!row) return false;
+    await req.tx1?.(q, operationId);
     for (const h of req.holds ?? []) {
       await q.query('INSERT INTO holds (operation_id, kind, part_id, location_id, month, qty) VALUES ($1, $2, $3, $4, $5, $6)',
         [operationId, h.kind, h.partId, h.locationId, h.kind === 'quota' ? dated?.quotaMonth ?? riyadhMonth(now) : null, h.qty]);
@@ -147,7 +151,8 @@ export function httpStatus(row: Pick<OperationRow, 'state' | 'rule'>, created: 2
 export function ruleStatus(rule: string): number {
   if (rule === 'SOD_VIOLATION') return 403;
   if (rule === 'NOT_FOUND_OR_OUT_OF_SCOPE') return 404;
-  if (['OperationAlreadyResolved', 'INVALID_STATE', 'ALREADY_EXISTS', 'PENDING_CANCELLATION', 'NeedNoLongerRequired'].includes(rule)) return 409;
+  if (['OperationAlreadyResolved', 'INVALID_STATE', 'ALREADY_EXISTS', 'PENDING_CANCELLATION', 'NeedNoLongerRequired',
+    'InvalidState', 'RequestExists', 'PendingCancellation', 'StockAlreadyInitialized', 'WarehouseNotConfigured'].includes(rule)) return 409;
   return 422;
 }
 

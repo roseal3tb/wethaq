@@ -66,7 +66,7 @@ export function createApp({ db, ledger, config, bus = new EventBus(), gp2 }: { d
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Idempotency-Key, X-Request-Id, Last-Event-ID');
       res.setHeader('Access-Control-Expose-Headers', 'X-Request-Id, Location, Retry-After, Idempotent-Replayed');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, OPTIONS');
       if (req.method === 'OPTIONS') return res.sendStatus(204);
       next();
     });

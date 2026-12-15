@@ -2,13 +2,15 @@
  * WethaqSupply (GP2): the supply-loop contract, deployed in the same chaincode package as GP1's WethaqShipment
  * (Implementation Plan P0-10). GP1 functions keep their names; GP2 functions are called as WethaqSupply:<name>.
  * The logic lives in functions.ts and reads.ts (no Fabric imports); this class only exposes it to Fabric.
- * Phase 00B holds the foundations: the prelude (operation.ts), CC-04 VoidOperation and CC-R2 GetOperation.
- * The other write functions (CC-01..03, CC-05..25) and reads (CC-R1, R3..R5) come in Phases 01-04.
+ * Phase 00B: the prelude (operation.ts), CC-04 VoidOperation and CC-R2 GetOperation. Phase 01: CC-01..03,
+ * CC-05..10 (phase01.ts) and CC-R1 GetObject. CC-11..25 and CC-R3..R5 come in Phases 02-04.
+ * Every write takes one JSON envelope {operationId, actorId, ...function fields}.
  */
 import { Context, Contract, Info, Returns, Transaction } from 'fabric-contract-api';
 import { VOID_OPERATION } from './functions';
+import { PHASE01_FUNCTIONS as P1 } from './phase01';
 import { runWrite } from './operation';
-import { getOperation } from './reads';
+import { getObject, getOperation } from './reads';
 
 export { VOID_OPERATION, type VoidInput } from './functions';
 
@@ -20,6 +22,46 @@ export class SupplyContract extends Contract {
   @Transaction()
   @Returns('string')
   public async VoidOperation(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, VOID_OPERATION, envelope); }
+
+  /** CC-01. {unitId, partId, authorized, monthlyQuota, validFrom, validTo?}. Org1 Management. */
+  @Transaction() @Returns('string')
+  public async SetPolicy(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P1.SetPolicy, envelope); }
+
+  /** CC-02. {key: max_clock_skew_s | max_allocations_per_tx | warehouse_id, value}. Org1 Management. */
+  @Transaction() @Returns('string')
+  public async SetConfig(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P1.SetConfig, envelope); }
+
+  /** CC-03. {partId, locationId, onHand, sids?, sourceHash}. Org1 Warehouse; once per part and location. */
+  @Transaction() @Returns('string')
+  public async RegisterOpeningStock(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P1.RegisterOpeningStock, envelope); }
+
+  /** CC-05. {requestId, requestGroupId?, unitId, partId, requestedQty, priority, reasonCode, reasonHash}. Org2 Requester of the unit. */
+  @Transaction() @Returns('string')
+  public async SubmitRequest(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P1.SubmitRequest, envelope); }
+
+  /** CC-06. {requestId, approvedQty, reductionReasonHash?, approvedAt, quotaMonth, repeatWarning*, shortfallNeedId?}. Org1 Management. */
+  @Transaction() @Returns('string')
+  public async ApproveRequest(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P1.ApproveRequest, envelope); }
+
+  /** CC-07. {requestId, decisionHash}. Org1 Management. */
+  @Transaction() @Returns('string')
+  public async RejectRequest(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P1.RejectRequest, envelope); }
+
+  /** CC-08. {requestId, reasonHash}. Org2 Requester of the unit, before approval. */
+  @Transaction() @Returns('string')
+  public async CancelRequest(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P1.CancelRequest, envelope); }
+
+  /** CC-09. {requestId, qty, reasonHash}. Org2 Requester of the unit, after approval. */
+  @Transaction() @Returns('string')
+  public async RequestCancellation(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P1.RequestCancellation, envelope); }
+
+  /** CC-10. {requestId, approve, decisionHash}. Org1 Management. */
+  @Transaction() @Returns('string')
+  public async DecideCancellation(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P1.DecideCancellation, envelope); }
+
+  /** CC-R1. One object by type (req, stock, policy, quota, pn) and its key attributes as a JSON array, if the caller may read it. */
+  @Transaction(false) @Returns('string')
+  public async GetObject(ctx: Context, objectType: string, attributes: string): Promise<string> { return getObject(ctx as never, objectType, attributes); }
 
   /** CC-R2. The recorded outcome of one operation, for its own scope or for Management, Auditor and Reconciler. */
   @Transaction(false)

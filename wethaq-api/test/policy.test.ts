@@ -7,9 +7,14 @@ const req = (over: Partial<PolicyRequest> = {}): PolicyRequest => ({
 });
 
 describe('approval policy', () => {
-  it('blocks a quantity over the limit', () => {
-    const result = checkRequestPolicy(req({ quantity: 30 }), 'Critical', [], undefined, 50);
-    expect(result.passed).toBe(false);
+  it('blocks a quantity that is not a whole number above zero', () => {
+    expect(checkRequestPolicy(req({ quantity: 0 }), 'Critical', [], undefined, 50).passed).toBe(false);
+    expect(checkRequestPolicy(req({ quantity: 2.5 }), 'Critical', [], undefined, 50).passed).toBe(false);
+  });
+
+  it('has no fixed 20/50 cap: a critical part within the unit allowance passes (P1-14)', () => {
+    expect(checkRequestPolicy(req({ quantity: 30 }), 'Critical', [], undefined, 50).passed).toBe(true);
+    expect(checkRequestPolicy(req({ quantity: 60 }), 'Standard', [], undefined, 100).passed).toBe(true);
   });
 
   it('blocks a short reason', () => {

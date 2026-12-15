@@ -31,7 +31,7 @@ const TABLES = ['unit_authorizations', 'supply_request_events', 'supply_requests
 export async function insertReferenceData(q: Queryable, { catalogue }: { catalogue: boolean }) {
   for (const [id, name, msp] of ORGS) await q.query('INSERT INTO organizations (org_id, name, msp_id) VALUES ($1, $2, $3)', [id, name, msp]);
   for (const role of ROLES) await q.query('INSERT INTO roles (role_id, name) VALUES ($1, $2)', [`ROLE-${role.toUpperCase()}`, role]);
-  for (const l of LOCATIONS) await q.query('INSERT INTO locations (location_id, name) VALUES ($1, $2)', [l.id, l.name]);
+  for (const l of LOCATIONS) await q.query('INSERT INTO locations (location_id, name, kind) VALUES ($1, $2, $3)', [l.id, l.name, l.kind]);
   if (!catalogue) return;
   for (const p of PARTS) await q.query('INSERT INTO parts (part_id, name, demand_class, criticality, unit) VALUES ($1, $2, $3, $4, $5)', [p.id, p.name, p.demandClass, p.criticality, p.unit]);
   for (const r of BASE_INVENTORY) {

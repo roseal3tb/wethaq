@@ -26,7 +26,7 @@ const ledger = config.ledgerMode === 'local' ? await localSupplyLedger({ identit
 });
 try {
   const report = await rebuild(db, ledger, { untilBlock });
-  console.log(`Rebuilt blocks 0..${report.untilBlock} (${report.blocks} blocks): ${report.keys} keys, ${report.differences.length} differences`);
-  for (const d of report.differences.slice(0, 50)) console.log(JSON.stringify(d));
-  process.exitCode = report.differences.length ? 1 : 0;
+  console.log(`Rebuilt blocks 0..${report.untilBlock} (${report.blocks} blocks): ${report.keys} keys, ${report.differences.length} differences, ${report.typedDifferences.length} typed-table differences`);
+  for (const d of [...report.differences, ...report.typedDifferences].slice(0, 50)) console.log(JSON.stringify(d));
+  process.exitCode = report.differences.length || report.typedDifferences.length ? 1 : 0;
 } finally { await ledger.close(); await db.close(); }

@@ -2,9 +2,9 @@ import { randomBytes } from 'node:crypto';
 import type { OrgMsp } from '../ledger/types.js';
 
 export const LOCATIONS = [
-  { id: 'LOC-CW', name: 'Central Warehouse' },
-  { id: 'LOC-DC', name: 'Distribution Center' },
-  { id: 'LOC-DS', name: 'Deployment Site' }
+  { id: 'LOC-CW', name: 'Central Warehouse', kind: 'warehouse' },
+  { id: 'LOC-DC', name: 'Distribution Center', kind: 'unit' },
+  { id: 'LOC-DS', name: 'Deployment Site', kind: 'unit' }
 ] as const;
 export const locationId = (name: string) => LOCATIONS.find(l => l.name === name)?.id;
 export const locationName = (id: string) => LOCATIONS.find(l => l.id === id)?.name ?? id;

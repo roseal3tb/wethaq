@@ -14,7 +14,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, Check, CheckCircle2, ClipboardList, Factory, Inbox, PackageCheck, Plus, Send, ShieldCheck, Truck, X, XCircle } from 'lucide-react';import { useStore } from '../context/Store';
 import { PARTS, allowanceFor, computeInventory } from '../data/mock';
-import { checkRequestPolicy, formatReason, MAX_QTY_PER_REQUEST, MIN_REASON_LENGTH, REASON_CODES, REQUEST_INTERVAL_DAYS, type ReasonCode } from '../domain/requestPolicy';
+import { checkRequestPolicy, formatReason, MIN_REASON_LENGTH, REASON_CODES, REQUEST_INTERVAL_DAYS, type ReasonCode } from '../domain/requestPolicy';
 import { allowed, date, nf, roleLabel } from '../utils/core';
 import type { RequestStatus, SupplyRequest } from '../types';
 import type { RequestVerifyResult } from '../api/live';
@@ -97,6 +97,9 @@ export default function Requests() {
       </div>
     </div>
 
+    {/* P1-14: GP2 requests (quota, FIFO, seven states) live in the Unit and Operations portals; this page keeps the earlier loop's records. */}
+    <InfoBanner variant="info">New GP2 requests are made in the <Link to="/portal/unit/login">Unit portal</Link> and decided in the <Link to="/portal/ops/login">Operations portal</Link>. This page shows the earlier request loop.</InfoBanner>
+
     {/* The loop, with the signed-in role's step highlighted. */}
     <Panel title="The request-to-receipt loop" subtitle="Every step is a transaction on the ledger: nobody can change a request's history afterwards">
       <div className="request-loop">
@@ -148,7 +151,7 @@ function NewRequest({ open, onClose, submit, location, live }: { open: boolean; 
     footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button loading={busy} onClick={send}>{live ? 'Submit to ledger' : 'Submit (simulated)'} <Send size={15} /></Button></>}>
     <div className="modal-fields">
       <Field label="Part"><NiceSelect value={partId} onChange={e => setPartId(e.target.value)}>{PARTS.map(p => <option key={p.id} value={p.id}>{p.id} · {p.name}</option>)}</NiceSelect></Field>
-      <Field label="Quantity" hint={`${part.criticality} part: management approves at most ${MAX_QTY_PER_REQUEST[part.criticality]} per request`}><input type="number" min={1} step={1} value={qty} onChange={e => setQty(Number(e.target.value))} /></Field>
+      <Field label="Quantity" hint={`${part.criticality} part: at most the unit's allowance for this part`}><input type="number" min={1} step={1} value={qty} onChange={e => setQty(Number(e.target.value))} /></Field>
       <Field label="Priority"><NiceSelect value={priority} onChange={e => setPriority(e.target.value as 'Routine' | 'Urgent')}><option value="Routine">Routine</option><option value="Urgent">Urgent</option></NiceSelect></Field>
       <Field label="Reason"><NiceSelect value={reasonCode} onChange={e => setReasonCode(e.target.value as ReasonCode)}>{(Object.keys(REASON_CODES) as ReasonCode[]).map(code => <option key={code} value={code}>{REASON_CODES[code]}</option>)}</NiceSelect></Field>
       <Field label="Details" hint={`At least ${MIN_REASON_LENGTH} characters. The reason and its details are fingerprinted (SHA-256) on the ledger.`}><textarea rows={3} value={reason} onChange={e => setReason(e.target.value)} placeholder="Why does the unit need these items?" /></Field>
@@ -216,7 +219,7 @@ function RequestDetail({ request: r, shipmentStatus, all }: { request: SupplyReq
         <span className="rule-icon">{rule.passed ? <Check size={16} /> : rule.severity === 'warning' ? <AlertTriangle size={16} /> : <X size={16} />}</span>
         <span><strong>{rule.label}</strong><small>{rule.detail}</small></span>
       </div>)}</div>
-      <small className="muted">Rules in src/domain/requestPolicy.ts: at most {MAX_QTY_PER_REQUEST.Critical} (critical) or {MAX_QTY_PER_REQUEST.Standard} (standard) per request, one request per part every {REQUEST_INTERVAL_DAYS} days (a warning), an approved reason with details, and a part on the unit's list within its allowance.</small>
+      <small className="muted">Rules in src/domain/requestPolicy.ts: a whole quantity within the unit's allowance, one request per part every {REQUEST_INTERVAL_DAYS} days (a warning), an approved reason with details, and a part on the unit's list within its allowance.</small>
     </div>}
 
     {/* Step 2 — management. */}

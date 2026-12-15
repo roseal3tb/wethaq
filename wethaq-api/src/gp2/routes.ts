@@ -26,6 +26,7 @@ import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
 import type { RoleIdentity, SupplyLedger } from './ledger.js';
 import { OperationError, getOperation, runOperation, view, type Deps, type OperationRow, type Portal } from './operations.js';
 import { resumeOne } from './resumer.js';
+import { phase01Routes } from './phase01Routes.js';
 
 export type Gp2Role = 'Requester' | 'Receiver' | 'Management' | 'Warehouse' | 'Procurement' | 'Admin' | 'Auditor' | 'Supplier' | 'Delivery';
 export const PORTALS: Portal[] = ['ops', 'unit', 'supplier', 'delivery'];
@@ -50,6 +51,8 @@ export interface Gp2Options {
   ssePollMs?: number;
   /** Sign-in attempts per minute and client (default 10). */
   loginLimit?: number;
+  /** Secret for serial ids (SERIAL_PEPPER, Chaincode Design §2.11); serialized opening stock is refused without it. */
+  serialPepper?: string | null;
 }
 
 /** Error body of API Design §2.5. */
@@ -57,8 +60,11 @@ export class ApiError extends Error {
   constructor(public readonly status: number, public readonly code: string, message: string, public readonly extra: Record<string, unknown> = {}) { super(message); }
 }
 const RULE_CODE: Record<string, string> = {
-  NOT_FOUND_OR_OUT_OF_SCOPE: 'NOT_FOUND', OperationAlreadyResolved: 'INVALID_STATE', NeedNoLongerRequired: 'NEED_NO_LONGER_REQUIRED', INVALID_INPUT: 'VALIDATION_FAILED'
+  NOT_FOUND_OR_OUT_OF_SCOPE: 'NOT_FOUND', OperationAlreadyResolved: 'INVALID_STATE', NeedNoLongerRequired: 'NEED_NO_LONGER_REQUIRED', INVALID_INPUT: 'VALIDATION_FAILED',
+  RequestExists: 'ALREADY_EXISTS', StockAlreadyInitialized: 'ALREADY_EXISTS'
 };
+/** API code of a chaincode rule (API Design §2.5): explicit names above, otherwise QuotaExceeded -> QUOTA_EXCEEDED. */
+export const ruleCode = (rule: string) => RULE_CODE[rule] ?? (/^[A-Z][a-z]/.test(rule) ? rule.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase() : rule);
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9._:-]{8,128}$/;
 
 export function gp2Router(o: Gp2Options) {
@@ -159,7 +165,7 @@ export function gp2Router(o: Gp2Options) {
     if (r.status < 400) return res.status(r.status).json(op);
     const rule = op.rule ?? 'INTERNAL';
     return res.status(r.status).json({ error: {
-      code: RULE_CODE[rule] ?? rule, message: `The operation was ${op.state}: ${rule}`, operationId: op.operationId, rule,
+      code: ruleCode(rule), message: `The operation was ${op.state}: ${rule}`, operationId: op.operationId, rule,
       recordedOnLedger: op.state === 'rejected', retryable: rule === 'CONCURRENT_UPDATE' || rule === 'LEDGER_UNAVAILABLE', state: op.state, ...(op.result ? { details: op.result } : {})
     }, requestId: requestId(req) });
   };
@@ -235,6 +241,12 @@ export function gp2Router(o: Gp2Options) {
     if (!r.replayed) await audit(db, { action: 'gp2.reconciliation.void', outcome: r.operation.state === 'committed' ? 'ok' : r.operation.state === 'rejected' || r.operation.state === 'failed' ? r.operation.state : 'pending', userId: req.gp2!.id, target: target.operation_id, requestId: requestId(req), detail: { reason, operationId: r.operation.operationId } });
     sendOperation(req, res, 'ops', r);
   }));
+
+  // ---- Phase 01: Request & Approval ----------------------------------------------------------------------------
+  phase01Routes(router, {
+    db, ledger: o.ledger, identities: o.identities, deps, wrap: wrap as never, roles: roles as never, idempotencyKey, sendOperation: sendOperation as never,
+    fail: (status, code, message, extra) => { throw new ApiError(status, code, message, extra); }, serialPepper: o.serialPepper ?? null
+  });
 
   // ---- SSE ----------------------------------------------------------------------------------------------------
   /**

@@ -49,7 +49,17 @@ function failedText(rule: string) {
 const RULE_TEXT: Record<string, string> = {
   OperationAlreadyResolved: 'The target operation already has an outcome on the ledger.',
   NOT_FOUND_OR_OUT_OF_SCOPE: 'Not found or not available to you.',
-  SOD_VIOLATION: 'You cannot approve a request you raised (BR-06).'
+  SOD_VIOLATION: 'You cannot approve a request you raised (BR-06).',
+  RequestExists: 'A request with this number already exists.',
+  ItemNotAuthorized: 'This part is not authorized for the unit (BR-01).',
+  PolicyExpired: 'The policy for this part is not in force today (BR-01).',
+  WarehouseNotConfigured: 'No central warehouse is set yet. Ask Management to set it in Settings.',
+  InvalidState: 'The request is no longer in a state that allows this.',
+  QuotaExceeded: 'The quantity is more than the quota left this month (BR-02).',
+  StockAlreadyInitialized: 'Opening stock is already registered for this part and location.',
+  SerialExists: 'A serial number is already registered.',
+  PendingCancellation: 'A cancellation request is already waiting for a decision.',
+  QtyExceedsCancellable: 'The quantity is more than can still be cancelled (waiting + reserved).'
 };
 export function ruleText(rule: string, details?: Record<string, unknown>) {
   const base = RULE_TEXT[rule] ?? `Rule ${rule}.`;
