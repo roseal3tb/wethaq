@@ -204,10 +204,13 @@ export function gp2Router(o: Gp2Options) {
     const target = await getOperation(db, String(req.params.operationId));
     if (!target) throw new ApiError(404, 'NOT_FOUND', 'Not found');
     // Only the process that serves the operation's portal holds the identity to send it again (DBC-05).
+    // A lease held by another process is respected (DBC-06): the answer says so instead of taking the operation over.
     if (!target.resolved_at && o.portals.includes(target.portal)) await resumeOne(deps(), target.operation_id, o.reconcileAlertMs ?? 15 * 60_000);
     const after = await getOperation(db, target.operation_id);
+    const lease = (await db.query<{ lease_owner: string | null }>('SELECT lease_owner FROM operations WHERE operation_id = $1 AND lease_until > now()', [target.operation_id])).rows[0];
     await audit(db, { action: 'gp2.reconciliation.check', outcome: 'ok', userId: req.gp2!.id, target: target.operation_id, requestId: requestId(req), detail: { before: target.state, after: after.state } });
-    res.json({ operationId: after.operation_id, before: target.state, state: after.state, rule: after.rule ?? undefined });
+    res.json({ operationId: after.operation_id, before: target.state, state: after.state, rule: after.rule ?? undefined, ...(lease?.lease_owner ? { leaseHeldBy: lease.lease_owner } : {}),
+      ...(o.portals.includes(target.portal) ? {} : { servedBy: target.portal }) });
   }));
 
   router.post('/ops/reconciliation/operations/:operationId/void', roles('Management'), wrap(async (req, res) => {

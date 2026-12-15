@@ -127,6 +127,11 @@ describe('Management void and check (API Design §6, CC-04)', () => {
     const reused = await request(app).post(url).set(bearer('mgt')).set('Idempotency-Key', k).send({ reason: 'Another reason, also long enough' });
     expect(reused.status).toBe(409); expect(reused.body.error.code).toBe('IDEMPOTENCY_KEY_REUSED');
 
+    // While another process holds the operation's lease, the check leaves it to that process and says so.
+    await db.query("UPDATE operations SET lease_owner = 'other-process', lease_until = now() + interval '1 hour' WHERE operation_id = $1", [stuck]);
+    const busy = await request(app).post(`/api/v1/ops/reconciliation/operations/${stuck}/check`).set(bearer('mgt')).set('Idempotency-Key', key());
+    expect(busy.body).toMatchObject({ before: 'unknown', state: 'unknown', leaseHeldBy: 'other-process' });
+    await db.query('UPDATE operations SET lease_owner = NULL, lease_until = NULL WHERE operation_id = $1', [stuck]);
     const check = await request(app).post(`/api/v1/ops/reconciliation/operations/${stuck}/check`).set(bearer('mgt')).set('Idempotency-Key', key());
     expect(check.body).toMatchObject({ before: 'unknown', state: 'voided', rule: 'OPERATION_VOIDED' });
     const again = await request(app).post(url).set(bearer('mgt')).set('Idempotency-Key', key()).send({ reason: 'Fabric lookup failed for 20 minutes' });
