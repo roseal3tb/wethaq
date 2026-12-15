@@ -205,6 +205,16 @@ describe('Alert Evaluator and alert -> purchase need (FDP-10, CR-16, CR-17)', ()
     expect(await openAlerts('SP-001')).toEqual([]); expect(await openAlerts('SP-002')).toEqual([]);
   });
 
+  it('after a close, a later shortage raises a new alert for the same part (a new alert may be converted again)', async () => {
+    await newRun(flat('SP-001', 40));
+    const r = await evaluateForecastAlerts(db);
+    expect(r.raised.length).toBe(1);
+    const [a] = await openAlerts('SP-001');
+    expect(a.alertId).not.toBe(alertId); expect(a.conversion).toBeNull();
+    expect((await db.query<{ n: number }>("SELECT count(*)::int AS n FROM alerts WHERE part_id = 'SP-001' AND type = 'Forecast shortage'")).rows[0].n).toBe(2);
+    await newRun(flat('SP-001', 1)); await evaluateForecastAlerts(db);
+  });
+
   it('a run detail recomputes the sha256 from the stored values (FR-AI-05); a changed value no longer matches', async () => {
     const d = (await get('aud', `/ops/forecasts/runs/${run2}`)).body;
     expect(d).toMatchObject({ runId: run2, state: 'succeeded', sha256: sha2, parts: 2, regimes: { established: 2 }, verification: { matches: true, recomputedSha256: sha2 } });

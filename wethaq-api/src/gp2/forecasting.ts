@@ -92,7 +92,15 @@ export async function evaluateForecastAlerts(q: Queryable, now = new Date()): Pr
         AND (e.part_id IS NULL OR e.run_id IS DISTINCT FROM $1 OR e.stock_block IS DISTINCT FROM v.ledger_block OR e.stock_tx IS DISTINCT FROM v.ledger_tx_index
              OR (a.alert_id IS NOT NULL AND a.basis_status = 'stale'))
       ORDER BY p.part_id, w.location_id`, [run.run_id, first])).rows;
+  const errors: string[] = [];
   for (const d of due) {
+    try { await evaluateOne(d); } catch (e) { errors.push(`${d.part_id}@${d.location_id}: ${String(e)}`); }      // one part must not stop the others
+  }
+  await q.query('UPDATE forecast_runs SET alerts_evaluated_at = $2 WHERE run_id = $1 AND alerts_evaluated_at IS NULL', [run.run_id, now]);
+  if (errors.length) throw new Error(`forecast alert evaluation failed for ${errors.length} part(s): ${errors.slice(0, 3).join('; ')}`);
+  return out;
+
+  async function evaluateOne(d: (typeof due)[number]) {
     out.evaluated++;
     const expected = d.value === null ? null : Number(d.value) * d.lead_days / 30;
     if (expected !== null && d.ip < expected) {
@@ -111,16 +119,15 @@ export async function evaluateForecastAlerts(q: Queryable, now = new Date()): Pr
         out.raised.push(id);
       }
     } else if (d.alert_id) {
+      // acknowledged too: GP1's alerts_open_dedupe_idx keeps one unacknowledged alert per dedupe_key, so a later alert can be raised
       await q.query(`UPDATE alerts SET status = 'Closed', closed_at = $2, evaluated_at = $2, ip = $3, forecast_run_id = $4, basis_status = 'valid',
-          resolution_note = $5 WHERE alert_id = $1`, [d.alert_id, now, d.ip, run.run_id, expected === null ? 'No forecast for this part in the latest run' : 'Inventory position covers the expected demand']);
+          resolution_note = $5, acknowledged = TRUE, acknowledged_at = $2 WHERE alert_id = $1`, [d.alert_id, now, d.ip, run.run_id, expected === null ? 'No forecast for this part in the latest run' : 'Inventory position covers the expected demand']);
       out.closed.push(d.alert_id);
     }
     await q.query(`INSERT INTO alert_evaluations (part_id, location_id, stock_block, stock_tx, run_id, evaluated_at) VALUES ($1, $2, $3, $4, $5, $6)
         ON CONFLICT (part_id, location_id) DO UPDATE SET stock_block = EXCLUDED.stock_block, stock_tx = EXCLUDED.stock_tx, run_id = EXCLUDED.run_id, evaluated_at = EXCLUDED.evaluated_at`,
       [d.part_id, d.location_id, d.stock_block, d.stock_tx, run.run_id, now]);
   }
-  await q.query('UPDATE forecast_runs SET alerts_evaluated_at = $2 WHERE run_id = $1 AND alerts_evaluated_at IS NULL', [run.run_id, now]);
-  return out;
 }
 
 function runDto(r: RunRow) {
