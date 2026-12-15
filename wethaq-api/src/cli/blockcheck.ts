@@ -5,7 +5,9 @@
  *   - stock.reserved <= stock.onHand;
  *   - stock.reserved = Σ reserved of the requests of that part and warehouse;
  *   - a decided request's seven states sum to its approved quantity;
- *   - a shipment's accepted + rejected + shortDeclared + awaiting = shipped.
+ *   - a shipment's accepted + rejected + shortDeclared + awaiting = shipped;
+ *   - a purchase order's six buckets sum to ordered (PO-INV-1), a need's four to qty (PN-INV-1);
+ *   - stock.onOrder = Σ open (unshipped + inTransit + disputed) of the part's orders at that warehouse (FDP-01).
  * It reads the chain itself (not PostgreSQL), so it also covers the blocks between two projector passes.
  * Usage: npx tsx src/cli/blockcheck.ts [--until <block>] [--part <partId>]... Exit code 1 on any violation.
  * --part also prints, for that part, the highest Σ reserved seen in any block (CT-X2a).
@@ -29,6 +31,7 @@ export interface BlockCheckReport { blocks: number; untilBlock: number; violatio
 export function checkState(state: Map<string, Rec>, block: number, out: BlockViolation[]): number {
   let checks = 0;
   const reservedByStock = new Map<string, number>();
+  const onOrderByStock = new Map<string, number>();
   const neg = (key: string, o: unknown, where: string) => {
     if (o && typeof o === 'object') for (const [k, v] of Object.entries(o as Rec)) {
       if (typeof v === 'number' && v < 0) out.push({ block, key, problem: `${where}${k} = ${v}` });
@@ -56,6 +59,19 @@ export function checkState(state: Map<string, Rec>, block: number, out: BlockVio
       neg(key, v, '');
       const sum = (v.accepted as number) + (v.rejected as number) + (v.shortDeclared as number) + (v.awaiting as number);
       if (sum !== v.shipped) out.push({ block, key, problem: `accepted+rejected+short+awaiting ${sum} ≠ shipped ${String(v.shipped)}` });
+    } else if (type === 'po') {
+      checks++;
+      neg(key, v, '');
+      const open = (v.unshipped as number) + (v.inTransit as number) + (v.disputed as number);
+      const sum = open + (v.accepted as number) + (v.shortClosed as number) + (v.declined as number);
+      if (sum !== v.ordered) out.push({ block, key, problem: `PO-INV-1: buckets ${sum} ≠ ordered ${String(v.ordered)}` });
+      const sk = `${v.partId}|${v.loc}`;
+      onOrderByStock.set(sk, (onOrderByStock.get(sk) ?? 0) + open);
+    } else if (type === 'pn') {
+      checks++;
+      neg(key, v, '');
+      const sum = (v.unordered as number) + (v.onOrder as number) + (v.delivered as number) + (v.closed as number);
+      if (sum !== v.qty) out.push({ block, key, problem: `PN-INV-1: buckets ${sum} ≠ qty ${String(v.qty)}` });
     } else continue;
     void rest;
   }
@@ -64,6 +80,8 @@ export function checkState(state: Map<string, Rec>, block: number, out: BlockVio
     if (type !== 'stock') continue;
     const sum = reservedByStock.get(`${part}|${loc}`) ?? 0;
     if (sum !== v.reserved) out.push({ block, key, problem: `stock.reserved ${String(v.reserved)} ≠ Σ request reserved ${sum}` });
+    const ordered = onOrderByStock.get(`${part}|${loc}`) ?? 0;
+    if (ordered !== (v.onOrder ?? 0)) out.push({ block, key, problem: `stock.onOrder ${String(v.onOrder)} ≠ Σ open order quantity ${ordered}` });
   }
   return checks;
 }

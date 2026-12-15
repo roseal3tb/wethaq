@@ -171,6 +171,30 @@ paths["/v1/ops/shipments"]={"get":op("GP2 outbound shipments, then GP1 shipments
 paths["/v1/ops/shipments/{id}"]={"get":op("One shipment with its serials and request",P2,{"200":resp("Shipment"),"401":g2err,"403":g2err,"404":g2err},params=[pid("id")])}
 paths["/v1/ops/allocations/continue"]={"post":op("CC-12 ContinueAllocation: gives free stock to waiting requests in approval order, at most 25 per transaction (Warehouse; the gateway also sends it after AllocationPending)",P2,w2,params=[g2key],body=obj({"partId":S,"locationId":S},["partId","locationId"]))}
 
+P3="GP2 procurement and supplier"
+ro=lambda summary,params=None,tag=P3:{"get":op(summary,tag,{"200":resp("Read"),"401":g2err,"403":g2err,"404":g2err},params=params)}
+paths["/v1/ops/purchase-needs"]["post"]=op("CC-13 RaisePurchaseNeed, manual (Warehouse); forecast needs come with Phase 05",P3,w2c,params=[g2key],body=reasonBody({"partId":S,"qty":I},["partId","qty"]))
+paths["/v1/ops/purchase-needs/{id}"]=ro("A need with its orders and the part's coverage now: shortfall, onOrder, uncovered, IP, orderableNow (CR-01)",[pid("id")])
+paths["/v1/ops/purchase-needs/{id}/decision"]={"post":op("CC-14 DecidePurchaseNeed; the account that raised the need cannot decide it, SOD_VIOLATION (Management)",P3,w2,params=[pid("id"),g2key],body=reasonBody({"approve":B},["approve"]))}
+paths["/v1/ops/purchase-needs/{id}/purchase-rejection"]={"post":op("CC-16 RejectPurchase: Rejected, or Covered for a shortfall need with nothing uncovered; closes the unordered quantity (Procurement)",P3,w2,params=[pid("id"),g2key],body=obj({"reason":{"type":"string","enum":["Rejected","Covered"]},"note":S},["reason","note"]))}
+paths["/v1/ops/suppliers"]=ro("Suppliers")
+paths["/v1/ops/purchase-orders"]={**ro("Purchase orders with quantities (they add up to ordered) and history, apart (FDP-01)",[q("status")]),
+ "post":op("CC-15 IssuePurchaseOrder: one part, one or more approved needs; a shortfall need only up to what is uncovered (Procurement)",P3,w2c,params=[g2key],body=obj({"supplierId":S,"partId":S,"needs":{"type":"array","items":obj({"needId":S,"qty":I},["needId","qty"])},"expectedDate":{"type":"string","format":"date"}},["supplierId","partId","needs","expectedDate"]))}
+paths["/v1/ops/purchase-orders/{id}"]=ro("One purchase order with its links to needs, inbound shipments and discrepancies",[pid("id")])
+paths["/v1/ops/inbound-shipments"]=ro("Inbound shipments from suppliers; ?open=true for those still awaiting",[q("open")])
+paths["/v1/ops/inbound-shipments/{id}"]=ro("One inbound shipment with its serials, receipts and the next receipt number",[pid("id")])
+paths["/v1/ops/inbound-shipments/{id}/receipts"]={"post":op("CC-22 ReceiveSupply: accepted to stock and FIFO, damaged to quarantine, short or mismatched as one discrepancy (Warehouse)",P3,w2c,params=[pid("id"),g2key],body=obj({"receiptNo":I,"acceptedQty":I,"damagedQty":I,"shortageQty":I,"final":B,"acceptedSerials":{"type":"array","items":S},"damagedSerials":{"type":"array","items":S},"missingSerials":{"type":"array","items":S},"presentedUnknownSerials":{"type":"array","items":S},"note":S}))}
+paths["/v1/ops/discrepancies"]=ro("Discrepancies; ?direction=inbound|outbound, ?status=open|Open|Partially Resolved|Resolved",[q("direction"),q("status")])
+paths["/v1/ops/discrepancies/{id}"]=ro("One discrepancy with expected and presented serials and its resolutions",[pid("id")])
+paths["/v1/ops/discrepancies/{id}/resolution"]={"post":op("CC-24 ResolveDiscrepancy, inbound: Found, Replace or CloseShort, partly or fully; damaged units need a disposition except Found (Management)",P3,w2,params=[pid("id"),g2key],body=obj({"resolution":{"type":"string","enum":["Found","Replace","CloseShort","Reissue","Settle"]},"qty":I,"serials":{"type":"array","items":S},"decision":S,"disposition":S},["resolution","qty","decision"]))}
+paths["/v1/supplier/purchase-orders"]=ro("The supplier's own purchase orders")
+paths["/v1/supplier/purchase-orders/{id}"]=ro("One own purchase order with its shipments and discrepancies; another supplier's is 404",[pid("id")])
+paths["/v1/supplier/purchase-orders/{id}/response"]={"post":op("CC-17 RespondToPurchaseOrder: accept, or decline the whole order with a reason (Supplier)",P3,w2,params=[pid("id"),g2key],body=obj({"accept":B,"expectedDate":{"type":"string","format":"date"},"reason":S},["accept"]))}
+paths["/v1/supplier/purchase-orders/{id}/shipments"]={"post":op("CC-18 ShipPurchaseOrder: an inbound shipment In Transit (no carrier, DBC-02); one serial per unit for a serialized part (Supplier)",P3,w2c,params=[pid("id"),g2key],body=obj({"qty":I,"serials":{"type":"array","items":S}},["qty"]))}
+paths["/v1/supplier/shipments"]=ro("The supplier's own inbound shipments")
+paths["/v1/supplier/shipments/{id}"]=ro("One own shipment with its serials",[pid("id")])
+paths["/v1/supplier/discrepancies"]=ro("Discrepancies on the supplier's own orders")
+
 doc={"openapi":"3.0.3","info":{"title":"Wethaq API","version":"0.4.0","description":"Application service for Wethaq (GP482): Express + PostgreSQL, with shipment rules enforced by the Hyperledger Fabric chaincode (or, in development, by the local development ledger, which is not Fabric). All routes are under /api."},
  "servers":[{"url":"/api"}],"components":{"securitySchemes":{"bearerAuth":{"type":"http","scheme":"bearer","bearerFormat":"JWT"}},"schemas":schemas},"paths":paths}
 import os
