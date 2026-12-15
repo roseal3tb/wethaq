@@ -414,7 +414,7 @@ export function ReceiveForm({ d, portal = 'ops', path, intro }: { d: { shipmentI
           {area('rc-sm', 'Listed but missing serial numbers (empty with Final: the rest of the list)', 'missing')}
           {area('rc-su', 'Serial numbers that arrived but are not on the list', 'unknown')}
         </>}
-        <ReasonField id="rc-note" label="Note on damage or shortage" value={f.note} onChange={set('note')} optional={!(counts.damaged > 0 || counts.shortage > 0 || final)} />
+        <ReasonField id="rc-note" label="Note on damage or shortage" value={f.note} onChange={set('note')} optional={!(counts.damaged > 0 || counts.shortage > 0 || (final && accepted + counts.damaged < d.awaiting))} />
         {tried && problems.length > 0 && <ul className="gp2-problems" role="alert">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
         <div className="gp2-actions"><button type="submit" className="gp2-btn gp2-btn-primary" disabled={busy(run) || run.operation?.state === 'committed'}>Record receipt</button></div>
       </form>

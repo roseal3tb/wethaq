@@ -120,7 +120,9 @@ export async function receiptArgs(c: Phase01Context, b: Record<string, unknown>,
   let shortageQty = qty(b.shortageQty ?? 0, 'shortageQty', fail, 0);
   if (b.final !== undefined && typeof b.final !== 'boolean') fail(400, 'VALIDATION_FAILED', 'final must be true or false', { field: 'final' });
   const final = b.final === true;
-  const note = text(b, 'note', { min: minReason, optional: !(damagedQty > 0 || shortageQty > 0 || final) }, fail);
+  // a note explains damage or shortage; a final count that leaves nothing short needs none
+  const finalShort = final && s.awaiting_qty - acceptedQty - damagedQty > 0;
+  const note = text(b, 'note', { min: minReason, optional: !(damagedQty > 0 || shortageQty > 0 || finalShort) }, fail);
   const receiptNo = b.receiptNo === undefined
     ? 1 + Number((await db.query<{ n: number }>('SELECT COALESCE(max(receipt_no), 0)::int AS n FROM receipts WHERE shipment_id = $1', [shipmentId])).rows[0].n)
     : qty(b.receiptNo, 'receiptNo', fail);
