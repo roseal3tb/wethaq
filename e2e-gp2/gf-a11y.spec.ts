@@ -8,7 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const PASSWORD = process.env.GP2_PASSWORD || 'demo';
 const SCREENS = ['', 'requests', 'requests/new', 'approvals', 'cancellations', 'inventory', 'fulfilment', 'shipments', 'policies', 'purchase-needs',
-  'purchase-orders', 'inbound', 'discrepancies', 'assignments', 'forecasts', 'alerts', 'reconciliation', 'settings'];
+  'purchase-orders', 'inbound', 'discrepancies', 'assignments', 'forecasts', 'alerts', 'reconciliation', 'settings', 'admin/users', 'audit'];
 const ROLES: [string, string][] = [['unit', 'unita@wethaq.demo'], ['ops', 'management@wethaq.demo'], ['ops', 'dispatcher@wethaq.demo'], ['ops', 'procurement@wethaq.demo'],
   ['ops', 'auditor1@wethaq.demo'], ['ops', 'admin@wethaq.demo'], ['supplier', 'supplier1@wethaq.demo'], ['delivery', 'carrier1@wethaq.demo']];
 const NOT_FOUND = 'Not found or not available to you.';
