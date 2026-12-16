@@ -1,0 +1,240 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.08kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/p00a/node22-ca:local
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 72B done
+#3 DONE 0.0s
+
+#4 [build 1/6] FROM docker.io/p00a/node22-ca:local@sha256:0405173e69f3a1fae234011f83a4004322f1144ac2cba6ae7fca672b52c1b5c3
+#4 resolve docker.io/p00a/node22-ca:local@sha256:0405173e69f3a1fae234011f83a4004322f1144ac2cba6ae7fca672b52c1b5c3 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 51.48kB done
+#5 DONE 0.0s
+
+#6 [build 3/6] COPY package.json package-lock.json tsconfig.json ./
+#6 CACHED
+
+#7 [build 2/6] WORKDIR /app
+#7 CACHED
+
+#8 [build 4/6] RUN npm ci
+#8 CACHED
+
+#9 [build 5/6] COPY src ./src
+#9 DONE 0.3s
+
+#10 [build 6/6] RUN npm run build && npm prune --omit=dev
+#10 4.559 
+#10 4.559 > wethaq-shipment-chaincode@3.0.0 build
+#10 4.559 > tsc
+#10 4.559 
+#10 7.515 
+#10 7.515 up to date, audited 82 packages in 721ms
+#10 7.515 
+#10 7.515 6 packages are looking for funding
+#10 7.515   run `npm fund` for details
+#10 7.516 
+#10 7.516 found 0 vulnerabilities
+#10 DONE 7.5s
+
+#11 [stage-1 3/5] COPY --from=build /app/package.json ./
+#11 CACHED
+
+#12 [stage-1 4/5] COPY --from=build /app/node_modules ./node_modules
+#12 CACHED
+
+#13 [stage-1 5/5] COPY --from=build /app/dist ./dist
+#13 DONE 0.0s
+
+#14 exporting to image
+#14 exporting layers 0.0s done
+#14 exporting manifest sha256:041fa309058482cd46b385d824a96d5d21d4e5b04d1d226328059ff49311e850 done
+#14 exporting config sha256:f4c33c246e9fcbf6a4214fa808fd908851dbd15acbfa9bc0ede03039e27b7129 done
+#14 exporting attestation manifest sha256:431648b2955f985fd6e2b4844743e7585633ac4090c53f0d7cf191c8ad5bd783 done
+#14 exporting manifest list sha256:ff8638c597f405e9ca730a460d80bf7ae254c3e97716b050bc4aeb0de486b72a done
+#14 naming to docker.io/library/wethaq_ccaas_image:latest done
+#14 unpacking to docker.io/library/wethaq_ccaas_image:latest done
+#14 DONE 0.1s
+[0;34mUsing docker and docker compose[0m
+[0;34mdeploying chaincode-as-a-service on channel 'wethaq'[0m
+[0;34mUsing docker and docker compose[0m
+executing with the following
+- CHANNEL_NAME: [0;32mwethaq[0m
+- CC_NAME: [0;32mwethaq[0m
+- CC_SRC_PATH: [0;32m/home/user/roseal3tb/wethaq/chaincode/shipment[0m
+- CC_VERSION: [0;32m1.2[0m
+- CC_SEQUENCE: [0;32m2[0m
+- CC_END_POLICY: [0;32mAND('Org1MSP.peer','Org2MSP.peer')[0m
+- CC_COLL_CONFIG: [0;32mNA[0m
+- CC_INIT_FCN: [0;32mNA[0m
+- CCAAS_DOCKER_RUN: [0;32mfalse[0m
+- DELAY: [0;32m3[0m
+- MAX_RETRY: [0;32m5[0m
+- VERBOSE: [0;32mfalse[0m
+[0;34mNot building docker image; this the command we would have run[0m
+[0;34m   docker build -f /home/user/roseal3tb/wethaq/chaincode/shipment/Dockerfile -t wethaq_ccaas_image:latest --build-arg CC_SERVER_PORT=9999 /home/user/roseal3tb/wethaq/chaincode/shipment[0m
+[0;32mChaincode is packaged  {{.peername}}_wethaq_ccaas:9999[0m
+[0;34mInstalling chaincode on peer0.org1...[0m
+[0;34mUsing organization 1[0m
++ peer lifecycle chaincode queryinstalled --output json
++ jq -r 'try (.installed_chaincodes[].package_id)'
++ grep '^wethaq_1.2:251c367fa581528a9a74e2334f24397cd4071e18307226189684511a9afe80ac$'
++ test 1 -ne 0
++ peer lifecycle chaincode install wethaq.tar.gz
++ res=0
+[34m2026-12-15 16:50:30.321 UTC 0001 INFO[0m [cli.lifecycle.chaincode] [34;1msubmitInstallProposal[0m -> Installed remotely: response:<status:200 payload:"\nKwethaq_1.2:251c367fa581528a9a74e2334f24397cd4071e18307226189684511a9afe80ac\022\nwethaq_1.2" > 
+[34m2026-12-15 16:50:30.321 UTC 0002 INFO[0m [cli.lifecycle.chaincode] [34;1msubmitInstallProposal[0m -> Chaincode code package identifier: wethaq_1.2:251c367fa581528a9a74e2334f24397cd4071e18307226189684511a9afe80ac
+[0;32mChaincode is installed on peer0.org1[0m
+[0;34mInstall chaincode on peer0.org2...[0m
+[0;34mUsing organization 2[0m
++ peer lifecycle chaincode queryinstalled --output json
++ jq -r 'try (.installed_chaincodes[].package_id)'
++ grep '^wethaq_1.2:251c367fa581528a9a74e2334f24397cd4071e18307226189684511a9afe80ac$'
++ test 1 -ne 0
++ peer lifecycle chaincode install wethaq.tar.gz
++ res=0
+[34m2026-12-15 16:50:30.447 UTC 0001 INFO[0m [cli.lifecycle.chaincode] [34;1msubmitInstallProposal[0m -> Installed remotely: response:<status:200 payload:"\nKwethaq_1.2:251c367fa581528a9a74e2334f24397cd4071e18307226189684511a9afe80ac\022\nwethaq_1.2" > 
+[34m2026-12-15 16:50:30.447 UTC 0002 INFO[0m [cli.lifecycle.chaincode] [34;1msubmitInstallProposal[0m -> Chaincode code package identifier: wethaq_1.2:251c367fa581528a9a74e2334f24397cd4071e18307226189684511a9afe80ac
+[0;32mChaincode is installed on peer0.org2[0m
+[0;34mUsing organization 1[0m
++ peer lifecycle chaincode queryinstalled --output json
++ jq -r 'try (.installed_chaincodes[].package_id)'
++ grep '^wethaq_1.2:251c367fa581528a9a74e2334f24397cd4071e18307226189684511a9afe80ac$'
++ res=0
+wethaq_1.2:251c367fa581528a9a74e2334f24397cd4071e18307226189684511a9afe80ac
+[0;32mQuery installed successful on peer0.org1 on channel[0m
+[0;34mUsing organization 1[0m
++ peer lifecycle chaincode approveformyorg -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com --tls --cafile /home/user/roseal3tb/wethaq/fabric/fabric-samples/test-network/organizations/ordererOrganizations/example.com/tlsca/tlsca.example.com-cert.pem --channelID wethaq --name wethaq --version 1.2 --package-id wethaq_1.2:251c367fa581528a9a74e2334f24397cd4071e18307226189684511a9afe80ac --sequence 2 --signature-policy 'AND('\''Org1MSP.peer'\'','\''Org2MSP.peer'\'')'
++ res=0
+[34m2026-12-15 16:50:31.068 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [6ba8d36e9e607bb4d07b662c6141535d08a6845cf2386be4b3ac6e42acf9199b] committed with status (VALID) at localhost:7051
+[0;32mChaincode definition approved on peer0.org1 on channel 'wethaq'[0m
+[0;34mUsing organization 1[0m
+[0;34mChecking the commit readiness of the chaincode definition on peer0.org1 on channel 'wethaq'...[0m
+[0;34mAttempting to check the commit readiness of the chaincode definition on peer0.org1, Retry after 3 seconds.[0m
++ peer lifecycle chaincode checkcommitreadiness --channelID wethaq --name wethaq --version 1.2 --sequence 2 --signature-policy 'AND('\''Org1MSP.peer'\'','\''Org2MSP.peer'\'')' --output json
++ res=0
+{
+	"approvals": {
+		"Org1MSP": true,
+		"Org2MSP": false,
+		"Org3MSP": false,
+		"Org4MSP": false
+	}
+}
+[0;34mChecking the commit readiness of the chaincode definition successful on peer0.org1 on channel 'wethaq'[0m
+[0;34mUsing organization 2[0m
+[0;34mChecking the commit readiness of the chaincode definition on peer0.org2 on channel 'wethaq'...[0m
+[0;34mAttempting to check the commit readiness of the chaincode definition on peer0.org2, Retry after 3 seconds.[0m
++ peer lifecycle chaincode checkcommitreadiness --channelID wethaq --name wethaq --version 1.2 --sequence 2 --signature-policy 'AND('\''Org1MSP.peer'\'','\''Org2MSP.peer'\'')' --output json
++ res=0
+{
+	"approvals": {
+		"Org1MSP": true,
+		"Org2MSP": false,
+		"Org3MSP": false,
+		"Org4MSP": false
+	}
+}
+[0;34mChecking the commit readiness of the chaincode definition successful on peer0.org2 on channel 'wethaq'[0m
+[0;34mUsing organization 2[0m
++ peer lifecycle chaincode approveformyorg -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com --tls --cafile /home/user/roseal3tb/wethaq/fabric/fabric-samples/test-network/organizations/ordererOrganizations/example.com/tlsca/tlsca.example.com-cert.pem --channelID wethaq --name wethaq --version 1.2 --package-id wethaq_1.2:251c367fa581528a9a74e2334f24397cd4071e18307226189684511a9afe80ac --sequence 2 --signature-policy 'AND('\''Org1MSP.peer'\'','\''Org2MSP.peer'\'')'
++ res=0
+[34m2026-12-15 16:50:37.784 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [434d9d3e33bfb77f9f384cd4570641341c20a490f4b323b68d923726ec55eaec] committed with status (VALID) at localhost:9051
+[0;32mChaincode definition approved on peer0.org2 on channel 'wethaq'[0m
+[0;34mUsing organization 1[0m
+[0;34mChecking the commit readiness of the chaincode definition on peer0.org1 on channel 'wethaq'...[0m
+[0;34mAttempting to check the commit readiness of the chaincode definition on peer0.org1, Retry after 3 seconds.[0m
++ peer lifecycle chaincode checkcommitreadiness --channelID wethaq --name wethaq --version 1.2 --sequence 2 --signature-policy 'AND('\''Org1MSP.peer'\'','\''Org2MSP.peer'\'')' --output json
++ res=0
+{
+	"approvals": {
+		"Org1MSP": true,
+		"Org2MSP": true,
+		"Org3MSP": false,
+		"Org4MSP": false
+	}
+}
+[0;34mChecking the commit readiness of the chaincode definition successful on peer0.org1 on channel 'wethaq'[0m
+[0;34mUsing organization 2[0m
+[0;34mChecking the commit readiness of the chaincode definition on peer0.org2 on channel 'wethaq'...[0m
+[0;34mAttempting to check the commit readiness of the chaincode definition on peer0.org2, Retry after 3 seconds.[0m
++ peer lifecycle chaincode checkcommitreadiness --channelID wethaq --name wethaq --version 1.2 --sequence 2 --signature-policy 'AND('\''Org1MSP.peer'\'','\''Org2MSP.peer'\'')' --output json
++ res=0
+{
+	"approvals": {
+		"Org1MSP": true,
+		"Org2MSP": true,
+		"Org3MSP": false,
+		"Org4MSP": false
+	}
+}
+[0;34mChecking the commit readiness of the chaincode definition successful on peer0.org2 on channel 'wethaq'[0m
+[0;34mUsing organization 1[0m
+[0;34mUsing organization 2[0m
++ peer lifecycle chaincode commit -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com --tls --cafile /home/user/roseal3tb/wethaq/fabric/fabric-samples/test-network/organizations/ordererOrganizations/example.com/tlsca/tlsca.example.com-cert.pem --channelID wethaq --name wethaq --peerAddresses localhost:7051 --tlsRootCertFiles /home/user/roseal3tb/wethaq/fabric/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/tlsca/tlsca.org1.example.com-cert.pem --peerAddresses localhost:9051 --tlsRootCertFiles /home/user/roseal3tb/wethaq/fabric/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/tlsca/tlsca.org2.example.com-cert.pem --version 1.2 --sequence 2 --signature-policy 'AND('\''Org1MSP.peer'\'','\''Org2MSP.peer'\'')'
++ res=0
+[34m2026-12-15 16:50:44.486 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [31370566fef5073fb91ad23ac7759070f0caea58a000940007045bb5b1b5431c] committed with status (VALID) at localhost:7051
+[34m2026-12-15 16:50:44.487 UTC 0002 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [31370566fef5073fb91ad23ac7759070f0caea58a000940007045bb5b1b5431c] committed with status (VALID) at localhost:9051
+[0;32mChaincode definition committed on channel 'wethaq'[0m
+[0;34mUsing organization 1[0m
+[0;34mQuerying chaincode definition on peer0.org1 on channel 'wethaq'...[0m
+[0;34mAttempting to Query committed status on peer0.org1, Retry after 3 seconds.[0m
++ peer lifecycle chaincode querycommitted --channelID wethaq --name wethaq
++ res=0
+Committed chaincode definition for chaincode 'wethaq' on channel 'wethaq':
+Version: 1.2, Sequence: 2, Endorsement Plugin: escc, Validation Plugin: vscc, Approvals: [Org1MSP: true, Org2MSP: true, Org3MSP: false, Org4MSP: false]
+[0;32mQuery chaincode definition successful on peer0.org1 on channel 'wethaq'[0m
+[0;34mUsing organization 2[0m
+[0;34mQuerying chaincode definition on peer0.org2 on channel 'wethaq'...[0m
+[0;34mAttempting to Query committed status on peer0.org2, Retry after 3 seconds.[0m
++ peer lifecycle chaincode querycommitted --channelID wethaq --name wethaq
++ res=0
+Committed chaincode definition for chaincode 'wethaq' on channel 'wethaq':
+Version: 1.2, Sequence: 2, Endorsement Plugin: escc, Validation Plugin: vscc, Approvals: [Org1MSP: true, Org2MSP: true, Org3MSP: false, Org4MSP: false]
+[0;32mQuery chaincode definition successful on peer0.org2 on channel 'wethaq'[0m
+[0;34mNot starting docker containers; these are the commands we would have run[0m
+[0;34m    docker run --rm -d --name peer0org1_wethaq_ccaas                    --network fabric_test                   -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999                   -e CHAINCODE_ID=wethaq_1.2:251c367fa581528a9a74e2334f24397cd4071e18307226189684511a9afe80ac -e CORE_CHAINCODE_ID_NAME=wethaq_1.2:251c367fa581528a9a74e2334f24397cd4071e18307226189684511a9afe80ac                     wethaq_ccaas_image:latest[0m
+[0;34m    docker run --rm -d --name peer0org2_wethaq_ccaas                    --network fabric_test                   -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999                   -e CHAINCODE_ID=wethaq_1.2:251c367fa581528a9a74e2334f24397cd4071e18307226189684511a9afe80ac -e CORE_CHAINCODE_ID_NAME=wethaq_1.2:251c367fa581528a9a74e2334f24397cd4071e18307226189684511a9afe80ac                     wethaq_ccaas_image:latest[0m
+[0;34mChaincode initialization is not required[0m
+Wethaq Fabric network (wethaq / wethaq)
+  ok   container orderer.example.com
+  ok   container peer0.org1.example.com
+  ok   container peer0.org2.example.com
+  ok   container ca_org1
+  ok   container ca_org2
+  ok   container ca_orderer
+  ok   container ca_org3
+  ok   container ca_org4
+  ok   container peer0org1_wethaq_ccaas
+  ok   container peer0org2_wethaq_ccaas
+  ok   peer0.org1 joined wethaq
+  ok   peer0.org2 joined wethaq
+  ok   chaincode definition sequence 2, version 1.2, approved by Org1MSP and Org2MSP
+  ok   chaincode answers queries
+  ok   Org1MSP wethaq-app certificate valid for 30+ days
+  ok   Org2MSP wethaq-app certificate valid for 30+ days
+  ok   channel members: Org1MSP Org2MSP Org3MSP Org4MSP
+  ok   channel Endorsement policy is AND('Org1MSP.peer','Org2MSP.peer')
+  ok   channel LifecycleEndorsement policy is AND('Org1MSP.peer','Org2MSP.peer')
+  ok   Org3MSP has no peer
+  ok   Org4MSP has no peer
+  ok   Org1MSP wq-management wq.role=management
+  ok   Org1MSP wq-warehouse wq.role=warehouse
+  ok   Org1MSP wq-procurement wq.role=procurement
+  ok   Org1MSP wq-reconciler wq.role=reconciler
+  ok   Org1MSP wq-auditor wq.role=auditor
+  ok   Org2MSP wq-requester-LOC-DS wq.role=requester wq.unit=LOC-DS
+  ok   Org2MSP wq-receiver-LOC-DS wq.role=receiver wq.unit=LOC-DS
+  ok   Org2MSP wq-requester-LOC-DC wq.role=requester wq.unit=LOC-DC
+  ok   Org2MSP wq-receiver-LOC-DC wq.role=receiver wq.unit=LOC-DC
+  ok   Org3MSP wq-supplier-SUP-1 wq.role=supplier wq.supplier=SUP-1
+  ok   Org3MSP wq-supplier-SUP-2 wq.role=supplier wq.supplier=SUP-2
+  ok   Org4MSP wq-delivery-CAR-1 wq.role=delivery wq.carrier=CAR-1

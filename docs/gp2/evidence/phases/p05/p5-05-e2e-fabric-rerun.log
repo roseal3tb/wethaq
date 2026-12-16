@@ -1,0 +1,25 @@
+21:20:19.179 E2E-P5 on Fabric, part SP-076
+21:20:19.839 PASS SetPolicy LOC-DS/SP-076 
+21:20:20.401 PASS RegisterOpeningStock SP-076=2 
+21:20:21.065 PASS submit SP-076 x2 
+21:20:21.736 PASS approve RQ-2026-000239 2 
+21:20:21.742 PASS SP-076 IP = on hand 2 + on order 0 - reserved 2 - shortfall 0 = 0 (AI-T1 view) {"partId":"SP-076","name":"GP2 demo part 76 (synthetic)","locationId":"LOC-CW","serialized":false,"onHand":2,"reserved":2,"available":0,"quarantined":0,"inTransit":0,"onOrder":0,"shortfall":0,"ip":0,"waitingRequests":0,"allocationPending":false,"openingBalance":{"qty":2,"synthetic":true}}
+21:20:21.745 PASS Management cannot queue a forecast run (403) 
+21:20:21.749 PASS Warehouse queues a manual run: 202 queued {"runId":"FR-2026-000006","state":"queued"}
+21:20:21.753 PASS a second run while one is queued: 409 FORECAST_RUN_ACTIVE (API-AC-16) {"code":"FORECAST_RUN_ACTIVE","message":"A forecast run is already queued or running","runId":"FR-2026-000006","state":"queued"}
+21:20:21.944 PASS forecast service (role wq_forecast) ran FR-2026-000006 "FR-2026-000006 succeeded"
+21:20:21.952 PASS run succeeded; sha256 recomputed from the stored values matches (FR-AI-05, NFR-05) {"sha256":"facedb2615f9c3e8ecf203a0aba915166848867118b8cc099705c9322b69ec8f","parts":39,"regimes":{"warm_up":33,"cold_start":6},"cutoff":"2026-12"}
+21:20:21.958 PASS SP-076 forecast valid, 6 months, regime warm_up (SES+group) {"first":{"month":"2027-01","value":21.2803,"lower":0,"upper":70.9196,"method":"SES+group","regime":"warm_up","historyMonths":1,"alpha":0.1667},"history":1}
+21:20:26.577 PASS AI-T4: a new forecast with no stock movement raised the alert within one evaluator cycle {"runId":"FR-2026-000006","basisStatus":"valid","ip":0,"expectedDemand":21.2803,"leadDays":30,"recommendedQty":22}
+21:20:37.594 PASS AI-T5: after more evaluations there is still one open alert for the part ["FA-2026-000258"]
+21:20:37.598 PASS Management cannot convert an alert (403) 
+21:20:38.253 PASS Warehouse converts FA-2026-000258 (CC-13 source forecast) 
+21:20:38.258 PASS PN-2026-000307 Raised, source forecast, alert FA-2026-000258 {"source":"forecast","source_alert_id":"FA-2026-000258","forecast_hash":"facedb2615f9c3e8ecf203a0aba915166848867118b8cc099705c9322b69ec8f","qty":22,"status":"Raised","ledger_block":"1106"}
+21:20:38.258 PASS AI-T6: the need's forecastHash on the ledger equals forecast_runs.sha256 {"forecastHash":"facedb2615f9c3e8ecf203a0aba915166848867118b8cc099705c9322b69ec8f","runSha":"facedb2615f9c3e8ecf203a0aba915166848867118b8cc099705c9322b69ec8f"}
+21:20:38.265 PASS a second conversion: 409 ALERT_ALREADY_CONVERTED (CR-16) {"code":"ALERT_ALREADY_CONVERTED","message":"This alert was already converted to a purchase need","needId":"PN-2026-000307","operationId":"01M9XS8AQ3WEM61KYAKG0M7TSV"}
+21:20:38.269 PASS W-07 shows the conversion {"needId":"PN-2026-000307","needStatus":"Raised"}
+21:20:38.270 PASS BR-14: the forecast path raised the need only; no decision and no order {"orders":0}
+21:20:38.821 PASS Management approves PN-2026-000307 (CC-14) 
+21:20:38.830 PASS P5-09: as wq_forecast every read or write of purchase, request, alert and operation tables is denied (42501) ["denied","denied","denied","denied","denied","denied"]
+21:20:38.974 PASS the monthly run for the last complete month exists (FR-2026-000003); the service queues no second one ""
+21:20:38.977 E2E-P5: 23 PASS, 0 FAIL

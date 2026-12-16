@@ -1,0 +1,14 @@
+
+> wethaq-api@0.1.0 migrate
+> tsx src/cli/migrate.ts
+
+Applied: 001_init.sql, 002_password_policy.sql, 003_ledger_sync.sql, 004_integrity.sql, 005_sessions.sql, 006_cancel_partial_return.sql, 007_supply_requests.sql, 008_unit_authorizations.sql
+
+> wethaq-api@0.1.0 seed
+> tsx src/cli/seed.ts --reset
+
+Note: --reset clears PostgreSQL only. Restart the Fabric network to clear the ledger.
+Seeded 6 organizations, 10 users, 60 parts and 180 inventory positions
+Replayed 48 shipments through the fabric ledger (120 transactions)
+Recorded 5 rejected demonstration attempts
+Recorded 4 supply requests (awaiting management, outside the rules, approved, rejected)

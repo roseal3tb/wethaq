@@ -1,0 +1,25 @@
+Wethaq API listening on http://127.0.0.1:4000/api (ledger: fabric; GP2 portals: ops, unit, supplier, delivery, supply ledger: fabric)
+{"time":"2026-12-14T23:57:49.639Z","level":"info","event":"gp2_resumer_restart","possiblySubmitted":4}
+{"time":"2026-12-14T23:58:36.944Z","level":"info","event":"http","requestId":"2e1a0f2a-9992-4d41-97fd-ad79140729fe","method":"POST","path":"/auth/login","status":200,"ms":114}
+{"time":"2026-12-14T23:58:37.044Z","level":"info","event":"http","requestId":"bb66d118-fe01-46b8-8efa-c1ca84239887","method":"POST","path":"/auth/login","status":200,"ms":90}
+{"time":"2026-12-14T23:58:37.153Z","level":"info","event":"http","requestId":"00472829-cf03-4f00-b376-8e92ae3406d1","method":"POST","path":"/auth/login","status":200,"ms":98}
+{"time":"2026-12-14T23:58:37.277Z","level":"info","event":"http","requestId":"923e9453-5a9e-4b89-b2e4-15957eef5fa9","method":"POST","path":"/auth/login","status":200,"ms":115}
+{"time":"2026-12-14T23:58:37.406Z","level":"info","event":"http","requestId":"16097c6d-eb99-4aba-927e-fc49e202dc29","method":"POST","path":"/auth/login","status":403,"ms":117}
+{"time":"2026-12-14T23:58:37.418Z","level":"info","event":"http","requestId":"5e2ee6ab-e956-431d-b1f5-fa9c423cd030","method":"GET","path":"/ops/operations","status":403,"ms":2}
+{"time":"2026-12-14T23:58:37.430Z","level":"info","event":"http","requestId":"e7352c39-6b40-499a-87ce-2f2a37ee7275","method":"GET","path":"/ops/reconciliation/operations","status":403,"ms":5}
+{"time":"2026-12-14T23:58:37.441Z","level":"info","event":"http","requestId":"773c15df-6b58-4b46-9efe-ed65f5353ab3","method":"GET","path":"/ops/reconciliation/operations","status":200,"ms":5}
+{"time":"2026-12-14T23:58:37.454Z","level":"info","event":"http","requestId":"b74c0e01-a535-41aa-9a20-56508faffb84","method":"POST","path":"/ops/reconciliation/operations/01M9VFW4AX0JZKH9AHMSK4QB0F/void","status":400,"ms":4}
+{"time":"2026-12-14T23:58:38.064Z","level":"info","event":"http","requestId":"3c425620-ba51-4397-bb86-2728997991a0","method":"POST","path":"/ops/reconciliation/operations/01M9VFW4AX0JZKH9AHMSK4QB0F/void","status":200,"ms":602}
+{"time":"2026-12-14T23:58:38.083Z","level":"info","event":"http","requestId":"113faca3-2f1b-4104-9fa0-d15a69794160","method":"POST","path":"/ops/reconciliation/operations/01M9VFW4AX0JZKH9AHMSK4QB0F/void","status":200,"ms":10}
+{"time":"2026-12-14T23:58:38.109Z","level":"info","event":"http","requestId":"2220a827-48ce-491a-98c4-ceb138bfde64","method":"POST","path":"/ops/reconciliation/operations/01M9VFW4AX0JZKH9AHMSK4QB0F/void","status":409,"ms":12}
+{"time":"2026-12-14T23:58:38.129Z","level":"info","event":"http","requestId":"d7c2036c-8633-4d73-8aad-3e58ccc1f147","method":"POST","path":"/ops/reconciliation/operations/01M9VFW4AX0JZKH9AHMSK4QB0F/check","status":200,"ms":9}
+{"time":"2026-12-14T23:58:38.145Z","level":"info","event":"http","requestId":"588e811c-3819-46e3-8c6f-4319388d0376","method":"POST","path":"/ops/reconciliation/operations/01M9VFV8HDCDAMDFMMDN7F9153/void","status":409,"ms":7}
+{"time":"2026-12-14T23:58:38.755Z","level":"info","event":"http","requestId":"40a2273b-c288-4104-8917-a62a11949cc7","method":"POST","path":"/ops/reconciliation/operations/01M9VFW4BP88E53BM05S4XYVW4/void","status":200,"ms":601}
+{"time":"2026-12-14T23:58:39.282Z","level":"info","event":"http","requestId":"64c55321-e0ec-466b-939b-3dd7ba6eeb0b","method":"POST","path":"/ops/reconciliation/operations/01M9VFW4BP88E53BM05S4XYVW4/void","status":409,"ms":1129}
+{"time":"2026-12-14T23:58:39.299Z","level":"info","event":"http","requestId":"e0bdcae7-0378-4fc2-aea7-de803be33bf4","method":"GET","path":"/ops/operations","status":200,"ms":6}
+{"time":"2026-12-14T23:58:39.311Z","level":"info","event":"http","requestId":"f52459f8-59c9-48eb-9718-b0b1b2c58958","method":"GET","path":"/ops/operations","status":200,"ms":3}
+{"time":"2026-12-14T23:58:39.325Z","level":"info","event":"http","requestId":"4adf05aa-7e3a-42aa-8fed-2dc89754cfc4","method":"GET","path":"/ops/operations/01M9VFWXCW8J2MD8Z9J6B6KAG0","status":404,"ms":4}
+{"time":"2026-12-14T23:58:45.352Z","level":"info","event":"http","requestId":"cddd0132-c3e5-4908-8f54-b4473af95410","method":"POST","path":"/auth/logout","status":200,"ms":9}
+{"time":"2026-12-14T23:58:45.365Z","level":"info","event":"http","requestId":"3de80113-119f-46d7-a6aa-63b9e89a27e2","method":"GET","path":"/ops/operations","status":401,"ms":3}
+Wethaq API listening on http://127.0.0.1:4000/api (ledger: fabric; GP2 portals: ops, unit, supplier, delivery, supply ledger: fabric)
+{"time":"2026-12-14T23:59:24.814Z","level":"info","event":"gp2_resumer_restart","possiblySubmitted":2}

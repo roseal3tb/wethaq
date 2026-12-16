@@ -1,0 +1,49 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 e2e-fabric/fabric.spec.ts:94:1 › The full workflow runs on Hyperledger Fabric and survives an API restart (26.8s)
+
+
+  1) e2e-fabric/fabric.spec.ts:94:1 › The full workflow runs on Hyperledger Fabric and survives an API restart › 7. The dispatcher records the dispatch 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: 'Demo role: Dispatcher' })
+    Expected: visible
+    Timeout: 20000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: 'Demo role: Dispatcher' }) with timeout 20000ms
+      - waiting for getByRole('button', { name: 'Demo role: Dispatcher' })
+
+
+      79 |   await page.getByRole('button', { name: /Demo role:/ }).click();
+      80 |   await page.getByRole('menuitemradio', { name: role, exact: true }).click();
+    > 81 |   await expect(page.getByRole('button', { name: 'Demo role: ' + role })).toBeVisible();
+         |                                                                          ^
+      82 | }
+      83 | async function submit(page: Page, label: RegExp) {
+      84 |   await page.getByRole('button', { name: 'Submit to ledger' }).click();
+        at switchRole (/home/user/p00a/main/e2e-fabric/fabric.spec.ts:81:74)
+        at /home/user/p00a/main/e2e-fabric/fabric.spec.ts:154:5
+        at /home/user/p00a/main/e2e-fabric/fabric.spec.ts:153:3
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/fabric-The-full-workflow-r-38093-and-survives-an-API-restart/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/fabric-The-full-workflow-r-38093-and-survives-an-API-restart/error-context.md
+
+    Error Context: test-results/fabric-The-full-workflow-r-38093-and-survives-an-API-restart/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/fabric-The-full-workflow-r-38093-and-survives-an-API-restart/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/fabric-The-full-workflow-r-38093-and-survives-an-API-restart/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    e2e-fabric/fabric.spec.ts:94:1 › The full workflow runs on Hyperledger Fabric and survives an API restart 

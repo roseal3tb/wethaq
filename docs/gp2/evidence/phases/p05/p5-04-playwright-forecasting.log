@@ -1,0 +1,9 @@
+
+Running 3 tests using 1 worker
+
+2026-12-15 21:19:44,640 wethaq-forecast INFO run FR-2026-000005 succeeded: cutoff 2026-12, 38 parts, 228 rows, sha256 9c797cdbc4f3be8768f299a1e8bdc13ea308211837827ec063a27307463ef813
+  ✓  1 e2e-gp2/forecasting.spec.ts:33:1 › P-04 / P-05: the Warehouse runs a forecast and sees the run with its sha256 checked (8.0s)
+  ✓  2 e2e-gp2/forecasting.spec.ts:55:1 › W-07: the alert for the part is converted once to a purchase need (4.9s)
+  ✓  3 e2e-gp2/forecasting.spec.ts:78:1 › Management sees forecasts and alerts but cannot run a forecast or convert (BR-14) (1.7s)
+
+  3 passed (16.2s)

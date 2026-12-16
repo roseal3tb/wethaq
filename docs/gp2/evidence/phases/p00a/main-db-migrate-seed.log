@@ -1,0 +1,33 @@
+
+> wethaq-api@0.1.0 migrate
+> tsx src/cli/migrate.ts
+
+Applied: 001_init.sql, 002_password_policy.sql, 003_ledger_sync.sql, 004_integrity.sql, 005_sessions.sql, 006_cancel_partial_return.sql, 007_supply_requests.sql, 008_unit_authorizations.sql
+EXIT:0
+
+> wethaq-api@0.1.0 migrate
+> tsx src/cli/migrate.ts
+
+Database is up to date
+EXIT:0
+
+> wethaq-api@0.1.0 seed
+> tsx src/cli/seed.ts
+
+Seeded 6 organizations, 10 users, 60 parts and 180 inventory positions
+Replayed 48 shipments through the local ledger (120 transactions)
+Recorded 5 rejected demonstration attempts
+Recorded 4 supply requests (awaiting management, outside the rules, approved, rejected)
+EXIT:0
+SHIPMENTS=48
+append-only
+shipments_dispatched_le_requested
+001_init.sql|2026-12-14 22:44:09.094263+00
+002_password_policy.sql|2026-12-14 22:44:09.148756+00
+003_ledger_sync.sql|2026-12-14 22:44:09.15163+00
+004_integrity.sql|2026-12-14 22:44:09.172578+00
+005_sessions.sql|2026-12-14 22:44:09.187566+00
+006_cancel_partial_return.sql|2026-12-14 22:44:09.195658+00
+007_supply_requests.sql|2026-12-14 22:44:09.206222+00
+008_unit_authorizations.sql|2026-12-14 22:44:09.224044+00
+SUPPLY_REQUESTS=4

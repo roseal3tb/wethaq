@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 e2e-gp2/delivery.spec.ts:141:3 › delivery and receipt › M-08: Management settles a request that waits for stock (5.2s)
+
+  1 passed (6.6s)

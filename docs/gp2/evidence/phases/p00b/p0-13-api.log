@@ -1,0 +1,24 @@
+Wethaq API listening on http://127.0.0.1:4000/api (ledger: fabric)
+{"time":"2026-12-14T23:33:43.901Z","level":"info","event":"http","requestId":"dcbe9db1-19ef-4de8-ae19-d8b10dc2e58b","method":"GET","path":"/health/ready","status":200,"ms":12}
+{"time":"2026-12-14T23:33:44.603Z","level":"info","event":"http","requestId":"af0ce220-d524-4c8e-a446-6885813696da","method":"POST","path":"/auth/login","status":200,"ms":93}
+{"time":"2026-12-14T23:33:44.680Z","level":"info","event":"http","requestId":"834a4e9e-b6bd-4a52-a19f-ceb7279bcbef","method":"POST","path":"/auth/login","status":200,"ms":70}
+{"time":"2026-12-14T23:33:44.752Z","level":"info","event":"http","requestId":"0ae31fc0-35be-4c3b-be22-a5a4096e5ab3","method":"POST","path":"/auth/login","status":200,"ms":70}
+{"time":"2026-12-14T23:33:44.825Z","level":"info","event":"http","requestId":"257e56a7-218b-439a-a47f-04f515d7d4e2","method":"POST","path":"/auth/login","status":200,"ms":71}
+{"time":"2026-12-14T23:33:44.837Z","level":"info","event":"http","requestId":"bd3281c0-1d4d-4b5c-b782-18b276373151","method":"GET","path":"/health/ready","status":200,"ms":9}
+{"time":"2026-12-14T23:33:45.393Z","level":"info","event":"http","requestId":"c789bc7f-e844-418b-8e43-afce78722acf","method":"POST","path":"/shipments","status":201,"ms":552}
+{"time":"2026-12-14T23:33:45.464Z","level":"info","event":"http","requestId":"b231e051-5d04-499c-a1f8-461ac7793de9","method":"GET","path":"/shipments/SHP-2026-0061/verify","status":200,"ms":20}
+{"time":"2026-12-14T23:33:45.998Z","level":"info","event":"http","requestId":"fec9b920-7b0f-4969-963f-ba98aeee0d54","method":"POST","path":"/shipments/SHP-2026-0061/dispatch","status":422,"ms":531}
+{"time":"2026-12-14T23:33:46.542Z","level":"info","event":"http","requestId":"7aa7d717-9a80-4f61-abda-d39e916c5e57","method":"POST","path":"/shipments/SHP-2026-0061/dispatch","status":200,"ms":534}
+{"time":"2026-12-14T23:33:46.548Z","level":"info","event":"http","requestId":"36d78078-051f-4489-a588-0a0605bf80a6","method":"POST","path":"/shipments/SHP-2026-0061/dispatch","status":200,"ms":3}
+{"time":"2026-12-14T23:33:47.109Z","level":"info","event":"http","requestId":"8ca0214a-1993-44c1-b44c-b8dfd2e087ab","method":"GET","path":"/admin/sync-status","status":200,"ms":11}
+{"time":"2026-12-14T23:33:47.666Z","level":"info","event":"http","requestId":"1e29be20-fa21-4c21-8ef0-e82d512ce9d0","method":"POST","path":"/shipments","status":201,"ms":539}
+{"time":"2026-12-14T23:33:48.205Z","level":"info","event":"http","requestId":"39be969f-df0a-42e4-8d5d-ae40b78188aa","method":"POST","path":"/shipments/SHP-2026-0062/dispatch","status":200,"ms":537}
+{"time":"2026-12-14T23:33:48.749Z","level":"info","event":"http","requestId":"4ca3849c-5c7a-4124-8766-c6c49bc5aee0","method":"POST","path":"/shipments/SHP-2026-0062/cancel","status":200,"ms":533}
+{"time":"2026-12-14T23:33:48.779Z","level":"info","event":"http","requestId":"fff3a4df-97a0-43d9-8621-e324bb63b653","method":"GET","path":"/shipments/SHP-2026-0062/verify","status":200,"ms":15}
+{"time":"2026-12-14T23:33:49.314Z","level":"info","event":"http","requestId":"5fe2da58-673a-4291-9532-eca328aa6ee0","method":"POST","path":"/shipments","status":201,"ms":532}
+{"time":"2026-12-14T23:33:49.846Z","level":"info","event":"http","requestId":"41a82176-6d5c-45aa-ae8d-abd71a3b0084","method":"POST","path":"/shipments/SHP-2026-0063/dispatch","status":200,"ms":531}
+{"time":"2026-12-14T23:33:50.392Z","level":"info","event":"http","requestId":"5d3a640b-b33e-4612-8d30-55d84360cb76","method":"POST","path":"/shipments/SHP-2026-0063/receive-partial","status":200,"ms":538}
+{"time":"2026-12-14T23:33:50.933Z","level":"info","event":"http","requestId":"108ea06e-f00b-49eb-bc2d-e82a4f7d180e","method":"POST","path":"/shipments/SHP-2026-0063/receive","status":422,"ms":526}
+{"time":"2026-12-14T23:33:51.470Z","level":"info","event":"http","requestId":"d6fc1f45-6487-4152-be32-26d3ce9e583b","method":"POST","path":"/shipments/SHP-2026-0063/receive","status":200,"ms":529}
+{"time":"2026-12-14T23:33:52.012Z","level":"info","event":"http","requestId":"88808c79-d19b-4102-8f12-f304a469b513","method":"POST","path":"/shipments/SHP-2026-0063/return","status":200,"ms":533}
+{"time":"2026-12-14T23:33:52.040Z","level":"info","event":"http","requestId":"0423f6bb-2017-40cd-b3d5-d97174b9a0b1","method":"GET","path":"/shipments/SHP-2026-0063/verify","status":200,"ms":15}

@@ -1,0 +1,408 @@
+[0;34mUsing docker and docker compose[0m
+[0;34mCreating channel 'spikech'.[0m
+[0;34mIf network is not up, starting nodes with CLI timeout of '5' tries and CLI delay of '3' seconds and using database 'leveldb with crypto from 'Certificate Authorities'[0m
+[0;34mBringing up network[0m
+[0;34mLOCAL_VERSION=v2.5.12[0m
+[0;34mDOCKER_IMAGE_VERSION=v2.5.12[0m
+[0;34mCA_LOCAL_VERSION=v1.5.15[0m
+[0;34mCA_DOCKER_IMAGE_VERSION=v1.5.15[0m
+[0;34mGenerating certificates using Fabric CA[0m
+ Network fabric_test Creating 
+ Network fabric_test Created 
+ Container ca_org2 Creating 
+ Container ca_orderer Creating 
+ Container ca_org1 Creating 
+ Container ca_orderer Created 
+ Container ca_org2 Created 
+ Container ca_org1 Created 
+ Container ca_org2 Starting 
+ Container ca_orderer Starting 
+ Container ca_org1 Starting 
+ Container ca_org2 Started 
+ Container ca_orderer Started 
+ Container ca_org1 Started 
++ fabric-ca-client getcainfo -u https://admin:adminpw@localhost:7054 --caname ca-org1 --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org1/ca-cert.pem
+2026/12/14 23:01:52 [INFO] Configuration file location: /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/fabric-ca-client-config.yaml
+2026/12/14 23:01:52 [INFO] TLS Enabled
+2026/12/14 23:01:52 [INFO] Stored root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/msp/cacerts/localhost-7054-ca-org1.pem
+2026/12/14 23:01:52 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/msp/IssuerPublicKey
+2026/12/14 23:01:52 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/msp/IssuerRevocationPublicKey
++ res=0
+[0;34mCreating Org1 Identities[0m
+[0;34mEnrolling the CA admin[0m
++ fabric-ca-client enroll -u https://admin:adminpw@localhost:7054 --caname ca-org1 --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org1/ca-cert.pem
+2026/12/14 23:01:52 [INFO] Created a default configuration file at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/fabric-ca-client-config.yaml
+2026/12/14 23:01:52 [INFO] TLS Enabled
+2026/12/14 23:01:52 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:52 [INFO] encoded CSR
+2026/12/14 23:01:52 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/msp/signcerts/cert.pem
+2026/12/14 23:01:52 [INFO] Stored root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/msp/cacerts/localhost-7054-ca-org1.pem
+2026/12/14 23:01:52 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/msp/IssuerPublicKey
+2026/12/14 23:01:52 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/msp/IssuerRevocationPublicKey
+[0;34mRegistering peer0[0m
++ fabric-ca-client register --caname ca-org1 --id.name peer0 --id.secret peer0pw --id.type peer --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org1/ca-cert.pem
+2026/12/14 23:01:52 [INFO] Configuration file location: /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/fabric-ca-client-config.yaml
+2026/12/14 23:01:52 [INFO] TLS Enabled
+2026/12/14 23:01:52 [INFO] TLS Enabled
+Password: peer0pw
+[0;34mRegistering user[0m
++ fabric-ca-client register --caname ca-org1 --id.name user1 --id.secret user1pw --id.type client --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org1/ca-cert.pem
+2026/12/14 23:01:52 [INFO] Configuration file location: /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/fabric-ca-client-config.yaml
+2026/12/14 23:01:52 [INFO] TLS Enabled
+2026/12/14 23:01:52 [INFO] TLS Enabled
+Password: user1pw
+[0;34mRegistering the org admin[0m
++ fabric-ca-client register --caname ca-org1 --id.name org1admin --id.secret org1adminpw --id.type admin --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org1/ca-cert.pem
+2026/12/14 23:01:52 [INFO] Configuration file location: /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/fabric-ca-client-config.yaml
+2026/12/14 23:01:52 [INFO] TLS Enabled
+2026/12/14 23:01:52 [INFO] TLS Enabled
+Password: org1adminpw
+[0;34mGenerating the peer0 msp[0m
++ fabric-ca-client enroll -u https://peer0:peer0pw@localhost:7054 --caname ca-org1 -M /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/msp --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org1/ca-cert.pem
+2026/12/14 23:01:52 [INFO] TLS Enabled
+2026/12/14 23:01:52 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:52 [INFO] encoded CSR
+2026/12/14 23:01:52 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/msp/signcerts/cert.pem
+2026/12/14 23:01:52 [INFO] Stored root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/msp/cacerts/localhost-7054-ca-org1.pem
+2026/12/14 23:01:52 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/msp/IssuerPublicKey
+2026/12/14 23:01:52 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/msp/IssuerRevocationPublicKey
+[0;34mGenerating the peer0-tls certificates, use --csr.hosts to specify Subject Alternative Names[0m
++ fabric-ca-client enroll -u https://peer0:peer0pw@localhost:7054 --caname ca-org1 -M /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls --enrollment.profile tls --csr.hosts peer0.org1.example.com --csr.hosts localhost --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org1/ca-cert.pem
+2026/12/14 23:01:52 [INFO] TLS Enabled
+2026/12/14 23:01:52 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:52 [INFO] encoded CSR
+2026/12/14 23:01:52 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/signcerts/cert.pem
+2026/12/14 23:01:52 [INFO] Stored TLS root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/tlscacerts/tls-localhost-7054-ca-org1.pem
+2026/12/14 23:01:52 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/IssuerPublicKey
+2026/12/14 23:01:52 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/IssuerRevocationPublicKey
+[0;34mGenerating the user msp[0m
++ fabric-ca-client enroll -u https://user1:user1pw@localhost:7054 --caname ca-org1 -M /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/users/User1@org1.example.com/msp --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org1/ca-cert.pem
+2026/12/14 23:01:52 [INFO] TLS Enabled
+2026/12/14 23:01:52 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:52 [INFO] encoded CSR
+2026/12/14 23:01:53 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/users/User1@org1.example.com/msp/signcerts/cert.pem
+2026/12/14 23:01:53 [INFO] Stored root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/users/User1@org1.example.com/msp/cacerts/localhost-7054-ca-org1.pem
+2026/12/14 23:01:53 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/users/User1@org1.example.com/msp/IssuerPublicKey
+2026/12/14 23:01:53 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/users/User1@org1.example.com/msp/IssuerRevocationPublicKey
+[0;34mGenerating the org admin msp[0m
++ fabric-ca-client enroll -u https://org1admin:org1adminpw@localhost:7054 --caname ca-org1 -M /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/users/Admin@org1.example.com/msp --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org1/ca-cert.pem
+2026/12/14 23:01:53 [INFO] TLS Enabled
+2026/12/14 23:01:53 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:53 [INFO] encoded CSR
+2026/12/14 23:01:53 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/users/Admin@org1.example.com/msp/signcerts/cert.pem
+2026/12/14 23:01:53 [INFO] Stored root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/users/Admin@org1.example.com/msp/cacerts/localhost-7054-ca-org1.pem
+2026/12/14 23:01:53 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/users/Admin@org1.example.com/msp/IssuerPublicKey
+2026/12/14 23:01:53 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/users/Admin@org1.example.com/msp/IssuerRevocationPublicKey
+[0;34mCreating Org2 Identities[0m
+[0;34mEnrolling the CA admin[0m
++ fabric-ca-client enroll -u https://admin:adminpw@localhost:8054 --caname ca-org2 --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org2/ca-cert.pem
+2026/12/14 23:01:53 [INFO] Created a default configuration file at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/fabric-ca-client-config.yaml
+2026/12/14 23:01:53 [INFO] TLS Enabled
+2026/12/14 23:01:53 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:53 [INFO] encoded CSR
+2026/12/14 23:01:53 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/msp/signcerts/cert.pem
+2026/12/14 23:01:53 [INFO] Stored root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/msp/cacerts/localhost-8054-ca-org2.pem
+2026/12/14 23:01:53 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/msp/IssuerPublicKey
+2026/12/14 23:01:53 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/msp/IssuerRevocationPublicKey
+[0;34mRegistering peer0[0m
++ fabric-ca-client register --caname ca-org2 --id.name peer0 --id.secret peer0pw --id.type peer --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org2/ca-cert.pem
+2026/12/14 23:01:53 [INFO] Configuration file location: /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/fabric-ca-client-config.yaml
+2026/12/14 23:01:53 [INFO] TLS Enabled
+2026/12/14 23:01:53 [INFO] TLS Enabled
+Password: peer0pw
+[0;34mRegistering user[0m
++ fabric-ca-client register --caname ca-org2 --id.name user1 --id.secret user1pw --id.type client --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org2/ca-cert.pem
+2026/12/14 23:01:53 [INFO] Configuration file location: /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/fabric-ca-client-config.yaml
+2026/12/14 23:01:53 [INFO] TLS Enabled
+2026/12/14 23:01:53 [INFO] TLS Enabled
+Password: user1pw
+[0;34mRegistering the org admin[0m
++ fabric-ca-client register --caname ca-org2 --id.name org2admin --id.secret org2adminpw --id.type admin --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org2/ca-cert.pem
+2026/12/14 23:01:53 [INFO] Configuration file location: /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/fabric-ca-client-config.yaml
+2026/12/14 23:01:53 [INFO] TLS Enabled
+2026/12/14 23:01:53 [INFO] TLS Enabled
+Password: org2adminpw
+[0;34mGenerating the peer0 msp[0m
++ fabric-ca-client enroll -u https://peer0:peer0pw@localhost:8054 --caname ca-org2 -M /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/msp --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org2/ca-cert.pem
+2026/12/14 23:01:53 [INFO] TLS Enabled
+2026/12/14 23:01:53 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:53 [INFO] encoded CSR
+2026/12/14 23:01:53 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/msp/signcerts/cert.pem
+2026/12/14 23:01:53 [INFO] Stored root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/msp/cacerts/localhost-8054-ca-org2.pem
+2026/12/14 23:01:53 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/msp/IssuerPublicKey
+2026/12/14 23:01:53 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/msp/IssuerRevocationPublicKey
+[0;34mGenerating the peer0-tls certificates, use --csr.hosts to specify Subject Alternative Names[0m
++ fabric-ca-client enroll -u https://peer0:peer0pw@localhost:8054 --caname ca-org2 -M /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls --enrollment.profile tls --csr.hosts peer0.org2.example.com --csr.hosts localhost --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org2/ca-cert.pem
+2026/12/14 23:01:53 [INFO] TLS Enabled
+2026/12/14 23:01:53 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:53 [INFO] encoded CSR
+2026/12/14 23:01:53 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/signcerts/cert.pem
+2026/12/14 23:01:53 [INFO] Stored TLS root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/tlscacerts/tls-localhost-8054-ca-org2.pem
+2026/12/14 23:01:53 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/IssuerPublicKey
+2026/12/14 23:01:53 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/IssuerRevocationPublicKey
+[0;34mGenerating the user msp[0m
++ fabric-ca-client enroll -u https://user1:user1pw@localhost:8054 --caname ca-org2 -M /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/users/User1@org2.example.com/msp --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org2/ca-cert.pem
+2026/12/14 23:01:54 [INFO] TLS Enabled
+2026/12/14 23:01:54 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:54 [INFO] encoded CSR
+2026/12/14 23:01:54 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/users/User1@org2.example.com/msp/signcerts/cert.pem
+2026/12/14 23:01:54 [INFO] Stored root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/users/User1@org2.example.com/msp/cacerts/localhost-8054-ca-org2.pem
+2026/12/14 23:01:54 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/users/User1@org2.example.com/msp/IssuerPublicKey
+2026/12/14 23:01:54 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/users/User1@org2.example.com/msp/IssuerRevocationPublicKey
+[0;34mGenerating the org admin msp[0m
++ fabric-ca-client enroll -u https://org2admin:org2adminpw@localhost:8054 --caname ca-org2 -M /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/users/Admin@org2.example.com/msp --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/org2/ca-cert.pem
+2026/12/14 23:01:54 [INFO] TLS Enabled
+2026/12/14 23:01:54 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:54 [INFO] encoded CSR
+2026/12/14 23:01:54 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/users/Admin@org2.example.com/msp/signcerts/cert.pem
+2026/12/14 23:01:54 [INFO] Stored root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/users/Admin@org2.example.com/msp/cacerts/localhost-8054-ca-org2.pem
+2026/12/14 23:01:54 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/users/Admin@org2.example.com/msp/IssuerPublicKey
+2026/12/14 23:01:54 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/users/Admin@org2.example.com/msp/IssuerRevocationPublicKey
+[0;34mCreating Orderer Org Identities[0m
+[0;34mEnrolling the CA admin[0m
++ fabric-ca-client enroll -u https://admin:adminpw@localhost:9054 --caname ca-orderer --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/ordererOrg/ca-cert.pem
+2026/12/14 23:01:54 [INFO] Created a default configuration file at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/fabric-ca-client-config.yaml
+2026/12/14 23:01:54 [INFO] TLS Enabled
+2026/12/14 23:01:54 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:54 [INFO] encoded CSR
+2026/12/14 23:01:54 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/msp/signcerts/cert.pem
+2026/12/14 23:01:54 [INFO] Stored root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/msp/cacerts/localhost-9054-ca-orderer.pem
+2026/12/14 23:01:54 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/msp/IssuerPublicKey
+2026/12/14 23:01:54 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/msp/IssuerRevocationPublicKey
+[0;34mRegistering orderer[0m
++ fabric-ca-client register --caname ca-orderer --id.name orderer --id.secret ordererpw --id.type orderer --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/ordererOrg/ca-cert.pem
+2026/12/14 23:01:54 [INFO] Configuration file location: /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/fabric-ca-client-config.yaml
+2026/12/14 23:01:54 [INFO] TLS Enabled
+2026/12/14 23:01:54 [INFO] TLS Enabled
+Password: ordererpw
+[0;34mGenerating the orderer MSP[0m
++ fabric-ca-client enroll -u https://orderer:ordererpw@localhost:9054 --caname ca-orderer -M /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/msp --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/ordererOrg/ca-cert.pem
+2026/12/14 23:01:54 [INFO] TLS Enabled
+2026/12/14 23:01:54 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:54 [INFO] encoded CSR
+2026/12/14 23:01:54 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/msp/signcerts/cert.pem
+2026/12/14 23:01:54 [INFO] Stored root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/msp/cacerts/localhost-9054-ca-orderer.pem
+2026/12/14 23:01:54 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/msp/IssuerPublicKey
+2026/12/14 23:01:54 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/msp/IssuerRevocationPublicKey
+[0;34mGenerating the orderer TLS certificates, use --csr.hosts to specify Subject Alternative Names[0m
++ fabric-ca-client enroll -u https://orderer:ordererpw@localhost:9054 --caname ca-orderer -M /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/tls --enrollment.profile tls --csr.hosts orderer.example.com --csr.hosts localhost --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/ordererOrg/ca-cert.pem
+2026/12/14 23:01:54 [INFO] TLS Enabled
+2026/12/14 23:01:54 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:54 [INFO] encoded CSR
+2026/12/14 23:01:54 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/tls/signcerts/cert.pem
+2026/12/14 23:01:54 [INFO] Stored TLS root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/tls/tlscacerts/tls-localhost-9054-ca-orderer.pem
+2026/12/14 23:01:54 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/tls/IssuerPublicKey
+2026/12/14 23:01:54 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/tls/IssuerRevocationPublicKey
+[0;34mRegistering orderer2[0m
++ fabric-ca-client register --caname ca-orderer --id.name orderer2 --id.secret orderer2pw --id.type orderer --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/ordererOrg/ca-cert.pem
+2026/12/14 23:01:54 [INFO] Configuration file location: /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/fabric-ca-client-config.yaml
+2026/12/14 23:01:54 [INFO] TLS Enabled
+2026/12/14 23:01:54 [INFO] TLS Enabled
+Password: orderer2pw
+[0;34mGenerating the orderer2 MSP[0m
++ fabric-ca-client enroll -u https://orderer2:orderer2pw@localhost:9054 --caname ca-orderer -M /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer2.example.com/msp --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/ordererOrg/ca-cert.pem
+2026/12/14 23:01:54 [INFO] TLS Enabled
+2026/12/14 23:01:54 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:54 [INFO] encoded CSR
+2026/12/14 23:01:54 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer2.example.com/msp/signcerts/cert.pem
+2026/12/14 23:01:54 [INFO] Stored root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer2.example.com/msp/cacerts/localhost-9054-ca-orderer.pem
+2026/12/14 23:01:54 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer2.example.com/msp/IssuerPublicKey
+2026/12/14 23:01:54 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer2.example.com/msp/IssuerRevocationPublicKey
+[0;34mGenerating the orderer2 TLS certificates, use --csr.hosts to specify Subject Alternative Names[0m
++ fabric-ca-client enroll -u https://orderer2:orderer2pw@localhost:9054 --caname ca-orderer -M /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer2.example.com/tls --enrollment.profile tls --csr.hosts orderer2.example.com --csr.hosts localhost --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/ordererOrg/ca-cert.pem
+2026/12/14 23:01:54 [INFO] TLS Enabled
+2026/12/14 23:01:54 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:54 [INFO] encoded CSR
+2026/12/14 23:01:54 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer2.example.com/tls/signcerts/cert.pem
+2026/12/14 23:01:54 [INFO] Stored TLS root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer2.example.com/tls/tlscacerts/tls-localhost-9054-ca-orderer.pem
+2026/12/14 23:01:54 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer2.example.com/tls/IssuerPublicKey
+2026/12/14 23:01:54 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer2.example.com/tls/IssuerRevocationPublicKey
+[0;34mRegistering orderer3[0m
++ fabric-ca-client register --caname ca-orderer --id.name orderer3 --id.secret orderer3pw --id.type orderer --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/ordererOrg/ca-cert.pem
+2026/12/14 23:01:55 [INFO] Configuration file location: /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/fabric-ca-client-config.yaml
+2026/12/14 23:01:55 [INFO] TLS Enabled
+2026/12/14 23:01:55 [INFO] TLS Enabled
+Password: orderer3pw
+[0;34mGenerating the orderer3 MSP[0m
++ fabric-ca-client enroll -u https://orderer3:orderer3pw@localhost:9054 --caname ca-orderer -M /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer3.example.com/msp --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/ordererOrg/ca-cert.pem
+2026/12/14 23:01:55 [INFO] TLS Enabled
+2026/12/14 23:01:55 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:55 [INFO] encoded CSR
+2026/12/14 23:01:55 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer3.example.com/msp/signcerts/cert.pem
+2026/12/14 23:01:55 [INFO] Stored root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer3.example.com/msp/cacerts/localhost-9054-ca-orderer.pem
+2026/12/14 23:01:55 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer3.example.com/msp/IssuerPublicKey
+2026/12/14 23:01:55 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer3.example.com/msp/IssuerRevocationPublicKey
+[0;34mGenerating the orderer3 TLS certificates, use --csr.hosts to specify Subject Alternative Names[0m
++ fabric-ca-client enroll -u https://orderer3:orderer3pw@localhost:9054 --caname ca-orderer -M /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer3.example.com/tls --enrollment.profile tls --csr.hosts orderer3.example.com --csr.hosts localhost --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/ordererOrg/ca-cert.pem
+2026/12/14 23:01:55 [INFO] TLS Enabled
+2026/12/14 23:01:55 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:55 [INFO] encoded CSR
+2026/12/14 23:01:55 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer3.example.com/tls/signcerts/cert.pem
+2026/12/14 23:01:55 [INFO] Stored TLS root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer3.example.com/tls/tlscacerts/tls-localhost-9054-ca-orderer.pem
+2026/12/14 23:01:55 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer3.example.com/tls/IssuerPublicKey
+2026/12/14 23:01:55 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer3.example.com/tls/IssuerRevocationPublicKey
+[0;34mRegistering orderer4[0m
++ fabric-ca-client register --caname ca-orderer --id.name orderer4 --id.secret orderer4pw --id.type orderer --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/ordererOrg/ca-cert.pem
+2026/12/14 23:01:55 [INFO] Configuration file location: /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/fabric-ca-client-config.yaml
+2026/12/14 23:01:55 [INFO] TLS Enabled
+2026/12/14 23:01:55 [INFO] TLS Enabled
+Password: orderer4pw
+[0;34mGenerating the orderer4 MSP[0m
++ fabric-ca-client enroll -u https://orderer4:orderer4pw@localhost:9054 --caname ca-orderer -M /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer4.example.com/msp --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/ordererOrg/ca-cert.pem
+2026/12/14 23:01:55 [INFO] TLS Enabled
+2026/12/14 23:01:55 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:55 [INFO] encoded CSR
+2026/12/14 23:01:55 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer4.example.com/msp/signcerts/cert.pem
+2026/12/14 23:01:55 [INFO] Stored root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer4.example.com/msp/cacerts/localhost-9054-ca-orderer.pem
+2026/12/14 23:01:55 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer4.example.com/msp/IssuerPublicKey
+2026/12/14 23:01:55 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer4.example.com/msp/IssuerRevocationPublicKey
+[0;34mGenerating the orderer4 TLS certificates, use --csr.hosts to specify Subject Alternative Names[0m
++ fabric-ca-client enroll -u https://orderer4:orderer4pw@localhost:9054 --caname ca-orderer -M /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer4.example.com/tls --enrollment.profile tls --csr.hosts orderer4.example.com --csr.hosts localhost --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/ordererOrg/ca-cert.pem
+2026/12/14 23:01:55 [INFO] TLS Enabled
+2026/12/14 23:01:55 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:55 [INFO] encoded CSR
+2026/12/14 23:01:55 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer4.example.com/tls/signcerts/cert.pem
+2026/12/14 23:01:55 [INFO] Stored TLS root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer4.example.com/tls/tlscacerts/tls-localhost-9054-ca-orderer.pem
+2026/12/14 23:01:55 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer4.example.com/tls/IssuerPublicKey
+2026/12/14 23:01:55 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/orderers/orderer4.example.com/tls/IssuerRevocationPublicKey
+[0;34mRegistering the orderer admin[0m
++ fabric-ca-client register --caname ca-orderer --id.name ordererAdmin --id.secret ordererAdminpw --id.type admin --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/ordererOrg/ca-cert.pem
+2026/12/14 23:01:55 [INFO] Configuration file location: /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/fabric-ca-client-config.yaml
+2026/12/14 23:01:55 [INFO] TLS Enabled
+2026/12/14 23:01:55 [INFO] TLS Enabled
+Password: ordererAdminpw
+[0;34mGenerating the admin msp[0m
++ fabric-ca-client enroll -u https://ordererAdmin:ordererAdminpw@localhost:9054 --caname ca-orderer -M /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/users/Admin@example.com/msp --tls.certfiles /home/user/spike/fabric-samples/test-network/organizations/fabric-ca/ordererOrg/ca-cert.pem
+2026/12/14 23:01:55 [INFO] TLS Enabled
+2026/12/14 23:01:55 [INFO] generating key: &{A:ecdsa S:256}
+2026/12/14 23:01:55 [INFO] encoded CSR
+2026/12/14 23:01:55 [INFO] Stored client certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/users/Admin@example.com/msp/signcerts/cert.pem
+2026/12/14 23:01:55 [INFO] Stored root CA certificate at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/users/Admin@example.com/msp/cacerts/localhost-9054-ca-orderer.pem
+2026/12/14 23:01:55 [INFO] Stored Issuer public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/users/Admin@example.com/msp/IssuerPublicKey
+2026/12/14 23:01:55 [INFO] Stored Issuer revocation public key at /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/users/Admin@example.com/msp/IssuerRevocationPublicKey
+[0;34mGenerating CCP files for Org1 and Org2[0m
+time="2026-12-14T23:01:55Z" level=warning msg="Found orphan containers (ca_orderer, ca_org1, ca_org2) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Volume compose_orderer.example.com Creating 
+ Volume compose_peer0.org2.example.com Creating 
+ Volume compose_peer0.org1.example.com Creating 
+ Volume compose_orderer.example.com Created 
+ Container orderer.example.com Creating 
+ Volume compose_peer0.org2.example.com Created 
+ Container peer0.org2.example.com Creating 
+ Volume compose_peer0.org1.example.com Created 
+ Container peer0.org1.example.com Creating 
+ Container peer0.org1.example.com Created 
+ Container peer0.org2.example.com Created 
+ Container orderer.example.com Created 
+ Container peer0.org2.example.com Starting 
+ Container orderer.example.com Starting 
+ Container peer0.org1.example.com Starting 
+ Container peer0.org2.example.com Started 
+ Container orderer.example.com Started 
+ Container peer0.org1.example.com Started 
+CONTAINER ID   IMAGE                               COMMAND                  CREATED                  STATUS                  PORTS                                                                    NAMES
+69367b445fcb   hyperledger/fabric-peer:latest      "peer node start"        Less than a second ago   Up Less than a second   0.0.0.0:9051->9051/tcp, 7051/tcp, 0.0.0.0:9445->9445/tcp                 peer0.org2.example.com
+7bf335d39960   hyperledger/fabric-orderer:latest   "orderer"                Less than a second ago   Up Less than a second   0.0.0.0:7050->7050/tcp, 0.0.0.0:7053->7053/tcp, 0.0.0.0:9443->9443/tcp   orderer.example.com
+b7da3831119a   hyperledger/fabric-peer:latest      "peer node start"        Less than a second ago   Up Less than a second   0.0.0.0:7051->7051/tcp, 0.0.0.0:9444->9444/tcp                           peer0.org1.example.com
+8b59ebdc9f00   hyperledger/fabric-ca:latest        "sh -c 'fabric-ca-se…"   7 seconds ago            Up 6 seconds            0.0.0.0:9054->9054/tcp, 7054/tcp, 0.0.0.0:19054->19054/tcp               ca_orderer
+9b4f8d828888   hyperledger/fabric-ca:latest        "sh -c 'fabric-ca-se…"   7 seconds ago            Up 6 seconds            0.0.0.0:7054->7054/tcp, 0.0.0.0:17054->17054/tcp                         ca_org1
+3b25afa448cc   hyperledger/fabric-ca:latest        "sh -c 'fabric-ca-se…"   7 seconds ago            Up 6 seconds            0.0.0.0:8054->8054/tcp, 7054/tcp, 0.0.0.0:18054->18054/tcp               ca_org2
+7fd8d4a5fe40   postgres:16-alpine                  "docker-entrypoint.s…"   17 minutes ago           Up 17 minutes           127.0.0.1:55432->5432/tcp                                                p00a-pg
+[0;34mUsing docker and docker compose[0m
+[0;34mGenerating channel genesis block 'spikech.block'[0m
+[0;34mUsing organization 1[0m
+/home/user/spike/fabric-samples/test-network/../bin/configtxgen
++ '[' 0 -eq 1 ']'
++ configtxgen -profile ChannelUsingRaft -outputBlock ./channel-artifacts/spikech.block -channelID spikech
+[34m2026-12-14 23:01:56.617 UTC 0001 INFO[0m [common.tools.configtxgen] [34;1mmain[0m -> Loading configuration
+[34m2026-12-14 23:01:56.620 UTC 0002 INFO[0m [common.tools.configtxgen.localconfig] [34;1mcompleteInitialization[0m -> orderer type: etcdraft
+[34m2026-12-14 23:01:56.621 UTC 0003 INFO[0m [common.tools.configtxgen.localconfig] [34;1mcompleteInitialization[0m -> Orderer.EtcdRaft.Options unset, setting to tick_interval:"500ms" election_tick:10 heartbeat_tick:1 max_inflight_blocks:5 snapshot_interval_size:16777216 
+[34m2026-12-14 23:01:56.621 UTC 0004 INFO[0m [common.tools.configtxgen.localconfig] [34;1mLoad[0m -> Loaded configuration: /home/user/spike/fabric-samples/test-network/configtx/configtx.yaml
+[34m2026-12-14 23:01:56.622 UTC 0005 INFO[0m [common.tools.configtxgen] [34;1mdoOutputBlock[0m -> Generating genesis block
+[34m2026-12-14 23:01:56.622 UTC 0006 INFO[0m [common.tools.configtxgen] [34;1mdoOutputBlock[0m -> Creating application channel genesis block
+[34m2026-12-14 23:01:56.623 UTC 0007 INFO[0m [common.tools.configtxgen] [34;1mdoOutputBlock[0m -> Writing genesis block
++ res=0
+[0;34mCreating channel spikech[0m
+[0;34mAdding orderers[0m
++ . scripts/orderer.sh spikech
++ '[' 0 -eq 1 ']'
++ res=0
+Status: 201
+{
+	"name": "spikech",
+	"url": "/participation/v1/channels/spikech",
+	"consensusRelation": "consenter",
+	"status": "active",
+	"height": 1
+}
+
+[0;32mChannel 'spikech' created[0m
+[0;34mJoining org1 peer to the channel...[0m
+[0;34mUsing organization 1[0m
++ peer channel join -b ./channel-artifacts/spikech.block
++ res=0
+[34m2026-12-14 23:02:02.713 UTC 0001 INFO[0m [channelCmd] [34;1mInitCmdFactory[0m -> Endorser and orderer connections initialized
+[34m2026-12-14 23:02:02.726 UTC 0002 INFO[0m [channelCmd] [34;1mexecuteJoin[0m -> Successfully submitted proposal to join channel
+[0;34mJoining org2 peer to the channel...[0m
+[0;34mUsing organization 2[0m
++ peer channel join -b ./channel-artifacts/spikech.block
++ res=0
+[34m2026-12-14 23:02:05.778 UTC 0001 INFO[0m [channelCmd] [34;1mInitCmdFactory[0m -> Endorser and orderer connections initialized
+[34m2026-12-14 23:02:05.791 UTC 0002 INFO[0m [channelCmd] [34;1mexecuteJoin[0m -> Successfully submitted proposal to join channel
+[0;34mSetting anchor peer for org1...[0m
+[0;34mUsing organization 1[0m
+[0;34mFetching channel config for channel spikech[0m
+[0;34mUsing organization 1[0m
+[0;34mFetching the most recent configuration block for the channel[0m
+++ peer channel fetch config /home/user/spike/fabric-samples/test-network/channel-artifacts/config_block.pb -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com -c spikech --tls --cafile /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/tlsca/tlsca.example.com-cert.pem
+[34m2026-12-14 23:02:05.840 UTC 0001 INFO[0m [channelCmd] [34;1mInitCmdFactory[0m -> Endorser and orderer connections initialized
+[34m2026-12-14 23:02:05.842 UTC 0002 INFO[0m [cli.common] [34;1mreadBlock[0m -> Received block: 0
+[34m2026-12-14 23:02:05.842 UTC 0003 INFO[0m [channelCmd] [34;1mfetch[0m -> Retrieving last config block: 0
+[34m2026-12-14 23:02:05.843 UTC 0004 INFO[0m [cli.common] [34;1mreadBlock[0m -> Received block: 0
+[0;34mDecoding config block to JSON and isolating config to /home/user/spike/fabric-samples/test-network/channel-artifacts/Org1MSPconfig.json[0m
+++ configtxlator proto_decode --input /home/user/spike/fabric-samples/test-network/channel-artifacts/config_block.pb --type common.Block --output /home/user/spike/fabric-samples/test-network/channel-artifacts/config_block.json
+++ jq '.data.data[0].payload.data.config' /home/user/spike/fabric-samples/test-network/channel-artifacts/config_block.json
+++ res=0
+[0;34mGenerating anchor peer update transaction for Org1 on channel spikech[0m
+++ jq '.channel_group.groups.Application.groups.Org1MSP.values += {"AnchorPeers":{"mod_policy": "Admins","value":{"anchor_peers": [{"host": "peer0.org1.example.com","port": 7051}]},"version": "0"}}' /home/user/spike/fabric-samples/test-network/channel-artifacts/Org1MSPconfig.json
+++ res=0
+++ configtxlator proto_encode --input /home/user/spike/fabric-samples/test-network/channel-artifacts/Org1MSPconfig.json --type common.Config --output /home/user/spike/fabric-samples/test-network/channel-artifacts/original_config.pb
+++ configtxlator proto_encode --input /home/user/spike/fabric-samples/test-network/channel-artifacts/Org1MSPmodified_config.json --type common.Config --output /home/user/spike/fabric-samples/test-network/channel-artifacts/modified_config.pb
+++ configtxlator compute_update --channel_id spikech --original /home/user/spike/fabric-samples/test-network/channel-artifacts/original_config.pb --updated /home/user/spike/fabric-samples/test-network/channel-artifacts/modified_config.pb --output /home/user/spike/fabric-samples/test-network/channel-artifacts/config_update.pb
+++ configtxlator proto_decode --input /home/user/spike/fabric-samples/test-network/channel-artifacts/config_update.pb --type common.ConfigUpdate --output /home/user/spike/fabric-samples/test-network/channel-artifacts/config_update.json
+++ jq .
++++ cat /home/user/spike/fabric-samples/test-network/channel-artifacts/config_update.json
+++ echo '{"payload":{"header":{"channel_header":{"channel_id":"spikech", "type":2}},"data":{"config_update":{' '"channel_id":' '"spikech",' '"isolated_data":' '{},' '"read_set":' '{' '"groups":' '{' '"Application":' '{' '"groups":' '{' '"Org1MSP":' '{' '"groups":' '{},' '"mod_policy":' '"",' '"policies":' '{' '"Admins":' '{' '"mod_policy":' '"",' '"policy":' null, '"version":' '"0"' '},' '"Endorsement":' '{' '"mod_policy":' '"",' '"policy":' null, '"version":' '"0"' '},' '"Readers":' '{' '"mod_policy":' '"",' '"policy":' null, '"version":' '"0"' '},' '"Writers":' '{' '"mod_policy":' '"",' '"policy":' null, '"version":' '"0"' '}' '},' '"values":' '{' '"MSP":' '{' '"mod_policy":' '"",' '"value":' null, '"version":' '"0"' '}' '},' '"version":' '"0"' '}' '},' '"mod_policy":' '"",' '"policies":' '{},' '"values":' '{},' '"version":' '"0"' '}' '},' '"mod_policy":' '"",' '"policies":' '{},' '"values":' '{},' '"version":' '"0"' '},' '"write_set":' '{' '"groups":' '{' '"Application":' '{' '"groups":' '{' '"Org1MSP":' '{' '"groups":' '{},' '"mod_policy":' '"Admins",' '"policies":' '{' '"Admins":' '{' '"mod_policy":' '"",' '"policy":' null, '"version":' '"0"' '},' '"Endorsement":' '{' '"mod_policy":' '"",' '"policy":' null, '"version":' '"0"' '},' '"Readers":' '{' '"mod_policy":' '"",' '"policy":' null, '"version":' '"0"' '},' '"Writers":' '{' '"mod_policy":' '"",' '"policy":' null, '"version":' '"0"' '}' '},' '"values":' '{' '"AnchorPeers":' '{' '"mod_policy":' '"Admins",' '"value":' '{' '"anchor_peers":' '[' '{' '"host":' '"peer0.org1.example.com",' '"port":' 7051 '}' ']' '},' '"version":' '"0"' '},' '"MSP":' '{' '"mod_policy":' '"",' '"value":' null, '"version":' '"0"' '}' '},' '"version":' '"1"' '}' '},' '"mod_policy":' '"",' '"policies":' '{},' '"values":' '{},' '"version":' '"0"' '}' '},' '"mod_policy":' '"",' '"policies":' '{},' '"values":' '{},' '"version":' '"0"' '}' '}}}}'
+++ configtxlator proto_encode --input /home/user/spike/fabric-samples/test-network/channel-artifacts/config_update_in_envelope.json --type common.Envelope --output /home/user/spike/fabric-samples/test-network/channel-artifacts/Org1MSPanchors.tx
+[34m2026-12-14 23:02:05.971 UTC 0001 INFO[0m [channelCmd] [34;1mInitCmdFactory[0m -> Endorser and orderer connections initialized
+[34m2026-12-14 23:02:05.981 UTC 0002 INFO[0m [channelCmd] [34;1mupdate[0m -> Successfully submitted channel update
+[0;32mAnchor peer set for org 'Org1MSP' on channel 'spikech'[0m
+[0;34mSetting anchor peer for org2...[0m
+[0;34mUsing organization 2[0m
+[0;34mFetching channel config for channel spikech[0m
+[0;34mUsing organization 2[0m
+[0;34mFetching the most recent configuration block for the channel[0m
+++ peer channel fetch config /home/user/spike/fabric-samples/test-network/channel-artifacts/config_block.pb -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com -c spikech --tls --cafile /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/tlsca/tlsca.example.com-cert.pem
+[34m2026-12-14 23:02:06.033 UTC 0001 INFO[0m [channelCmd] [34;1mInitCmdFactory[0m -> Endorser and orderer connections initialized
+[34m2026-12-14 23:02:06.035 UTC 0002 INFO[0m [cli.common] [34;1mreadBlock[0m -> Received block: 1
+[34m2026-12-14 23:02:06.036 UTC 0003 INFO[0m [channelCmd] [34;1mfetch[0m -> Retrieving last config block: 1
+[34m2026-12-14 23:02:06.037 UTC 0004 INFO[0m [cli.common] [34;1mreadBlock[0m -> Received block: 1
+[0;34mDecoding config block to JSON and isolating config to /home/user/spike/fabric-samples/test-network/channel-artifacts/Org2MSPconfig.json[0m
+++ configtxlator proto_decode --input /home/user/spike/fabric-samples/test-network/channel-artifacts/config_block.pb --type common.Block --output /home/user/spike/fabric-samples/test-network/channel-artifacts/config_block.json
+++ jq '.data.data[0].payload.data.config' /home/user/spike/fabric-samples/test-network/channel-artifacts/config_block.json
+++ res=0
+[0;34mGenerating anchor peer update transaction for Org2 on channel spikech[0m
+++ jq '.channel_group.groups.Application.groups.Org2MSP.values += {"AnchorPeers":{"mod_policy": "Admins","value":{"anchor_peers": [{"host": "peer0.org2.example.com","port": 9051}]},"version": "0"}}' /home/user/spike/fabric-samples/test-network/channel-artifacts/Org2MSPconfig.json
+++ res=0
+++ configtxlator proto_encode --input /home/user/spike/fabric-samples/test-network/channel-artifacts/Org2MSPconfig.json --type common.Config --output /home/user/spike/fabric-samples/test-network/channel-artifacts/original_config.pb
+++ configtxlator proto_encode --input /home/user/spike/fabric-samples/test-network/channel-artifacts/Org2MSPmodified_config.json --type common.Config --output /home/user/spike/fabric-samples/test-network/channel-artifacts/modified_config.pb
+++ configtxlator compute_update --channel_id spikech --original /home/user/spike/fabric-samples/test-network/channel-artifacts/original_config.pb --updated /home/user/spike/fabric-samples/test-network/channel-artifacts/modified_config.pb --output /home/user/spike/fabric-samples/test-network/channel-artifacts/config_update.pb
+++ configtxlator proto_decode --input /home/user/spike/fabric-samples/test-network/channel-artifacts/config_update.pb --type common.ConfigUpdate --output /home/user/spike/fabric-samples/test-network/channel-artifacts/config_update.json
+++ jq .
++++ cat /home/user/spike/fabric-samples/test-network/channel-artifacts/config_update.json
+++ echo '{"payload":{"header":{"channel_header":{"channel_id":"spikech", "type":2}},"data":{"config_update":{' '"channel_id":' '"spikech",' '"isolated_data":' '{},' '"read_set":' '{' '"groups":' '{' '"Application":' '{' '"groups":' '{' '"Org2MSP":' '{' '"groups":' '{},' '"mod_policy":' '"",' '"policies":' '{' '"Admins":' '{' '"mod_policy":' '"",' '"policy":' null, '"version":' '"0"' '},' '"Endorsement":' '{' '"mod_policy":' '"",' '"policy":' null, '"version":' '"0"' '},' '"Readers":' '{' '"mod_policy":' '"",' '"policy":' null, '"version":' '"0"' '},' '"Writers":' '{' '"mod_policy":' '"",' '"policy":' null, '"version":' '"0"' '}' '},' '"values":' '{' '"MSP":' '{' '"mod_policy":' '"",' '"value":' null, '"version":' '"0"' '}' '},' '"version":' '"0"' '}' '},' '"mod_policy":' '"",' '"policies":' '{},' '"values":' '{},' '"version":' '"0"' '}' '},' '"mod_policy":' '"",' '"policies":' '{},' '"values":' '{},' '"version":' '"0"' '},' '"write_set":' '{' '"groups":' '{' '"Application":' '{' '"groups":' '{' '"Org2MSP":' '{' '"groups":' '{},' '"mod_policy":' '"Admins",' '"policies":' '{' '"Admins":' '{' '"mod_policy":' '"",' '"policy":' null, '"version":' '"0"' '},' '"Endorsement":' '{' '"mod_policy":' '"",' '"policy":' null, '"version":' '"0"' '},' '"Readers":' '{' '"mod_policy":' '"",' '"policy":' null, '"version":' '"0"' '},' '"Writers":' '{' '"mod_policy":' '"",' '"policy":' null, '"version":' '"0"' '}' '},' '"values":' '{' '"AnchorPeers":' '{' '"mod_policy":' '"Admins",' '"value":' '{' '"anchor_peers":' '[' '{' '"host":' '"peer0.org2.example.com",' '"port":' 9051 '}' ']' '},' '"version":' '"0"' '},' '"MSP":' '{' '"mod_policy":' '"",' '"value":' null, '"version":' '"0"' '}' '},' '"version":' '"1"' '}' '},' '"mod_policy":' '"",' '"policies":' '{},' '"values":' '{},' '"version":' '"0"' '}' '},' '"mod_policy":' '"",' '"policies":' '{},' '"values":' '{},' '"version":' '"0"' '}' '}}}}'
+++ configtxlator proto_encode --input /home/user/spike/fabric-samples/test-network/channel-artifacts/config_update_in_envelope.json --type common.Envelope --output /home/user/spike/fabric-samples/test-network/channel-artifacts/Org2MSPanchors.tx
+[34m2026-12-14 23:02:06.167 UTC 0001 INFO[0m [channelCmd] [34;1mInitCmdFactory[0m -> Endorser and orderer connections initialized
+[34m2026-12-14 23:02:06.177 UTC 0002 INFO[0m [channelCmd] [34;1mupdate[0m -> Successfully submitted channel update
+[0;32mAnchor peer set for org 'Org2MSP' on channel 'spikech'[0m
+[0;32mChannel 'spikech' joined[0m

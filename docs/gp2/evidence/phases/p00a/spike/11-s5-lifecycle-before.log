@@ -1,0 +1,16 @@
+== S4 committed definition
+[0;34mUsing organization 1[0m
+{"sequence":1,"validation_parameter":"CiwSDBIKCAISAggAEgIIARoNEgsKB09yZzFNU1AQAxoNEgsKB09yZzJNU1AQAw==","approvals":{"Org1MSP":true,"Org2MSP":true,"Org3MSP":false,"Org4MSP":false}}
+PKG=spike_1.0:1dd9c1bb5eb8697553e9472b3206fe2e386c11265609550bd89b9cd2bcad0d1c
+== S5a approve sequence 2 by Org1 and Org2 under default channel LifecycleEndorsement (MAJORITY of 4 orgs)
+[0;34mUsing organization 1[0m
+[34m2026-12-14 23:04:51.557 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [c01b177b32cf67950af5ed05372b4e0cb2530e07b79c1cf762b59094b7e29aad] committed with status (VALID) at localhost:7051
+[0;34mUsing organization 2[0m
+[34m2026-12-14 23:04:52.124 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [cef40b22937a0fe8934a60d7eb439904a7ee2c7b746e5e4fd62fc269f15af375] committed with status (VALID) at localhost:9051
+[0;34mUsing organization 1[0m
+{"approvals":{"Org1MSP":true,"Org2MSP":true,"Org3MSP":false,"Org4MSP":false}}
+== S5b commit sequence 2 (expected to fail: needs 3 of 4 org approvals, Org3/Org4 have no peers to approve)
+[34m2026-12-14 23:04:52.742 UTC 0002 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [5a91149bca3186a354b8963753a27fe2da847513e85bfb3382d70231a00f417b] committed with status (ENDORSEMENT_POLICY_FAILURE) at localhost:9051
+Error: transaction invalidated with status (ENDORSEMENT_POLICY_FAILURE)
+== S5c Org3 admin tries approveformyorg via peer0.org1 (no Org3 peer)
+Error: proposal failed with status: 500 - Failed to authorize invocation due to failed ACL check: Failed deserializing proposal creator during channelless check policy with policy [Admins]: [expected MSP ID Org1MSP, received Org3MSP]

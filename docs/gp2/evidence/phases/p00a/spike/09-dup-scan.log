@@ -1,0 +1,4 @@
+block 11 txIndex 0 7ffe10b4f550 VALID PUT supplier~PO-9
+block 12 txIndex 0 7ffe10b4f550 DUPLICATE_TXID PUT supplier~PO-9
+block 12 txIndex 1 cf9c7aa52430 VALID PUT supplier~PO-10
+block 12 txIndex 2 cf9c7aa52430 DUPLICATE_TXID PUT supplier~PO-10

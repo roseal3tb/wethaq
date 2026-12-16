@@ -1,0 +1,91 @@
+19:12:37.376 E2E-P3 on Fabric, parts {
+  PE: 'SP-056',
+  PS: 'SP-057',
+  PD: 'SP-058',
+  PN: 'SP-059',
+  run: 'MXP2WHPO'
+}
+19:12:38.031 PASS SetPolicy LOC-DS/SP-056 
+19:12:38.706 PASS SetPolicy LOC-DS/SP-057 
+19:12:39.370 PASS SetPolicy LOC-DS/SP-058 
+19:12:39.926 PASS SetPolicy LOC-DS/SP-059 
+19:12:40.511 PASS RegisterOpeningStock SP-056=2 
+19:12:41.185 PASS submit SP-056 x5 
+19:12:41.888 PASS approve RQ-2026-000224 5 
+19:12:42.561 PASS submit SP-056 x3 
+19:12:43.262 PASS approve RQ-2026-000225 3 
+19:12:43.578 PASS two shortfall needs of 3 + 3 (shortfall 6) {"NA":{"needId":"PN-2026-000278","partId":"SP-056","partName":"Trim Actuator","locationId":"LOC-CW","qty":3,"unordered":3,"onOrder":0,"delivered":0,"closed":0,"source":"shortfall","requestId":"RQ-2026-000224","status":"Raised"},"NB":{"needId":"PN-2026-000279","partId":"SP-056","partName":"Trim Actuator","locationId":"LOC-CW","qty":3,"unordered":3,"onOrder":0,"delivered":0,"closed":0,"source":"shortfall","requestId":"RQ-2026-000225","status":"Raised"}}
+19:12:43.584 PASS stock shortfall 6 
+19:12:44.135 PASS the approver who raised the need cannot decide it: 403 SOD_VIOLATION, recorded (CT-14-1) {"http":403,"state":"rejected","rule":"SOD_VIOLATION"}
+19:12:44.683 PASS second manager approves PN-2026-000278 
+19:12:45.229 PASS second manager approves PN-2026-000279 
+19:12:45.234 PASS Management issuing a purchase order: 403 (only Procurement) 403
+19:12:45.782 PASS more than unordered is a recorded rejection (CT-X11) {"state":"rejected","rule":"QtyExceedsUnordered"}
+19:12:46.441 PASS Procurement issues one order for both needs 
+19:12:46.451 PASS PO-2026-000002 Issued, 6, links in issue order {"status":"Issued","links":[{"needId":"PN-2026-000278","qty":3,"delivered":0,"returned":0,"open":3,"needStatus":"Ordered","source":"shortfall","requestId":"RQ-2026-000224"},{"needId":"PN-2026-000279","qty":3,"delivered":0,"returned":0,"open":3,"needStatus":"Ordered","source":"shortfall","requestId":"RQ-2026-000225"}]}
+19:12:46.461 PASS needs Ordered, stock onOrder 6 
+19:12:46.474 PASS after issue: PO-INV-1, PN-INV-1, stock.onOrder = Σ open orders = Σ need onOrder (SP-056) {"onOrder":6,"open":6,"needOnOrder":6,"badPo":[],"badPn":[]}
+19:12:46.478 PASS another supplier: GET order is 404 (CT-17-1) 
+19:12:46.485 PASS another supplier: respond is 404 
+19:12:46.492 PASS another supplier: ship is 404 
+19:12:46.493 PASS a supplier token cannot read the operations portal 
+19:12:47.043 PASS shipping before acceptance is a recorded rejection {"state":"rejected","rule":"InvalidState"}
+19:12:47.597 PASS SUP-1 accepts 
+19:12:48.265 PASS SUP-1 ships 6 
+19:12:48.274 PASS SH-2026-000228 In Transit, awaiting 6, no carrier {"status":"In Transit","awaiting":6}
+19:12:48.276 PASS a supplier cannot receive (403) 
+19:12:48.955 PASS receive 5 + 1 damaged 
+19:12:48.975 PASS FIFO: the older request gets 3, the next 2 (one still waiting) {"A":{"unallocated":0,"reserved":5,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},"B":{"unallocated":1,"reserved":2,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0}}
+19:12:48.980 PASS stock: onHand 7, reserved 7, quarantined 1, onOrder 1, shortfall 1 {"partId":"SP-056","name":"Trim Actuator","locationId":"LOC-CW","serialized":false,"onHand":7,"reserved":7,"available":0,"quarantined":1,"inTransit":0,"onOrder":1,"shortfall":1,"ip":0,"waitingRequests":1,"allocationPending":false,"openingBalance":{"qty":2,"synthetic":true}}
+19:12:48.988 PASS order: 5 accepted, 1 disputed; links filled in issue order {"q":{"unshipped":0,"inTransit":0,"disputed":1,"accepted":5,"shortClosed":0,"declined":0},"links":[{"needId":"PN-2026-000278","qty":3,"delivered":3,"returned":0,"open":0,"needStatus":"Closed – Fulfilled","source":"shortfall","requestId":"RQ-2026-000224"},{"needId":"PN-2026-000279","qty":3,"delivered":2,"returned":0,"open":1,"needStatus":"Ordered","source":"shortfall","requestId":"RQ-2026-000225"}]}
+19:12:49.001 PASS after receipt: PO-INV-1, PN-INV-1, stock.onOrder = Σ open orders = Σ need onOrder (SP-056) {"onOrder":1,"open":1,"needOnOrder":1,"badPo":[],"badPn":[]}
+19:12:49.559 PASS Settle on an inbound discrepancy is a recorded rejection {"state":"rejected","rule":"ResolutionNotAllowed"}
+19:12:50.222 PASS Replace 1 
+19:12:50.235 PASS Replace: back to not shipped, onOrder unchanged {"status":"Partially Shipped","q":{"unshipped":1,"inTransit":0,"disputed":0,"accepted":5,"shortClosed":0,"declined":0}}
+19:12:50.902 PASS SUP-1 ships the replacement 
+19:12:51.593 PASS receive the replacement 
+19:12:51.600 PASS PO-2026-000002 Closed, accepted 6, shipped history 7 {"status":"Closed","q":{"unshipped":0,"inTransit":0,"disputed":0,"accepted":6,"shortClosed":0,"declined":0},"h":{"shipped":7,"rejected":1,"shortDeclared":0,"found":0,"replaced":1,"closedShort":0}}
+19:12:51.615 PASS both needs Closed – Fulfilled {"a":"Closed – Fulfilled","b":"Closed – Fulfilled"}
+19:12:51.622 PASS RQ-2026-000225 fully reserved {"status":"Reserved","q":{"unallocated":0,"reserved":3,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0}}
+19:12:51.626 PASS stock: onHand 8, onOrder 0, shortfall 0 {"partId":"SP-056","name":"Trim Actuator","locationId":"LOC-CW","serialized":false,"onHand":8,"reserved":8,"available":0,"quarantined":0,"inTransit":0,"onOrder":0,"shortfall":0,"ip":0,"waitingRequests":0,"allocationPending":false,"openingBalance":{"qty":2,"synthetic":true}}
+19:12:51.635 PASS after close: PO-INV-1, PN-INV-1, stock.onOrder = Σ open orders = Σ need onOrder (SP-056) {"onOrder":0,"open":0,"needOnOrder":0,"badPo":[],"badPn":[]}
+19:12:52.191 PASS Warehouse raises a manual need of 4 
+19:12:52.744 PASS Management approves it 
+19:12:53.419 PASS order to SUP-2 
+19:12:54.081 PASS SUP-2 declines with a reason 
+19:12:54.098 PASS decline: the need is orderable again, onOrder 0, order Declined (CT-PN-1) {"status":"Approved","q":{"unordered":4,"onOrder":0,"delivered":0,"closed":0}}
+19:12:54.661 PASS a manual need cannot close as Covered (CT-PN-8) {"state":"rejected","rule":"CoveredNotAllowed"}
+19:12:55.338 PASS order again to SUP-1 
+19:12:56.000 PASS SUP-1 accepts 
+19:12:56.665 PASS SUP-1 ships 4 
+19:12:57.351 PASS receive 3, final (1 short) 
+19:12:58.015 PASS CloseShort 1 
+19:12:58.030 PASS CloseShort: order Closed, the unit goes back to the need as unordered {"q":{"unordered":1,"onOrder":0,"delivered":3,"closed":0},"status":"Approved"}
+19:12:58.583 PASS Procurement closes the last unit 
+19:12:58.588 PASS every unit of the need has a fate: 3 delivered + 1 closed {"status":"Closed – Partially Fulfilled","q":{"unordered":0,"onOrder":0,"delivered":3,"closed":1}}
+19:12:58.599 PASS decline path: PO-INV-1, PN-INV-1, stock.onOrder = Σ open orders = Σ need onOrder (SP-058) {"onOrder":0,"open":0,"needOnOrder":0,"badPo":[],"badPn":[]}
+19:12:59.140 PASS need for the serialized part 
+19:12:59.684 PASS approve it 
+19:13:00.345 PASS order serialized 
+19:13:01.020 PASS accept 
+19:13:01.670 PASS ship 1 with a serial 
+19:13:02.229 PASS a serial already on the ledger is DuplicateSerial (CT-18-2) {"state":"rejected","rule":"DuplicateSerial"}
+19:13:02.895 PASS ship the second unit 
+19:13:03.444 PASS a serial of another shipment is SerialNotInShipment (CT-22-3) {"state":"rejected","rule":"SerialNotInShipment"}
+19:13:04.114 PASS receive the first unit by serial 
+19:13:04.794 PASS second shipment: final, nothing there 
+19:13:04.804 PASS one SerialMismatch naming the missing serial (CT-SN-1) {"type":"SerialMismatch","expected":[{"serialNo":"SN3-MXP2WHPO-B","resolved":false}]}
+19:13:05.357 PASS Found with a serial not in the discrepancy is a recorded rejection (CT-SN-5) {"state":"rejected","rule":"ResolutionSerialMismatch"}
+19:13:06.017 PASS Found by serial 
+19:13:06.034 PASS order Closed, both serials In Stock [{"serialNo":"SN3-MXP2WHPO-A","events":["Listed","Received"],"status":"In Stock"},{"serialNo":"SN3-MXP2WHPO-B","events":["Listed","Held","Found"],"status":"In Stock"}]
+19:13:06.047 PASS serialized: PO-INV-1, PN-INV-1, stock.onOrder = Σ open orders = Σ need onOrder (SP-057) {"onOrder":0,"open":0,"needOnOrder":0,"badPo":[],"badPn":[]}
+19:13:06.593 PASS NFR need 
+19:13:07.138 PASS approve NFR need 
+19:13:07.805 PASS NFR order 
+19:13:08.367 PASS accept NFR order 
+19:13:09.033 PASS ship 50 
+19:13:42.569 PASS NFR-03: 50/50 receipts committed, order Closed 
+19:13:42.583 PASS after NFR: PO-INV-1, PN-INV-1, stock.onOrder = Σ open orders = Σ need onOrder (SP-059) {"onOrder":0,"open":0,"needOnOrder":0,"badPo":[],"badPn":[]}
+19:13:42.583 NFR-03 ReceiveSupply (submit -> committed and projected, ms) { n: 50, p50: 671, p95: 688, max: 690 }
+19:13:42.583 PASS NFR-03 p95 under 3 s {"p95":688}
+19:13:42.583 E2E-P3: ALL PASSED

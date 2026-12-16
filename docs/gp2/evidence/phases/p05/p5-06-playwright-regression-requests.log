@@ -1,0 +1,8 @@
+
+Running 3 tests using 1 worker
+
+  ✓  1 e2e-gp2/requests.spec.ts:30:3 › request and approval › U-01: a requester submits a request and sees it confirmed on the ledger (U-03 detail) (7.0s)
+  ✓  2 e2e-gp2/requests.spec.ts:59:3 › request and approval › M-01/M-02: Management reviews (rules, warning) and approves; the QuantityBar shows the seven states (5.2s)
+  ✓  3 e2e-gp2/requests.spec.ts:86:3 › request and approval › M-03, M-06, M-07, W-01, W-02 load for Management and pass axe (8.4s)
+
+  3 passed (22.0s)

@@ -1,0 +1,86 @@
+[
+  {
+    "block": 5,
+    "txIndex": 0,
+    "txId": "e3efbdf74831ac45b261ef64d33488fb39fddd74c7d172967c050657c6d5dc13",
+    "type": 3,
+    "code": 0,
+    "writes": [
+      {
+        "ns": "_lifecycle",
+        "key": "namespaces/fields/spike/Collections",
+        "isDelete": false,
+        "value": "\u0012\u0000"
+      },
+      {
+        "ns": "_lifecycle",
+        "key": "namespaces/fields/spike/EndorsementInfo",
+        "isDelete": false,
+        "value": "\u0012\u000b\n\u00031.0\u001a\u0004escc"
+      },
+      {
+        "ns": "_lifecycle",
+        "key": "namespaces/fields/spike/Sequence",
+        "isDelete": false,
+        "value": "\b\u0001"
+      },
+      {
+        "ns": "_lifecycle",
+        "key": "namespaces/fields/spike/ValidationInfo",
+        "isDelete": false,
+        "value": "\u00126\n\u0004vscc\u0012.\n,\u0012\f\u0012\n\b\u0002\u0012\u0002\b\u0000\u0012\u0002\b\u0001\u001a\r\u0012\u000b\n\u0007Org1MSP\u0010\u0003\u001a\r\u0012\u000b\n\u0007Org2MSP\u0010\u0003"
+      },
+      {
+        "ns": "_lifecycle",
+        "key": "namespaces/metadata/spike",
+        "isDelete": false,
+        "value": "\n\u0013ChaincodeDefinition\u0012\bSequence\u0012\u000fEndorsementInfo\u0012\u000eValidationInfo\u0012\u000bCollections"
+      }
+    ]
+  },
+  {
+    "block": 8,
+    "txIndex": 0,
+    "txId": "b25ee7efe576935431ebf4ff37aa6ff90226d4e4940f0e910e1a71eaef8e4994",
+    "type": 3,
+    "code": 0,
+    "writes": [
+      {
+        "ns": "spike",
+        "key": "supplier~PO-1",
+        "isDelete": false,
+        "value": "accepted"
+      }
+    ]
+  },
+  {
+    "block": 9,
+    "txIndex": 0,
+    "txId": "583804287c799218371e80aff09d07a5770f9cbc04089986ac83e1bc052744e4",
+    "type": 3,
+    "code": 0,
+    "writes": [
+      {
+        "ns": "spike",
+        "key": "carrier~SHP-1",
+        "isDelete": false,
+        "value": "picked-up"
+      }
+    ]
+  },
+  {
+    "block": 10,
+    "txIndex": 0,
+    "txId": "56c18afaaf6659da88e2f9a91e8a858dad07a9b19c071e97a04e0aae90b41ae0",
+    "type": 3,
+    "code": 0,
+    "writes": [
+      {
+        "ns": "spike",
+        "key": "supplier~PO-1",
+        "isDelete": true,
+        "value": null
+      }
+    ]
+  }
+]

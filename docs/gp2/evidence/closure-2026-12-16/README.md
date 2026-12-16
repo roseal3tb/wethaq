@@ -36,6 +36,7 @@ deployment.
 | cl-24-security-api-switch-off | GP1 /api/auth/switch probe + gf-sec-api.mjs, API DEMO_ROLE_SWITCH=false | 761343a (= 9459aed) | switch refused 15/15 (403 "Role switching is disabled") from management, planner, receiver; Admin-only POST /users 403 for each; GP2 matrix 82 routes, 581 calls all 403, 0 operations recorded, 12 PASS 0 FAIL. A first probe on the wrong base path (/api/v1, all 404) is kept and marked |
 | cl-25-security-chaincode-rerun | gf-sec-cc.mts on chaincode 1.6 | 761343a | 204 refused, 0 accepted (with SEC_REQUEST); two earlier attempts kept: module path error, and a run without SEC_REQUEST (200 write checks only) |
 | cl-26-admin-concurrency-switch-off | evaluation/closure/admin-concurrency.mjs, scratch copy closure_conc, API DEMO_ROLE_SWITCH=false | 761343a | 16 passed, 0 failed (same cases as cl-01) |
+| cl-27-docs-only-and-secret-scan | git diff against main 5e2a49d, secret patterns of the CI job plus demo password, JWTs, bcrypt hashes and env secrets | evidence + handover commits | nothing outside docs/ and evaluation/ changed (evaluation/ only new script copies); 0 matches |
 
 ## Run settings
 

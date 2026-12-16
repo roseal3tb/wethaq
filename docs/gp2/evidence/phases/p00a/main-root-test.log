@@ -1,0 +1,13 @@
+
+> wethaq-logistics-dashboard@1.0.0 test
+> vitest run
+
+
+ RUN  v4.1.12 /home/user/p00a/main
+
+
+ Test Files  3 passed (3)
+      Tests  20 passed (20)
+   Start at  22:42:04
+   Duration  238ms (transform 262ms, setup 0ms, import 315ms, tests 56ms, environment 0ms)
+

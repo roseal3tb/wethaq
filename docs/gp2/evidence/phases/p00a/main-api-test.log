@@ -1,0 +1,13 @@
+
+> wethaq-api@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.12 /home/user/p00a/main/wethaq-api
+
+
+ Test Files  12 passed | 1 skipped (13)
+      Tests  134 passed | 9 skipped (143)
+   Start at  22:42:08
+   Duration  12.41s (transform 899ms, setup 0ms, import 2.84s, tests 30.84s, environment 1ms)
+

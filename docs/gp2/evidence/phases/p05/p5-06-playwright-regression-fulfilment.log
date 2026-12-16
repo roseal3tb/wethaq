@@ -1,0 +1,10 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 e2e-gp2/fulfilment.spec.ts:58:3 › fulfilment and dispatch › W-02 -> W-03: the Warehouse dispatches part of a reserved request in four steps (10.5s)
+  ✓  2 e2e-gp2/fulfilment.spec.ts:83:3 › fulfilment and dispatch › W-04 lists the shipment and GP1 shipments as Legacy; W-01 shows in transit; the request shows its shipment (8.0s)
+  ✓  3 e2e-gp2/fulfilment.spec.ts:98:3 › fulfilment and dispatch › U-03: the unit sees the shipment on its request (2.1s)
+  -  4 e2e-gp2/fulfilment.spec.ts:105:3 › fulfilment and dispatch › W-03 SerialEntry: a serialized part needs one serial per unit
+
+  1 skipped
+  3 passed (22.0s)

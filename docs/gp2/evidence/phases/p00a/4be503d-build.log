@@ -1,0 +1,18 @@
+
+> wethaq-logistics-dashboard@1.0.0 build
+> tsc -b && vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 2115 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                          1.49 kB │ gzip:   0.69 kB
+dist/assets/index-CM36d2VK.css         132.09 kB │ gzip:  28.34 kB
+dist/assets/vendor-7e3ynHB7.js           3.51 kB │ gzip:   1.49 kB
+dist/assets/vendor-icons-BK5euffM.js    22.29 kB │ gzip:   4.53 kB
+dist/assets/vendor-ui-D0L3soLw.js      111.81 kB │ gzip:  36.99 kB
+dist/assets/vendor-react-BeoS9LiE.js   183.41 kB │ gzip:  60.41 kB
+dist/assets/index-CqKf-sjy.js          212.18 kB │ gzip:  58.55 kB
+dist/assets/vendor-charts-D0M-RggO.js  442.11 kB │ gzip: 116.95 kB
+✓ built in 3.54s

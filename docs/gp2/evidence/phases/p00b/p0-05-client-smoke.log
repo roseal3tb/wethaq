@@ -1,0 +1,4 @@
+Org1MSP wq-management: evaluate GetHistory via peer0.org1 OK ([])
+Org2MSP wq-requester-LOC-DS: evaluate GetHistory via peer0.org1 OK ([])
+Org3MSP wq-supplier-SUP-1: evaluate GetHistory via peer0.org1 OK ([])
+Org4MSP wq-delivery-CAR-1: evaluate GetHistory via peer0.org1 OK ([])
