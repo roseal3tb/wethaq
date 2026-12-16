@@ -54,8 +54,9 @@ export function AdminUsers() {
               <td>{scopeText(a.scope, scopes.data)}</td>
               <td>{a.active ? (a.mustChangePassword ? 'Active · temporary password' : 'Active') : 'Deactivated'}</td>
               <td className="gp2-actions">{a.id === user.id ? <span className="gp2-muted">Your account</span> :
-                <button type="button" className="gp2-btn gp2-btn-secondary" aria-expanded={editing === a.id} aria-controls={`edit-${a.id}`} onClick={() => setEditing(editing === a.id ? null : a.id)}>
-                  {editing === a.id ? 'Close' : 'Edit'}<span className="gp2-sr"> {a.name}</span></button>}</td>
+                <button type="button" className="gp2-btn gp2-btn-secondary" aria-expanded={editing === a.id} aria-controls={`edit-${a.id}`}
+                  aria-label={`${editing === a.id ? 'Close' : 'Edit'} ${a.name}`} onClick={() => setEditing(editing === a.id ? null : a.id)}>
+                  {editing === a.id ? 'Close' : 'Edit'}</button>}</td>
             </tr>
             {editing === a.id && scopes.data && <tr id={`edit-${a.id}`}><td colSpan={6}>
               <EditAccount account={a} scopes={scopes.data} onSaved={() => { reload(); }} onReset={p => setSecret({ email: a.email, password: p })} />
