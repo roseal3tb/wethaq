@@ -31,6 +31,8 @@ deployment.
 | cl-19-nfr03-receive-supply-concurrent | evaluation/gf/gf-nfr03-receive-supply.mjs SP-091, DEMO_ROLE_SWITCH=false | b7f4f61 | ReceiveSupply 10 concurrent x 10 on one stock key: 100/100 committed, p50 2535, p95 5243, max 5295 ms (over the 2 s target, as for Approve, Dispatch, ConfirmReceipt); MVCC 450 of 550 attempts; on hand +100 as expected |
 | cl-20-p05-a11y | gf-a11y.spec.ts, new P-05 test (GP1 /forecasts) | b7f4f61 + test | FAILED, kept: colour contrast below 4.5:1 (sidebar year, eyebrow, chart labels, footer and others), a button whose name lacks its visible text, a scrollable table not reachable by keyboard, 75 px page overflow at 320 px. GP1 page, not changed. |
 | cl-21-sensitive-data-scan | grep over every file the branch adds or changes | branch head | no keys, tokens, real hashes, demo password, JWT secret or pepper; hits reviewed in the log |
+| cl-22-p05-a11y-after-fix | gf-a11y.spec.ts full (8 GP2 screens + P-05), then P-05 alone after the theme-transition wait | P-05 fix (on top of 3956ddb) | first full run: GP2 8 passed, P-05 failed only on dark .breadcrumbs measured mid colour transition (kept); after an 800 ms wait for the GP1 theme transition, P-05 passed: 0 axe violations light and dark, no overflow at 320 px |
+| cl-23-gp1-regression-after-p05-fix | tsc, root unit tests, eslint on changed files, GP1 Playwright e2e (all four viewports) | P-05 fix | tsc ok, 61 unit tests passed, eslint clean, GP1 e2e 58 passed / 2 skipped (by design); the first GP1 attempt did not start a browser (sandbox has no bundled headless shell) and is kept in the log |
 
 ## Run settings
 
@@ -67,3 +69,7 @@ E-06). After the snapshot, cl-19 wrote on the same sandbox with an unused part (
 touched. A fresh dump was taken first: p00b-before-receive-supply.dump.
 
 No E-04 or screen-reader result is recorded here: those sessions are run by the team.
+
+## P-05 fix (after cl-20, Sara chose to fix rather than document)
+
+GP1 /forecasts only received presentation and naming changes; no behaviour, data or route changed. `src/theme/a11y-contrast.css` darkens light-theme secondary text (and lightens two dark-theme labels) to at least 4.5:1, wraps the long data-source badge and narrows the header controls below 380 px. The three Forecasts tables are now focusable named regions. The role button's avatar initial is drawn by CSS and a space separates "DEMO ROLE" from the role, so the visible label is part of the accessible name ("Demo role: …", which GP1 tests rely on, is unchanged). The cl-20 dark-theme counts were partly taken mid colour transition; the real dark failures (sidebar year, bell count, filter heading) were confirmed with a settled page before the fix.

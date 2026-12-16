@@ -8,10 +8,10 @@ export function RoleSelector({ value, onChange, form = false }: { value: Role; o
   return <DropdownMenu.Root>
     <DropdownMenu.Trigger asChild>
       <button type="button" className={form ? 'w-role-trigger w-role-form' : 'w-role-trigger w-role-header'} aria-label={'Demo role: ' + display}>
-        {!form && <span className="w-role-avatar" aria-hidden="true">{identities[value].name.split(' ').slice(-1)[0]?.charAt(0) || 'W'}</span>}
+        {!form && <span className="w-role-avatar" aria-hidden="true" data-initial={identities[value].name.split(' ').slice(-1)[0]?.charAt(0) || 'W'} />}
         {form && <UserRound size={17} aria-hidden="true" />}
         <span className="w-role-label">
-          {!form && <small>DEMO ROLE</small>}
+          {!form && <small>DEMO ROLE</small>}{!form && ' '}
           <strong>{display}</strong>
         </span>
         <ChevronDown size={17} className="w-role-chevron" aria-hidden="true" />

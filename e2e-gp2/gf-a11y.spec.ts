@@ -98,6 +98,8 @@ test('E-06 P-05 Forecast Evaluation (GP1 /forecasts) as management@wethaq.demo',
   await page.waitForTimeout(1500);
   for (const theme of ['light', 'dark']) {
     await page.evaluate(t => { localStorage.setItem('wethaq.theme', t); document.documentElement.dataset.theme = t; }, theme);
+    // GP1 pages animate text colour on a theme change (appearance.css); measure the settled colours, not a frame mid-transition
+    await page.waitForTimeout(800);
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     problems.push(...r.violations.map(v => `/forecasts ${theme}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`));
   }

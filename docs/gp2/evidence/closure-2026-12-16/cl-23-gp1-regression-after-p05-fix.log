@@ -1,0 +1,82 @@
+# cl-23 GP1 regression after the P-05 fix: typecheck, lint, unit, GP1 Playwright e2e (2026-12-16T14:15:46Z)
+tsc exit 0
+(no npm lint script in package.json; eslint run on the changed files below)
+ Test Files  8 passed (8)
+      Tests  61 passed (61)
+   Start at  14:15:54
+   Duration  668ms (transform 457ms, setup 0ms, import 629ms, tests 133ms, environment 1ms)
+
+# First GP1 Playwright attempt with playwright.config.ts unchanged: every test failed at browserType.launch
+# ("Executable doesn't exist at /opt/pw-browsers/chromium_headless_shell-1255"); no test ran. Tail of that output kept as is:
+    [tablet-768] › e2e/responsive.spec.ts:162:1 › Mobile navigation can be dismissed and returns keyboard focus 
+    [tablet-768] › e2e/responsive.spec.ts:180:1 › Reduced motion turns off dashboard entrance and sidebar transitions 
+    [tablet-768] › e2e/responsive.spec.ts:193:1 › Theme switches animate on login and overview without changing the login layout 
+    [tablet-768] › e2e/theme-parity.spec.ts:76:1 › Light and dark modes preserve identical UI geometry on all four pages 
+    [tablet-768] › e2e/workflows.spec.ts:13:1 › Direct links resume after sign-in and restricted pages retain role navigation 
+    [tablet-768] › e2e/workflows.spec.ts:35:1 › A simulated request becomes a received shipment with three committed ledger entries 
+    [tablet-768] › e2e/workflows.spec.ts:81:1 › Alert acknowledgment updates the badge and the alert export follows the filter 
+    [tablet-768] › e2e/workflows.spec.ts:105:1 › A rejected demonstration attempt opens its own ledger record even with an existing search 
+    [tablet-768] › e2e/workflows.spec.ts:120:1 › Login rejects malformed email and renders the decorative login animation 
+    [tablet-768] › e2e/workflows.spec.ts:136:1 › The forecast chart has a table alternative and panel headings sit under the page heading (NFR2) 
+    [desktop-1440] › e2e/responsive.spec.ts:69:3 › Dark theme has no mobile/desktop horizontal overflow and consistent prototype branding 
+    [desktop-1440] › e2e/responsive.spec.ts:69:3 › Light theme has no mobile/desktop horizontal overflow and consistent prototype branding 
+    [desktop-1440] › e2e/responsive.spec.ts:110:1 › Role menu is native-theme-free, navigable and closes with Escape 
+    [desktop-1440] › e2e/responsive.spec.ts:125:1 › All three workflow areas stay reachable at narrow viewports 
+    [desktop-1440] › e2e/responsive.spec.ts:141:1 › Overview controls carry the selected records and forecast into their modules 
+    [desktop-1440] › e2e/responsive.spec.ts:162:1 › Mobile navigation can be dismissed and returns keyboard focus 
+    [desktop-1440] › e2e/responsive.spec.ts:180:1 › Reduced motion turns off dashboard entrance and sidebar transitions 
+    [desktop-1440] › e2e/responsive.spec.ts:193:1 › Theme switches animate on login and overview without changing the login layout 
+    [desktop-1440] › e2e/theme-parity.spec.ts:76:1 › Light and dark modes preserve identical UI geometry on all four pages 
+    [desktop-1440] › e2e/workflows.spec.ts:13:1 › Direct links resume after sign-in and restricted pages retain role navigation 
+    [desktop-1440] › e2e/workflows.spec.ts:35:1 › A simulated request becomes a received shipment with three committed ledger entries 
+    [desktop-1440] › e2e/workflows.spec.ts:81:1 › Alert acknowledgment updates the badge and the alert export follows the filter 
+    [desktop-1440] › e2e/workflows.spec.ts:105:1 › A rejected demonstration attempt opens its own ledger record even with an existing search 
+    [desktop-1440] › e2e/workflows.spec.ts:120:1 › Login rejects malformed email and renders the decorative login animation 
+    [desktop-1440] › e2e/workflows.spec.ts:136:1 › The forecast chart has a table alternative and panel headings sit under the page heading (NFR2) 
+pw exit 1
+
+# GP1 Playwright e2e (playwright.config.ts with channel chrome via a local wrapper config; the sandbox has no bundled headless shell)
+  ✓  25 [mobile-430] › e2e/workflows.spec.ts:13:1 › Direct links resume after sign-in and restricted pages retain role navigation (4.8s)
+  ✓  24 [mobile-430] › e2e/theme-parity.spec.ts:76:1 › Light and dark modes preserve identical UI geometry on all four pages (8.2s)
+  ✓  27 [mobile-430] › e2e/workflows.spec.ts:81:1 › Alert acknowledgment updates the badge and the alert export follows the filter (2.1s)
+  ✓  28 [mobile-430] › e2e/workflows.spec.ts:105:1 › A rejected demonstration attempt opens its own ledger record even with an existing search (2.2s)
+  ✓  29 [mobile-430] › e2e/workflows.spec.ts:120:1 › Login rejects malformed email and renders the decorative login animation (1.6s)
+  ✓  30 [mobile-430] › e2e/workflows.spec.ts:136:1 › The forecast chart has a table alternative and panel headings sit under the page heading (NFR2) (2.2s)
+  ✓  26 [mobile-430] › e2e/workflows.spec.ts:35:1 › A simulated request becomes a received shipment with three committed ledger entries (11.9s)
+  ✓  31 [tablet-768] › e2e/responsive.spec.ts:69:3 › Dark theme has no mobile/desktop horizontal overflow and consistent prototype branding (5.6s)
+  ✓  33 [tablet-768] › e2e/responsive.spec.ts:110:1 › Role menu is native-theme-free, navigable and closes with Escape (2.9s)
+  ✓  32 [tablet-768] › e2e/responsive.spec.ts:69:3 › Light theme has no mobile/desktop horizontal overflow and consistent prototype branding (5.8s)
+  ✓  34 [tablet-768] › e2e/responsive.spec.ts:125:1 › All three workflow areas stay reachable at narrow viewports (5.1s)
+  -  36 [tablet-768] › e2e/responsive.spec.ts:162:1 › Mobile navigation can be dismissed and returns keyboard focus
+  ✓  37 [tablet-768] › e2e/responsive.spec.ts:180:1 › Reduced motion turns off dashboard entrance and sidebar transitions (1.8s)
+  ✓  35 [tablet-768] › e2e/responsive.spec.ts:141:1 › Overview controls carry the selected records and forecast into their modules (7.9s)
+  ✓  38 [tablet-768] › e2e/responsive.spec.ts:193:1 › Theme switches animate on login and overview without changing the login layout (4.1s)
+  ✓  40 [tablet-768] › e2e/workflows.spec.ts:13:1 › Direct links resume after sign-in and restricted pages retain role navigation (4.4s)
+  ✓  39 [tablet-768] › e2e/theme-parity.spec.ts:76:1 › Light and dark modes preserve identical UI geometry on all four pages (7.4s)
+  ✓  42 [tablet-768] › e2e/workflows.spec.ts:81:1 › Alert acknowledgment updates the badge and the alert export follows the filter (2.0s)
+  ✓  43 [tablet-768] › e2e/workflows.spec.ts:105:1 › A rejected demonstration attempt opens its own ledger record even with an existing search (2.1s)
+  ✓  44 [tablet-768] › e2e/workflows.spec.ts:120:1 › Login rejects malformed email and renders the decorative login animation (1.2s)
+  ✓  45 [tablet-768] › e2e/workflows.spec.ts:136:1 › The forecast chart has a table alternative and panel headings sit under the page heading (NFR2) (1.9s)
+  ✓  41 [tablet-768] › e2e/workflows.spec.ts:35:1 › A simulated request becomes a received shipment with three committed ledger entries (11.5s)
+  ✓  46 [desktop-1440] › e2e/responsive.spec.ts:69:3 › Dark theme has no mobile/desktop horizontal overflow and consistent prototype branding (5.4s)
+  ✓  48 [desktop-1440] › e2e/responsive.spec.ts:110:1 › Role menu is native-theme-free, navigable and closes with Escape (3.1s)
+  ✓  47 [desktop-1440] › e2e/responsive.spec.ts:69:3 › Light theme has no mobile/desktop horizontal overflow and consistent prototype branding (5.7s)
+  ✓  49 [desktop-1440] › e2e/responsive.spec.ts:125:1 › All three workflow areas stay reachable at narrow viewports (5.0s)
+  -  51 [desktop-1440] › e2e/responsive.spec.ts:162:1 › Mobile navigation can be dismissed and returns keyboard focus
+  ✓  52 [desktop-1440] › e2e/responsive.spec.ts:180:1 › Reduced motion turns off dashboard entrance and sidebar transitions (2.0s)
+  ✓  50 [desktop-1440] › e2e/responsive.spec.ts:141:1 › Overview controls carry the selected records and forecast into their modules (7.3s)
+  ✓  53 [desktop-1440] › e2e/responsive.spec.ts:193:1 › Theme switches animate on login and overview without changing the login layout (4.2s)
+  ✓  54 [desktop-1440] › e2e/theme-parity.spec.ts:76:1 › Light and dark modes preserve identical UI geometry on all four pages (7.4s)
+  ✓  55 [desktop-1440] › e2e/workflows.spec.ts:13:1 › Direct links resume after sign-in and restricted pages retain role navigation (4.4s)
+  ✓  57 [desktop-1440] › e2e/workflows.spec.ts:81:1 › Alert acknowledgment updates the badge and the alert export follows the filter (2.1s)
+  ✓  58 [desktop-1440] › e2e/workflows.spec.ts:105:1 › A rejected demonstration attempt opens its own ledger record even with an existing search (2.2s)
+  ✓  59 [desktop-1440] › e2e/workflows.spec.ts:120:1 › Login rejects malformed email and renders the decorative login animation (1.5s)
+  ✓  60 [desktop-1440] › e2e/workflows.spec.ts:136:1 › The forecast chart has a table alternative and panel headings sit under the page heading (NFR2) (2.0s)
+  ✓  56 [desktop-1440] › e2e/workflows.spec.ts:35:1 › A simulated request becomes a received shipment with three committed ledger entries (12.4s)
+
+  2 skipped
+  58 passed (2.4m)
+pw exit 0
+
+# eslint on changed files
+eslint exit 0

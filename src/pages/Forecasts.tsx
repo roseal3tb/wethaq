@@ -111,7 +111,7 @@ function RafForecastsView({ raf, rolling, provenance }: { raf: RafData; rolling:
         </label>)}
         <button className="table-toggle" onClick={() => setAsTable(value => !value)} aria-pressed={asTable}>{asTable ? 'View chart' : 'View as table'}</button>
       </div>
-      {asTable ? <div className="table-scroller"><table><thead><tr><th>MONTH</th><th>PHASE</th><th>ACTUAL</th>{rafModels.filter(model => show.includes(model)).map(model => <th key={model}>{rafModelLabel[model]}</th>)}</tr></thead><tbody>
+      {asTable ? <div className="table-scroller" tabIndex={0} role="region" aria-label="Forecast values by month"><table><thead><tr><th>MONTH</th><th>PHASE</th><th>ACTUAL</th>{rafModels.filter(model => show.includes(model)).map(model => <th key={model}>{rafModelLabel[model]}</th>)}</tr></thead><tbody>
         {points.map(point => <tr key={`${point.month}-${point.zone}`}><td>{point.month}</td><td>{point.zone}</td><td>{point.actual === undefined ? '—' : nf(point.actual, 2)}</td>{rafModels.filter(model => show.includes(model)).map(model => <td key={model}>{point[model] === undefined ? '—' : nf(point[model]!, 2)}</td>)}</tr>)}
       </tbody></table></div> : <RafForecastChart data={points} show={show} testStart={raf.meta.testMonths[0]} projectionStart={raf.futureMonths[0]} />}
       <div className="detail-grid" style={{ marginTop: 16 }}>
@@ -122,14 +122,14 @@ function RafForecastsView({ raf, rolling, provenance }: { raf: RafData; rolling:
       </div>
     </Panel>
     <Panel className="raf-model-comparison" title="Model comparison" subtitle="RAF test evaluation · 5,000 parts · Jul–Dec 2002">
-      <div className="table-scroller"><table><thead><tr><th>METHOD</th><th>MAE</th><th>RMSE</th><th>MASE</th><th title="Root mean squared scaled error — lower is better">RMSSE</th><th>BIAS (ME)</th><th>FORECAST / ACTUAL</th><th>COVERAGE¹</th></tr></thead><tbody>
+      <div className="table-scroller" tabIndex={0} role="region" aria-label="Model comparison table"><table><thead><tr><th>METHOD</th><th>MAE</th><th>RMSE</th><th>MASE</th><th title="Root mean squared scaled error — lower is better">RMSSE</th><th>BIAS (ME)</th><th>FORECAST / ACTUAL</th><th>COVERAGE¹</th></tr></thead><tbody>
         {raf.overall.map(row => <tr key={row.method}><td>{row.method}</td><td>{nf(row.mae, 3)}</td><td>{nf(row.rmse, 3)}</td><td>{nf(row.mase, 3)}</td><td>{nf(row.rmsse, 3)}</td><td>{nf(row.bias, 3)}</td><td>{nf(row.forecastActual, 2)}</td><td>{nf(row.coverage, 1)}%</td></tr>)}
       </tbody></table></div>
       <p className="subtle">MAE, RMSE, MASE and RMSSE: lower is better. The zero forecast is a reference that never predicts demand; its low error reflects the many zero months in the data, not useful forecasts.</p>
       <p className="subtle">¹ Coverage here means the percentage of parts whose total forecast demand is at least their observed 6-month demand; it does not measure prediction-interval calibration.</p>
     </Panel>
     <Panel className="raf-model-comparison raf-rolling" title="Rolling-origin evaluation" subtitle={`Four forecast origins (months ${rolling.origins.join(', ')}), 6-month horizon, 5,000 RAF series`}>
-      <div className="table-scroller"><table><thead><tr><th>METHOD</th><th title="Root mean squared scaled error — lower is better">MEAN RMSSE</th><th>RMSSE RANGE</th><th>MEAN MASE</th><th>MEAN FORECAST / ACTUAL</th><th>MEAN COVERAGE</th><th>RMSSE RANK BY ORIGIN ({rolling.origins.join(', ')})</th></tr></thead><tbody>
+      <div className="table-scroller" tabIndex={0} role="region" aria-label="Rolling-origin evaluation table"><table><thead><tr><th>METHOD</th><th title="Root mean squared scaled error — lower is better">MEAN RMSSE</th><th>RMSSE RANGE</th><th>MEAN MASE</th><th>MEAN FORECAST / ACTUAL</th><th>MEAN COVERAGE</th><th>RMSSE RANK BY ORIGIN ({rolling.origins.join(', ')})</th></tr></thead><tbody>
         {rollingRanked.map(method => <tr key={method}><td>{method}</td><td>{nf(rollingMean[method].RMSSE, 3)}</td><td>{nf(rollingMin[method].RMSSE, 3)}–{nf(rollingMax[method].RMSSE, 3)}</td><td>{nf(rollingMean[method].MASE, 3)}</td><td>{nf(rollingMean[method]['Forecast/Actual total'], 2)}</td><td>{nf(rollingMean[method]['Coverage % (sum fcst >= sum demand)'], 1)}%</td><td>{rollingOrigins.map(origin => rollingRanks[origin][method]).join(', ')}</td></tr>)}
       </tbody></table></div>
       <p className="subtle">Lower RMSSE and MASE are better. Coverage is the share of series whose total forecast is at least their total demand. Ranks are among the {rollingRanked.length} ranked methods{rollingReference.length ? `; the reference ${rollingReference.join(', ')} forecast (mean RMSSE ${rollingReference.map(method => nf(rollingMean[method].RMSSE, 3)).join(', ')}) is not ranked` : ''}. Results are offline analysis on historical RAF data, not live forecasts.</p>
