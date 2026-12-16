@@ -33,12 +33,16 @@ deployment.
 | cl-21-sensitive-data-scan | grep over every file the branch adds or changes | branch head | no keys, tokens, real hashes, demo password, JWT secret or pepper; hits reviewed in the log |
 | cl-22-p05-a11y-after-fix | gf-a11y.spec.ts full (8 GP2 screens + P-05), then P-05 alone after the theme-transition wait | P-05 fix (on top of 3956ddb) | first full run: GP2 8 passed, P-05 failed only on dark .breadcrumbs measured mid colour transition (kept); after an 800 ms wait for the GP1 theme transition, P-05 passed: 0 axe violations light and dark, no overflow at 320 px |
 | cl-23-gp1-regression-after-p05-fix | tsc, root unit tests, eslint on changed files, GP1 Playwright e2e (all four viewports) | P-05 fix | tsc ok, 61 unit tests passed, eslint clean, GP1 e2e 58 passed / 2 skipped (by design); the first GP1 attempt did not start a browser (sandbox has no bundled headless shell) and is kept in the log |
+| cl-24-security-api-switch-off | GP1 /api/auth/switch probe + gf-sec-api.mjs, API DEMO_ROLE_SWITCH=false | 761343a (= 9459aed) | switch refused 15/15 (403 "Role switching is disabled") from management, planner, receiver; Admin-only POST /users 403 for each; GP2 matrix 82 routes, 581 calls all 403, 0 operations recorded, 12 PASS 0 FAIL. A first probe on the wrong base path (/api/v1, all 404) is kept and marked |
+| cl-25-security-chaincode-rerun | gf-sec-cc.mts on chaincode 1.6 | 761343a | 204 refused, 0 accepted (with SEC_REQUEST); two earlier attempts kept: module path error, and a run without SEC_REQUEST (200 write checks only) |
+| cl-26-admin-concurrency-switch-off | evaluation/closure/admin-concurrency.mjs, scratch copy closure_conc, API DEMO_ROLE_SWITCH=false | 761343a | 16 passed, 0 failed (same cases as cl-01) |
 
 ## Run settings
 
 cl-01..cl-18 ran with DEMO_ROLE_SWITCH=true on the sandbox API (the switch only lets the GP1 dashboard change role;
 the GP2 portals and every script signed in per account). From cl-19 the API runs with DEMO_ROLE_SWITCH=false, as for
-the official human tests. Every run used PORTAL=all (all four portals in one API process on one machine): this says
+the official human tests. The critical security runs were repeated with false: cl-24 (API matrix, switch refused),
+cl-25 (chaincode) and cl-26 (admin concurrency and escalation); results match cl-08, cl-01 and cl-17. Every run used PORTAL=all (all four portals in one API process on one machine): this says
 nothing about running each organization's service with only its own keys.
 
 ## G2 concurrency (CT-X2) and NFR-03 are different measurements

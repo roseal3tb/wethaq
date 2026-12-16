@@ -1,0 +1,58 @@
+# cl-25 chaincode security sweep (gf-sec-cc.mts) at 761343a, chaincode wethaq 1.6 seq 6, 2026-12-16T15:27:29Z. Fabric identities, independent of the API's DEMO_ROLE_SWITCH (the API ran with false)
+node:internal/modules/package_json_reader:314
+  throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+        ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@grpc/grpc-js' imported from /home/user/roseal3tb/wethaq/evaluation/gf/gf-sec-cc.mts
+    at Object.getPackageJSONURL (node:internal/modules/package_json_reader:314:9)
+    at packageResolve (node:internal/modules/esm/resolve:772:81)
+    at moduleResolve (node:internal/modules/esm/resolve:859:18)
+    at defaultResolve (node:internal/modules/esm/resolve:989:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:783:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///home/user/p00a/main/wethaq-api/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:11092)
+    at resolveDirectorySync (file:///home/user/p00a/main/wethaq-api/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:12398)
+    at resolveTsPathsSync (file:///home/user/p00a/main/wethaq-api/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:13605) {
+  code: 'ERR_MODULE_NOT_FOUND'
+}
+
+Node.js v22.23.5
+exit 1
+
+## The first attempt above ran the script from evaluation/gf, where @grpc/grpc-js does not resolve (module error, no call made). Re-run with the same file copied into wethaq-api (as in cl-08):
+VoidOperation: allowed Org1MSP/reconciler; every other identity refused
+SetPolicy: allowed Org1MSP/management; every other identity refused
+SetConfig: allowed Org1MSP/management; every other identity refused
+RegisterOpeningStock: allowed Org1MSP/warehouse; every other identity refused
+SubmitRequest: allowed Org2MSP/requester; every other identity refused
+ApproveRequest: allowed Org1MSP/management; every other identity refused
+RejectRequest: allowed Org1MSP/management; every other identity refused
+CancelRequest: allowed Org2MSP/requester; every other identity refused
+RequestCancellation: allowed Org2MSP/requester; every other identity refused
+DecideCancellation: allowed Org1MSP/management; every other identity refused
+DispatchShipment: allowed Org1MSP/warehouse; every other identity refused
+ContinueAllocation: allowed Org1MSP/warehouse; every other identity refused
+RaisePurchaseNeed: allowed Org1MSP/warehouse; every other identity refused
+DecidePurchaseNeed: allowed Org1MSP/management; every other identity refused
+IssuePurchaseOrder: allowed Org1MSP/procurement; every other identity refused
+RejectPurchase: allowed Org1MSP/procurement; every other identity refused
+RespondToPurchaseOrder: allowed Org3MSP/supplier; every other identity refused
+ShipPurchaseOrder: allowed Org3MSP/supplier; every other identity refused
+ReceiveSupply: allowed Org1MSP/warehouse; every other identity refused
+ResolveDiscrepancy: allowed Org1MSP/management; every other identity refused
+AssignCarrier: allowed Org1MSP/warehouse; every other identity refused
+RespondToAssignment: allowed Org4MSP/delivery; every other identity refused
+RecordTransport: allowed Org4MSP/delivery; every other identity refused
+ConfirmReceipt: allowed Org2MSP/receiver; every other identity refused
+SettleQuantity: allowed Org1MSP/management; every other identity refused
+chaincode direct calls: 200 refused as expected, 0 not
+exit 0
+
+## Second run without SEC_REQUEST skipped the 4 out-of-scope read checks (200 = write checks only). Full re-run with SEC_REQUEST=RQ-2026-000566 (a LOC-DS request, as in cl-08):
+PASS GetObject req RQ-2026-000566 as wq-requester-LOC-DC: 2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, NOT_FOUND_OR_OUT_OF_SCOPE | chaincode respo
+PASS GetObject req RQ-2026-000566 as wq-supplier-SUP-1: 2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, NOT_FOUND_OR_OUT_OF_SCOPE | chaincode respo
+PASS GetObject req RQ-2026-000566 as wq-delivery-CAR-1: 2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, NOT_FOUND_OR_OUT_OF_SCOPE | chaincode respo
+PASS GetObject req RQ-2026-000566 as its own unit: readable
+chaincode direct calls: 204 refused as expected, 0 not
+exit 0
