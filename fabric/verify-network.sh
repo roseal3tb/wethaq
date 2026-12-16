@@ -36,7 +36,8 @@ done
 # GP2 (P0-05): the client-only organizations, the channel's endorsement policies and the role identities.
 peer_env 1
 peer channel fetch config "$NET/channel-artifacts/verify_block.pb" -c "$CHANNEL" $(orderer_args) >/dev/null 2>&1
-cfg=$(configtxlator proto_decode --input "$NET/channel-artifacts/verify_block.pb" --type common.Block | jq '.data.data[0].payload.data.config.channel_group.groups.Application')
+configtxlator proto_decode --input "$NET/channel-artifacts/verify_block.pb" --type common.Block --output "$NET/channel-artifacts/verify_block.json"
+cfg=$(jq '.data.data[0].payload.data.config.channel_group.groups.Application' "$NET/channel-artifacts/verify_block.json")
 members=$(echo "$cfg" | jq -r '.groups | keys | join(" ")')
 if [ "$members" = "Org1MSP Org2MSP Org3MSP Org4MSP" ]; then ok "channel members: $members"; else bad "channel members are '$members' (expected Org1MSP..Org4MSP)"; fi
 for p in Endorsement LifecycleEndorsement; do
