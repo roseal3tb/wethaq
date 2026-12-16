@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 e2e-gp2/procurement.spec.ts:35:3 › procurement and supplier › W-06: the Warehouse raises a need; M-04: the same account cannot decide, a second manager approves (7.6s)
+  ✓  2 e2e-gp2/procurement.spec.ts:57:3 › procurement and supplier › P-01..P-03: Procurement sees the coverage and issues the order (4.2s)
+  ✓  3 e2e-gp2/procurement.spec.ts:77:3 › procurement and supplier › S-01..S-03: another supplier cannot see the order; SUP-1 accepts and ships (5.7s)
+  ✓  4 e2e-gp2/procurement.spec.ts:99:3 › procurement and supplier › W-05 / W-09: the Warehouse receives 2 + 1 damaged; M-05: Management closes the damaged unit short (6.4s)
+
+  4 passed (25.0s)

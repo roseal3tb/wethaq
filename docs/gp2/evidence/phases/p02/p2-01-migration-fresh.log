@@ -1,0 +1,59 @@
+NOTICE:  database "p02_fresh" does not exist, skipping
+DROP DATABASE
+CREATE DATABASE
+Applied: 001_init.sql, 002_password_policy.sql, 003_ledger_sync.sql, 004_integrity.sql, 005_sessions.sql, 006_cancel_partial_return.sql, 007_supply_requests.sql, 008_unit_authorizations.sql, 009_portals_roles.sql, 010_operations_sync.sql, 011_db_roles.sql, 012_requests_policy_stock.sql, 013_fulfilment_shipments.sql
+Seeded 6 organizations, 10 users, 60 parts and 180 inventory positions
+Replayed 48 shipments through the local ledger (120 transactions)
+Recorded 5 rejected demonstration attempts
+Recorded 4 supply requests (awaiting management, outside the rules, approved, rejected)
+                               Table "public.gp2_shipments"
+            Column             |           Type           | Collation | Nullable | Default 
+-------------------------------+--------------------------+-----------+----------+---------
+ shipment_id                   | text                     |           | not null | 
+ direction                     | text                     |           | not null | 
+ request_id                    | text                     |           |          | 
+ po_id                         | text                     |           |          | 
+ part_id                       | text                     |           | not null | 
+ from_ref                      | text                     |           | not null | 
+ to_ref                        | text                     |           | not null | 
+ shipped_qty                   | integer                  |           | not null | 
+ accepted_qty                  | integer                  |           | not null | 
+ rejected_qty                  | integer                  |           | not null | 
+ short_declared_qty            | integer                  |           | not null | 
+ awaiting_qty                  | integer                  |           | not null | 
+ status                        | text                     |           | not null | 
+ carrier_id                    | text                     |           |          | 
+ serialized                    | boolean                  |           | not null | 
+ serial_list_hash              | character(64)            |           |          | 
+ delivery_confirmed_by_carrier | boolean                  |           | not null | false
+ dispatched_by                 | text                     |           | not null | 
+ dispatched_at                 | timestamp with time zone |           | not null | 
+ ledger_block                  | bigint                   |           | not null | 
+ ledger_tx_index               | integer                  |           | not null | 
+Indexes:
+    "gp2_shipments_pkey" PRIMARY KEY, btree (shipment_id)
+    "gp2_shipments_part_idx" btree (part_id, from_ref)
+    "gp2_shipments_request_idx" btree (request_id)
+Check constraints:
+    "gp2_shipments_accepted_qty_check" CHECK (accepted_qty >= 0)
+    "gp2_shipments_awaiting_qty_check" CHECK (awaiting_qty >= 0)
+    "gp2_shipments_check" CHECK ((accepted_qty + rejected_qty + short_declared_qty + awaiting_qty) = shipped_qty)
+    "gp2_shipments_check1" CHECK ((direction = 'outbound'::text) = (request_id IS NOT NULL))
+    "gp2_shipments_check2" CHECK ((direction = 'inbound'::text) = (po_id IS NOT NULL))
+    "gp2_shipments_check3" CHECK (serialized = (serial_list_hash IS NOT NULL))
+    "gp2_shipments_direction_check" CHECK (direction = ANY (ARRAY['outbound'::text, 'inbound'::text]))
+    "gp2_shipments_rejected_qty_check" CHECK (rejected_qty >= 0)
+    "gp2_shipments_shipped_qty_check" CHECK (shipped_qty > 0)
+    "gp2_shipments_short_declared_qty_check" CHECK (short_declared_qty >= 0)
+    "gp2_shipments_status_check" CHECK (status = ANY (ARRAY['Created'::text, 'Assigned'::text, 'Picked Up'::text, 'In Transit'::text, 'Delivered'::text, 'Partially Received'::text, 'Received'::text]))
+
+ count 
+-------
+     0
+(1 row)
+
+ count 
+-------
+     0
+(1 row)
+

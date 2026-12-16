@@ -1,0 +1,58 @@
+16:54:22.868 E2E-P1 on Fabric, parts SP-031 SP-032 SP-033
+16:54:23.434 PASS SetConfig warehouse_id "committed"
+16:54:23.990 PASS SetPolicy LOC-DS/SP-031 quota 50 "committed"
+16:54:24.657 PASS SetPolicy LOC-DS/SP-032 quota 50 "committed"
+16:54:25.322 PASS SetPolicy LOC-DS/SP-033 quota 10 "committed"
+16:54:25.879 PASS RegisterOpeningStock SP-031=10 "committed"
+16:54:26.428 PASS RegisterOpeningStock SP-032=10 "committed"
+16:54:27.089 PASS RegisterOpeningStock SP-033=30 "committed"
+16:54:27.646 PASS CC-03 twice is rejected on the ledger {"state":"rejected","rule":"StockAlreadyInitialized"}
+16:54:27.654 PASS after setup: approved = sum of the seven states for every SP-031 request []
+16:54:27.654 PASS after setup: Σreserved ≤ onHand and stock.reserved = Σ request reserved (SP-031) {"onHand":10,"reserved":0,"sumReqReserved":0,"shortfall":0}
+16:54:28.212 submitted RQ-2026-000011
+16:54:28.892 PASS approve RQ-2026-000011 6 of 6 {"state":"committed"}
+16:54:28.900 PASS RQ-2026-000011 Reserved, reserved 6 {"status":"Reserved","q":{"unallocated":0,"reserved":6,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0}}
+16:54:28.908 PASS after R1 approval: approved = sum of the seven states for every SP-031 request []
+16:54:28.909 PASS after R1 approval: Σreserved ≤ onHand and stock.reserved = Σ request reserved (SP-031) {"onHand":10,"reserved":6,"sumReqReserved":6,"shortfall":0}
+16:54:29.577 PASS M-02 review: repeat warning shown, available 4 {"warning":true,"available":4}
+16:54:29.584 PASS approval without acknowledging the warning: 422, nothing sent {"status":422,"code":"REPEAT_WARNING_NOT_ACKNOWLEDGED"}
+16:54:30.257 PASS approve RQ-2026-000012 8 of 9 (reduced, warning acknowledged) {"state":"committed"}
+16:54:30.263 PASS RQ-2026-000012: Partially Reserved, reserved 4, waiting 4 {"status":"Partially Reserved","q":{"unallocated":4,"reserved":4,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0}}
+16:54:30.269 PASS after R2 partial approval: approved = sum of the seven states for every SP-031 request []
+16:54:30.269 PASS after R2 partial approval: Σreserved ≤ onHand and stock.reserved = Σ request reserved (SP-031) {"onHand":10,"reserved":10,"sumReqReserved":10,"shortfall":4}
+16:54:30.269 PASS shortfall 4 recorded on stock 4
+16:54:30.272 PASS purchase need raised for the shortfall [{"id":"PN-2026-000009","qty":4,"unordered":4}]
+16:54:30.828 PASS RequestCancellation RQ-2026-000012 3 {"state":"committed"}
+16:54:30.833 PASS RQ-2026-000012 shows pendingAction "CancellationRequested"
+16:54:31.486 PASS DecideCancellation approve {"state":"committed"}
+16:54:31.491 PASS RQ-2026-000012: cancelled 3, no pending action {"unallocated":1,"reserved":4,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":3}
+16:54:31.495 PASS quota released by the cancelled quantity {"quotaBefore":14,"quotaAfter":11}
+16:54:31.501 PASS after cancellation decision: approved = sum of the seven states for every SP-031 request []
+16:54:31.502 PASS after cancellation decision: Σreserved ≤ onHand and stock.reserved = Σ request reserved (SP-031) {"onHand":10,"reserved":10,"sumReqReserved":10,"shortfall":1}
+16:54:32.154 PASS RequestCancellation RQ-2026-000011 6 "committed"
+16:54:32.831 PASS DecideCancellation RQ-2026-000011 {"state":"committed"}
+16:54:32.840 PASS FIFO: RQ-2026-000012 waiter allocated from freed stock (reserved 5, waiting 0) {"status":"Reserved","q":{"unallocated":0,"reserved":5,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":3}}
+16:54:32.847 PASS RQ-2026-000011 closed after full cancellation "Cancelled"
+16:54:32.861 PASS after FIFO allocation: approved = sum of the seven states for every SP-031 request []
+16:54:32.861 PASS after FIFO allocation: Σreserved ≤ onHand and stock.reserved = Σ request reserved (SP-031) {"onHand":10,"reserved":5,"sumReqReserved":5,"shortfall":0}
+16:54:34.084 PASS RQ-2026-000013 rejected "committed"
+16:54:35.296 PASS RQ-2026-000014 cancelled before approval "committed"
+16:54:36.511 PASS approval over the quota left: rejected on the ledger (QuotaExceeded) {"state":"rejected","rule":"QuotaExceeded","result":{"remaining":45,"quotaMonth":"2026-12","monthlyQuota":50}}
+16:54:36.519 PASS after rejections: approved = sum of the seven states for every SP-031 request []
+16:54:36.519 PASS after rejections: Σreserved ≤ onHand and stock.reserved = Σ request reserved (SP-031) {"onHand":10,"reserved":5,"sumReqReserved":5,"shortfall":0}
+16:54:38.896 CT-06-1 outcomes [
+  { state: 'committed', rule: undefined },
+  { state: 'committed', rule: undefined }
+]
+16:54:38.903 PASS CT-06-1: approved = sum of the seven states for every SP-032 request []
+16:54:38.903 PASS CT-06-1: Σreserved ≤ onHand and stock.reserved = Σ request reserved (SP-032) {"onHand":10,"reserved":10,"sumReqReserved":10,"shortfall":6}
+16:54:38.912 PASS CT-06-1: both approved, exactly 10 reserved in total, 6 waiting, never over-reserved [{"unallocated":6,"reserved":2,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":0,"reserved":8,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0}]
+16:54:41.320 CT-X8 outcomes [
+  { state: 'committed', rule: undefined },
+  { state: 'rejected', rule: 'QuotaExceeded' }
+]
+16:54:41.327 PASS CT-X8: one approved, one QuotaExceeded, quota used 7 ≤ 10 {"used":7}
+16:54:41.334 PASS CT-X8: approved = sum of the seven states for every SP-033 request []
+16:54:41.334 PASS CT-X8: Σreserved ≤ onHand and stock.reserved = Σ request reserved (SP-033) {"onHand":30,"reserved":7,"sumReqReserved":7,"shortfall":0}
+16:54:41.334 NFR-03 first measure (ms from POST to committed + projected): {"SubmitRequest":{"n":9,"min":557,"p50":652,"p95":667,"max":667},"ApproveRequest":{"n":7,"min":564,"p50":680,"p95":1263,"max":1263}}
+16:54:41.334 E2E-P1: ALL CHECKS PASSED

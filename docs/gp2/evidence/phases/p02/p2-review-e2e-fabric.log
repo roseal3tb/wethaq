@@ -1,0 +1,75 @@
+18:10:27.635 E2E-P2 on Fabric, parts {
+  PE: 'SP-051',
+  PS: 'SP-052',
+  PX: 'SP-053',
+  PY: 'SP-054',
+  PN: 'SP-055',
+  run: 'MXP0OK2E'
+}
+18:10:28.278 PASS SetPolicy LOC-DS/SP-051 quota 100 "committed"
+18:10:28.851 PASS SetPolicy LOC-DS/SP-052 quota 100 "committed"
+18:10:29.420 PASS SetPolicy LOC-DS/SP-053 quota 200 "committed"
+18:10:29.984 PASS SetPolicy LOC-DS/SP-054 quota 100 "committed"
+18:10:30.549 PASS SetPolicy LOC-DS/SP-055 quota 500 "committed"
+18:10:31.242 PASS RegisterOpeningStock SP-051=30 {"state":"committed"}
+18:10:31.937 PASS RegisterOpeningStock SP-052=4 with serials {"state":"committed"}
+18:10:32.616 PASS RegisterOpeningStock SP-053=50 {"state":"committed"}
+18:10:33.294 PASS RegisterOpeningStock SP-055=100 {"state":"committed"}
+18:10:34.670 PASS approve RQ-2026-000158 25 {"state":"committed"}
+18:10:34.680 PASS RQ-2026-000158 Reserved 25 {"status":"Reserved","q":{"unallocated":0,"reserved":25,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0}}
+18:10:34.689 PASS W-02 fulfilment queue shows it with dispatchable 25 {"dispatchable":25}
+18:10:35.354 PASS DispatchShipment 10 of 25 (201) {"http":201,"state":"committed"}
+18:10:35.362 PASS RQ-2026-000158: reserved 15, in transit 10 {"status":"In Delivery","q":{"unallocated":0,"reserved":15,"inTransit":10,"disputed":0,"received":0,"settled":0,"cancelled":0}}
+18:10:35.911 PASS dispatch 16 > 15 reserved: rejected on the ledger (QtyExceedsReserved) {"state":"rejected","rule":"QtyExceedsReserved"}
+18:10:36.580 PASS DispatchShipment the other 15 {"state":"committed"}
+18:10:36.588 PASS RQ-2026-000158 In Delivery, in transit 25 {"status":"In Delivery","q":{"unallocated":0,"reserved":0,"inTransit":25,"disputed":0,"received":0,"settled":0,"cancelled":0}}
+18:10:36.589 PASS request detail lists both shipments and both dispatches in its timeline ["SH-2026-000121","SH-2026-000119"]
+18:10:36.596 PASS W-01 inventory SP-051: on hand 5, reserved 0, in transit 25 {"partId":"SP-051","name":"Clutch Bearing","locationId":"LOC-CW","serialized":false,"onHand":5,"reserved":0,"available":5,"quarantined":0,"inTransit":25,"onOrder":0,"shortfall":0,"ip":5,"waitingRequests":0,"allocationPending":false,"openingBalance":{"qty":30,"synthetic":true}}
+18:10:36.618 PASS E2E-P2 after dispatch: approved = sum of the seven states for every SP-051 request []
+18:10:36.618 PASS E2E-P2 after dispatch: Σreserved ≤ onHand, stock.reserved = Σ request reserved (SP-051) {"onHand":5,"reserved":0,"sumReqReserved":0,"inTransit":25}
+18:10:36.629 PASS W-04 lists the GP2 shipments and GP1 shipments as Legacy {"gp2":114,"legacy":54}
+18:10:37.303 PASS Warehouse cannot approve (403) 403
+18:10:37.985 PASS approve RQ-2026-000159 3 "committed"
+18:10:37.987 PASS a unit account (Requester/Receiver) cannot dispatch (403) 403
+18:10:37.992 PASS Management cannot dispatch (403) 403
+18:10:38.559 PASS RequestCancellation RQ-2026-000159 3 "committed"
+18:10:39.117 PASS a pending cancellation blocks dispatch of that quantity (QtyExceedsReserved on the ledger) {"state":"rejected","rule":"QtyExceedsReserved","result":{"reserved":3,"dispatchable":0,"pendingCancelQty":3}}
+18:10:39.675 PASS DecideCancellation refuse "committed"
+18:10:40.334 PASS after the refusal the 3 can be dispatched "committed"
+18:10:41.666 PASS approve RQ-2026-000160 2 (serialized SP-052) "committed"
+18:10:41.673 PASS serialized part without serials: 422 before sending "SERIAL_COUNT_MISMATCH"
+18:10:41.681 PASS unknown serial: 422 before sending "UNKNOWN_SERIAL"
+18:10:42.359 PASS DispatchShipment with 2 serials {"state":"committed"}
+18:10:42.367 PASS shipment detail: 2 serials Listed LOC-CW -> LOC-DS [{"serialNo":"SN-MXP0OK2E-1","event":"Listed","from":"LOC-CW","to":"LOC-DS"},{"serialNo":"SN-MXP0OK2E-2","event":"Listed","from":"LOC-CW","to":"LOC-DS"}]
+18:10:43.701 PASS approve RQ-2026-000161 1 "committed"
+18:10:44.255 PASS a serial already in another custody (a shipment): rejected on the ledger (SerialNotInStock) {"state":"rejected","rule":"SerialNotInStock"}
+18:10:44.929 PASS the same request with a serial in stock "committed"
+18:10:44.941 PASS serials: approved = sum of the seven states for every SP-052 request []
+18:10:44.941 PASS serials: Σreserved ≤ onHand, stock.reserved = Σ request reserved (SP-052) {"onHand":1,"reserved":0,"sumReqReserved":0,"inTransit":3}
+18:11:04.613 CT-X2: 20 concurrent approvals in 7204 ms { committed: 20 }
+18:11:04.624 PASS CT-X2b: approved = sum of the seven states for every SP-053 request []
+18:11:04.624 PASS CT-X2b: Σreserved ≤ onHand, stock.reserved = Σ request reserved (SP-053) {"onHand":50,"reserved":50,"sumReqReserved":50,"inTransit":0}
+18:11:04.624 PASS CT-X2c liveness: 20 of 20 approvals committed (MVCC_RETRIES high); the rest end failed CONCURRENT_UPDATE, never half-applied {"committed":20,"failed":[]}
+18:11:04.624 PASS CT-X2c: Σreserved = min(50, Σapproved committed) {"reserved":50,"approvedSum":100}
+18:11:04.625 PASS CT-X2b: no request above its approved quantity [{"unallocated":0,"reserved":5,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":0,"reserved":5,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":0,"reserved":5,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":0,"reserved":5,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":0,"reserved":5,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":5,"reserved":0,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":0,"reserved":5,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":5,"reserved":0,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":0,"reserved":5,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":5,"reserved":0,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":5,"reserved":0,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":5,"reserved":0,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":5,"reserved":0,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":5,"reserved":0,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":0,"reserved":5,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":0,"reserved":5,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":5,"reserved":0,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":5,"reserved":0,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":0,"reserved":5,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},{"unallocated":5,"reserved":0,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0}]
+18:11:04.625 PASS CT-X2: reservations follow approval order (no later approval reserved ahead of an earlier waiter) ["1:5/0","2:5/0","3:5/0","4:5/0","5:5/0","6:5/0","7:5/0","8:5/0","9:5/0","10:5/0","11:0/5","12:0/5","13:0/5","14:0/5","15:0/5","16:0/5","17:0/5","18:0/5","19:0/5","20:0/5"]
+18:11:04.695 PASS CT-X2d replay: approved = sum of the seven states for every SP-053 request []
+18:11:04.696 PASS CT-X2d replay: Σreserved ≤ onHand, stock.reserved = Σ request reserved (SP-053) {"onHand":50,"reserved":50,"sumReqReserved":50,"inTransit":0}
+18:11:04.696 PASS CT-X2d: resending the same 20 keys returns the same 20 operations, no double reservation {"reserved":50,"same":20}
+18:11:37.033 PASS CT-X10: approvals 1..20 committed (20 concurrent, no stock yet) []
+18:11:43.960 PASS CT-X10: approvals 21..40 committed (20 concurrent, no stock yet) []
+18:11:44.661 PASS RegisterOpeningStock SP-054=40 allocates FIFO {"state":"committed","result":{"onHand":40,"allocations":[{"qty":1,"requestId":"RQ-2026-000194"},{"qty":1,"requestId":"RQ-2026-000201"},{"qty":1,"requestId":"RQ-2026-000200"},{"qty":1,"requestId":"RQ-2026-000196"},{"qty":1,"requestId":"RQ-2026-000195"},{"qty":1,"requestId":"RQ-2026-000188"},{"qty":1,"requestId":"RQ-2026-000191"},{"qty":1,"requestId":"RQ-2026-000184"},{"qty":1,"requestId":"RQ-2026-000193"},{"qty":1,"requestId":"RQ-2026-000186"},{"qty":1,"requestId":"RQ-2026-000192"},{"qty":1,"requestId":"RQ-2026-000199"},{"qty":1,"requestId":"RQ-2026-000190"},{"qty":1,"requestId":"RQ-2026-000182"},{"qty":1,"requestId":"RQ-2026-000187"},{"qty":1,"requestId":"RQ-2026-000183"},{"qty":1,"requestId":"RQ-2026-000189"},{"qty":1,"requestId":"RQ-2026-000185"},{"qty":1,"requestId":"RQ-2026-000198"},{"qty":1,"requestId":"RQ-2026-000197"},{"qty":1,"requestId":"RQ-2026-000204"},{"qty":1,"requestId":"RQ-2026-000213"},{"qty":1,"requestId":"RQ-2026-000202"},{"qty":1,"requestId":"RQ-2026-000210"},{"qty":1,"requestId":"RQ-2026-000205"}],"allocationPending":true}}
+18:11:44.666 after opening stock { reserved: 25, available: 15, waiting: 15, allocationPending: true }
+18:11:44.666 PASS CT-X10: the first transaction allocates 25 (cap) and leaves AllocationPending {"reserved":25}
+18:11:49.709 PASS CT-X10: the late approval commits {"state":"committed"}
+18:11:49.716 PASS CT-X10: the gateway's ContinueAllocation gave the other 15 (after 5 s) {"reserved":40,"available":0,"waiting":1}
+18:11:49.723 PASS CT-X10: all 40 earlier waiters reserved in approval order; the later approval waits behind them "1:1 2:1 3:1 4:1 5:1 6:1 7:1 8:1 9:1 10:1 11:1 12:1 13:1 14:1 15:1 16:1 17:1 18:1 19:1 20:1 21:1 22:1 23:1 24:1 25:1 26:1 27:1 28:1 29:1 30:1 31:1 32:1 33:1 34:1 35:1 36:1 37:1 38:1 39:1 40:1 41:0"
+18:11:49.731 ContinueAllocation operations seen []
+18:11:49.742 PASS CT-X10: approved = sum of the seven states for every SP-054 request []
+18:11:49.743 PASS CT-X10: Σreserved ≤ onHand, stock.reserved = Σ request reserved (SP-054) {"onHand":40,"reserved":40,"sumReqReserved":40,"inTransit":0}
+18:11:50.956 PASS approve RQ-2026-000223 100 "committed"
+18:12:56.657 PASS NFR-03: 100 dispatches committed {"ok":100}
+18:12:56.668 PASS NFR-03: approved = sum of the seven states for every SP-055 request []
+18:12:56.668 PASS NFR-03: Σreserved ≤ onHand, stock.reserved = Σ request reserved (SP-055) {"onHand":0,"reserved":0,"sumReqReserved":0,"inTransit":100}
+18:12:56.669 NFR-03 Dispatch (ms from POST to committed + projected): {"n":100,"min":643,"p50":656,"p95":672,"max":686}
+18:12:56.669 E2E-P2: ALL CHECKS PASSED

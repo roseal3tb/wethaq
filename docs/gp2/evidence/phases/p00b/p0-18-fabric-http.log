@@ -1,0 +1,90 @@
+
+== login unit portal
+{"id":"USR-009","name":"Unit Cmdr K. Shammari","email":"unit@wethaq.demo","portal":"unit","roles":["Requester"],"scope":{"unit":"LOC-DS"}}
+
+== unit account on ops portal -> 403 FORBIDDEN_ROLE
+{"code":"FORBIDDEN_ROLE","message":"Your account has no role in the ops portal"}
+
+== unit token on ops route -> 403 WRONG_PORTAL
+{"error":{"code":"WRONG_PORTAL","message":"This token is for the unit portal"},"requestId":"5e2ee6ab-e956-431d-b1f5-fa9c423cd030"} 403
+
+== Warehouse on reconciliation -> 403 FORBIDDEN_ROLE
+{"error":{"code":"FORBIDDEN_ROLE","message":"This action needs one of: Management, Auditor, Admin"},"requestId":"e7352c39-6b40-499a-87ce-2f2a37ee7275"} 403
+
+== reconciliation list (Management)
+{"operationId":"01M9VFW4AX0JZKH9AHMSK4QB0F","state":"unknown","attempts":1}
+{"operationId":"01M9VFW4BP88E53BM05S4XYVW4","state":"unknown","attempts":1}
+
+== void without Idempotency-Key -> 400
+{"error":{"code":"IDEMPOTENCY_KEY_REQUIRED","message":"Idempotency-Key header is required"},"requestId":"b74c0e01-a535-41aa-9a20-56508faffb84"} 400
+
+== void E (Fabric commit)
+{"operationId":"01M9VFWXCW8J2MD8Z9J6B6KAG0","state":"committed","ledgerStatus":"committed","projectionStatus":"pending","result":{"outcome":"Voided","targetOperationId":"01M9VFW4AX0JZKH9AHMSK4QB0F"},"kind":"VoidOperation","ref":{"type":"operation","id":"01M9VFW4AX0JZKH9AHMSK4QB0F"}} 200
+real	0m0.610s
+user	0m0.000s
+sys	0m0.007s
+
+
+== replay same key -> same operation, Idempotent-Replayed
+HTTP/1.1 200 OK
+Idempotent-Replayed: true
+{"operationId":"01M9VFWXCW8J2MD8Z9J6B6KAG0","state":"committed"}
+
+== same key, other reason -> 409 IDEMPOTENCY_KEY_REUSED
+{"error":{"code":"IDEMPOTENCY_KEY_REUSED","message":"This Idempotency-Key was already used with a different request","operationId":"01M9VFWXCW8J2MD8Z9J6B6KAG0"},"requestId":"2220a827-48ce-491a-98c4-ceb138bfde64"} 409
+
+== check E -> the original attempt now gets OPERATION_VOIDED from the chaincode
+{"operationId":"01M9VFW4AX0JZKH9AHMSK4QB0F","before":"unknown","state":"unknown"}
+
+== void a committed operation -> 409 INVALID_STATE (API pre-check)
+{"error":{"code":"INVALID_STATE","message":"Only an operation in unknown or needs_reconciliation can be voided (this one is committed)"},"requestId":"588e811c-3819-46e3-8c6f-4319388d0376"} 409
+
+== race: two voids of F at once (different keys)
+{"error":{"code":"INVALID_STATE","message":"The operation was rejected: OperationAlreadyResolved","operationId":"01M9VFWY2EK4M8SD1W3Z82E21C","rule":"OperationAlreadyResolved","recordedOnLedger":true,"retryable":false,"state":"rejected","details":{"txId":"71eb0fef4fcc8dd8368380a4b7bd6faec9b216f99425ee815670f1a1e5bd62ac","outcome":"Voided"}},"requestId":"64c55321-e0ec-466b-939b-3dd7ba6eeb0b"} 409
+{"operationId":"01M9VFWY2FSTD53G7R0A8DQR33","state":"committed","ledgerStatus":"committed","projectionStatus":"applied","result":{"outcome":"Voided","targetOperationId":"01M9VFW4BP88E53BM05S4XYVW4"},"kind":"VoidOperation","ref":{"type":"operation","id":"01M9VFW4BP88E53BM05S4XYVW4"}} 200
+
+== own operations (Management) and Warehouse sees none of them
+[{"kind":"VoidOperation","state":"committed","rule":null},{"kind":"VoidOperation","state":"rejected","rule":"OperationAlreadyResolved"},{"kind":"VoidOperation","state":"committed","rule":null},{"kind":"VoidOperation","state":"unknown","rule":null},{"kind":"VoidOperation","state":"unknown","rule":null},{"kind":"VoidOperation","state":"committed","rule":null},{"kind":"VoidOperation","state":"committed","rule":null},{"kind":"VoidOperation","state":"committed","rule":null},{"kind":"VoidOperation","state":"committed","rule":null}]
+{"items":[]}
+
+== Warehouse reads Management's operation -> 404
+{"error":{"code":"NOT_FOUND","message":"Not found"},"requestId":"4adf05aa-7e3a-42aa-8fed-2dc89754cfc4"} 404
+
+== SSE (Management, Last-Event-ID: 0, 3 s)
+retry: 3000
+: connected
+
+id: 1
+event: operation
+data: {"operationId":"01M9VFV8HDCDAMDFMMDN7F9153","state":"pending","at":"2026-12-14T23:57:43.341Z"}
+
+id: 2
+event: operation
+data: {"operationId":"01M9VFV8QJVFGEVMDZFF1E6BKN","state":"pending","at":"2026-12-14T23:57:43.538Z"}
+
+id: 3
+event: operation
+data: {"operationId":"01M9VFV8R0HCBT5C4ZG2A8D1Z6","state":"pending","at":"2026-12-14T23:57:43.552Z"}
+
+id: 4
+event: operation
+data: {"operationId":"01M9VFV8RD8WZ6KZZDC4V1PXYP","state":"pending","at":"2026-12-14T23:57:43.565Z"}
+
+id: 5
+event: operation
+data: {"operationId":"01M9VFV8HDCDAMDFMMDN7F9153","state":"committed","projectionStatus":"pending","at":"2026-12-14T23:57:49.695Z"}
+
+id: 6
+
+== SSE (unit user, 3 s) - must carry no Management events
+retry: 3000
+: connected
+
+(end)
+
+== logout then reuse -> 401 TOKEN_REVOKED
+{"ok":true}{"error":{"code":"TOKEN_REVOKED","message":"You have signed out. Sign in again."},"requestId":"3de80113-119f-46d7-a6aa-63b9e89a27e2"} 401
+
+== API restarted with the check fix: the restart clears the stale lease, the Resumer resends E with the same operationId
+p18-stuck-E|voided|OPERATION_VOIDED|1|possibly_submitted||
+p18-stuck-E|voided|OPERATION_VOIDED|2|endorse_failed||10 ABORTED: failed to endorse transaction, see attached details for more info | Org1MSP@peer0.org1.example.com:7051: chaincode response 500, OPERATION_VOIDED: operation 01M9VFW4AX0JZKH9AHMSK4QB0F was voided

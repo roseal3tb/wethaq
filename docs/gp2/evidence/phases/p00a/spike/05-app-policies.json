@@ -1,0 +1,7 @@
+{
+  "Admins": "MAJORITY",
+  "Endorsement": "MAJORITY",
+  "LifecycleEndorsement": "MAJORITY",
+  "Readers": "ANY",
+  "Writers": "ANY"
+}

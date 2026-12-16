@@ -1,0 +1,191 @@
+[
+  {
+    "id": "S2",
+    "name": "evaluate who() as Org1/User1 via peer0.org1",
+    "result": "PASS",
+    "detail": "{\"msp\":\"Org1MSP\",\"role\":null,\"org\":null,\"supplier\":null,\"carrier\":null,\"txTs\":\"1797289441\"}"
+  },
+  {
+    "id": "S2",
+    "name": "evaluate who() as Org3/wq-supplier via peer0.org1",
+    "result": "PASS",
+    "detail": "{\"msp\":\"Org3MSP\",\"role\":\"supplier\",\"org\":null,\"supplier\":\"SUP-1\",\"carrier\":null,\"txTs\":\"1797289441\"}"
+  },
+  {
+    "id": "S2",
+    "name": "evaluate who() as Org4/wq-carrier via peer0.org1",
+    "result": "PASS",
+    "detail": "{\"msp\":\"Org4MSP\",\"role\":\"carrier\",\"org\":null,\"supplier\":null,\"carrier\":\"CAR-1\",\"txTs\":\"1797289441\"}"
+  },
+  {
+    "id": "S2",
+    "name": "Org3 supplier submits put(supplier) via peer0.org1",
+    "result": "PASS",
+    "detail": {
+      "txId": "b25ee7efe576935431ebf4ff37aa6ff90226d4e4940f0e910e1a71eaef8e4994",
+      "block": "8",
+      "code": 0,
+      "result": "ok supplier~PO-1 by Org3MSP"
+    }
+  },
+  {
+    "id": "S2",
+    "name": "Org4 carrier submits put(carrier) via peer0.org1",
+    "result": "PASS",
+    "detail": {
+      "txId": "583804287c799218371e80aff09d07a5770f9cbc04089986ac83e1bc052744e4",
+      "block": "9",
+      "code": 0
+    }
+  },
+  {
+    "id": "S3",
+    "name": "Org3 supplier writes carrier key -> refused",
+    "result": "PASS",
+    "detail": "10 ABORTED: failed to endorse transaction, see attached details for more info | Org1MSP@peer0.org1.example.com:7051: chaincode response 500, ACCESS_DENIED kind=carrier msp=Org3MSP role=supplier wq.org=null"
+  },
+  {
+    "id": "S3",
+    "name": "Org4 carrier writes supplier key -> refused",
+    "result": "PASS",
+    "detail": "10 ABORTED: failed to endorse transaction, see attached details for more info | Org1MSP@peer0.org1.example.com:7051: chaincode response 500, ACCESS_DENIED kind=supplier msp=Org4MSP role=carrier wq.org=null"
+  },
+  {
+    "id": "S3",
+    "name": "Org1 User1 (no wq.org) writes supplier key -> refused",
+    "result": "PASS",
+    "detail": "10 ABORTED: failed to endorse transaction, see attached details for more info | Org1MSP@peer0.org1.example.com:7051: chaincode response 500, ACCESS_DENIED kind=supplier msp=Org1MSP role=null wq.org=null"
+  },
+  {
+    "id": "S8",
+    "name": "Commit Status fields from Gateway",
+    "result": "INFO",
+    "detail": "blockNumber,code,successful,transactionId"
+  },
+  {
+    "id": "S7",
+    "name": "delete supplier~PO-1 (for DELETE in write set)",
+    "result": "INFO",
+    "detail": {
+      "txId": "56c18afaaf6659da88e2f9a91e8a858dad07a9b19c071e97a04e0aae90b41ae0",
+      "block": "10"
+    }
+  },
+  {
+    "id": "S8",
+    "name": "qscc GetTransactionByID + GetBlockByTxID as Org1",
+    "result": "PASS",
+    "detail": {
+      "validationCode": 0,
+      "block": 8,
+      "txIndex": 0
+    }
+  },
+  {
+    "id": "S8",
+    "name": "qscc GetTransactionByID + GetBlockByTxID as Org3",
+    "result": "PASS",
+    "detail": {
+      "validationCode": 0,
+      "block": 8,
+      "txIndex": 0
+    }
+  },
+  {
+    "id": "S8",
+    "name": "qscc GetTransactionByID for a txId never submitted -> error (not found)",
+    "result": "PASS",
+    "detail": "2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, Failed to get transaction with id ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff, error no such transacti"
+  },
+  {
+    "id": "S7",
+    "name": "full block events from block 0 as Org1: 11 blocks, write sets parsed",
+    "result": "PASS",
+    "detail": [
+      {
+        "b": 8,
+        "i": 0,
+        "code": 0,
+        "w": [
+          "PUT supplier~PO-1"
+        ]
+      },
+      {
+        "b": 9,
+        "i": 0,
+        "code": 0,
+        "w": [
+          "PUT carrier~SHP-1"
+        ]
+      },
+      {
+        "b": 10,
+        "i": 0,
+        "code": 0,
+        "w": [
+          "DELETE supplier~PO-1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "S7",
+    "name": "full block events from block 0 as Org3: 11 blocks, write sets parsed",
+    "result": "PASS",
+    "detail": [
+      {
+        "b": 8,
+        "i": 0,
+        "code": 0,
+        "w": [
+          "PUT supplier~PO-1"
+        ]
+      },
+      {
+        "b": 9,
+        "i": 0,
+        "code": 0,
+        "w": [
+          "PUT carrier~SHP-1"
+        ]
+      },
+      {
+        "b": 10,
+        "i": 0,
+        "code": 0,
+        "w": [
+          "DELETE supplier~PO-1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "S9",
+    "name": "resubmit identical signed tx (same txId) after commit",
+    "result": "INFO",
+    "detail": {
+      "firstBlock": "11",
+      "secondStatus": {
+        "code": 0,
+        "codeName": "VALID",
+        "successful": true,
+        "block": "11"
+      }
+    }
+  },
+  {
+    "id": "S9",
+    "name": "same signed tx submitted twice concurrently (before commit)",
+    "result": "INFO",
+    "detail": [
+      {
+        "code": 0,
+        "block": "12"
+      },
+      {
+        "code": 0,
+        "block": "12"
+      }
+    ]
+  }
+]

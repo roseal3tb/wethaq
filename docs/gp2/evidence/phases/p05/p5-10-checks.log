@@ -1,0 +1,33 @@
+== root check
+> tsc --noEmit
+
+== root test
+ Test Files  8 passed (8)
+      Tests  61 passed (61)
+== build
+✓ built in 3.92s
+== csp
+deploy/Caddyfile CSP allows the 1 inline script(s) in index.html
+== eslint
+
+✖ 117 problems (0 errors, 117 warnings)
+
+eslint exit 0
+== api check
+
+== api test
+ Test Files  20 passed | 1 skipped (21)
+      Tests  234 passed | 9 skipped (243)
+== openapi
+wrote openapi.json
+openapi unchanged
+== manifest
+6 result files checked against MANIFEST.json written 2026-11-27T20:09:30Z: ok
+cmp-ok
+== forecast-service
+Ran 11 tests in 0.001s
+
+OK
+== chaincode
+ Test Files  7 passed (7)
+      Tests  142 passed (142)

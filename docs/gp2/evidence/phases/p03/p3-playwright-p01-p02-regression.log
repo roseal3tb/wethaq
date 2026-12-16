@@ -1,0 +1,26 @@
+
+Running 12 tests using 1 worker
+
+  ✓   1 e2e-gp2/fulfilment.spec.ts:58:3 › fulfilment and dispatch › W-02 -> W-03: the Warehouse dispatches part of a reserved request in four steps (9.4s)
+  ✓   2 e2e-gp2/fulfilment.spec.ts:83:3 › fulfilment and dispatch › W-04 lists the shipment and GP1 shipments as Legacy; W-01 shows in transit; the request shows its shipment (9.5s)
+  ✓   3 e2e-gp2/fulfilment.spec.ts:98:3 › fulfilment and dispatch › U-03: the unit sees the shipment on its request (2.2s)
+  -   4 e2e-gp2/fulfilment.spec.ts:105:3 › fulfilment and dispatch › W-03 SerialEntry: a serialized part needs one serial per unit
+  ✓   5 e2e-gp2/portals.spec.ts:24:1 › portal chooser and sign-in pages pass axe (2.0s)
+  ✓   6 e2e-gp2/portals.spec.ts:33:1 › an account without a role in the portal is refused with the role message (938ms)
+  ✓   7 e2e-gp2/portals.spec.ts:39:1 › a unit user sees their portal, the Operation Center, and the same 404 for another portal page (2.3s)
+  -   8 e2e-gp2/portals.spec.ts:52:1 › Management voids a stuck operation: one operation for a double click, status card until confirmed
+  -   9 e2e-gp2/portals.spec.ts:77:1 › Check reports the ledger outcome, or which process still follows the operation
+  -  10 e2e-gp2/requests.spec.ts:30:3 › request and approval › U-01: a requester submits a request and sees it confirmed on the ledger (U-03 detail)
+  -  11 e2e-gp2/requests.spec.ts:59:3 › request and approval › M-01/M-02: Management reviews (rules, warning) and approves; the QuantityBar shows the seven states
+  -  12 e2e-gp2/requests.spec.ts:86:3 › request and approval › M-03, M-06, M-07, W-01, W-02 load for Management and pass axe
+
+  6 skipped
+  6 passed (28.1s)
+
+Running 3 tests using 1 worker
+
+  ✓  1 e2e-gp2/requests.spec.ts:30:3 › request and approval › U-01: a requester submits a request and sees it confirmed on the ledger (U-03 detail) (7.7s)
+  ✓  2 e2e-gp2/requests.spec.ts:59:3 › request and approval › M-01/M-02: Management reviews (rules, warning) and approves; the QuantityBar shows the seven states (6.3s)
+  ✓  3 e2e-gp2/requests.spec.ts:86:3 › request and approval › M-03, M-06, M-07, W-01, W-02 load for Management and pass axe (7.8s)
+
+  3 passed (23.0s)

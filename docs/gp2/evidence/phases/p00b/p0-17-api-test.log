@@ -1,0 +1,9 @@
+
+ RUN  v4.1.12 /home/user/roseal3tb/wethaq/wethaq-api
+
+
+ Test Files  14 passed | 1 skipped (15)
+      Tests  167 passed | 9 skipped (176)
+   Start at  23:46:32
+   Duration  21.96s (transform 838ms, setup 0ms, import 2.92s, tests 60.60s, environment 1ms)
+

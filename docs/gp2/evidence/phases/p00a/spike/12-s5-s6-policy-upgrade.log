@@ -1,0 +1,49 @@
+[0;34mUsing organization 1[0m
+[0;34mFetching the most recent configuration block for the channel[0m
+++ peer channel fetch config /home/user/spike/fabric-samples/test-network/channel-artifacts/config_block.pb -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com -c spikech --tls --cafile /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/tlsca/tlsca.example.com-cert.pem
+[34m2026-12-14 23:05:07.311 UTC 0001 INFO[0m [channelCmd] [34;1mInitCmdFactory[0m -> Endorser and orderer connections initialized
+[34m2026-12-14 23:05:07.314 UTC 0002 INFO[0m [cli.common] [34;1mreadBlock[0m -> Received block: 17
+[34m2026-12-14 23:05:07.314 UTC 0003 INFO[0m [channelCmd] [34;1mfetch[0m -> Retrieving last config block: 7
+[34m2026-12-14 23:05:07.317 UTC 0004 INFO[0m [cli.common] [34;1mreadBlock[0m -> Received block: 7
+[0;34mDecoding config block to JSON and isolating config to channel-artifacts/pol.json[0m
+++ configtxlator proto_decode --input /home/user/spike/fabric-samples/test-network/channel-artifacts/config_block.pb --type common.Block --output /home/user/spike/fabric-samples/test-network/channel-artifacts/config_block.json
+++ jq '.data.data[0].payload.data.config' /home/user/spike/fabric-samples/test-network/channel-artifacts/config_block.json
+++ res=0
+++ configtxlator proto_encode --input channel-artifacts/pol.json --type common.Config --output /home/user/spike/fabric-samples/test-network/channel-artifacts/original_config.pb
+++ configtxlator proto_encode --input channel-artifacts/pol_mod.json --type common.Config --output /home/user/spike/fabric-samples/test-network/channel-artifacts/modified_config.pb
+++ configtxlator compute_update --channel_id spikech --original /home/user/spike/fabric-samples/test-network/channel-artifacts/original_config.pb --updated /home/user/spike/fabric-samples/test-network/channel-artifacts/modified_config.pb --output /home/user/spike/fabric-samples/test-network/channel-artifacts/config_update.pb
+++ configtxlator proto_decode --input /home/user/spike/fabric-samples/test-network/channel-artifacts/config_update.pb --type common.ConfigUpdate --output /home/user/spike/fabric-samples/test-network/channel-artifacts/config_update.json
+++ jq .
++++ cat /home/user/spike/fabric-samples/test-network/channel-artifacts/config_update.json
+++ echo '{"payload":{"header":{"channel_header":{"channel_id":"spikech", "type":2}},"data":{"config_update":{' '"channel_id":' '"spikech",' '"isolated_data":' '{},' '"read_set":' '{' '"groups":' '{' '"Application":' '{' '"groups":' '{},' '"mod_policy":' '"",' '"policies":' '{},' '"values":' '{},' '"version":' '"2"' '}' '},' '"mod_policy":' '"",' '"policies":' '{},' '"values":' '{},' '"version":' '"0"' '},' '"write_set":' '{' '"groups":' '{' '"Application":' '{' '"groups":' '{},' '"mod_policy":' '"",' '"policies":' '{' '"Endorsement":' '{' '"mod_policy":' '"Admins",' '"policy":' '{' '"type":' 1, '"value":' '{' '"identities":' '[' '{' '"principal":' '{' '"msp_identifier":' '"Org1MSP",' '"role":' '"PEER"' '},' '"principal_classification":' '"ROLE"' '},' '{' '"principal":' '{' '"msp_identifier":' '"Org2MSP",' '"role":' '"PEER"' '},' '"principal_classification":' '"ROLE"' '}' '],' '"rule":' '{' '"n_out_of":' '{' '"n":' 2, '"rules":' '[' '{' '"signed_by":' 0 '},' '{' '"signed_by":' 1 '}' ']' '}' '},' '"version":' 0 '}' '},' '"version":' '"1"' '},' '"LifecycleEndorsement":' '{' '"mod_policy":' '"Admins",' '"policy":' '{' '"type":' 1, '"value":' '{' '"identities":' '[' '{' '"principal":' '{' '"msp_identifier":' '"Org1MSP",' '"role":' '"PEER"' '},' '"principal_classification":' '"ROLE"' '},' '{' '"principal":' '{' '"msp_identifier":' '"Org2MSP",' '"role":' '"PEER"' '},' '"principal_classification":' '"ROLE"' '}' '],' '"rule":' '{' '"n_out_of":' '{' '"n":' 2, '"rules":' '[' '{' '"signed_by":' 0 '},' '{' '"signed_by":' 1 '}' ']' '}' '},' '"version":' 0 '}' '},' '"version":' '"1"' '}' '},' '"values":' '{},' '"version":' '"2"' '}' '},' '"mod_policy":' '"",' '"policies":' '{},' '"values":' '{},' '"version":' '"0"' '}' '}}}}'
+++ configtxlator proto_encode --input /home/user/spike/fabric-samples/test-network/channel-artifacts/config_update_in_envelope.json --type common.Envelope --output channel-artifacts/pol_env.pb
+== S5d policy update signed by Org1 + Org2 admins only (Admins = MAJORITY of 4 needs 3)
+[0;34mUsing organization 1[0m
+++ peer channel signconfigtx -f channel-artifacts/pol_env_2sig.pb
+[34m2026-12-14 23:05:07.508 UTC 0001 INFO[0m [channelCmd] [34;1mInitCmdFactory[0m -> Endorser and orderer connections initialized
+[0;34mUsing organization 2[0m
+Error: got unexpected status: BAD_REQUEST -- error applying config update to existing channel 'spikech': error authorizing update: error validating DeltaSet: policy for [Policy] /Channel/Application/Endorsement not satisfied: implicit policy evaluation failed - 2 sub-policies were satisfied, but this policy requires 3 of the 'Admins' sub-policies to be satisfied
+== S5e same update signed by Org1 + Org3 (client-only org, local signature) + Org2
+[0;34mUsing organization 1[0m
+++ peer channel signconfigtx -f channel-artifacts/pol_env.pb
+[34m2026-12-14 23:05:07.603 UTC 0001 INFO[0m [channelCmd] [34;1mInitCmdFactory[0m -> Endorser and orderer connections initialized
+[34m2026-12-14 23:05:07.647 UTC 0001 INFO[0m [channelCmd] [34;1mInitCmdFactory[0m -> Endorser and orderer connections initialized
+[0;34mUsing organization 2[0m
+[34m2026-12-14 23:05:07.703 UTC 0002 INFO[0m [channelCmd] [34;1mupdate[0m -> Successfully submitted channel update
+[0;34mUsing organization 1[0m
+[0;34mFetching the most recent configuration block for the channel[0m
+++ peer channel fetch config /home/user/spike/fabric-samples/test-network/channel-artifacts/config_block.pb -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com -c spikech --tls --cafile /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/tlsca/tlsca.example.com-cert.pem
+[34m2026-12-14 23:05:07.754 UTC 0001 INFO[0m [channelCmd] [34;1mInitCmdFactory[0m -> Endorser and orderer connections initialized
+[34m2026-12-14 23:05:07.757 UTC 0002 INFO[0m [cli.common] [34;1mreadBlock[0m -> Received block: 18
+[34m2026-12-14 23:05:07.757 UTC 0003 INFO[0m [channelCmd] [34;1mfetch[0m -> Retrieving last config block: 18
+[34m2026-12-14 23:05:07.759 UTC 0004 INFO[0m [cli.common] [34;1mreadBlock[0m -> Received block: 18
+[0;34mDecoding config block to JSON and isolating config to channel-artifacts/pol_after.json[0m
+++ configtxlator proto_decode --input /home/user/spike/fabric-samples/test-network/channel-artifacts/config_block.pb --type common.Block --output /home/user/spike/fabric-samples/test-network/channel-artifacts/config_block.json
+++ jq '.data.data[0].payload.data.config' /home/user/spike/fabric-samples/test-network/channel-artifacts/config_block.json
+++ res=0
+{"Admins":3,"Endorsement":1,"LifecycleEndorsement":1,"Readers":3,"Writers":3}
+== S6 commit sequence 2 (Org1+Org2 approvals already on chain)
+[0;34mUsing organization 1[0m
+{"approvals":{"Org1MSP":true,"Org2MSP":true,"Org3MSP":false,"Org4MSP":false}}
+[34m2026-12-14 23:05:08.412 UTC 0002 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [f3f6cda6844565bfbb43b44c7a9c43162c08792b264e954708affd8d1e852af9] committed with status (VALID) at localhost:9051
+{"sequence":2,"version":"1.1"}

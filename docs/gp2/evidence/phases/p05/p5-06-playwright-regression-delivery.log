@@ -1,0 +1,43 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 e2e-gp2/delivery.spec.ts:63:3 › delivery and receipt › W-04: the Warehouse assigns CAR-1 to a dispatched shipment (6.9s)
+  ✓  2 e2e-gp2/delivery.spec.ts:81:3 › delivery and receipt › D-01 / D-02: another carrier sees nothing; CAR-1 accepts and records Picked Up and In Transit (7.3s)
+  ✓  3 e2e-gp2/delivery.spec.ts:108:3 › delivery and receipt › U-05..U-07: the unit receives 2 + 1 damaged while In Transit; the discrepancy is listed (8.1s)
+  ✓  4 e2e-gp2/delivery.spec.ts:129:3 › delivery and receipt › M-05: Management resolves the outbound discrepancy as Found (3.3s)
+  ✘  5 e2e-gp2/delivery.spec.ts:141:3 › delivery and receipt › M-08: Management settles a request that waits for stock (7.5s)
+
+
+  1) e2e-gp2/delivery.spec.ts:141:3 › delivery and receipt › M-08: Management settles a request that waits for stock 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'Overview' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'Overview' }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: 'Overview' })
+
+
+      17 |   await page.getByLabel('Password').fill(PASSWORD);
+      18 |   await page.getByRole('button', { name: 'Sign in' }).click();
+    > 19 |   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+         |                                                                 ^
+      20 | }
+      21 | async function axe(page: Page, label: string) {
+      22 |   for (const theme of ['light', 'dark']) {
+        at signIn (/home/user/roseal3tb/wethaq/e2e-gp2/delivery.spec.ts:19:65)
+        at /home/user/roseal3tb/wethaq/e2e-gp2/delivery.spec.ts:143:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/delivery-delivery-and-rece-3926e-equest-that-waits-for-stock/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/delivery-delivery-and-rece-3926e-equest-that-waits-for-stock/error-context.md
+
+  1 failed
+    e2e-gp2/delivery.spec.ts:141:3 › delivery and receipt › M-08: Management settles a request that waits for stock 
+  4 passed (34.2s)

@@ -1,0 +1,2 @@
+                {"attrs":{"wq.role":"supplier","wq.supplier":"SUP-1"}}
+                {"attrs":{"wq.carrier":"CAR-1","wq.role":"carrier"}}

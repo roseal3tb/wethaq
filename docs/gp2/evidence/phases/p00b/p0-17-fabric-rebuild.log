@@ -1,0 +1,13 @@
+== projection on Fabric
+gp2-projector|40||2026-12-14 23:58:39.276404+00|0|t
+MVCC_READ_CONFLICT|f|1
+VALID|f|140
+VALID|t|7
+op|13|0
+rec|6|0
+rej|1|0
+tx|6|0
+applied|9
+== rebuild
+Rebuilt blocks 0..40 (41 blocks): 26 keys, 0 differences
+exit 0

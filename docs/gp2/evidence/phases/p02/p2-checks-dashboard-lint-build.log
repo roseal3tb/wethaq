@@ -1,0 +1,11 @@
+tsc-ok
+ Test Files  5 passed (5)
+      Tests  47 passed (47)
+✖ 118 problems (1 error, 117 warnings)
+
+dist/assets/vendor-charts-BPFVxxIq.js  442.11 kB │ gzip: 116.95 kB
+✓ built in 4.48s
+✖ 109 problems (1 error, 108 warnings)
+
+wrote openapi.json
+openapi-regenerated-identical-to-working-copy=1

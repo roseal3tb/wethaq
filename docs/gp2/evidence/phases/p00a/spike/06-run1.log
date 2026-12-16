@@ -1,0 +1,17 @@
+PASS  S2 evaluate who() as Org1/User1 via peer0.org1 :: {"msp":"Org1MSP","role":null,"org":null,"supplier":null,"carrier":null,"txTs":"1797289441"}
+PASS  S2 evaluate who() as Org3/wq-supplier via peer0.org1 :: {"msp":"Org3MSP","role":"supplier","org":null,"supplier":"SUP-1","carrier":null,"txTs":"1797289441"}
+PASS  S2 evaluate who() as Org4/wq-carrier via peer0.org1 :: {"msp":"Org4MSP","role":"carrier","org":null,"supplier":null,"carrier":"CAR-1","txTs":"1797289441"}
+PASS  S2 Org3 supplier submits put(supplier) via peer0.org1 :: {"txId":"b25ee7efe576935431ebf4ff37aa6ff90226d4e4940f0e910e1a71eaef8e4994","block":"8","code":0,"result":"ok supplier~PO-1 by Org3MSP"}
+PASS  S2 Org4 carrier submits put(carrier) via peer0.org1 :: {"txId":"583804287c799218371e80aff09d07a5770f9cbc04089986ac83e1bc052744e4","block":"9","code":0}
+PASS  S3 Org3 supplier writes carrier key -> refused :: 10 ABORTED: failed to endorse transaction, see attached details for more info | Org1MSP@peer0.org1.example.com:7051: chaincode response 500, ACCESS_DENIED kind=carrier msp=Org3MSP role=supplier wq.org=null
+PASS  S3 Org4 carrier writes supplier key -> refused :: 10 ABORTED: failed to endorse transaction, see attached details for more info | Org1MSP@peer0.org1.example.com:7051: chaincode response 500, ACCESS_DENIED kind=supplier msp=Org4MSP role=carrier wq.org=null
+PASS  S3 Org1 User1 (no wq.org) writes supplier key -> refused :: 10 ABORTED: failed to endorse transaction, see attached details for more info | Org1MSP@peer0.org1.example.com:7051: chaincode response 500, ACCESS_DENIED kind=supplier msp=Org1MSP role=null wq.org=null
+INFO  S8 Commit Status fields from Gateway :: blockNumber,code,successful,transactionId
+INFO  S7 delete supplier~PO-1 (for DELETE in write set) :: {"txId":"56c18afaaf6659da88e2f9a91e8a858dad07a9b19c071e97a04e0aae90b41ae0","block":"10"}
+PASS  S8 qscc GetTransactionByID + GetBlockByTxID as Org1 :: {"validationCode":0,"block":8,"txIndex":0}
+PASS  S8 qscc GetTransactionByID + GetBlockByTxID as Org3 :: {"validationCode":0,"block":8,"txIndex":0}
+PASS  S8 qscc GetTransactionByID for a txId never submitted -> error (not found) :: 2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, Failed to get transaction with id ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff, error no such transacti
+PASS  S7 full block events from block 0 as Org1: 11 blocks, write sets parsed :: [{"b":8,"i":0,"code":0,"w":["PUT supplier~PO-1"]},{"b":9,"i":0,"code":0,"w":["PUT carrier~SHP-1"]},{"b":10,"i":0,"code":0,"w":["DELETE supplier~PO-1"]}]
+PASS  S7 full block events from block 0 as Org3: 11 blocks, write sets parsed :: [{"b":8,"i":0,"code":0,"w":["PUT supplier~PO-1"]},{"b":9,"i":0,"code":0,"w":["PUT carrier~SHP-1"]},{"b":10,"i":0,"code":0,"w":["DELETE supplier~PO-1"]}]
+INFO  S9 resubmit identical signed tx (same txId) after commit :: {"firstBlock":"11","secondStatus":{"code":0,"codeName":"VALID","successful":true,"block":"11"}}
+INFO  S9 same signed tx submitted twice concurrently (before commit) :: [{"code":0,"block":"12"},{"code":0,"block":"12"}]

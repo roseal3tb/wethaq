@@ -1,0 +1,167 @@
+20:06:24.452 E2E-P4 on Fabric, parts {
+  PE: 'SP-066',
+  PS: 'SP-067',
+  PX: 'SP-068',
+  PN: 'SP-069',
+  run: 'MXP4TNIB'
+}
+20:06:25.062 PASS SetPolicy LOC-DS/SP-066 
+20:06:25.748 PASS SetPolicy LOC-DS/SP-067 
+20:06:26.309 PASS SetPolicy LOC-DS/SP-068 
+20:06:26.872 PASS SetPolicy LOC-DS/SP-069 
+20:06:27.451 PASS RegisterOpeningStock SP-066=10 
+20:06:28.134 PASS RegisterOpeningStock SP-067=3 serialized 
+20:06:28.814 PASS submit SP-066 x10 
+20:06:29.514 PASS approve RQ-2026-000229 10 
+20:06:30.202 PASS dispatch 10 (Created, no carrier) 
+20:06:30.211 PASS Management assigning a carrier: 403 (only Warehouse) 
+20:06:30.889 PASS Warehouse assigns CAR-1 
+20:06:30.897 PASS another carrier: GET assignment is 404 
+20:06:30.904 PASS another carrier: respond is 404 
+20:06:30.910 PASS a decline without a reason: 422 before the ledger 
+20:06:31.480 PASS CAR-1 declines with a reason 
+20:06:31.488 PASS decline returns the shipment to Created with no carrier (CT-20) {"status":"Created","carrierId":null,"declines":1}
+20:06:32.058 PASS Warehouse assigns CAR-1 again 
+20:06:32.637 PASS CAR-1 accepts 
+20:06:33.207 PASS re-assign after acceptance (CT-19-1): 409 InvalidState, recorded (CT-X11) {"http":409,"state":"rejected","rule":"InvalidState"}
+20:06:33.214 PASS carrier view: where and how many, no request, serials or reasons (§5.2) {"shipmentId":"SH-2026-000242","partId":"SP-066","partName":"GP2 demo part 66 (synthetic)","from":"LOC-CW","to":"LOC-DS","toName":"Deployment Site","qty":10,"status":"Assigned","accepted":true,"deliveryConfirmed":false,"received":false,"events":[],"dispatchedAt":"2026-12-15T20:06:29.533Z","next":"PickedUp"}
+20:06:33.219 PASS a carrier token cannot read the operations or unit portal 
+20:06:33.773 PASS receipt while only Assigned (CT-23-2): 409 InvalidState, recorded (CT-X11) {"http":409,"state":"rejected","rule":"InvalidState"}
+20:06:34.325 PASS Delivered before Picked Up (CT-21-1): 409 InvalidTransition, recorded (CT-X11) {"http":409,"state":"rejected","rule":"InvalidTransition"}
+20:06:34.981 PASS CAR-1 PickedUp SH-2026-000242 
+20:06:35.529 PASS receipt while Picked Up: 409 InvalidState, recorded (CT-X11) {"http":409,"state":"rejected","rule":"InvalidState"}
+20:06:36.078 PASS CAR-1 InTransit SH-2026-000242 
+20:06:36.735 PASS CAR-1 records an Issue (note only) 
+20:06:37.295 PASS CAR-1 Delivered SH-2026-000242 
+20:06:37.301 PASS Delivered changes no quantity (CT-21-2) {"unallocated":0,"reserved":0,"inTransit":10,"disputed":0,"received":0,"settled":0,"cancelled":0}
+20:06:37.310 PASS unit sees Delivered with the four transport events {"status":"Delivered","events":["PickedUp","InTransit","Issue","Delivered"]}
+20:06:37.315 PASS another unit receiving: 404 (CT-23-1) 
+20:06:37.317 PASS the sender (Warehouse) confirming receipt: 403 (SEC-5) 
+20:06:37.319 PASS the carrier confirming receipt: 403 (SEC-5, FDP-08) 
+20:06:37.322 PASS the Requester role confirming receipt: 403 
+20:06:37.875 PASS more than awaiting (CT-23-4): 422 ExcessQty, recorded (CT-X11) {"http":422,"state":"rejected","rule":"ExcessQty"}
+20:06:38.539 PASS unit receives 4 (partial) 
+20:06:38.539 PASS shipment Partially Received, 6 awaited {"total":4,"damaged":0,"accepted":4,"awaiting":6,"mismatch":0,"shortage":0,"requestId":"RQ-2026-000229","quantities":{"settled":0,"disputed":0,"received":4,"reserved":0,"cancelled":0,"inTransit":6,"unallocated":0},"shipmentId":"SH-2026-000242","requestStatus":"Partially Received","discrepancyIds":[],"shipmentStatus":"Partially Received","deliveryConfirmedByCarrier":true}
+20:06:38.547 PASS after partial receipt: RQ-2026-000229 quantities add up to approved (INV-1) {"unallocated":0,"reserved":0,"inTransit":6,"disputed":0,"received":4,"settled":0,"cancelled":0}
+20:06:38.548 PASS request: received 4, in transit 6 {"unallocated":0,"reserved":0,"inTransit":6,"disputed":0,"received":4,"settled":0,"cancelled":0}
+20:06:38.553 PASS unit stock LOC-DS onHand 4 
+20:06:39.225 PASS unit receives the rest: 4 + 1 damaged, final (1 short) 
+20:06:39.225 PASS shipment Received; two outbound discrepancies {"total":6,"damaged":1,"accepted":4,"awaiting":0,"mismatch":0,"shortage":1,"requestId":"RQ-2026-000229","quantities":{"settled":0,"disputed":2,"received":8,"reserved":0,"cancelled":0,"inTransit":0,"unallocated":0},"shipmentId":"SH-2026-000242","requestStatus":"Partially Received","discrepancyIds":["DS-2026-000008","DS-2026-000009"],"shipmentStatus":"Received","deliveryConfirmedByCarrier":true}
+20:06:39.234 PASS after final receipt: RQ-2026-000229 quantities add up to approved (INV-1) {"unallocated":0,"reserved":0,"inTransit":0,"disputed":2,"received":8,"settled":0,"cancelled":0}
+20:06:39.234 PASS request: received 8, disputed 2 {"unallocated":0,"reserved":0,"inTransit":0,"disputed":2,"received":8,"settled":0,"cancelled":0}
+20:06:39.238 PASS unit stock: onHand 8, quarantined 1 {"partId":"SP-066","name":"GP2 demo part 66 (synthetic)","locationId":"LOC-DS","serialized":false,"onHand":8,"reserved":0,"available":8,"quarantined":1,"inTransit":0,"onOrder":0,"shortfall":0,"ip":8,"waitingRequests":0,"allocationPending":false,"openingBalance":null}
+20:06:39.245 PASS the unit sees its two discrepancies, without order data ["DS-2026-000008","DS-2026-000009"]
+20:06:39.249 PASS another unit does not see them 
+20:06:39.802 PASS an inbound resolution on an outbound discrepancy: 422 ResolutionNotAllowed, recorded (CT-X11) {"http":422,"state":"rejected","rule":"ResolutionNotAllowed"}
+20:06:40.465 PASS Found: the damaged unit is usable 
+20:06:40.471 PASS after Found: RQ-2026-000229 quantities add up to approved (INV-1) {"unallocated":0,"reserved":0,"inTransit":0,"disputed":1,"received":9,"settled":0,"cancelled":0}
+20:06:40.476 PASS received 9, unit quarantine 0 (CT-24-6) {"unallocated":0,"reserved":0,"inTransit":0,"disputed":1,"received":9,"settled":0,"cancelled":0}
+20:06:40.481 PASS the warehouse has no free stock of the part {"partId":"SP-066","name":"GP2 demo part 66 (synthetic)","locationId":"LOC-CW","serialized":false,"onHand":0,"reserved":0,"available":0,"quarantined":0,"inTransit":0,"onOrder":0,"shortfall":0,"ip":0,"waitingRequests":0,"allocationPending":false,"openingBalance":{"qty":10,"synthetic":true}}
+20:06:41.158 PASS Reissue the missing unit 
+20:06:41.166 PASS after Reissue: RQ-2026-000229 quantities add up to approved (INV-1) {"unallocated":1,"reserved":0,"inTransit":0,"disputed":0,"received":9,"settled":0,"cancelled":0}
+20:06:41.166 PASS Reissue with no stock: request waits again (unallocated 1) and need raised (CT-24-7) {"needId":"PN-2026-000293","q":{"unallocated":1,"reserved":0,"inTransit":0,"disputed":0,"received":9,"settled":0,"cancelled":0}}
+20:06:41.175 PASS need PN-2026-000293: shortfall 1 for RQ-2026-000229 {"source":"shortfall","requestId":"RQ-2026-000229","qty":1,"status":"Raised"}
+20:06:41.180 PASS warehouse shortfall 1 
+20:06:41.733 PASS the manager who reissued cannot approve the need it raised: 403 SOD_VIOLATION, recorded (CT-X11) {"http":403,"state":"rejected","rule":"SOD_VIOLATION"}
+20:06:42.388 PASS second manager approves the need 
+20:06:43.050 PASS Procurement orders 1 
+20:06:43.714 PASS SUP-1 accepts 
+20:06:44.379 PASS SUP-1 ships 1 
+20:06:45.060 PASS Warehouse receives 1 
+20:06:45.067 PASS after inbound receipt (FIFO): RQ-2026-000229 quantities add up to approved (INV-1) {"unallocated":0,"reserved":1,"inTransit":0,"disputed":0,"received":9,"settled":0,"cancelled":0}
+20:06:45.067 PASS FIFO reserves the received unit for the request {"unallocated":0,"reserved":1,"inTransit":0,"disputed":0,"received":9,"settled":0,"cancelled":0}
+20:06:45.744 PASS dispatch 1 with CAR-1 assigned 
+20:06:46.409 PASS CAR-1 accepts 
+20:06:47.070 PASS CAR-1 PickedUp SH-2026-000244 
+20:06:47.614 PASS CAR-1 InTransit SH-2026-000244 
+20:06:48.280 PASS unit receives 1 while In Transit (shortcut, §2.12) 
+20:06:48.280 PASS Received without the carrier's Delivered {"total":1,"damaged":0,"accepted":1,"awaiting":0,"mismatch":0,"shortage":0,"requestId":"RQ-2026-000229","quantities":{"settled":0,"disputed":0,"received":10,"reserved":0,"cancelled":0,"inTransit":0,"unallocated":0},"shipmentId":"SH-2026-000244","requestStatus":"Closed – Fulfilled","discrepancyIds":[],"shipmentStatus":"Received","deliveryConfirmedByCarrier":false}
+20:06:48.830 PASS CAR-1 Delivered after the receipt 
+20:06:48.830 PASS a late Delivered is a note without effect {"event":"Delivered","effect":false,"status":"Received","shipmentId":"SH-2026-000244"}
+20:06:48.838 PASS A-Z end: RQ-2026-000229 quantities add up to approved (INV-1) {"unallocated":0,"reserved":0,"inTransit":0,"disputed":0,"received":10,"settled":0,"cancelled":0}
+20:06:48.838 PASS CT-X1 A-Z: RQ-2026-000229 Closed – Fulfilled, 10 received {"status":"Closed – Fulfilled","q":{"unallocated":0,"reserved":0,"inTransit":0,"disputed":0,"received":10,"settled":0,"cancelled":0}}
+20:06:48.844 PASS unit stock LOC-DS onHand 10 
+20:06:49.408 PASS submit SP-068 x3 
+20:06:50.096 PASS approve RQ-2026-000230 3 
+20:06:50.105 PASS RQ-2026-000230: 3 waiting for stock {"unallocated":3,"reserved":0,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0}
+20:06:50.673 PASS settle more than unallocated (CT-25-2): 422 QtyExceedsUnallocated, recorded (CT-X11) {"http":422,"state":"rejected","rule":"QtyExceedsUnallocated"}
+20:06:50.678 PASS Warehouse settling: 403 (only Management) 
+20:06:51.357 PASS settle 1 
+20:06:52.025 PASS settle the other 2 
+20:06:52.032 PASS after settle: RQ-2026-000230 quantities add up to approved (INV-1) {"unallocated":0,"reserved":0,"inTransit":0,"disputed":0,"received":0,"settled":3,"cancelled":0}
+20:06:52.037 PASS RQ-2026-000230 Closed – Settled, warehouse shortfall 0 (CT-25-1/3) {"status":"Closed – Settled","q":{"unallocated":0,"reserved":0,"inTransit":0,"disputed":0,"received":0,"settled":3,"cancelled":0}}
+20:06:52.699 PASS submit SP-067 x3 
+20:06:53.367 PASS approve RQ-2026-000231 3 
+20:06:54.033 PASS dispatch 3 serials with CAR-1 
+20:06:54.038 PASS carrier view of a serialized shipment has no serial numbers 
+20:06:54.587 PASS CAR-1 accepts 
+20:06:55.245 PASS CAR-1 PickedUp SH-2026-000245 
+20:06:55.798 PASS CAR-1 InTransit SH-2026-000245 
+20:06:56.370 PASS a serial that is not in the shipment (CT-23-10): 422 SerialNotInShipment, recorded (CT-X11) {"http":422,"state":"rejected","rule":"SerialNotInShipment"}
+20:06:57.063 PASS unit receives 2 serials, final (1 missing) 
+20:06:57.750 PASS Settle the missing serial 
+20:06:57.762 PASS serials: two Received at the unit, the missing one Listed -> Held -> Lost [{"serialNo":"MXP4TNIB-A","events":["Listed","Received"],"status":"Received"},{"serialNo":"MXP4TNIB-B","events":["Listed","Received"],"status":"Received"},{"serialNo":"MXP4TNIB-C","events":["Listed","Held","Lost"],"status":"Lost"}]
+20:06:57.772 PASS serialized end: RQ-2026-000231 quantities add up to approved (INV-1) {"unallocated":0,"reserved":0,"inTransit":0,"disputed":0,"received":2,"settled":1,"cancelled":0}
+20:06:57.772 PASS RQ-2026-000231 Closed – Settled (2 received, 1 settled) {"unallocated":0,"reserved":0,"inTransit":0,"disputed":0,"received":2,"settled":1,"cancelled":0}
+20:06:58.340 PASS RegisterOpeningStock SP-069=50 
+20:06:59.018 PASS submit SP-069 x50 
+20:06:59.737 PASS approve RQ-2026-000232 50 
+20:07:00.419 PASS dispatch 50 
+20:07:01.083 PASS CAR-1 accepts 
+20:07:01.641 PASS CAR-1 PickedUp SH-2026-000246 
+20:07:02.308 PASS CAR-1 InTransit SH-2026-000246 
+20:07:02.987 PASS NFR receipt 1/50 
+20:07:03.669 PASS NFR receipt 2/50 
+20:07:04.345 PASS NFR receipt 3/50 
+20:07:05.025 PASS NFR receipt 4/50 
+20:07:05.704 PASS NFR receipt 5/50 
+20:07:06.382 PASS NFR receipt 6/50 
+20:07:07.066 PASS NFR receipt 7/50 
+20:07:07.746 PASS NFR receipt 8/50 
+20:07:08.412 PASS NFR receipt 9/50 
+20:07:09.075 PASS NFR receipt 10/50 
+20:07:09.729 PASS NFR receipt 11/50 
+20:07:10.402 PASS NFR receipt 12/50 
+20:07:11.069 PASS NFR receipt 13/50 
+20:07:11.734 PASS NFR receipt 14/50 
+20:07:12.414 PASS NFR receipt 15/50 
+20:07:13.100 PASS NFR receipt 16/50 
+20:07:13.780 PASS NFR receipt 17/50 
+20:07:14.456 PASS NFR receipt 18/50 
+20:07:15.118 PASS NFR receipt 19/50 
+20:07:15.769 PASS NFR receipt 20/50 
+20:07:16.428 PASS NFR receipt 21/50 
+20:07:17.096 PASS NFR receipt 22/50 
+20:07:17.752 PASS NFR receipt 23/50 
+20:07:18.408 PASS NFR receipt 24/50 
+20:07:19.064 PASS NFR receipt 25/50 
+20:07:19.723 PASS NFR receipt 26/50 
+20:07:20.385 PASS NFR receipt 27/50 
+20:07:21.046 PASS NFR receipt 28/50 
+20:07:21.707 PASS NFR receipt 29/50 
+20:07:22.372 PASS NFR receipt 30/50 
+20:07:23.034 PASS NFR receipt 31/50 
+20:07:23.695 PASS NFR receipt 32/50 
+20:07:24.360 PASS NFR receipt 33/50 
+20:07:25.018 PASS NFR receipt 34/50 
+20:07:25.683 PASS NFR receipt 35/50 
+20:07:26.355 PASS NFR receipt 36/50 
+20:07:27.032 PASS NFR receipt 37/50 
+20:07:27.718 PASS NFR receipt 38/50 
+20:07:28.384 PASS NFR receipt 39/50 
+20:07:29.042 PASS NFR receipt 40/50 
+20:07:29.713 PASS NFR receipt 41/50 
+20:07:30.388 PASS NFR receipt 42/50 
+20:07:31.064 PASS NFR receipt 43/50 
+20:07:31.728 PASS NFR receipt 44/50 
+20:07:32.381 PASS NFR receipt 45/50 
+20:07:33.046 PASS NFR receipt 46/50 
+20:07:33.704 PASS NFR receipt 47/50 
+20:07:34.360 PASS NFR receipt 48/50 
+20:07:35.018 PASS NFR receipt 49/50 
+20:07:35.673 PASS NFR receipt 50/50 
+20:07:35.674 NFR-03 ConfirmReceipt { n: 50, p50: 664, p95: 682, max: 686 }
+20:07:35.674 PASS NFR-03: ConfirmReceipt p95 682 ms <= 3000 ms 
+20:07:35.682 PASS NFR end: RQ-2026-000232 quantities add up to approved (INV-1) {"unallocated":0,"reserved":0,"inTransit":0,"disputed":0,"received":50,"settled":0,"cancelled":0}
+20:07:35.683 PASS RQ-2026-000232 Closed – Fulfilled after 50 receipts "Closed – Fulfilled"
+20:07:35.683 DONE: 158 PASS, 0 FAIL

@@ -1,0 +1,53 @@
+
+Running 1 test using 1 worker
+
+[WebServer] 10:56:33 PM [vite] http proxy error: /api/auth/me
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:4000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1638:16)
+  ✘  1 e2e-fabric/fabric.spec.ts:94:1 › The full workflow runs on Hyperledger Fabric and survives an API restart (43.2s)
+
+
+  1) e2e-fabric/fabric.spec.ts:94:1 › The full workflow runs on Hyperledger Fabric and survives an API restart › 17. After an API restart the data is still there and still verifies 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('tbody tr').filter({ hasText: 'SHP-2026-0049' }).filter({ hasText: /Committed/ })
+    Expected: 3
+    Received: 0
+    Timeout:  20000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('tbody tr').filter({ hasText: 'SHP-2026-0049' }).filter({ hasText: /Committed/ }) with timeout 20000ms
+      - waiting for locator('tbody tr').filter({ hasText: 'SHP-2026-0049' }).filter({ hasText: /Committed/ })
+        44 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      247 |     await startApi();
+      248 |     await page.goto(`/shipments?tab=ledger&search=${shipmentId}`);
+    > 249 |     await expect(page.locator('tbody tr').filter({ hasText: shipmentId }).filter({ hasText: /Committed/ })).toHaveCount(3);
+          |                                                                                                             ^
+      250 |     await page.goto(`/shipments?search=${shipmentId}`);
+      251 |     await expect(record()).toContainText('Received');
+      252 |     await record().press('Enter');
+        at /home/user/p00a/main/e2e-fabric/fabric.spec.ts:249:109
+        at /home/user/p00a/main/e2e-fabric/fabric.spec.ts:245:3
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/fabric-The-full-workflow-r-38093-and-survives-an-API-restart/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/fabric-The-full-workflow-r-38093-and-survives-an-API-restart/error-context.md
+
+    Error Context: test-results/fabric-The-full-workflow-r-38093-and-survives-an-API-restart/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/fabric-The-full-workflow-r-38093-and-survives-an-API-restart/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/fabric-The-full-workflow-r-38093-and-survives-an-API-restart/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    e2e-fabric/fabric.spec.ts:94:1 › The full workflow runs on Hyperledger Fabric and survives an API restart 

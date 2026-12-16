@@ -1,0 +1,2 @@
+PASS  S4 tx endorsed by Org1 only (policy AND(Org1,Org2)) :: {"code":"ENDORSEMENT_POLICY_FAILURE","block":"20"}
+PASS  S6 tx endorsed by Org1+Org2 (gateway default) :: {"code":"VALID","block":"21"}

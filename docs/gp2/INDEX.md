@@ -1,0 +1,73 @@
+# Wethaq GP2: index of documents, scripts and evidence
+
+**Frozen version for the team's evaluation:** `main` at `5e2a49d` (PR #33), code tree `8b45fe7`. Any later commit
+that changes only `docs/` (such as the evidence commit c44acdd, merged as PR #34 -> e83c376, and this index) keeps the same code. Check after a
+clone: `git diff --stat 5e2a49d HEAD -- . ':!docs'` prints nothing. Record the commit you used in every E-04 and
+E-06 form.
+
+Status (16 Dec 2026): GF open. G1 open on the five-steps condition until E-04 results. NFR-03 not fully met (known
+limit). D-01 an open research question. No claim of full WCAG 2.2 AA conformance. Results below are "run, awaiting
+the team's review" until the team has checked the logs.
+
+## 1. Start here (team handover)
+
+| File | Use |
+|---|---|
+| `docs/gp2/handover/RUNBOOK.md` | install on a new machine, `.env`, data, daily start, checks, restore, PORTAL=all limits, section 10: the team's stable version |
+| `docs/gp2/handover/E04_SESSION_KIT.md` | usability sessions with 8 volunteers (03..10): script, task cards, form, scoring |
+| `docs/gp2/handover/E06_ACCESSIBILITY_CHECKLIST.md` | manual keyboard and screen-reader check of every Must screen, data 51..54 |
+| `docs/gp2/handover/CLOSURE_READINESS_REPORT.md` | FR/NFR status, gates G0..G5, every evidence log and what remains |
+
+The handover files are markdown copies (16 Dec) of the living Claude Docs; if the two differ, the repository copy is
+what the frozen version was checked against.
+
+## 2. Design (frozen versions, governing order: FDP V1 first)
+
+| File | Content |
+|---|---|
+| `docs/gp2/design/Proposed_Requirements_Baseline_V1.3.md` | 59 FR, 16 BR, 5 NFR, 9 roles, 4 portals |
+| `docs/gp2/design/System_Architecture_V1.3.md` | architecture, figures in `docs/gp2/design/figures/` |
+| `docs/gp2/design/Database_Design_V1.2.md` | PostgreSQL design, ERD `figures/erd.png` |
+| `docs/gp2/design/Chaincode_Design_V1.2.md` | 25 write and 5 read functions, keys, SoD |
+| `docs/gp2/design/API_Design_V1.1.md` | API design (generated contract: `wethaq-api/openapi.json`) |
+| `docs/gp2/design/UI_UX_Design_V1.md` | 41 screens, states, accessibility rules |
+| `docs/gp2/design/Cross_Document_Correction_Register_V1.md` | CR-01..25 |
+| `docs/gp2/design/Final_Design_Consistency_Patch_V1.md` | FDP-01..13, governs on conflict |
+| `docs/gp2/design/Implementation_Plan_V1.md` | phases 00..05, gates, A-Z |
+| `docs/gp2/design/DESIGN_BASELINE_Phase00_Corrections.md` | corrections found while verifying the repository |
+| `docs/gp2/DESIGN_BASELINE.md`, `docs/gp2/REQUEST_LOOP.md` | earlier repository notes |
+| `docs/gp2/GF_EVALUATION.md` | GF evaluation plan and results E-01..E-08 |
+
+## 3. Scripts
+
+| Path | What it does | Usage |
+|---|---|---|
+| `evaluation/gf/e04-prep.mjs` | prepares one participant's independent data (E-04: 03..10, E-06: 51..54) | first lines of the file |
+| `evaluation/gf/e04-data-independence.mjs` | checks that participants' data do not interfere | first lines |
+| `evaluation/gf/gf-az.mjs` | A-Z run on Fabric (CT-X1) | first lines |
+| `evaluation/gf/gf-nfr03.mjs`, `gf-nfr03-conc2.mjs`, `gf-nfr03-receive-supply.mjs` | NFR-03 sequential and concurrent | first lines |
+| `evaluation/gf/gf-sec-api.mjs`, `gf-sec-cc.mts` | API role matrix and chaincode authorization (NFR-01) | first lines; `gf-sec-cc.mts` must be copied into `wethaq-api` and needs `SEC_REQUEST` |
+| `evaluation/gf/gf-drill.mjs` | restore drill and tamper detection | first lines |
+| `evaluation/gf/gf-demo.sql`, `evaluation/demo/gp2-demo-reference.sql` | demo accounts, suppliers, carriers | Runbook section 4 |
+| `evaluation/closure/admin-concurrency.mjs` | FR-SC-03/FR-AU-01 concurrency and escalation (scratch database only) | first lines |
+| `wethaq-api/src/cli/blockcheck.ts`, `rebuild.ts` | ledger and database consistency | `npx tsx src/cli/blockcheck.ts` in `wethaq-api` |
+| `analysis/` | forecasting evaluation (E-07), leakage check | `analysis/requirements.txt` |
+| `e2e-gp2/*.spec.ts` | Playwright GP2 specs incl. `gf-a11y.spec.ts` (axe, 320 px, P-05) | `playwright.gp2.config.ts`, `PW_CHANNEL=chrome`, `GP2_PASSWORD` |
+| `e2e/`, `e2e-live/`, `e2e-fabric/` | GP1 Playwright suites | `playwright*.config.ts` |
+| `evaluation/phases/` | scripts of Phases 00A..05 | `evaluation/phases/README.md` |
+
+## 4. Evidence logs
+
+| Folder | What | Map |
+|---|---|---|
+| `docs/gp2/evidence/closure-2026-12-16/` | closure round cl-01..cl-26 (FR-SC-03, FR-AU-01, AU-03, P-05, security with DEMO_ROLE_SWITCH=false, ReceiveSupply concurrent) | its `README.md` |
+| `docs/gp2/evidence/gf-2026-12-15/` | GF evaluation gf-01..gf-17 | its `README.md` |
+| `docs/gp2/evidence/phases/p00a/` .. `p05/` | phase runs: Fabric spike, crash tests, E2E-P1..P5, blockcheck, rebuild, Playwright | file names carry the step id |
+| `docs/gp482/evidence/` | GP1 evidence (tag `gp1-final-evidence` -> dd02e73) | unchanged |
+
+## 5. Not in the repository, on purpose
+
+- `.env`, Fabric keys (`fabric/identities`, `fabric-samples`), Fabric and database backups: they hold keys or
+  sandbox data. The team creates its own on a fresh install (Runbook sections 2, 3 and 8).
+- The demo password: set it in your `.env`; never write it in logs or slides.
+- Claude's sandbox snapshot for E-04 (`p00b-e04-frozen-527f56f.dump`): not used by the team.

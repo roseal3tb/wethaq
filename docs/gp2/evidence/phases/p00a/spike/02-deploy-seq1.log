@@ -1,0 +1,195 @@
+[0;34mUsing docker and docker compose[0m
+[0;34mdeploying chaincode-as-a-service on channel 'spikech'[0m
+[0;34mUsing docker and docker compose[0m
+executing with the following
+- CHANNEL_NAME: [0;32mspikech[0m
+- CC_NAME: [0;32mspike[0m
+- CC_SRC_PATH: [0;32m/home/user/spike/cc[0m
+- CC_VERSION: [0;32m1.0[0m
+- CC_SEQUENCE: [0;32mauto[0m
+- CC_END_POLICY: [0;32mAND('Org1MSP.peer','Org2MSP.peer')[0m
+- CC_COLL_CONFIG: [0;32mNA[0m
+- CC_INIT_FCN: [0;32mNA[0m
+- CCAAS_DOCKER_RUN: [0;32mtrue[0m
+- DELAY: [0;32m3[0m
+- MAX_RETRY: [0;32m5[0m
+- VERBOSE: [0;32mfalse[0m
+[0;34mBuilding Chaincode-as-a-Service docker image 'spike' '/home/user/spike/cc'[0m
+[0;34mThis may take several minutes...[0m
++ docker build -f /home/user/spike/cc/Dockerfile -t spike_ccaas_image:latest --build-arg CC_SERVER_PORT=9999 /home/user/spike/cc
++ res=0
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 238B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/p00a/node22-ca:local
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/4] FROM docker.io/p00a/node22-ca:local@sha256:0405173e69f3a1fae234011f83a4004322f1144ac2cba6ae7fca672b52c1b5c3
+#4 resolve docker.io/p00a/node22-ca:local@sha256:0405173e69f3a1fae234011f83a4004322f1144ac2cba6ae7fca672b52c1b5c3 done
+#4 DONE 0.0s
+
+#5 [2/4] WORKDIR /app
+#5 CACHED
+
+#6 [internal] load build context
+#6 transferring context: 2.22kB done
+#6 DONE 0.0s
+
+#7 [3/4] COPY package.json index.js ./
+#7 DONE 0.0s
+
+#8 [4/4] RUN npm install --omit=dev --no-audit --no-fund
+#8 3.878 
+#8 3.878 added 79 packages in 4s
+#8 3.879 npm notice
+#8 3.879 npm notice New major version of npm available! 10.9.9 -> 12.2.3
+#8 3.879 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#8 3.879 npm notice To update run: npm install -g npm@12.2.3
+#8 3.879 npm notice
+#8 DONE 4.0s
+
+#9 exporting to image
+#9 exporting layers
+#9 exporting layers 1.0s done
+#9 exporting manifest sha256:1a97a3d6cfa4c4eaf28f61d395bac861e0c04a31e6d47dd2441229e93b199365 done
+#9 exporting config sha256:aa2993a6d0b689b3a73500c06479407bd7fa4517ff6ebb49cdc4b64990314425 done
+#9 exporting attestation manifest sha256:8a8d05ebf5294edfb67bf9540a929448a62e2f95c4b99f31119d2190703b393e done
+#9 exporting manifest list sha256:282d30645d7b92e4c5bff6867a931e145b75e4d0673e8300f0f08bbaf4ba5ed8 done
+#9 naming to docker.io/library/spike_ccaas_image:latest done
+#9 unpacking to docker.io/library/spike_ccaas_image:latest
+#9 unpacking to docker.io/library/spike_ccaas_image:latest 0.3s done
+#9 DONE 1.3s
+[0;32mDocker image 'spike_ccaas_image:latest' built succesfully[0m
+[0;32mChaincode is packaged  {{.peername}}_spike_ccaas:9999[0m
+[0;34mInstalling chaincode on peer0.org1...[0m
+[0;34mUsing organization 1[0m
++ jq -r 'try (.installed_chaincodes[].package_id)'
++ grep '^spike_1.0:1dd9c1bb5eb8697553e9472b3206fe2e386c11265609550bd89b9cd2bcad0d1c$'
++ peer lifecycle chaincode queryinstalled --output json
++ test 1 -ne 0
++ peer lifecycle chaincode install spike.tar.gz
++ res=0
+[34m2026-12-14 23:02:12.120 UTC 0001 INFO[0m [cli.lifecycle.chaincode] [34;1msubmitInstallProposal[0m -> Installed remotely: response:<status:200 payload:"\nJspike_1.0:1dd9c1bb5eb8697553e9472b3206fe2e386c11265609550bd89b9cd2bcad0d1c\022\tspike_1.0" > 
+[34m2026-12-14 23:02:12.121 UTC 0002 INFO[0m [cli.lifecycle.chaincode] [34;1msubmitInstallProposal[0m -> Chaincode code package identifier: spike_1.0:1dd9c1bb5eb8697553e9472b3206fe2e386c11265609550bd89b9cd2bcad0d1c
+[0;32mChaincode is installed on peer0.org1[0m
+[0;34mInstall chaincode on peer0.org2...[0m
+[0;34mUsing organization 2[0m
++ peer lifecycle chaincode queryinstalled --output json
++ grep '^spike_1.0:1dd9c1bb5eb8697553e9472b3206fe2e386c11265609550bd89b9cd2bcad0d1c$'
++ jq -r 'try (.installed_chaincodes[].package_id)'
++ test 1 -ne 0
++ peer lifecycle chaincode install spike.tar.gz
++ res=0
+[34m2026-12-14 23:02:12.230 UTC 0001 INFO[0m [cli.lifecycle.chaincode] [34;1msubmitInstallProposal[0m -> Installed remotely: response:<status:200 payload:"\nJspike_1.0:1dd9c1bb5eb8697553e9472b3206fe2e386c11265609550bd89b9cd2bcad0d1c\022\tspike_1.0" > 
+[34m2026-12-14 23:02:12.230 UTC 0002 INFO[0m [cli.lifecycle.chaincode] [34;1msubmitInstallProposal[0m -> Chaincode code package identifier: spike_1.0:1dd9c1bb5eb8697553e9472b3206fe2e386c11265609550bd89b9cd2bcad0d1c
+[0;32mChaincode is installed on peer0.org2[0m
+++ peer lifecycle chaincode querycommitted --channelID spikech --name spike
+++ sed -n '/Version:/{s/.*Sequence: //; s/, Endorsement Plugin:.*$//; p;}'
+Error: query failed with status: 404 - namespace spike is not defined
++ COMMITTED_CC_SEQUENCE=
++ res=0
+[0;34mUsing organization 1[0m
++ peer lifecycle chaincode queryinstalled --output json
++ grep '^spike_1.0:1dd9c1bb5eb8697553e9472b3206fe2e386c11265609550bd89b9cd2bcad0d1c$'
++ jq -r 'try (.installed_chaincodes[].package_id)'
++ res=0
+spike_1.0:1dd9c1bb5eb8697553e9472b3206fe2e386c11265609550bd89b9cd2bcad0d1c
+[0;32mQuery installed successful on peer0.org1 on channel[0m
+[0;34mUsing organization 1[0m
++ peer lifecycle chaincode approveformyorg -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com --tls --cafile /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/tlsca/tlsca.example.com-cert.pem --channelID spikech --name spike --version 1.0 --package-id spike_1.0:1dd9c1bb5eb8697553e9472b3206fe2e386c11265609550bd89b9cd2bcad0d1c --sequence 1 --signature-policy 'AND('\''Org1MSP.peer'\'','\''Org2MSP.peer'\'')'
++ res=0
+[34m2026-12-14 23:02:12.904 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [b8ff84c59b6418a7d02cd334b37c18e3ca6c1309c79a75216f005ae796eb0328] committed with status (VALID) at localhost:7051
+[0;32mChaincode definition approved on peer0.org1 on channel 'spikech'[0m
+[0;34mUsing organization 1[0m
+[0;34mChecking the commit readiness of the chaincode definition on peer0.org1 on channel 'spikech'...[0m
+[0;34mAttempting to check the commit readiness of the chaincode definition on peer0.org1, Retry after 3 seconds.[0m
++ peer lifecycle chaincode checkcommitreadiness --channelID spikech --name spike --version 1.0 --sequence 1 --signature-policy 'AND('\''Org1MSP.peer'\'','\''Org2MSP.peer'\'')' --output json
++ res=0
+{
+	"approvals": {
+		"Org1MSP": true,
+		"Org2MSP": false
+	}
+}
+[0;34mChecking the commit readiness of the chaincode definition successful on peer0.org1 on channel 'spikech'[0m
+[0;34mUsing organization 2[0m
+[0;34mChecking the commit readiness of the chaincode definition on peer0.org2 on channel 'spikech'...[0m
+[0;34mAttempting to check the commit readiness of the chaincode definition on peer0.org2, Retry after 3 seconds.[0m
++ peer lifecycle chaincode checkcommitreadiness --channelID spikech --name spike --version 1.0 --sequence 1 --signature-policy 'AND('\''Org1MSP.peer'\'','\''Org2MSP.peer'\'')' --output json
++ res=0
+{
+	"approvals": {
+		"Org1MSP": true,
+		"Org2MSP": false
+	}
+}
+[0;34mChecking the commit readiness of the chaincode definition successful on peer0.org2 on channel 'spikech'[0m
+[0;34mUsing organization 2[0m
++ peer lifecycle chaincode approveformyorg -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com --tls --cafile /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/tlsca/tlsca.example.com-cert.pem --channelID spikech --name spike --version 1.0 --package-id spike_1.0:1dd9c1bb5eb8697553e9472b3206fe2e386c11265609550bd89b9cd2bcad0d1c --sequence 1 --signature-policy 'AND('\''Org1MSP.peer'\'','\''Org2MSP.peer'\'')'
++ res=0
+[34m2026-12-14 23:02:19.595 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [51015b817fead4465e1f7efe13ec5070990086084d225f2941cdf7a4b4ab678a] committed with status (VALID) at localhost:9051
+[0;32mChaincode definition approved on peer0.org2 on channel 'spikech'[0m
+[0;34mUsing organization 1[0m
+[0;34mChecking the commit readiness of the chaincode definition on peer0.org1 on channel 'spikech'...[0m
+[0;34mAttempting to check the commit readiness of the chaincode definition on peer0.org1, Retry after 3 seconds.[0m
++ peer lifecycle chaincode checkcommitreadiness --channelID spikech --name spike --version 1.0 --sequence 1 --signature-policy 'AND('\''Org1MSP.peer'\'','\''Org2MSP.peer'\'')' --output json
++ res=0
+{
+	"approvals": {
+		"Org1MSP": true,
+		"Org2MSP": true
+	}
+}
+[0;34mChecking the commit readiness of the chaincode definition successful on peer0.org1 on channel 'spikech'[0m
+[0;34mUsing organization 2[0m
+[0;34mChecking the commit readiness of the chaincode definition on peer0.org2 on channel 'spikech'...[0m
+[0;34mAttempting to check the commit readiness of the chaincode definition on peer0.org2, Retry after 3 seconds.[0m
++ peer lifecycle chaincode checkcommitreadiness --channelID spikech --name spike --version 1.0 --sequence 1 --signature-policy 'AND('\''Org1MSP.peer'\'','\''Org2MSP.peer'\'')' --output json
++ res=0
+{
+	"approvals": {
+		"Org1MSP": true,
+		"Org2MSP": true
+	}
+}
+[0;34mChecking the commit readiness of the chaincode definition successful on peer0.org2 on channel 'spikech'[0m
+[0;34mUsing organization 1[0m
+[0;34mUsing organization 2[0m
++ peer lifecycle chaincode commit -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com --tls --cafile /home/user/spike/fabric-samples/test-network/organizations/ordererOrganizations/example.com/tlsca/tlsca.example.com-cert.pem --channelID spikech --name spike --peerAddresses localhost:7051 --tlsRootCertFiles /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/tlsca/tlsca.org1.example.com-cert.pem --peerAddresses localhost:9051 --tlsRootCertFiles /home/user/spike/fabric-samples/test-network/organizations/peerOrganizations/org2.example.com/tlsca/tlsca.org2.example.com-cert.pem --version 1.0 --sequence 1 --signature-policy 'AND('\''Org1MSP.peer'\'','\''Org2MSP.peer'\'')'
++ res=0
+[34m2026-12-14 23:02:26.304 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [e3efbdf74831ac45b261ef64d33488fb39fddd74c7d172967c050657c6d5dc13] committed with status (VALID) at localhost:7051
+[34m2026-12-14 23:02:26.304 UTC 0002 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [e3efbdf74831ac45b261ef64d33488fb39fddd74c7d172967c050657c6d5dc13] committed with status (VALID) at localhost:9051
+[0;32mChaincode definition committed on channel 'spikech'[0m
+[0;34mUsing organization 1[0m
+[0;34mQuerying chaincode definition on peer0.org1 on channel 'spikech'...[0m
+[0;34mAttempting to Query committed status on peer0.org1, Retry after 3 seconds.[0m
++ peer lifecycle chaincode querycommitted --channelID spikech --name spike
++ res=0
+Committed chaincode definition for chaincode 'spike' on channel 'spikech':
+Version: 1.0, Sequence: 1, Endorsement Plugin: escc, Validation Plugin: vscc, Approvals: [Org1MSP: true, Org2MSP: true]
+[0;32mQuery chaincode definition successful on peer0.org1 on channel 'spikech'[0m
+[0;34mUsing organization 2[0m
+[0;34mQuerying chaincode definition on peer0.org2 on channel 'spikech'...[0m
+[0;34mAttempting to Query committed status on peer0.org2, Retry after 3 seconds.[0m
++ peer lifecycle chaincode querycommitted --channelID spikech --name spike
++ res=0
+Committed chaincode definition for chaincode 'spike' on channel 'spikech':
+Version: 1.0, Sequence: 1, Endorsement Plugin: escc, Validation Plugin: vscc, Approvals: [Org1MSP: true, Org2MSP: true]
+[0;32mQuery chaincode definition successful on peer0.org2 on channel 'spikech'[0m
+[0;34mStarting the Chaincode-as-a-Service docker container...[0m
++ docker run --rm -d --name peer0org1_spike_ccaas --network fabric_test -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=spike_1.0:1dd9c1bb5eb8697553e9472b3206fe2e386c11265609550bd89b9cd2bcad0d1c -e CORE_CHAINCODE_ID_NAME=spike_1.0:1dd9c1bb5eb8697553e9472b3206fe2e386c11265609550bd89b9cd2bcad0d1c spike_ccaas_image:latest
+17a30933700a3da83af47fdb5c259dbfab8193ebf2fc42d7be303718fd5e9022
++ docker run --rm -d --name peer0org2_spike_ccaas --network fabric_test -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=spike_1.0:1dd9c1bb5eb8697553e9472b3206fe2e386c11265609550bd89b9cd2bcad0d1c -e CORE_CHAINCODE_ID_NAME=spike_1.0:1dd9c1bb5eb8697553e9472b3206fe2e386c11265609550bd89b9cd2bcad0d1c spike_ccaas_image:latest
+1daa4aa1beb75f6e56890844321e6ad0c53cdb946c72eabb1d163f7d9d950e54
++ res=0
+Committed chaincode definition for chaincode 'spike' on channel 'spikech':
+Version: 1.0, Sequence: 1, Endorsement Plugin: escc, Validation Plugin: vscc, Approvals: [Org1MSP: true, Org2MSP: true]
+[0;32mDocker container started succesfully 'spike_ccaas_image:latest'[0m
+[0;34mChaincode initialization is not required[0m

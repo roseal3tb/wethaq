@@ -1,0 +1,61 @@
+
+> wethaq-api@0.1.0 start
+> tsx src/server.ts
+
+Wethaq API listening on http://127.0.0.1:4000/api (ledger: fabric)
+{"time":"2026-12-14T23:19:19.492Z","level":"info","event":"http","requestId":"55c18d22-ae95-4e01-a1be-fd2223971dd3","method":"GET","path":"/health/ready","status":200,"ms":16}
+{"time":"2026-12-14T23:19:20.189Z","level":"info","event":"http","requestId":"ad8fbabb-6710-46ef-b317-6e1ddf1c95ab","method":"POST","path":"/auth/login","status":200,"ms":95}
+{"time":"2026-12-14T23:19:20.269Z","level":"info","event":"http","requestId":"1f400ec5-237a-40c1-b6fd-bb0a7f75f35b","method":"POST","path":"/auth/login","status":200,"ms":73}
+{"time":"2026-12-14T23:19:20.348Z","level":"info","event":"http","requestId":"ca4b249e-eccb-4b0c-95e5-dea160239692","method":"POST","path":"/auth/login","status":200,"ms":77}
+{"time":"2026-12-14T23:19:20.422Z","level":"info","event":"http","requestId":"11f14709-1021-4b5f-8c63-c9a11ff7a252","method":"POST","path":"/auth/login","status":200,"ms":71}
+{"time":"2026-12-14T23:19:20.438Z","level":"info","event":"http","requestId":"4e96b1cd-ba7d-43a8-bf33-75a57cc209ad","method":"GET","path":"/health/ready","status":200,"ms":11}
+{"time":"2026-12-14T23:19:20.984Z","level":"info","event":"http","requestId":"88314fef-9e7b-4a8f-9700-d775b3735b7b","method":"POST","path":"/shipments","status":201,"ms":543}
+{"time":"2026-12-14T23:19:21.057Z","level":"info","event":"http","requestId":"cd67d87c-1793-42c7-b1b7-c42bd4fbfd28","method":"GET","path":"/shipments/SHP-2026-0049/verify","status":200,"ms":23}
+{"time":"2026-12-14T23:19:21.592Z","level":"info","event":"http","requestId":"8b026d09-4bc5-42ed-ae85-4a8ed031244d","method":"POST","path":"/shipments/SHP-2026-0049/dispatch","status":422,"ms":532}
+{"time":"2026-12-14T23:19:22.138Z","level":"info","event":"http","requestId":"c0da8015-9132-4f31-a8cc-9becc99804f9","method":"POST","path":"/shipments/SHP-2026-0049/dispatch","status":200,"ms":537}
+{"time":"2026-12-14T23:19:22.144Z","level":"info","event":"http","requestId":"cafd8c2f-f5ea-4337-9ba1-150a809d7f9a","method":"POST","path":"/shipments/SHP-2026-0049/dispatch","status":200,"ms":4}
+{"time":"2026-12-14T23:19:22.709Z","level":"info","event":"http","requestId":"3de5727d-6d54-4878-8e17-65070fa3e0e8","method":"GET","path":"/admin/sync-status","status":200,"ms":11}
+{"time":"2026-12-14T23:19:23.265Z","level":"info","event":"http","requestId":"1ab8813b-790c-4138-8e35-a5e8dba7f2a2","method":"POST","path":"/shipments","status":201,"ms":538}
+{"time":"2026-12-14T23:19:23.804Z","level":"info","event":"http","requestId":"310b28bc-1a54-48e6-bfc3-3b9101b109a4","method":"POST","path":"/shipments/SHP-2026-0050/dispatch","status":200,"ms":536}
+{"time":"2026-12-14T23:19:24.354Z","level":"info","event":"http","requestId":"8b4bb8d0-ddac-40cc-986e-3be3dd1e709a","method":"POST","path":"/shipments/SHP-2026-0050/cancel","status":200,"ms":538}
+{"time":"2026-12-14T23:19:24.395Z","level":"info","event":"http","requestId":"52458453-4b33-43d1-aa8e-fcb5150f52c1","method":"GET","path":"/shipments/SHP-2026-0050/verify","status":200,"ms":21}
+{"time":"2026-12-14T23:19:24.934Z","level":"info","event":"http","requestId":"e4f29eee-3f25-4b87-8a41-d48d7fae1abf","method":"POST","path":"/shipments","status":201,"ms":536}
+{"time":"2026-12-14T23:19:25.471Z","level":"info","event":"http","requestId":"aa66b897-7644-4a0a-aa57-ecbc678448c3","method":"POST","path":"/shipments/SHP-2026-0051/dispatch","status":200,"ms":536}
+{"time":"2026-12-14T23:19:26.015Z","level":"info","event":"http","requestId":"63bc574e-1598-4dea-a343-447f118530ab","method":"POST","path":"/shipments/SHP-2026-0051/receive-partial","status":200,"ms":534}
+{"time":"2026-12-14T23:19:26.556Z","level":"info","event":"http","requestId":"64182642-c2b2-4e93-95ee-a155c145679d","method":"POST","path":"/shipments/SHP-2026-0051/receive","status":422,"ms":528}
+{"time":"2026-12-14T23:19:27.098Z","level":"info","event":"http","requestId":"2db03f78-d95d-47e7-b542-968b84dc9952","method":"POST","path":"/shipments/SHP-2026-0051/receive","status":200,"ms":534}
+{"time":"2026-12-14T23:19:27.648Z","level":"info","event":"http","requestId":"7b020847-e8d3-48c4-a141-ff22d13fb540","method":"POST","path":"/shipments/SHP-2026-0051/return","status":200,"ms":541}
+{"time":"2026-12-14T23:19:27.678Z","level":"info","event":"http","requestId":"01c1f822-29c0-4791-839e-e006ee67fafe","method":"GET","path":"/shipments/SHP-2026-0051/verify","status":200,"ms":15}
+{"time":"2026-12-14T23:19:43.781Z","level":"warn","event":"fabric.events.interrupted","error":"14 UNAVAILABLE: Connection dropped","retryInMs":3000}
+{"time":"2026-12-14T23:19:46.790Z","level":"warn","event":"fabric.events.interrupted","error":"14 UNAVAILABLE: No connection established. Last error: Error: connect ECONNREFUSED 127.0.0.1:7051. Resolution note: ","retryInMs":3000}
+{"time":"2026-12-14T23:19:49.794Z","level":"warn","event":"fabric.events.interrupted","error":"14 UNAVAILABLE: No connection established. Last error: Error: connect ECONNREFUSED 127.0.0.1:7051. Resolution note: ","retryInMs":3000}
+{"time":"2026-12-14T23:19:52.798Z","level":"warn","event":"fabric.events.interrupted","error":"14 UNAVAILABLE: No connection established. Last error: Error: connect ECONNREFUSED 127.0.0.1:7051. Resolution note: ","retryInMs":3000}
+{"time":"2026-12-14T23:26:27.145Z","level":"error","event":"ledger_event_apply_failed","txId":"b829ed36e37527de8a3f1b2d7c4ff5ce0e5993fa1874c4310e1e7c69a04088d7","block":53,"error":"error: null value in column \"shipment_id\" of relation \"ledger_records\" violates not-null constraint","resyncInMs":5000}
+{"time":"2026-12-14T23:26:32.173Z","level":"error","event":"ledger_event_apply_failed","txId":"b829ed36e37527de8a3f1b2d7c4ff5ce0e5993fa1874c4310e1e7c69a04088d7","block":53,"error":"error: null value in column \"shipment_id\" of relation \"ledger_records\" violates not-null constraint","resyncInMs":5000}
+{"time":"2026-12-14T23:26:33.503Z","level":"info","event":"http","requestId":"2797c4cc-f28f-4af1-bf76-b2dd3c491e89","method":"GET","path":"/health/ready","status":200,"ms":15}
+{"time":"2026-12-14T23:26:34.462Z","level":"info","event":"http","requestId":"637d4142-3875-4aef-98d4-1555fc3be5aa","method":"POST","path":"/auth/login","status":200,"ms":77}
+{"time":"2026-12-14T23:26:34.542Z","level":"info","event":"http","requestId":"8241b1cd-c9f6-4d95-9cb0-133b7389adab","method":"POST","path":"/auth/login","status":200,"ms":72}
+{"time":"2026-12-14T23:26:34.615Z","level":"info","event":"http","requestId":"6c182ccd-f7c7-4745-82d8-80a107f05da4","method":"POST","path":"/auth/login","status":200,"ms":71}
+{"time":"2026-12-14T23:26:34.687Z","level":"info","event":"http","requestId":"c790b377-1579-4862-9f89-41de6f3c51ac","method":"POST","path":"/auth/login","status":200,"ms":70}
+{"time":"2026-12-14T23:26:34.700Z","level":"info","event":"http","requestId":"4cc4ce59-57b0-4190-bd39-60140d66e140","method":"GET","path":"/health/ready","status":200,"ms":10}
+{"time":"2026-12-14T23:26:35.246Z","level":"info","event":"http","requestId":"c6bcefa3-4688-4a10-9def-f2242419aca2","method":"POST","path":"/shipments","status":201,"ms":543}
+{"time":"2026-12-14T23:26:35.314Z","level":"info","event":"http","requestId":"7735f114-9d4b-45aa-825c-4f4ae13ca949","method":"GET","path":"/shipments/SHP-2026-0052/verify","status":200,"ms":18}
+{"time":"2026-12-14T23:26:35.854Z","level":"info","event":"http","requestId":"434aa048-fd92-46b4-a239-813b2f8197cf","method":"POST","path":"/shipments/SHP-2026-0052/dispatch","status":422,"ms":538}
+{"time":"2026-12-14T23:26:36.403Z","level":"info","event":"http","requestId":"40558d21-a8ae-45d7-94c1-f2e2185719c2","method":"POST","path":"/shipments/SHP-2026-0052/dispatch","status":200,"ms":537}
+{"time":"2026-12-14T23:26:36.409Z","level":"info","event":"http","requestId":"f70b9df0-62a1-4dda-9d14-86f8162b4574","method":"POST","path":"/shipments/SHP-2026-0052/dispatch","status":200,"ms":4}
+{"time":"2026-12-14T23:26:37.185Z","level":"error","event":"ledger_event_apply_failed","txId":"b829ed36e37527de8a3f1b2d7c4ff5ce0e5993fa1874c4310e1e7c69a04088d7","block":53,"error":"error: null value in column \"shipment_id\" of relation \"ledger_records\" violates not-null constraint","resyncInMs":5000}
+{"time":"2026-12-14T23:26:42.198Z","level":"error","event":"ledger_event_apply_failed","txId":"b829ed36e37527de8a3f1b2d7c4ff5ce0e5993fa1874c4310e1e7c69a04088d7","block":53,"error":"error: null value in column \"shipment_id\" of relation \"ledger_records\" violates not-null constraint","resyncInMs":5000}
+{"time":"2026-12-14T23:26:47.207Z","level":"error","event":"ledger_event_apply_failed","txId":"b829ed36e37527de8a3f1b2d7c4ff5ce0e5993fa1874c4310e1e7c69a04088d7","block":53,"error":"error: null value in column \"shipment_id\" of relation \"ledger_records\" violates not-null constraint","resyncInMs":5000}
+{"time":"2026-12-14T23:26:52.219Z","level":"error","event":"ledger_event_apply_failed","txId":"b829ed36e37527de8a3f1b2d7c4ff5ce0e5993fa1874c4310e1e7c69a04088d7","block":53,"error":"error: null value in column \"shipment_id\" of relation \"ledger_records\" violates not-null constraint","resyncInMs":5000}
+{"time":"2026-12-14T23:26:52.628Z","level":"info","event":"http","requestId":"3df66ce7-652b-4817-bc34-629e0c9ffc8e","method":"POST","path":"/shipments","status":201,"ms":537}
+{"time":"2026-12-14T23:26:53.162Z","level":"info","event":"http","requestId":"54f73dbc-017c-40c9-a69b-65bf8bbd0880","method":"POST","path":"/shipments/SHP-2026-0053/dispatch","status":200,"ms":532}
+{"time":"2026-12-14T23:26:53.707Z","level":"info","event":"http","requestId":"49ea7227-51f4-425f-9299-9db31ee79713","method":"POST","path":"/shipments/SHP-2026-0053/cancel","status":200,"ms":535}
+{"time":"2026-12-14T23:26:53.738Z","level":"info","event":"http","requestId":"7cf5f99d-0c09-44a3-8634-77a35f67f36e","method":"GET","path":"/shipments/SHP-2026-0053/verify","status":200,"ms":15}
+{"time":"2026-12-14T23:26:54.273Z","level":"info","event":"http","requestId":"25887231-bb26-428b-b1e5-dcae93ead12c","method":"POST","path":"/shipments","status":201,"ms":533}
+{"time":"2026-12-14T23:26:54.812Z","level":"info","event":"http","requestId":"f7580ae8-67d8-469a-90ab-329df9b53c09","method":"POST","path":"/shipments/SHP-2026-0054/dispatch","status":200,"ms":537}
+{"time":"2026-12-14T23:26:55.368Z","level":"info","event":"http","requestId":"6cd9e0cb-5f38-4c33-9230-71c942c0c8e3","method":"POST","path":"/shipments/SHP-2026-0054/receive-partial","status":200,"ms":545}
+{"time":"2026-12-14T23:26:55.918Z","level":"info","event":"http","requestId":"efa128db-4d97-4f43-98ab-94ad87bf0153","method":"POST","path":"/shipments/SHP-2026-0054/receive","status":422,"ms":533}
+{"time":"2026-12-14T23:26:56.470Z","level":"info","event":"http","requestId":"4740660d-538f-4dde-8a7f-771b4fe7f3b6","method":"POST","path":"/shipments/SHP-2026-0054/receive","status":200,"ms":540}
+{"time":"2026-12-14T23:26:57.014Z","level":"info","event":"http","requestId":"5712ed41-e9cc-4487-ab71-b901fac4c6dc","method":"POST","path":"/shipments/SHP-2026-0054/return","status":200,"ms":535}
+{"time":"2026-12-14T23:26:57.049Z","level":"info","event":"http","requestId":"a6bed216-172a-4e1b-b850-895a5e32a6eb","method":"GET","path":"/shipments/SHP-2026-0054/verify","status":200,"ms":20}
+{"time":"2026-12-14T23:26:57.231Z","level":"error","event":"ledger_event_apply_failed","txId":"b829ed36e37527de8a3f1b2d7c4ff5ce0e5993fa1874c4310e1e7c69a04088d7","block":53,"error":"error: null value in column \"shipment_id\" of relation \"ledger_records\" violates not-null constraint","resyncInMs":5000}

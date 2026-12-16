@@ -1,0 +1,28 @@
+
+> wethaq-api@0.1.0 smoke:supply
+> node scripts/fabric-supply-smoke.cjs
+
+ok   Reconciler (Org1, wq.role=reconciler) VoidOperation commits :: {"operationId":"smoke-mxnxqbnt-V1","outcome":"Committed","result":{"outcome":"Voided","targetOperationId":"smoke-mxnxqbnt-T1"},"txId":"ac7d5a0a79adb0a76f59d556b8b71c24bd45c829ff9ac12fb09fc2d35cb4e85a"}
+ok   same void again is an IDEMPOTENT_REPLAY with the first txId :: {"operationId":"smoke-mxnxqbnt-V1","outcome":"Committed","replay":true,"txId":"ac7d5a0a79adb0a76f59d556b8b71c24bd45c829ff9ac12fb09fc2d35cb4e85a"}
+ok   same operationId with another payload -> OPERATION_CONFLICT :: 10 ABORTED: failed to endorse transaction, see attached details for more info | chaincode response 500, OPERATION_CONFLICT: operation smoke-mxnxqbnt-V1 was recorded with another type or payload
+ok   same operationId with another actor -> ACCESS_DENIED :: 10 ABORTED: failed to endorse transaction, see attached details for more info | chaincode response 500, ACCESS_DENIED
+ok   wq-auditor (Org1MSP) VoidOperation -> UNAUTHORIZED_IDENTITY :: 10 ABORTED: failed to endorse transaction, see attached details for more info | chaincode response 500, UNAUTHORIZED_IDENTITY: Org1MSP/auditor may not call VoidOperation
+ok   wq-management (Org1MSP) VoidOperation -> UNAUTHORIZED_IDENTITY :: 10 ABORTED: failed to endorse transaction, see attached details for more info | chaincode response 500, UNAUTHORIZED_IDENTITY: Org1MSP/management may not call VoidOperation
+ok   wq-requester-LOC-DS (Org2MSP) VoidOperation -> UNAUTHORIZED_IDENTITY :: 10 ABORTED: failed to endorse transaction, see attached details for more info | chaincode response 500, UNAUTHORIZED_IDENTITY: Org2MSP/requester may not call VoidOperation
+ok   wq-supplier-SUP-1 (Org3MSP) VoidOperation -> UNAUTHORIZED_IDENTITY :: 10 ABORTED: failed to endorse transaction, see attached details for more info | chaincode response 500, UNAUTHORIZED_IDENTITY: Org3MSP/supplier may not call VoidOperation
+ok   wq-delivery-CAR-1 (Org4MSP) VoidOperation -> UNAUTHORIZED_IDENTITY :: 10 ABORTED: failed to endorse transaction, see attached details for more info | chaincode response 500, UNAUTHORIZED_IDENTITY: Org4MSP/delivery may not call VoidOperation
+ok   GetOperation: the target scope (Org2 requester LOC-DS) sees Voided :: {"opType":"SubmitRequest","operationId":"smoke-mxnxqbnt-T1","outcome":"Voided","payloadHash":"239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5","reasonHash":"8fcfccf675b1f0bfd39dcbb13015052fe82bc51c003c165a410945c913dbb2be","refHash":"9e8f93a9065b008e67d706c910a7711116856f8c292ec6704ffbd8091a6321b6","scope":{"msp":"Org2MSP","role":"requester","unit":"LOC-DS"},"txId":"ac7d5a0a79adb0a76f59d556b8b71c24bd45c829ff9ac12fb09fc2d35cb4e85a","txTimestamp":"2026-12-15T00:00:04.765Z","voidedBy":"smoke-mxnxqbnt-V1"}
+ok   GetOperation: wq-auditor sees it
+ok   GetOperation: wq-management sees it
+ok   GetOperation: wq-requester-LOC-DC -> NOT_FOUND_OR_OUT_OF_SCOPE :: 2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, NOT_FOUND_OR_OUT_OF_SCOPE | chaincode response 500, NOT_FOUND_OR_OUT_OF_SCOPE
+ok   GetOperation: wq-supplier-SUP-1 -> NOT_FOUND_OR_OUT_OF_SCOPE :: 2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, NOT_FOUND_OR_OUT_OF_SCOPE | chaincode response 500, NOT_FOUND_OR_OUT_OF_SCOPE
+ok   GetOperation: wq-delivery-CAR-1 -> NOT_FOUND_OR_OUT_OF_SCOPE :: 2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, NOT_FOUND_OR_OUT_OF_SCOPE | chaincode response 500, NOT_FOUND_OR_OUT_OF_SCOPE
+ok   missing and out-of-scope give the same answer
+ok   voiding an operation that has an outcome -> recorded OperationAlreadyResolved :: {"detail":{"outcome":"Voided","txId":"ac7d5a0a79adb0a76f59d556b8b71c24bd45c829ff9ac12fb09fc2d35cb4e85a"},"operationId":"smoke-mxnxqbnt-V1b","outcome":"Rejected","rule":"OperationAlreadyResolved","txId":"a51883476ae82a6437d74db64fc4a8e64332d3c830dd06ff94b748535577adae"}
+     race statuses: [{"tx":"1ddce13e389a","code":0,"block":"44","ok":true},{"tx":"3dc5cb7ff61a","code":11,"block":"44","ok":false}]
+ok   two voids of one target in flight: exactly one VALID, the other MVCC_READ_CONFLICT (code 11) :: [0,11]
+ok   both ordered into the same block :: ["44","44"]
+ok   the target has exactly the winner's outcome :: {"opType":"SubmitRequest","operationId":"smoke-mxnxqbnt-T2","outcome":"Voided","payloadHash":"239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5","reasonHash":"8fcfccf675b1f0bfd39dcbb13015052fe82bc51c003c165a410945c913dbb2be","refHash":"77fcbf5f39c1f8b11ad775ae661570d772d0ed02d2711ecda0af1a8b037e419e","scope":{"msp":"Org2MSP","role":"requester","unit":"LOC-DS"},"txId":"1ddce13e389ab07b618732f923f0ee126a8d6812f94e8d245f6362f1e4014ffe","txTimestamp":"2026-12-15T00:00:06.499Z","voidedBy":"smoke-mxnxqbnt-VA"}
+ok   OperationVoided event carries 4 PUTs (op~target, op~void, rec~, tx~) :: OperationVoided 4
+ok   GP1 WethaqShipment (default contract) still answers
+ALL OK
