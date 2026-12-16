@@ -1,0 +1,98 @@
+23:40:41.744 NFR-03 concurrency for DispatchShipment and ConfirmReceipt on Fabric, part NFR-C1
+23:41:44.939 set-up done: 100 approved requests
+23:42:36.724 DispatchShipment x10 concurrent { n: 100, mean: 2714, p50: 2520, p95: 5157, max: 5251 }
+23:42:43.214 carrier set-up done
+23:43:35.002 ConfirmReceipt x10 concurrent { n: 100, mean: 2711, p50: 2521, p95: 5179, max: 5223 }
+{
+ "part": "NFR-C1",
+ "writeStats": {
+  "DispatchShipment x10 concurrent (one stock key)": {
+   "n": 100,
+   "mean": 2714,
+   "p50": 2520,
+   "p95": 5157,
+   "max": 5251
+  },
+  "ConfirmReceipt x10 concurrent": {
+   "n": 100,
+   "mean": 2711,
+   "p50": 2521,
+   "p95": 5179,
+   "max": 5223
+  }
+ },
+ "failed": {},
+ "mvcc": {
+  "DispatchShipment": {
+   "ops": 100,
+   "attempts": 550,
+   "mvcc": 450,
+   "mvcc_pct": "81.82",
+   "blocks": 100
+  },
+  "ConfirmReceipt": {
+   "ops": 100,
+   "attempts": 550,
+   "mvcc": 450,
+   "mvcc_pct": "81.82",
+   "blocks": 100
+  }
+ },
+ "invariants": {
+  "on_hand": 50,
+  "reserved": 0,
+  "sum_reserved": "0",
+  "inv1_broken": "0",
+  "received_requests": "100"
+ },
+ "operations": [
+  {
+   "kind": "ApproveRequest",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 100
+  },
+  {
+   "kind": "ConfirmReceipt",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 100
+  },
+  {
+   "kind": "DispatchShipment",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 100
+  },
+  {
+   "kind": "RecordTransport",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 200
+  },
+  {
+   "kind": "RegisterOpeningStock",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "RespondToAssignment",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 100
+  },
+  {
+   "kind": "SetPolicy",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "SubmitRequest",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 100
+  }
+ ]
+}

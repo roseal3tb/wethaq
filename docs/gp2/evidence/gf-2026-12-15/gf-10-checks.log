@@ -1,0 +1,19 @@
+== api check
+ok
+== api test
+ Test Files  20 passed | 1 skipped (21)
+      Tests  234 passed | 9 skipped (243)
+== root check
+ok
+== eslint (new spec)
+ok
+== build
+✓ built in 3.74s
+== root test
+ Test Files  8 passed (8)
+      Tests  61 passed (61)
+== api check (after the new test)
+ok
+== api test (after the new test)
+ Test Files  20 passed | 1 skipped (21)
+      Tests  235 passed | 9 skipped (244)

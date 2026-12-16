@@ -1,0 +1,5 @@
+== 2026-12-15T23:43:40Z p00b after every GF run (A-Z, NFR-03, drill post-writes, E-04 prep 01/02 and the reverse run, NFR-03 concurrency 2); code gp2/e04-kit fd3aa28 (= main b7ca01d + e04-prep)
+Checked blocks 0..2233 (2234 blocks, 1546692 record checks): 0 violations
+exit 0
+Rebuilt blocks 0..2233 (2234 blocks): 9800 keys, 0 differences, 0 typed-table differences
+exit 0

@@ -1,0 +1,37 @@
+E-06 final run 2026-12-15T22:52:33Z after the CSS fixes. Earlier runs found page-level overflow at 320 px: header nav did not wrap and wide tables pushed the page (every portal), and the forecast SHA-256 value did not wrap (forecast pages). axe (light+dark, WCAG 2.2 AA incl. target-size) and the focus check passed in those runs. Fix: src/gp2/gp2.css only.
+
+Running 8 tests using 1 worker
+
+[1/8] e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 unit as unita@wethaq.demo
+e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 unit as unita@wethaq.demo
+unita@wethaq.demo: 8 screens checked: /portal/unit/, /portal/unit/requests, /portal/unit/requests/RQ-2026-000452, /portal/unit/requests/new, /portal/unit/shipments, /portal/unit/shipments/SH-2026-000391, /portal/unit/discrepancies, /portal/unit/shipments/SH-2026-000289
+
+[2/8] e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as management@wethaq.demo
+e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as management@wethaq.demo
+management@wethaq.demo: 24 screens checked: /portal/ops/, /portal/ops/approvals, /portal/ops/approvals/RQ-2026-000006, /portal/ops/cancellations, /portal/ops/inventory, /portal/ops/fulfilment, /portal/ops/requests/RQ-2026-000003, /portal/ops/shipments, /portal/ops/shipments/SH-2026-000392, /portal/ops/policies, /portal/ops/purchase-needs, /portal/ops/purchase-needs/PN-2026-000519, /portal/ops/purchase-orders, /portal/ops/purchase-orders/PO-2026-000048, /portal/ops/inbound, /portal/ops/inbound/SH-2026-000290, /portal/ops/discrepancies, /portal/ops/discrepancies/DS-2026-000004, /portal/ops/forecasts, /portal/ops/forecasts/runs/FR-2026-000010, /portal/ops/alerts, /portal/ops/alerts/FA-2026-000267, /portal/ops/reconciliation, /portal/ops/settings
+
+[3/8] e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as dispatcher@wethaq.demo
+e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as dispatcher@wethaq.demo
+dispatcher@wethaq.demo: 19 screens checked: /portal/ops/, /portal/ops/inventory, /portal/ops/fulfilment, /portal/ops/requests/RQ-2026-000003, /portal/ops/shipments, /portal/ops/shipments/SH-2026-000392, /portal/ops/purchase-needs, /portal/ops/purchase-needs/PN-2026-000519, /portal/ops/purchase-orders, /portal/ops/purchase-orders/PO-2026-000048, /portal/ops/inbound, /portal/ops/inbound/SH-2026-000290, /portal/ops/discrepancies, /portal/ops/discrepancies/DS-2026-000004, /portal/ops/forecasts, /portal/ops/forecasts/runs/FR-2026-000010, /portal/ops/alerts, /portal/ops/alerts/FA-2026-000267, /portal/ops/reconciliation
+
+[4/8] e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as procurement@wethaq.demo
+e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as procurement@wethaq.demo
+procurement@wethaq.demo: 17 screens checked: /portal/ops/, /portal/ops/inventory, /portal/ops/shipments, /portal/ops/shipments/SH-2026-000392, /portal/ops/purchase-needs, /portal/ops/purchase-needs/PN-2026-000519, /portal/ops/purchase-orders, /portal/ops/purchase-orders/PO-2026-000048, /portal/ops/inbound, /portal/ops/inbound/SH-2026-000290, /portal/ops/discrepancies, /portal/ops/discrepancies/DS-2026-000004, /portal/ops/forecasts, /portal/ops/forecasts/runs/FR-2026-000010, /portal/ops/alerts, /portal/ops/alerts/FA-2026-000267, /portal/ops/reconciliation
+
+[5/8] e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as auditor1@wethaq.demo
+e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as auditor1@wethaq.demo
+auditor1@wethaq.demo: 19 screens checked: /portal/ops/, /portal/ops/inventory, /portal/ops/shipments, /portal/ops/shipments/SH-2026-000392, /portal/ops/policies, /portal/ops/purchase-needs, /portal/ops/purchase-needs/PN-2026-000519, /portal/ops/purchase-orders, /portal/ops/purchase-orders/PO-2026-000048, /portal/ops/inbound, /portal/ops/inbound/SH-2026-000290, /portal/ops/discrepancies, /portal/ops/discrepancies/DS-2026-000004, /portal/ops/forecasts, /portal/ops/forecasts/runs/FR-2026-000010, /portal/ops/alerts, /portal/ops/alerts/FA-2026-000267, /portal/ops/reconciliation, /portal/ops/settings
+
+[6/8] e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as admin@wethaq.demo
+e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as admin@wethaq.demo
+admin@wethaq.demo: 2 screens checked: /portal/ops/, /portal/ops/reconciliation
+
+[7/8] e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 supplier as supplier1@wethaq.demo
+e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 supplier as supplier1@wethaq.demo
+supplier1@wethaq.demo: 4 screens checked: /portal/supplier/, /portal/supplier/shipments, /portal/supplier/purchase-orders, /portal/supplier/purchase-orders/PO-2026-000048
+
+[8/8] e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 delivery as carrier1@wethaq.demo
+e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 delivery as carrier1@wethaq.demo
+carrier1@wethaq.demo: 3 screens checked: /portal/delivery/, /portal/delivery/assignments, /portal/delivery/assignments/SH-2026-000391
+
+  8 passed (4.8m)

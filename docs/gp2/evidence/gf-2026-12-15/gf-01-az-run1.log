@@ -1,0 +1,25 @@
+22:14:31.734 GF A–Z on Fabric, part P-1042 unitA roles [ 'Receiver', 'Requester' ]
+22:14:31.735 ==== S0 set-up: SetPolicy A x P = 20, SetConfig, RegisterOpeningStock 6 (S1-S6)
+22:14:32.396 PASS SetPolicy LOC-DS/P-1042 quota 20 
+22:14:32.959 PASS SetConfig max_allocations_per_tx = 25 
+22:14:33.673 PASS RegisterOpeningStock 6 serials 
+22:14:33.683 PASS stock onHand 6, reserved 0 {"partId":"P-1042","name":"A-Z demo radar module 1042 (synthetic)","locationId":"LOC-CW","serialized":true,"onHand":6,"reserved":0,"available":6,"quarantined":0,"inTransit":0,"onOrder":0,"shortfall":0,"ip":6,"waitingRequests":0,"allocationPending":false,"openingBalance":{"qty":6,"synthetic":true}}
+22:14:33.683 ==== S1 R1: request 10, Urgent
+22:14:34.368 PASS R1 submitted 
+22:14:34.381 PASS RQ-2026-000246 Submitted 
+22:14:34.381 ==== S2 separation of duties
+22:14:34.389 PASS (a) the requester forcing the approval route: 403, nothing sent {"code":"WRONG_PORTAL","message":"This token is for the unit portal"}
+22:14:34.997 PASS (b) direct ApproveRequest, Management identity, actorId = the requester: SOD_VIOLATION recorded (op~ Rejected + rej~) {"operationId":"gf-sod-d087f086-f2c9-4d6e-8be8-fddd0638a555","outcome":"Rejected","rule":"SOD_VIOLATION","txId":"adbe290087e2a5c9c900d4b4589be4852a4d558526de89072997d3b57a54a228"}
+22:14:35.012 PASS RQ-2026-000246 still Submitted 
+file:///mnt/attach/project-files/wethaq-gf/src/gf-az.mjs:60
+const sum = q => Object.values(q).reduce((a, b) => a + b, 0);
+                        ^
+
+TypeError: Cannot convert undefined or null to object
+    at Function.values (<anonymous>)
+    at sum (file:///mnt/attach/project-files/wethaq-gf/src/gf-az.mjs:60:25)
+    at invariants (file:///mnt/attach/project-files/wethaq-gf/src/gf-az.mjs:66:59)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///mnt/attach/project-files/wethaq-gf/src/gf-az.mjs:127:1
+
+Node.js v22.23.5

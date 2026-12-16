@@ -1,0 +1,20 @@
+# admin-concurrency 2026-12-16T00:03:28.374Z API=http://127.0.0.1:4100/api
+PASS A setup: account created -- 201
+PASS A one of 20 same-version changes applies, 19 are STALE_VERSION -- 200=1 409=19 other= in 139 ms
+PASS A history rows = create + 1 update -- 2
+PASS A the account holds exactly the applied role -- Procurement vs Procurement
+PASS B one of 20 same-email creations succeeds, 19 are 409 -- 201=1 409=19 other=
+PASS B one account and one history row
+PASS D Management gets 403 on every admin route and on the Auditor-only routes -- 403,403,403,403,403,403,403
+PASS D an Admin on their own account is 403 SELF_CHANGE_FORBIDDEN
+PASS D self-change by SQL is refused by the database -- ERROR ERROR:  ROLE_SELF_CHANGE: an account cannot change its own roles
+CONTEXT:  PL/pgSQL function user_roles_guard() li
+PASS D a forbidden combination by SQL is refused at commit -- ERROR ERROR:  ROLE_COMBINATION_NOT_ALLOWED: Management + Warehouse (only Requester + Receiver may be combined)
+CONTEXT: 
+PASS D permission_changes is append-only
+PASS D after a role change the old token is 401 TOKEN_REVOKED -- 200 200 401
+PASS D no password hash in the history -- 0
+PASS C setup: USR-004 is the only active administrator -- 0
+PASS C mutual deactivation: one applied, one refused -- 409:LAST_ADMIN 200
+PASS C exactly one active administrator remains -- 1
+# 16 passed, 0 failed

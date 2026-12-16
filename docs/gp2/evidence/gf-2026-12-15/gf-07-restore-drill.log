@@ -1,0 +1,137 @@
+== E-03 restore drill 2026-12-15T22:28:13Z
+-- 1. backup p00b
+-rw-r--r-- 1 claude ubuntu 2038844 Dec 15 22:28 /mnt/project-files/wethaq-gf/backup/p00b-gf-before-drill.dump
+e447a7aab2094f09e863b0c58f4ae2c0c21d4722b0d0362242a89eda6584f6ce  /mnt/project-files/wethaq-gf/backup/p00b-gf-before-drill.dump
+table data entries in dump: 52
+ERROR:  relation "gp2_blocks" does not exist
+LINE 1: ...ock '||coalesce(max(block_number)::text,'?') from gp2_blocks
+                                                             ^
+checkpoint ledger-events block 511
+checkpoint gp2-projector block 1827
+-- 2. writes after the backup (API :4000 on p00b)
+22:29:06.764 E-03 post-backup writes on http://127.0.0.1:4000/api/v1 database postgres://wethaq:***@127.0.0.1:55432/p00b
+22:29:07.426 PASS RegisterOpeningStock P-1044 with 3 serials after the backup {"state":"committed"}
+22:29:07.974 FAIL SubmitRequest with a reason after the backup {"state":"rejected","rule":"ItemNotAuthorized"}
+file:///mnt/attach/project-files/wethaq-gf/src/gf-drill.mjs:52
+  const v = (await http('aud', 'GET', `/ops/requests/${rq.result.requestId}/verify`)).body;
+                                                                 ^
+
+TypeError: Cannot read properties of undefined (reading 'requestId')
+    at file:///mnt/attach/project-files/wethaq-gf/src/gf-drill.mjs:52:66
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+Node.js v22.23.5
+-- 2b. rerun after adding SetPolicy (the first SubmitRequest was rejected ItemNotAuthorized: no policy for LOC-DS x P-1044)
+22:29:18.167 E-03 post-backup writes on http://127.0.0.1:4000/api/v1 database postgres://wethaq:***@127.0.0.1:55432/p00b
+22:29:18.175 PASS RegisterOpeningStock P-1044 with 3 serials after the backup {"state":"committed","note":"already registered after the backup (first attempt)"}
+22:29:18.744 PASS SetPolicy LOC-DS/P-1044 after the backup {"state":"committed"}
+22:29:19.406 PASS SubmitRequest with a reason after the backup {"state":"committed","id":"RQ-2026-000452"}
+22:29:19.423 PASS on p00b the new reason is Verified before the drill {"status":"Verified","onChainHash":"99c84fc539fa6e51915159af194870a96ec5ed03e4bb73cf87ec612d67c0e527","textHash":"99c84fc539fa6e51915159af194870a96ec5ed03e4bb73cf87ec612d67c0e527"}
+22:29:19.427 PASS on p00b the 3 serial numbers are held off-chain by sid [{"sid":"c80b48b8bf8f46fb20e9cec3e786943d2b345e08a03630be5ce911bd656f1a01","serial_no":"P-1044-DRILL-S1"},{"sid":"ccb64c7730506ba2b4e9bdaaaaf381942c3b22bfd99043fff05ba1867886fb45","serial_no":"P-1044-DRILL-S2"},{"sid":"4be987de4b35d0e7173b4c800ea7e56d3c348a0f786ed715d67125daf24c74ea","serial_no":"P-1044-DRILL-S3"}]
+22:29:19.431 E-03 post: 5 PASS, 0 FAIL
+-- 3. the database is lost: a new empty database gfdrill (p00b itself is kept untouched), restored from the backup only
+NOTICE:  database "gfdrill" does not exist, skipping
+created empty gfdrill
+e447a7aab2094f09e863b0c58f4ae2c0c21d4722b0d0362242a89eda6584f6ce  /mnt/project-files/wethaq-gf/backup/p00b-gf-before-drill.dump
+pg_restore exit 0
+restored checkpoint gp2-projector block 1827
+RQ-2026-000452 in restored db: 0
+-- 4. a second API (:4001) on gfdrill; its projector caught up from the ledger to block 1831 (same as p00b)
+22:29:53.176 E-03 verify on the restored drill database postgres://wethaq:***@127.0.0.1:55432/gfdrill via http://127.0.0.1:4001/api/v1
+22:29:53.193 PASS the request written after the backup is back from the ledger (RQ-2026-000452) {"http":200,"status":"Submitted"}
+22:29:53.213 PASS RST-1: its reason is reported Missing Content (the hash is on the ledger, the text is not in the restored database) {"status":"Missing Content","onChainHash":"99c84fc539fa6e51915159af194870a96ec5ed03e4bb73cf87ec612d67c0e527"}
+22:29:53.216 PASS no reason text was invented for it {"contentRows":0}
+22:29:53.218 PASS a Missing Content finding is recorded [{"kind":"Missing Content","status":"Open","detected_by":"verify"}]
+22:29:53.232 PASS an older request held in the backup (RQ-2026-000449) is still Verified {"status":"Verified","onChainHash":"ee289e1fa6b626999a334bf6a44a96fdb7b029f1eb07e8611bd665f82fc33185","textHash":"ee289e1fa6b626999a334bf6a44a96fdb7b029f1eb07e8611bd665f82fc33185"}
+22:29:53.235 PASS RST-3: the 3 serials registered after the backup are back by sid from the ledger [{"sid":"4be987de4b35…","status":"In Stock"},{"sid":"ccb64c773050…","status":"In Stock"},{"sid":"c80b48b8bf8f…","status":"In Stock"}]
+22:29:53.236 PASS RST-3: their serial numbers are absent (NULL), none invented [null,null,null]
+22:29:53.244 PASS the stock of P-1044 is back from the ledger {"partId":"P-1044","name":"A-Z demo radar module 1044 (synthetic)","locationId":"LOC-CW","serialized":true,"onHand":3,"reserved":0,"available":3,"quarantined":0,"inTransit":0,"onOrder":0,"shortfall":0,"ip":3,"waitingRequests":0,"allocationPending":false,"openingBalance":{"qty":3,"synthetic":true}}
+22:29:53.248 E-03 verify: 8 PASS, 0 FAIL
+-- 5. rebuild and blockcheck on the restored database
+Rebuilt blocks 0..1831 (1832 blocks): 7145 keys, 0 differences, 0 typed-table differences
+exit 0
+Checked blocks 0..1831 (1832 blocks, 1035660 record checks): 0 violations
+exit 0
+-- 6. tamper the restored projection by hand (4 rows), then rebuild and blockcheck must report it
+ERROR:  new row for relation "supply_requests" violates check constraint "supply_requests_check"
+DETAIL:  Failing row contains (RQ-2026-000449, SP-085, 1, 2, LOC-DS, Routine, Planned maintenance of the vehicles this week, Reserved, USR-UNITA, 2026-12-15 22:23:00.176+00, USR-010, 2026-12-15 22:23:48+00, null, null, null, supply, null, LOC-CW, SCHEDULED_MAINTENANCE, ee289e1fa6b626999a334bf6a44a96fdb7b029f1eb07e8611bd665f82fc33185, null, null, null, null, 0, 1, 0, 0, 0, 0, 0, 0, 2026-12-15 22:23:48+00, 195, 2026-12, t, t, c4f89261f5ef76b47c80b23b5da423796c3652af28d3dd64b4034eee7be0eccf, null, null, 1820, 0).
+Rebuilt blocks 0..1831 (1832 blocks): 7145 keys, 0 differences, 0 typed-table differences
+rebuild exit 0
+Checked blocks 0..1831 (1832 blocks, 1035660 record checks): 0 violations
+blockcheck exit 0
+-- 6b. CHECK constraints refused two first tries (approved_qty <= requested_qty; PO quantities must add up), so the tampers below change fields those constraints do not tie
+T1 request RQ-2026-000449 requested_qty -> 6
+UPDATE 1
+T2 stock P-1044/LOC-CW on_hand -> 4
+UPDATE 1
+T3 order PO-2026-000048 supplier_id SUP-1 -> SUP-2
+UPDATE 1
+T4 serial 4be987de4b35... status In Stock -> Lost
+UPDATE 1
+Rebuilt blocks 0..1831 (1832 blocks): 7145 keys, 0 differences, 2 typed-table differences
+{"type":"ser","key":"4be987de4b35d0e7173b4c800ea7e56d3c348a0f786ed715d67125daf24c74ea","detail":"serial custody differs or is missing"}
+{"type":"stock","key":"P-1044/LOC-CW","detail":"stock differs or is missing"}
+rebuild exit 1
+Checked blocks 0..1831 (1832 blocks, 1035660 record checks): 0 violations
+blockcheck exit 0
+   FINDING: T1 (requested_qty) and T3 (supplier_id) were NOT reported. The typed-table check compares only the fields the ledger changes over time (status and quantity buckets), not the fields fixed at creation. Recorded as an open finding; not fixed in this run.
+-- 6c. round 2: put T1 and T3 back, then tamper fields the check does cover (request status, order status)
+undo T1 -> 1
+UPDATE 1
+undo T3 -> SUP-1
+UPDATE 1
+ERROR:  new row for relation "supply_requests" violates check constraint "supply_requests_status_check"
+DETAIL:  Failing row contains (RQ-2026-000449, SP-085, 1, 1, LOC-DS, Routine, Planned maintenance of the vehicles this week, Closed, USR-UNITA, 2026-12-15 22:23:00.176+00, USR-010, 2026-12-15 22:23:48+00, null, null, null, supply, null, LOC-CW, SCHEDULED_MAINTENANCE, ee289e1fa6b626999a334bf6a44a96fdb7b029f1eb07e8611bd665f82fc33185, null, null, null, null, 0, 1, 0, 0, 0, 0, 0, 0, 2026-12-15 22:23:48+00, 195, 2026-12, t, t, c4f89261f5ef76b47c80b23b5da423796c3652af28d3dd64b4034eee7be0eccf, null, null, 1820, 0).
+ERROR:  new row for relation "purchase_orders" violates check constraint "purchase_orders_status_check"
+DETAIL:  Failing row contains (PO-2026-000048, SUP-1, P-1043, LOC-CW, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, t, {PN-2026-000318}, 2027-01-14, Open, USR-PROC-1, 2026-12-15 22:16:16.534+00, 1200, 0).
+Rebuilt blocks 0..1831 (1832 blocks): 7145 keys, 0 differences, 2 typed-table differences
+{"type":"ser","key":"4be987de4b35d0e7173b4c800ea7e56d3c348a0f786ed715d67125daf24c74ea","detail":"serial custody differs or is missing"}
+{"type":"stock","key":"P-1044/LOC-CW","detail":"stock differs or is missing"}
+rebuild exit 1
+   (the two status values above were refused by the status CHECK constraints; retried with allowed values)
+T5 request RQ-2026-000449 status Reserved -> Closed – Fulfilled
+UPDATE 1
+T6 order PO-2026-000048 status Closed -> Accepted
+UPDATE 1
+Rebuilt blocks 0..1831 (1832 blocks): 7145 keys, 0 differences, 4 typed-table differences
+{"type":"po","key":"PO-2026-000048","detail":"purchase order differs or is missing"}
+{"type":"req","key":"RQ-2026-000449","detail":"request differs or is missing"}
+{"type":"ser","key":"4be987de4b35d0e7173b4c800ea7e56d3c348a0f786ed715d67125daf24c74ea","detail":"serial custody differs or is missing"}
+{"type":"stock","key":"P-1044/LOC-CW","detail":"stock differs or is missing"}
+rebuild exit 1
+-- Verify (auditor, drill API) on the tampered request:
+{"verified":false,"failed":[{"field":"status","ledger":"Reserved","projection":"Closed – Fulfilled","ok":false}]}
+-- 6d. T7: tamper the world-state copy itself (ledger_state of PO-2026-000047: status -> Declined)
+T7 ledger_state ␀po␀PO-2026-000047␀
+UPDATE 1
+Rebuilt blocks 0..1831 (1832 blocks): 7145 keys, 1 differences, 5 typed-table differences
+{"key":"␀po␀PO-2026-000047␀","live":{"block":1181,"value":{"loc":"LOC-CW","poId":"PO-2026-000047","links":["PN-2026-000316","PN-2026-000317"],"partId":"P-1043","status":"Declined","history":{"foundTotal":0,"shippedTotal":7,"rejectedTotal":1,"replacedTotal":1,"closedShortTotal":0,"shortDeclaredTotal":0},"ordered":6,"accepted":6,"declined":0,"disputed":0,"issuedAt":"2026-12-15T22:16:02.095Z","issuedBy":"USR-PROC-1","inTransit":0,"unshipped":0,"supplierId":"SUP-1","shortClosed":0,"expectedDate":"2027-01-14","supplierAccepted":true},"txIndex":0},"rebuilt":{"block":1181,"value":{"loc":"LOC-CW","poId":"PO-2026-000047","links":["PN-2026-000316","PN-2026-000317"],"partId":"P-1043","status":"Closed","history":{"foundTotal":0,"shippedTotal":7,"rejectedTotal":1,"replacedTotal":1,"closedShortTotal":0,"shortDeclaredTotal":0},"ordered":6,"accepted":6,"declined":0,"disputed":0,"issuedAt":"2026-12-15T22:16:02.095Z","issuedBy":"USR-PROC-1","inTransit":0,"unshipped":0,"supplierId":"SUP-1","shortClosed":0,"expectedDate":"2027-01-14","supplierAccepted":true},"txIndex":0}}
+{"type":"po","key":"PO-2026-000047","detail":"purchase order differs or is missing"}
+{"type":"po","key":"PO-2026-000048","detail":"purchase order differs or is missing"}
+{"type":"req","key":"RQ-2026-000449","detail":"request differs or is missing"}
+{"type":"ser","key":"4be987de4b35d0e7173b4c800ea7e56d3c348a0f786ed715d67125daf24c74ea","detail":"serial custody differs or is missing"}
+{"type":"stock","key":"P-1044/LOC-CW","detail":"stock differs or is missing"}
+rebuild exit 1
+Checked blocks 0..1831 (1832 blocks, 1035660 record checks): 0 violations
+blockcheck exit 0
+-- drill API (:4001) stopped; gfdrill kept as evidence; p00b untouched by steps 3-6
+
+-- 7. after the fix to verifyTypedProjection (src/gp2/projection.ts: the creation fields of req, po, pn, shp and stock quarantined/onOrder are now compared). Same restored database, T1..T7 still in place where not undone; T1 and T3 applied again, plus T8..T10
+T1 request RQ-2026-000452 requested_qty -> 6
+T3 order PO-2026-000046 supplier_id -> SUP-2
+T8 need PN-2026-000519 part_id -> SP-001
+T9 shipment SH-2026-000392 to_ref LOC-DS -> LOC-DC
+T10 stock SP-085/LOC-CW quarantined -> 2
+Rebuilt blocks 0..1831 (1832 blocks): 7145 keys, 1 differences, 10 typed-table differences
+{"key":"␀po␀PO-2026-000047␀","live":{"block":1181,"value":{"loc":"LOC-CW","poId":"PO-2026-000047","links":["PN-2026-000316","PN-2026-000317"],"partId":"P-1043","status":"Declined","history":{"foundTotal":0,"shippedTotal":7,"rejectedTotal":1,"replacedTotal":1,"closedShortTotal":0,"shortDeclaredTotal":0},"ordered":6,"accepted":6,"declined":0,"disputed":0,"issuedAt":"2026-12-15T22:16:02.095Z","issuedBy":"USR-PROC-1","inTransit":0,"unshipped":0,"supplierId":"SUP-1","shortClosed":0,"expectedDate":"2027-01-14","supplierAccepted":true},"txIndex":0},"rebuilt":{"block":1181,"value":{"loc":"LOC-CW","poId":"PO-2026-000047","links":["PN-2026-000316","PN-2026-000317"],"partId":"P-1043","status":"Closed","history":{"foundTotal":0,"shippedTotal":7,"rejectedTotal":1,"replacedTotal":1,"closedShortTotal":0,"shortDeclaredTotal":0},"ordered":6,"accepted":6,"declined":0,"disputed":0,"issuedAt":"2026-12-15T22:16:02.095Z","issuedBy":"USR-PROC-1","inTransit":0,"unshipped":0,"supplierId":"SUP-1","shortClosed":0,"expectedDate":"2027-01-14","supplierAccepted":true},"txIndex":0}}
+{"type":"pn","key":"PN-2026-000519","detail":"need differs or is missing"}
+{"type":"po","key":"PO-2026-000046","detail":"purchase order differs or is missing"}
+{"type":"po","key":"PO-2026-000047","detail":"purchase order differs or is missing"}
+{"type":"po","key":"PO-2026-000048","detail":"purchase order differs or is missing"}
+{"type":"req","key":"RQ-2026-000449","detail":"request differs or is missing"}
+{"type":"req","key":"RQ-2026-000452","detail":"request differs or is missing"}
+{"type":"ser","key":"4be987de4b35d0e7173b4c800ea7e56d3c348a0f786ed715d67125daf24c74ea","detail":"serial custody differs or is missing"}
+{"type":"shp","key":"SH-2026-000392","detail":"shipment differs or is missing"}
+{"type":"stock","key":"P-1044/LOC-CW","detail":"stock differs or is missing"}
+{"type":"stock","key":"SP-085/LOC-CW","detail":"stock differs or is missing"}
+rebuild exit 1

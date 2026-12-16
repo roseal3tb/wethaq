@@ -1,0 +1,18 @@
+# cl-05 forecast hash verification on p00b, 16 Dec 2026
+# 1) every run: stored sha256 vs sha256 recomputed by the API from the stored values (GET /ops/forecasts/runs/{id}, Auditor)
+PASS FR-2026-000010 succeeded d68ef21a61936e1571d47b0679734128a5ca0cacd8f5270c5b8ef2879ae04fb0
+PASS FR-2026-000008 succeeded aec86bc7e72cf572e6a10ccdd1dd121bf23a624ddfccf9fedc675cac80dea8db
+PASS FR-2026-000006 succeeded facedb2615f9c3e8ecf203a0aba915166848867118b8cc099705c9322b69ec8f
+PASS FR-2026-000005 succeeded 9c797cdbc4f3be8768f299a1e8bdc13ea308211837827ec063a27307463ef813
+PASS FR-2026-000004 succeeded 9c797cdbc4f3be8768f299a1e8bdc13ea308211837827ec063a27307463ef813
+PASS FR-2026-000003 succeeded 95772e9bb6dedc1811e247dc09d80b5a2c1cfb98648f68a1f251369954d2b7ab
+PASS FR-2026-000001 succeeded 9c797cdbc4f3be8768f299a1e8bdc13ea308211837827ec063a27307463ef813
+# runs verified 7/7
+# 2) every need raised from an alert: forecastHash in the ledger state (pn~; the projection equals the chain, rebuild 0 differences in gf-17) vs sha256 of the run named in the committed RaisePurchaseNeed (forecastRunId)
+PASS PN-2026-000304 FR-2026-000001 9c797cdbc4f3be87
+PASS PN-2026-000305 FR-2026-000005 9c797cdbc4f3be87
+PASS PN-2026-000307 FR-2026-000006 facedb2615f9c3e8
+PASS PN-2026-000315 FR-2026-000008 aec86bc7e72cf572
+PASS PN-2026-000319 FR-2026-000010 d68ef21a61936e15
+# needs matching 5/5
+# note: alerts.forecast_run_id is the run the alert was last evaluated on, not the run at conversion; the conversion run is in the operation.

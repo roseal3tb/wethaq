@@ -1,0 +1,60 @@
+== NFR-03 verification 2026-12-15T23:37:59Z, from the p00b projection and operation_attempts (read-only queries)
+== 1. every operation of the NFR-03 run (created 22:18:04Z-22:24:00Z), by kind, state and projection
+         kind         |   state   | projection_status | count 
+----------------------+-----------+-------------------+-------
+ ApproveRequest       | committed | applied           |   201
+ ConfirmReceipt       | committed | applied           |   100
+ DispatchShipment     | committed | applied           |   101
+ RaisePurchaseNeed    | committed | applied           |   100
+ RecordTransport      | committed | applied           |     2
+ RegisterOpeningStock | committed | applied           |     1
+ RespondToAssignment  | committed | applied           |     1
+ SetPolicy            | committed | applied           |     1
+ SubmitRequest        | committed | applied           |   201
+
+== 2. ApproveRequest: the 201 operations split by phase (100 sequential, 1 set-up approval of the 100-unit request, 100 concurrent)
+                          phase                           | ops | attempts | mvcc_conflicts | mvcc_pct_of_attempts | max_attempts_one_op |             first             |             last              
+----------------------------------------------------------+-----+----------+----------------+----------------------+---------------------+-------------------------------+-------------------------------
+ sequential                                               | 100 |      100 |              0 |                 0.00 |                   1 | 2026-12-15 22:19:02.897596+00 | 2026-12-15 22:20:01.733621+00
+ set-up (approve the 100-unit request for ConfirmReceipt) |   1 |        1 |              0 |                 0.00 |                   1 | 2026-12-15 22:21:56.802074+00 | 2026-12-15 22:21:56.802074+00
+ concurrent x10                                           | 100 |      550 |            450 |                81.82 |                  10 | 2026-12-15 22:23:00.400947+00 | 2026-12-15 22:23:48.095199+00
+
+== 3. SubmitRequest: transactions per block (sequential vs concurrent)
+     phase      | txs | blocks | txs_per_block 
+----------------+-----+--------+---------------
+ concurrent x10 | 100 |     10 |         10.00
+ sequential     | 100 |    100 |          1.00
+ set-up         |   1 |      1 |          1.00
+
+== 4. block range of the run
+ first_block | last_block 
+-------------+------------
+        1209 |       1826
+
+== 5. no double reservation on SP-085/LOC-CW (opening 400)
+ on_hand | reserved | opening_qty | sum_reserved_over_requests | sum_approved | sum_shipped | approved_requests 
+---------+----------+-------------+----------------------------+--------------+-------------+-------------------
+     200 |      100 |         400 |                        100 |          300 |         200 |               201
+
+== 6. INV-1 on every SP-085 request: approved = sum of the seven buckets (rows that break it)
+ request_id | approved_qty | buckets 
+------------+--------------+---------
+
+== 7. concurrent approvals: each reserved exactly 1 (rows that do not)
+ request_id | approved_qty | reserved_qty 
+------------+--------------+--------------
+
+
+== orderer batch settings (configtx.yaml)
+188:  BatchTimeout: 500ms
+192:    MaxMessageCount: 10
+== versions
+peer0.org1.example.com:  Version: v2.5.12
+orderer.example.com:  Version: v2.5.12
+chaincode: wethaq version 1.6, sequence 6 (fabric/start.sh check: "chaincode definition sequence 6, version 1.6, approved by Org1MSP and Org2MSP")
+postgres: PostgreSQL 16.16 on x86_64-pc-linux-musl
+node: v22.23.5
+docker: 29.9.3
+fabric-gateway: 1.13.0
+tsx: 4.23.15
+== code under test: the API ran from branch gp2/gf at 6e9fca2 = main 6e9fca2 (Phase 05 merge, PR #29); the GF fixes (dc23207, 75c566d) were committed after this run and do not touch the write path
