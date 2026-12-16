@@ -1,0 +1,20 @@
+== E-08 Baseline C: one database administrator edits history consistently (2026-12-15T23:04:04Z)
+Database gfbaseline, API with LEDGER_MODE=local (the ledger is PostgreSQL tables). Target: purchase need PN-2026-000101 (qty 1, block 408)
+-- before
+Rebuilt blocks 0..724 (724 blocks): 2849 keys, 0 differences, 0 typed-table differences
+Checked blocks 0..724 (724 blocks, 132786 record checks): 0 violations
+-- the edit (one transaction, as the database owner)
+BEGIN
+edited block 408 write set
+UPDATE 1
+edited ledger_state pn PN-2026-000101
+UPDATE 1
+edited purchase_needs PN-2026-000101 qty 9
+UPDATE 1
+COMMIT
+block 408 now holds: qty\":9,
+-- after the edit
+Rebuilt blocks 0..724 (724 blocks): 2849 keys, 0 differences, 0 typed-table differences
+rebuild exit 0
+Checked blocks 0..724 (724 blocks, 132786 record checks): 0 violations
+blockcheck exit 0

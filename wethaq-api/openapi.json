@@ -9147,6 +9147,495 @@
           }
         }
       }
+    },
+    "/v1/ops/admin/users": {
+      "get": {
+        "summary": "GP2 accounts with portal, roles, scope, status and version; never a password hash (Admin, FR-SC-03)",
+        "tags": [
+          "GP2 account administration and audit"
+        ],
+        "responses": {
+          "200": {
+            "description": "Read"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create an account: roles of one portal (only Requester + Receiver combine), the scope that portal needs, and a temporary password shown once; recorded in permission_changes (Admin)",
+        "tags": [
+          "GP2 account administration and audit"
+        ],
+        "responses": {
+          "201": {
+            "description": "{user, temporaryPassword}"
+          },
+          "400": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "409": {
+            "description": "ALREADY_EXISTS"
+          },
+          "422": {
+            "description": "ROLE_COMBINATION_NOT_ALLOWED, ROLE_PORTAL_MISMATCH or ROLE_SCOPE_MISSING"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "roles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "Requester",
+                        "Receiver",
+                        "Management",
+                        "Warehouse",
+                        "Procurement",
+                        "Admin",
+                        "Auditor",
+                        "Supplier",
+                        "Delivery"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 2
+                  },
+                  "unitId": {
+                    "type": "string"
+                  },
+                  "supplierId": {
+                    "type": "string"
+                  },
+                  "carrierId": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "email",
+                  "roles"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ops/admin/scopes": {
+      "get": {
+        "summary": "Roles per portal, the allowed combination, units, suppliers and carriers (Admin)",
+        "tags": [
+          "GP2 account administration and audit"
+        ],
+        "responses": {
+          "200": {
+            "description": "Read"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/ops/admin/users/{id}": {
+      "patch": {
+        "summary": "Change another account's roles and scope, or its status; version must match; ends the account's sessions; never one's own account (403 SELF_CHANGE_FORBIDDEN) or the last administrator (409 LAST_ADMIN) (Admin)",
+        "tags": [
+          "GP2 account administration and audit"
+        ],
+        "responses": {
+          "200": {
+            "description": "{user}"
+          },
+          "400": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "409": {
+            "description": "STALE_VERSION or LAST_ADMIN"
+          },
+          "422": {
+            "description": "ROLE_COMBINATION_NOT_ALLOWED, ROLE_PORTAL_MISMATCH or ROLE_SCOPE_MISSING"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "roles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "Requester",
+                        "Receiver",
+                        "Management",
+                        "Warehouse",
+                        "Procurement",
+                        "Admin",
+                        "Auditor",
+                        "Supplier",
+                        "Delivery"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 2
+                  },
+                  "unitId": {
+                    "type": "string"
+                  },
+                  "supplierId": {
+                    "type": "string"
+                  },
+                  "carrierId": {
+                    "type": "string"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ops/admin/users/{id}/reset-password": {
+      "post": {
+        "summary": "Issue a temporary password for another account (shown once) and end its sessions (Admin)",
+        "tags": [
+          "GP2 account administration and audit"
+        ],
+        "responses": {
+          "200": {
+            "description": "{user, temporaryPassword}"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/ops/audit/permission-changes": {
+      "get": {
+        "summary": "Account, role, scope and status changes with actor, time, before and after; no password (Auditor, FR-AU-01)",
+        "tags": [
+          "GP2 account administration and audit"
+        ],
+        "responses": {
+          "200": {
+            "description": "Read"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/ops/audit/log": {
+      "get": {
+        "summary": "Application audit log, filter by action prefix and user (Auditor)",
+        "tags": [
+          "GP2 account administration and audit"
+        ],
+        "responses": {
+          "200": {
+            "description": "Read"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/ops/audit/ledger-records": {
+      "get": {
+        "summary": "Committed and rejected ledger operations with actor and rule (Auditor, Management)",
+        "tags": [
+          "GP2 account administration and audit"
+        ],
+        "responses": {
+          "200": {
+            "description": "Read"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "committed",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "refId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/ops/audit/integrity-findings": {
+      "get": {
+        "summary": "Integrity findings: ledger hash differs from stored content, or content missing; read only (Auditor, Management)",
+        "tags": [
+          "GP2 account administration and audit"
+        ],
+        "responses": {
+          "200": {
+            "description": "Read"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Open",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "refId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     }
   }
 }

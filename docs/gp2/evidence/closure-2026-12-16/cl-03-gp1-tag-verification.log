@@ -1,0 +1,5 @@
+# cl-03 gp1-final-evidence tag verification (16 Dec 2026)
+tag object c7b7e4f38e731c36570dfddd76917faa9717d34f -> commit dd02e734fb07086b3d9a6bd01935e38a92aa31b8 (2026-11-28 "Merge pull request #21 from roseal3tb/gp-phase-names")
+dd02e73 is an ancestor of origin/main; it precedes PR #23 (63030cd) and the first GP2 merge 001fe35 (PR #24).
+wethaq-gp1-submission.zip sha256 84ab334279a0027a92e96ac94bd60cba4e6c90959bc0eb07ff8f23a8766072c5 = .sha256 file
+git archive gp1-final-evidence vs the zip (folder wethaq/), excluding node_modules and .git: 0 differences, 365 files

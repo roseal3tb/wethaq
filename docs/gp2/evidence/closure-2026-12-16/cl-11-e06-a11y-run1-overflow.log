@@ -1,0 +1,61 @@
+# cl-11 E-06 accessibility sweep at 63f0f97: 8 accounts x 20 screens incl. admin/users and audit (2026-12-16T00:25:36Z)
+
+Running 8 tests using 1 worker
+
+unita@wethaq.demo: 8 screens checked: /portal/unit/, /portal/unit/requests, /portal/unit/requests/RQ-2026-000571, /portal/unit/requests/new, /portal/unit/shipments, /portal/unit/shipments/SH-2026-000507, /portal/unit/discrepancies, /portal/unit/shipments/SH-2026-000395
+  ✓  1 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 unit as unita@wethaq.demo (32.0s)
+management@wethaq.demo: 25 screens checked: /portal/ops/, /portal/ops/approvals, /portal/ops/approvals/RQ-2026-000006, /portal/ops/cancellations, /portal/ops/inventory, /portal/ops/fulfilment, /portal/ops/requests/RQ-2026-000003, /portal/ops/shipments, /portal/ops/shipments/SH-2026-000507, /portal/ops/policies, /portal/ops/purchase-needs, /portal/ops/purchase-needs/PN-2026-000739, /portal/ops/purchase-orders, /portal/ops/purchase-orders/PO-2026-000054, /portal/ops/inbound, /portal/ops/inbound/SH-2026-000506, /portal/ops/discrepancies, /portal/ops/discrepancies/DS-2026-000051, /portal/ops/forecasts, /portal/ops/forecasts/runs/FR-2026-000013, /portal/ops/alerts, /portal/ops/alerts/FA-2026-000279, /portal/ops/reconciliation, /portal/ops/settings, /portal/ops/audit
+  ✓  2 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as management@wethaq.demo (1.1m)
+dispatcher@wethaq.demo: 19 screens checked: /portal/ops/, /portal/ops/inventory, /portal/ops/fulfilment, /portal/ops/requests/RQ-2026-000003, /portal/ops/shipments, /portal/ops/shipments/SH-2026-000507, /portal/ops/purchase-needs, /portal/ops/purchase-needs/PN-2026-000739, /portal/ops/purchase-orders, /portal/ops/purchase-orders/PO-2026-000054, /portal/ops/inbound, /portal/ops/inbound/SH-2026-000506, /portal/ops/discrepancies, /portal/ops/discrepancies/DS-2026-000051, /portal/ops/forecasts, /portal/ops/forecasts/runs/FR-2026-000013, /portal/ops/alerts, /portal/ops/alerts/FA-2026-000279, /portal/ops/reconciliation
+  ✓  3 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as dispatcher@wethaq.demo (57.4s)
+procurement@wethaq.demo: 17 screens checked: /portal/ops/, /portal/ops/inventory, /portal/ops/shipments, /portal/ops/shipments/SH-2026-000507, /portal/ops/purchase-needs, /portal/ops/purchase-needs/PN-2026-000739, /portal/ops/purchase-orders, /portal/ops/purchase-orders/PO-2026-000054, /portal/ops/inbound, /portal/ops/inbound/SH-2026-000506, /portal/ops/discrepancies, /portal/ops/discrepancies/DS-2026-000051, /portal/ops/forecasts, /portal/ops/forecasts/runs/FR-2026-000013, /portal/ops/alerts, /portal/ops/alerts/FA-2026-000279, /portal/ops/reconciliation
+  ✓  4 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as procurement@wethaq.demo (49.6s)
+auditor1@wethaq.demo: 20 screens checked: /portal/ops/, /portal/ops/inventory, /portal/ops/shipments, /portal/ops/shipments/SH-2026-000507, /portal/ops/policies, /portal/ops/purchase-needs, /portal/ops/purchase-needs/PN-2026-000739, /portal/ops/purchase-orders, /portal/ops/purchase-orders/PO-2026-000054, /portal/ops/inbound, /portal/ops/inbound/SH-2026-000506, /portal/ops/discrepancies, /portal/ops/discrepancies/DS-2026-000051, /portal/ops/forecasts, /portal/ops/forecasts/runs/FR-2026-000013, /portal/ops/alerts, /portal/ops/alerts/FA-2026-000279, /portal/ops/reconciliation, /portal/ops/settings, /portal/ops/audit
+  ✓  5 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as auditor1@wethaq.demo (51.8s)
+admin@wethaq.demo: 3 screens checked: /portal/ops/, /portal/ops/reconciliation, /portal/ops/admin/users
+/portal/ops/admin/users: reflow at 320 px overflows the page by 482 px
+  ✘  6 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as admin@wethaq.demo (18.4s)
+supplier1@wethaq.demo: 4 screens checked: /portal/supplier/, /portal/supplier/shipments, /portal/supplier/purchase-orders, /portal/supplier/purchase-orders/PO-2026-000054
+  ✓  7 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 supplier as supplier1@wethaq.demo (19.9s)
+carrier1@wethaq.demo: 3 screens checked: /portal/delivery/, /portal/delivery/assignments, /portal/delivery/assignments/SH-2026-000397
+  ✓  8 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 delivery as carrier1@wethaq.demo (19.8s)
+
+
+  1) e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as admin@wethaq.demo ──────────────────────────────────
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "/portal/ops/admin/users: reflow at 320 px overflows the page by 482 px",
+    + ]
+
+      71 |     console.log(`${email}: ${seen.length} screens checked: ${seen.join(', ')}`);
+      72 |     if (problems.length) console.log(problems.join('\n'));
+    > 73 |     expect(problems).toEqual([]);
+         |                      ^
+      74 |   });
+      75 | }
+      76 |
+        at /home/user/roseal3tb/wethaq/e2e-gp2/gf-a11y.spec.ts:73:22
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/gf-a11y-E-06-ops-as-admin-wethaq-demo/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/gf-a11y-E-06-ops-as-admin-wethaq-demo/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/gf-a11y-E-06-ops-as-admin-wethaq-demo/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/gf-a11y-E-06-ops-as-admin-wethaq-demo/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as admin@wethaq.demo ───────────────────────────────────
+  7 passed (5.3m)

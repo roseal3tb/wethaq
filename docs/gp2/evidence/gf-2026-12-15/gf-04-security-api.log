@@ -1,0 +1,19 @@
+22:27:06.260 PASS role matrix: 73 routes x the roles they do not name = 511 calls, all 403 
+22:27:06.261 PASS no operation was recorded by any refused call {"before":1882,"after":1882}
+22:27:06.276 PASS another unit reading a LOC-DS request: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+22:27:06.286 PASS another unit reading a LOC-DS shipment: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+22:27:06.296 PASS SUP-2 reading a SUP-1 order: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+22:27:06.307 PASS CAR-2 reading a CAR-1 assignment: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+22:27:06.315 PASS positive control: LOC-DS reads its own request 
+22:27:06.321 PASS another unit writing a receipt for a LOC-DS shipment: 404 404
+22:27:06.327 PASS SUP-2 responding to a SUP-1 order: 404 404
+22:27:14.364 PASS positive control: the acting unit (LOC-DS) receives its operation notice {"opId":"01M9XX22EP5X5P6CDTS6SA1ZD4"}
+22:27:14.365 PASS another unit (LOC-DC) receives nothing about it {"bytes":25}
+22:27:14.365 PASS the notice carries no reason text or serial numbers (DBC-35) 
+22:27:14.369 E-02 API: 12 PASS, 0 FAIL
+--- token checks 22:27:35 (route GET /api/v1/ops/inventory, positive control first)
+valid management token: 200
+no token: 401
+garbage token: 401
+alg=none with the valid payload: 401
+HS256 signed with a wrong secret: 401

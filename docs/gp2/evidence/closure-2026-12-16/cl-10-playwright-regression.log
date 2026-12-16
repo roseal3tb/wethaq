@@ -1,0 +1,147 @@
+# cl-10 GP2 browser regression at 63f0f97 on the live Fabric API (2026-12-16T00:17:12Z); parts SP-086..090 synthetic; GP2_STUCK not set (no operation in unknown state)
+
+Running 25 tests using 1 worker
+
+  ✓   1 e2e-gp2/admin.spec.ts:18:1 › Admin manages an account; Auditor reads the change (2.7s)
+  ✓   2 e2e-gp2/delivery.spec.ts:63:3 › delivery and receipt › W-04: the Warehouse assigns CAR-1 to a dispatched shipment (6.9s)
+  ✓   3 e2e-gp2/delivery.spec.ts:81:3 › delivery and receipt › D-01 / D-02: another carrier sees nothing; CAR-1 accepts and records Picked Up and In Transit (10.0s)
+  ✓   4 e2e-gp2/delivery.spec.ts:108:3 › delivery and receipt › U-05..U-07: the unit receives 2 + 1 damaged while In Transit; the discrepancy is listed (10.9s)
+  ✓   5 e2e-gp2/delivery.spec.ts:129:3 › delivery and receipt › M-05: Management resolves the outbound discrepancy as Found (3.4s)
+  ✓   6 e2e-gp2/delivery.spec.ts:141:3 › delivery and receipt › M-08: Management settles a request that waits for stock (4.9s)
+2026-12-16 00:17:56,434 wethaq-forecast INFO run FR-2026-000012 succeeded: cutoff 2026-12, 62 parts, 372 rows, sha256 929d91c696a463c2728f9b4ce934f3bfcd7087646b95edff8ed62aef931a2e9e
+  ✓   7 e2e-gp2/forecasting.spec.ts:33:1 › P-04 / P-05: the Warehouse runs a forecast and sees the run with its sha256 checked (7.7s)
+  ✘   8 e2e-gp2/forecasting.spec.ts:55:1 › W-07: the alert for the part is converted once to a purchase need (8.3s)
+  -   9 e2e-gp2/forecasting.spec.ts:78:1 › Management sees forecasts and alerts but cannot run a forecast or convert (BR-14)
+  ✘  10 e2e-gp2/fulfilment.spec.ts:58:3 › fulfilment and dispatch › W-02 -> W-03: the Warehouse dispatches part of a reserved request in four steps (30.2s)
+  -  11 e2e-gp2/fulfilment.spec.ts:83:3 › fulfilment and dispatch › W-04 lists the shipment and GP1 shipments as Legacy; W-01 shows in transit; the request shows its shipment
+  -  12 e2e-gp2/fulfilment.spec.ts:98:3 › fulfilment and dispatch › U-03: the unit sees the shipment on its request
+  -  13 e2e-gp2/fulfilment.spec.ts:105:3 › fulfilment and dispatch › W-03 SerialEntry: a serialized part needs one serial per unit
+  ✓  14 e2e-gp2/portals.spec.ts:24:1 › portal chooser and sign-in pages pass axe (2.7s)
+  ✓  15 e2e-gp2/portals.spec.ts:33:1 › an account without a role in the portal is refused with the role message (975ms)
+  ✓  16 e2e-gp2/portals.spec.ts:39:1 › a unit user sees their portal, the Operation Center, and the same 404 for another portal page (2.4s)
+  -  17 e2e-gp2/portals.spec.ts:52:1 › Management voids a stuck operation: one operation for a double click, status card until confirmed
+  -  18 e2e-gp2/portals.spec.ts:77:1 › Check reports the ledger outcome, or which process still follows the operation
+  ✓  19 e2e-gp2/procurement.spec.ts:35:3 › procurement and supplier › W-06: the Warehouse raises a need; M-04: the same account cannot decide, a second manager approves (9.8s)
+  ✓  20 e2e-gp2/procurement.spec.ts:57:3 › procurement and supplier › P-01..P-03: Procurement sees the coverage and issues the order (3.9s)
+  ✓  21 e2e-gp2/procurement.spec.ts:77:3 › procurement and supplier › S-01..S-03: another supplier cannot see the order; SUP-1 accepts and ships (6.5s)
+  ✓  22 e2e-gp2/procurement.spec.ts:99:3 › procurement and supplier › W-05 / W-09: the Warehouse receives 2 + 1 damaged; M-05: Management closes the damaged unit short (6.9s)
+  ✓  23 e2e-gp2/requests.spec.ts:30:3 › request and approval › U-01: a requester submits a request and sees it confirmed on the ledger (U-03 detail) (5.6s)
+  ✘  24 e2e-gp2/requests.spec.ts:59:3 › request and approval › M-01/M-02: Management reviews (rules, warning) and approves; the QuantityBar shows the seven states (5.6s)
+  -  25 e2e-gp2/requests.spec.ts:86:3 › request and approval › M-03, M-06, M-07, W-01, W-02 load for Management and pass axe
+
+
+  1) e2e-gp2/forecasting.spec.ts:55:1 › W-07: the alert for the part is converted once to a purchase need 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByTestId('alert-conversion')
+    Expected: "Not converted"
+    Received: "PN-2026-000305 (Raised)"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" getByTestId('alert-conversion') with timeout 5000ms
+      - waiting for getByTestId('alert-conversion')
+        14 × locator resolved to <dd data-testid="alert-conversion">…</dd>
+           - unexpected value "PN-2026-000305 (Raised)"
+
+
+      62 |   await row.getByRole('link', { name: /^FA-/ }).click();
+      63 |   await expect(page.getByRole('heading', { name: /^Alert FA-/ })).toBeVisible();
+    > 64 |   await expect(page.getByTestId('alert-conversion')).toHaveText('Not converted');
+         |                                                      ^
+      65 |   await expect(page.getByLabel('Quantity')).not.toHaveValue('');
+      66 |   await axe(page, 'W-07 alert');
+      67 |   await page.getByRole('button', { name: 'Convert to purchase need' }).click();
+        at /home/user/roseal3tb/wethaq/e2e-gp2/forecasting.spec.ts:64:54
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/forecasting-W-07-the-alert-b2b3f-ted-once-to-a-purchase-need/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/forecasting-W-07-the-alert-b2b3f-ted-once-to-a-purchase-need/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/forecasting-W-07-the-alert-b2b3f-ted-once-to-a-purchase-need/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/forecasting-W-07-the-alert-b2b3f-ted-once-to-a-purchase-need/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) e2e-gp2/fulfilment.spec.ts:58:3 › fulfilment and dispatch › W-02 -> W-03: the Warehouse dispatches part of a reserved request in four steps 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: apiRequestContext.get: Target page, context or browser has been closed
+
+      34 |   const settle = async (portal: string, tok: string, id: string) => {
+      35 |     for (let i = 0; i < 300; i++) {
+    > 36 |       const o = await (await api.get(`/api/v1/${portal}/operations/${id}`, { headers: { Authorization: `Bearer ${tok}` } })).json();
+         |                                  ^
+      37 |       if (o.state === 'committed' && o.projectionStatus === 'applied') return o;
+      38 |       if (['rejected', 'failed'].includes(o.state)) throw new Error(JSON.stringify(o));
+      39 |       await new Promise(r => setTimeout(r, 200));
+        at settle (/home/user/roseal3tb/wethaq/e2e-gp2/fulfilment.spec.ts:36:34)
+        at reservedRequest (/home/user/roseal3tb/wethaq/e2e-gp2/fulfilment.spec.ts:46:21)
+        at /home/user/roseal3tb/wethaq/e2e-gp2/fulfilment.spec.ts:59:17
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/fulfilment-fulfilment-and--05d52-erved-request-in-four-steps/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/fulfilment-fulfilment-and--05d52-erved-request-in-four-steps/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/fulfilment-fulfilment-and--05d52-erved-request-in-four-steps/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/fulfilment-fulfilment-and--05d52-erved-request-in-four-steps/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) e2e-gp2/requests.spec.ts:59:3 › request and approval › M-01/M-02: Management reviews (rules, warning) and approves; the QuantityBar shows the seven states 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'Overview' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'Overview' }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: 'Overview' })
+
+
+      13 |   await page.getByLabel('Password').fill(PASSWORD);
+      14 |   await page.getByRole('button', { name: 'Sign in' }).click();
+    > 15 |   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+         |                                                                 ^
+      16 | }
+      17 | async function axe(page: Page, label: string) {
+      18 |   for (const theme of ['light', 'dark']) {
+        at signIn (/home/user/roseal3tb/wethaq/e2e-gp2/requests.spec.ts:15:65)
+        at /home/user/roseal3tb/wethaq/e2e-gp2/requests.spec.ts:60:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/requests-request-and-appro-2afe8-yBar-shows-the-seven-states/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/requests-request-and-appro-2afe8-yBar-shows-the-seven-states/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/requests-request-and-appro-2afe8-yBar-shows-the-seven-states/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/requests-request-and-appro-2afe8-yBar-shows-the-seven-states/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    e2e-gp2/forecasting.spec.ts:55:1 › W-07: the alert for the part is converted once to a purchase need 
+    e2e-gp2/fulfilment.spec.ts:58:3 › fulfilment and dispatch › W-02 -> W-03: the Warehouse dispatches part of a reserved request in four steps 
+    e2e-gp2/requests.spec.ts:59:3 › request and approval › M-01/M-02: Management reviews (rules, warning) and approves; the QuantityBar shows the seven states 
+  2 skipped
+  5 did not run
+  15 passed (2.2m)

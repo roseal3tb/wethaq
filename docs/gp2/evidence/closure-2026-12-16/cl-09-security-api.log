@@ -1,0 +1,13 @@
+00:16:22.617 PASS role matrix: 81 routes x the roles they do not name = 574 calls, all 403 
+00:16:22.618 PASS no operation was recorded by any refused call {"before":2700,"after":2700}
+00:16:22.630 PASS another unit reading a LOC-DS request: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+00:16:22.637 PASS another unit reading a LOC-DS shipment: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+00:16:22.644 PASS SUP-2 reading a SUP-1 order: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+00:16:22.649 PASS CAR-2 reading a CAR-1 assignment: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+00:16:22.655 PASS positive control: LOC-DS reads its own request 
+00:16:22.658 PASS another unit writing a receipt for a LOC-DS shipment: 404 404
+00:16:22.662 PASS SUP-2 responding to a SUP-1 order: 404 404
+00:16:30.675 PASS positive control: the acting unit (LOC-DS) receives its operation notice {"opId":"01M9Y3A542XTFDPGN7J3KTN0DS"}
+00:16:30.675 PASS another unit (LOC-DC) receives nothing about it {"bytes":25}
+00:16:30.676 PASS the notice carries no reason text or serial numbers (DBC-35) 
+00:16:30.679 E-02 API: 12 PASS, 0 FAIL

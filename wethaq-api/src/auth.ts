@@ -95,6 +95,8 @@ export function requireAuth(db: Queryable, secret: string, { allowPendingPasswor
       req.session = { jti, expiresAt: exp ? new Date(exp * 1000) : null };
       if (temporaryPasswordExpired(user)) return res.status(401).json({ error: 'Your temporary password has expired — ask an administrator to issue a new one' });
       if (user.mustChangePassword && !allowPendingPassword) return res.status(403).json({ error: 'Change your temporary password before continuing', code: 'PASSWORD_CHANGE_REQUIRED' });
+      // A GP2-only account (migration 017, role 'GP2 Portal') may change its password here but uses no GP1 screen.
+      if (!ROLES.includes(user.role) && !allowPendingPassword) return res.status(403).json({ error: 'This account uses the Wethaq portals (/portal)', code: 'GP2_ACCOUNT' });
       req.user = user;
       next();
     } catch (err) { next(err); }

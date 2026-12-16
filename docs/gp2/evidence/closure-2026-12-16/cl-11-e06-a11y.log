@@ -1,0 +1,25 @@
+# cl-11 E-06 accessibility sweep after the Users-screen fix (sr-only text inside the Edit buttons escaped the table's scroll box at 320 px; now aria-label): 8 accounts, all screens incl. admin/users and audit (2026-12-16T00:32:49Z)
+
+Running 9 tests using 1 worker
+
+  ✓  1 e2e-gp2/admin.spec.ts:18:1 › Admin manages an account; Auditor reads the change (2.2s)
+unita@wethaq.demo: 8 screens checked: /portal/unit/, /portal/unit/requests, /portal/unit/requests/RQ-2026-000571, /portal/unit/requests/new, /portal/unit/shipments, /portal/unit/shipments/SH-2026-000507, /portal/unit/discrepancies, /portal/unit/shipments/SH-2026-000395
+  ✓  2 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 unit as unita@wethaq.demo (34.1s)
+management@wethaq.demo: 25 screens checked: /portal/ops/, /portal/ops/approvals, /portal/ops/approvals/RQ-2026-000006, /portal/ops/cancellations, /portal/ops/inventory, /portal/ops/fulfilment, /portal/ops/requests/RQ-2026-000003, /portal/ops/shipments, /portal/ops/shipments/SH-2026-000507, /portal/ops/policies, /portal/ops/purchase-needs, /portal/ops/purchase-needs/PN-2026-000739, /portal/ops/purchase-orders, /portal/ops/purchase-orders/PO-2026-000054, /portal/ops/inbound, /portal/ops/inbound/SH-2026-000506, /portal/ops/discrepancies, /portal/ops/discrepancies/DS-2026-000051, /portal/ops/forecasts, /portal/ops/forecasts/runs/FR-2026-000013, /portal/ops/alerts, /portal/ops/alerts/FA-2026-000279, /portal/ops/reconciliation, /portal/ops/settings, /portal/ops/audit
+  ✓  3 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as management@wethaq.demo (1.1m)
+dispatcher@wethaq.demo: 19 screens checked: /portal/ops/, /portal/ops/inventory, /portal/ops/fulfilment, /portal/ops/requests/RQ-2026-000003, /portal/ops/shipments, /portal/ops/shipments/SH-2026-000507, /portal/ops/purchase-needs, /portal/ops/purchase-needs/PN-2026-000739, /portal/ops/purchase-orders, /portal/ops/purchase-orders/PO-2026-000054, /portal/ops/inbound, /portal/ops/inbound/SH-2026-000506, /portal/ops/discrepancies, /portal/ops/discrepancies/DS-2026-000051, /portal/ops/forecasts, /portal/ops/forecasts/runs/FR-2026-000013, /portal/ops/alerts, /portal/ops/alerts/FA-2026-000279, /portal/ops/reconciliation
+  ✓  4 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as dispatcher@wethaq.demo (54.7s)
+procurement@wethaq.demo: 17 screens checked: /portal/ops/, /portal/ops/inventory, /portal/ops/shipments, /portal/ops/shipments/SH-2026-000507, /portal/ops/purchase-needs, /portal/ops/purchase-needs/PN-2026-000739, /portal/ops/purchase-orders, /portal/ops/purchase-orders/PO-2026-000054, /portal/ops/inbound, /portal/ops/inbound/SH-2026-000506, /portal/ops/discrepancies, /portal/ops/discrepancies/DS-2026-000051, /portal/ops/forecasts, /portal/ops/forecasts/runs/FR-2026-000013, /portal/ops/alerts, /portal/ops/alerts/FA-2026-000279, /portal/ops/reconciliation
+  ✓  5 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as procurement@wethaq.demo (47.7s)
+auditor1@wethaq.demo: 20 screens checked: /portal/ops/, /portal/ops/inventory, /portal/ops/shipments, /portal/ops/shipments/SH-2026-000507, /portal/ops/policies, /portal/ops/purchase-needs, /portal/ops/purchase-needs/PN-2026-000739, /portal/ops/purchase-orders, /portal/ops/purchase-orders/PO-2026-000054, /portal/ops/inbound, /portal/ops/inbound/SH-2026-000506, /portal/ops/discrepancies, /portal/ops/discrepancies/DS-2026-000051, /portal/ops/forecasts, /portal/ops/forecasts/runs/FR-2026-000013, /portal/ops/alerts, /portal/ops/alerts/FA-2026-000279, /portal/ops/reconciliation, /portal/ops/settings, /portal/ops/audit
+  ✓  6 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as auditor1@wethaq.demo (50.0s)
+admin@wethaq.demo: 3 screens checked: /portal/ops/, /portal/ops/reconciliation, /portal/ops/admin/users
+  ✓  7 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as admin@wethaq.demo (16.0s)
+supplier1@wethaq.demo: 4 screens checked: /portal/supplier/, /portal/supplier/shipments, /portal/supplier/purchase-orders, /portal/supplier/purchase-orders/PO-2026-000054
+  ✓  8 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 supplier as supplier1@wethaq.demo (17.0s)
+carrier1@wethaq.demo: 3 screens checked: /portal/delivery/, /portal/delivery/assignments, /portal/delivery/assignments/SH-2026-000397
+  ✓  9 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 delivery as carrier1@wethaq.demo (19.9s)
+
+  Slow test file: e2e-gp2/gf-a11y.spec.ts (5.1m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  9 passed (5.2m)

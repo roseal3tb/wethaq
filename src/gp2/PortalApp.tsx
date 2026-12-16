@@ -1,6 +1,7 @@
 /**
  * GP2 portals (P0-19 foundations): /portal (choose a portal), /portal/:portal/login (sign in with the roles of that
- * portal), /portal/:portal (Overview + Operation Center), /portal/ops/reconciliation (Management, Auditor, Admin).
+ * portal), /portal/:portal (Overview + Operation Center), /portal/ops/reconciliation (Management, Auditor, Admin),
+ * /portal/ops/admin/users (Admin, FR-SC-03) and /portal/ops/audit (Auditor; Management sees ledger records, FR-AU-01).
  * The GP1 dashboard routes are unchanged. English UI, as GP1.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -17,6 +18,7 @@ import { MyRequests, NewRequest, UnitRequestDetail } from './RequestPages';
 import { ApprovalsQueue, CancellationDecisions, Inventory, OpsRequestDetail, Policies, ReviewDecide, Settings } from './OpsPages';
 import { Dispatch, FulfilmentQueue, ShipmentDetailPage, Shipments } from './FulfilmentPages';
 import { DiscrepancyDetailPage, Discrepancies, InboundDetailPage, InboundShipments, NeedDetailPage, PurchaseNeeds, PurchaseOrderDetail, PurchaseOrders, SupplierShipments } from './ProcurementPages';
+import { AdminUsers, AuditPage } from './AdminPages';
 import './gp2.css';
 
 const isPortal = (p: string | undefined): p is Portal => !!p && (PORTALS as string[]).includes(p);
@@ -130,6 +132,8 @@ function PortalSession() {
             <Route path="forecasts" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <Forecasts /> : <NotAvailable />} />
             <Route path="forecasts/runs/:id" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <ForecastRunPage /> : <NotAvailable />} />
             <Route path="alerts" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <ForecastAlerts /> : <NotAvailable />} />
+            <Route path="admin/users" element={hasRole(user, 'Admin') ? <AdminUsers /> : <NotAvailable />} />
+            <Route path="audit" element={hasRole(user, 'Auditor', 'Management') ? <AuditPage /> : <NotAvailable />} />
             <Route path="alerts/:id" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <ForecastAlertPage /> : <NotAvailable />} />
           </>}
           {portal === 'supplier' && <>
@@ -169,6 +173,8 @@ function PortalShell({ children }: { children: React.ReactNode }) {
           {portal === 'ops' && hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') && <><Link to="/portal/ops/forecasts">Forecasts</Link><Link to="/portal/ops/alerts">Alerts</Link></>}
           {portal === 'supplier' && <><Link to="/portal/supplier/purchase-orders">Orders</Link><Link to="/portal/supplier/shipments">My shipments</Link></>}
           {portal === 'ops' && hasRole(user, 'Management', 'Auditor') && <><Link to="/portal/ops/policies">Policies</Link><Link to="/portal/ops/settings">Settings</Link></>}
+          {portal === 'ops' && hasRole(user, 'Admin') && <Link to="/portal/ops/admin/users">Users</Link>}
+          {portal === 'ops' && hasRole(user, 'Auditor', 'Management') && <Link to="/portal/ops/audit">Audit</Link>}
           {portal === 'ops' && user.roles.some(r => SUPERVISORS.includes(r)) && <Link to="/portal/ops/reconciliation">Reconciliation</Link>}
         </nav>
         <div className="gp2-user">

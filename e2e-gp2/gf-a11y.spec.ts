@@ -8,7 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const PASSWORD = process.env.GP2_PASSWORD || 'demo';
 const SCREENS = ['', 'requests', 'requests/new', 'approvals', 'cancellations', 'inventory', 'fulfilment', 'shipments', 'policies', 'purchase-needs',
-  'purchase-orders', 'inbound', 'discrepancies', 'assignments', 'forecasts', 'alerts', 'reconciliation', 'settings'];
+  'purchase-orders', 'inbound', 'discrepancies', 'assignments', 'forecasts', 'alerts', 'reconciliation', 'settings', 'admin/users', 'audit'];
 const ROLES: [string, string][] = [['unit', 'unita@wethaq.demo'], ['ops', 'management@wethaq.demo'], ['ops', 'dispatcher@wethaq.demo'], ['ops', 'procurement@wethaq.demo'],
   ['ops', 'auditor1@wethaq.demo'], ['ops', 'admin@wethaq.demo'], ['supplier', 'supplier1@wethaq.demo'], ['delivery', 'carrier1@wethaq.demo']];
 const NOT_FOUND = 'Not found or not available to you.';
@@ -66,6 +66,15 @@ for (const [portal, email] of ROLES) {
         await link.click(); await settle(page);
         const d = new URL(page.url()).pathname; seen.push(d);
         await axe(page, d, problems); await manual(page, d, problems);
+      }
+      // The Audit screen holds its views behind tabs (AU-01..AU-03): check each one, not only the first.
+      if (s === 'audit') await page.goto(`/portal/${portal}/audit`).then(() => settle(page));
+      if (s === 'audit') for (const view of ['Audit log', 'Ledger records', 'Integrity findings']) {
+        const b = page.getByRole('button', { name: view, exact: true });
+        if (!(await b.count())) continue;
+        await b.click(); await settle(page);
+        const l = `${label}#${view}`; seen.push(l);
+        await axe(page, l, problems); await manual(page, l, problems);
       }
     }
     console.log(`${email}: ${seen.length} screens checked: ${seen.join(', ')}`);

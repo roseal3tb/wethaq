@@ -31,6 +31,9 @@ const TABLES = ['unit_authorizations', 'supply_request_events', 'supply_requests
 export async function insertReferenceData(q: Queryable, { catalogue }: { catalogue: boolean }) {
   for (const [id, name, msp] of ORGS) await q.query('INSERT INTO organizations (org_id, name, msp_id) VALUES ($1, $2, $3)', [id, name, msp]);
   for (const role of ROLES) await q.query('INSERT INTO roles (role_id, name) VALUES ($1, $2)', [`ROLE-${role.toUpperCase()}`, role]);
+  // GP2-only accounts (migration 017): no GP1 role, and organizations for supplier and carrier accounts.
+  await q.query("INSERT INTO roles (role_id, name) VALUES ('ROLE-GP2', 'GP2 Portal') ON CONFLICT (role_id) DO NOTHING");
+  await q.query("INSERT INTO organizations (org_id, name, kind) VALUES ('ORG-SUPPLIERS', 'Suppliers', 'supplier'), ('ORG-CARRIERS', 'Carriers', 'carrier') ON CONFLICT (org_id) DO NOTHING");
   for (const l of LOCATIONS) await q.query('INSERT INTO locations (location_id, name, kind) VALUES ($1, $2, $3)', [l.id, l.name, l.kind]);
   if (!catalogue) return;
   for (const p of PARTS) await q.query('INSERT INTO parts (part_id, name, demand_class, criticality, unit) VALUES ($1, $2, $3, $4, $5)', [p.id, p.name, p.demandClass, p.criticality, p.unit]);

@@ -1,0 +1,30 @@
+VoidOperation: allowed Org1MSP/reconciler; every other identity refused
+SetPolicy: allowed Org1MSP/management; every other identity refused
+SetConfig: allowed Org1MSP/management; every other identity refused
+RegisterOpeningStock: allowed Org1MSP/warehouse; every other identity refused
+SubmitRequest: allowed Org2MSP/requester; every other identity refused
+ApproveRequest: allowed Org1MSP/management; every other identity refused
+RejectRequest: allowed Org1MSP/management; every other identity refused
+CancelRequest: allowed Org2MSP/requester; every other identity refused
+RequestCancellation: allowed Org2MSP/requester; every other identity refused
+DecideCancellation: allowed Org1MSP/management; every other identity refused
+DispatchShipment: allowed Org1MSP/warehouse; every other identity refused
+ContinueAllocation: allowed Org1MSP/warehouse; every other identity refused
+RaisePurchaseNeed: allowed Org1MSP/warehouse; every other identity refused
+DecidePurchaseNeed: allowed Org1MSP/management; every other identity refused
+IssuePurchaseOrder: allowed Org1MSP/procurement; every other identity refused
+RejectPurchase: allowed Org1MSP/procurement; every other identity refused
+RespondToPurchaseOrder: allowed Org3MSP/supplier; every other identity refused
+ShipPurchaseOrder: allowed Org3MSP/supplier; every other identity refused
+ReceiveSupply: allowed Org1MSP/warehouse; every other identity refused
+ResolveDiscrepancy: allowed Org1MSP/management; every other identity refused
+AssignCarrier: allowed Org1MSP/warehouse; every other identity refused
+RespondToAssignment: allowed Org4MSP/delivery; every other identity refused
+RecordTransport: allowed Org4MSP/delivery; every other identity refused
+ConfirmReceipt: allowed Org2MSP/receiver; every other identity refused
+SettleQuantity: allowed Org1MSP/management; every other identity refused
+PASS GetObject req RQ-2026-000566 as wq-requester-LOC-DC: 2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, NOT_FOUND_OR_OUT_OF_SCOPE | chaincode respo
+PASS GetObject req RQ-2026-000566 as wq-supplier-SUP-1: 2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, NOT_FOUND_OR_OUT_OF_SCOPE | chaincode respo
+PASS GetObject req RQ-2026-000566 as wq-delivery-CAR-1: 2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, NOT_FOUND_OR_OUT_OF_SCOPE | chaincode respo
+PASS GetObject req RQ-2026-000566 as its own unit: readable
+chaincode direct calls: 204 refused as expected, 0 not

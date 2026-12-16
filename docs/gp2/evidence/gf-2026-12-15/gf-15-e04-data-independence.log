@@ -1,0 +1,9 @@
+E-04 data independence, participant 02, tasks in reverse order T6..T1
+23:38:47.235 PASS T6 resolve DS-2026-000050 (Settle) {"state":"committed"}
+23:38:47.897 PASS T5 order the other 3 of PN-2026-000628 {"state":"committed","po":"PO-2026-000051"}
+23:38:48.556 PASS T4 dispatch RQ-2026-000458 {"state":"committed","sh":"SH-2026-000397"}
+23:38:49.225 PASS T3 receive SH-2026-000395: S-1 accepted, S-2 missing, X9 presented {"state":"committed","dsc":["DS-2026-000051"]}
+23:38:49.233 PASS T2 without acknowledging: the repeat warning stops it (nothing sent) {"http":422,"error":"REPEAT_WARNING_NOT_ACKNOWLEDGED"}
+23:38:49.913 PASS T2 approve RQ-2026-000459 with acknowledgement {"state":"committed"}
+23:38:50.571 PASS T1 submit UX02-A x3 {"state":"committed","id":"RQ-2026-000463"}
+E-04 data independence: 7 PASS, 0 FAIL

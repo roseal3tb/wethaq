@@ -1,0 +1,6 @@
+model wethaq-forecast 1.1; 5000 series x 84 months; origins [60, 66, 72, 78]
+PASS origin 60: future changed -> service forecasts identical=True, Naive/MA12 identical=True; control: past changed -> forecasts differ=True (5000 of 5000 series)
+PASS origin 66: future changed -> service forecasts identical=True, Naive/MA12 identical=True; control: past changed -> forecasts differ=True (5000 of 5000 series)
+PASS origin 72: future changed -> service forecasts identical=True, Naive/MA12 identical=True; control: past changed -> forecasts differ=True (4999 of 5000 series)
+PASS origin 78: future changed -> service forecasts identical=True, Naive/MA12 identical=True; control: past changed -> forecasts differ=True (5000 of 5000 series)
+# 4 passed, 0 failed

@@ -1,0 +1,22 @@
+# cl-06 code checks at 63f0f97 (2026-12-16T00:11:48Z)
+## chaincode
+ Test Files  7 passed (7)
+      Tests  142 passed (142)
+## wethaq-api tsc
+ok
+## wethaq-api vitest
+ Test Files  21 passed | 1 skipped (22)
+      Tests  249 passed | 9 skipped (258)
+## root tsc + vitest + eslint + build
+tsc ok
+ Test Files  8 passed (8)
+      Tests  61 passed (61)
+✖ 117 problems (0 errors, 117 warnings)
+
+eslint exit 0
+✓ built in 3.94s
+## forecast-service
+Ran 11 tests in 0.001s
+
+OK
+pre-existing on origin/main: same 117 warnings, 0 errors

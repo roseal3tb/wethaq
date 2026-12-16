@@ -1,0 +1,18 @@
+
+ RUN  v4.1.12 /home/user/roseal3tb/wethaq/wethaq-api
+
+ ✓ test/fabric.integration.test.ts > Hyperledger Fabric integration > reports the Fabric network ready, with CA-enrolled application identities 13ms
+ ✓ test/fabric.integration.test.ts > Hyperledger Fabric integration > commits a request on Fabric (Case A) and verifies it on the peer 642ms
+ ✓ test/fabric.integration.test.ts > Hyperledger Fabric integration > records a chaincode rejection on the ledger (Case B) 550ms
+ ✓ test/fabric.integration.test.ts > Hyperledger Fabric integration > replays an Idempotency-Key instead of submitting twice 555ms
+ ✓ test/fabric.integration.test.ts > Hyperledger Fabric integration > applies a transaction submitted by another client from the chaincode event stream 550ms
+ ✓ test/fabric.integration.test.ts > Hyperledger Fabric integration > answers not_found for a transaction id the ledger never saw 9ms
+ ✓ test/fabric.integration.test.ts > Hyperledger Fabric integration > pages through the ledger records of a shipment with QueryTransactionRecords 11ms
+ ✓ test/fabric.integration.test.ts > Hyperledger Fabric integration > chaincode version 2: cancellation, partial receipts and returns (B5) > cancels a dispatched shipment on Fabric and verifies it on the peer 1659ms
+ ✓ test/fabric.integration.test.ts > Hyperledger Fabric integration > chaincode version 2: cancellation, partial receipts and returns (B5) > records partial receipts and a return on Fabric 3293ms
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  00:06:26
+   Duration  8.03s (transform 115ms, setup 0ms, import 248ms, tests 7.64s, environment 0ms)
+

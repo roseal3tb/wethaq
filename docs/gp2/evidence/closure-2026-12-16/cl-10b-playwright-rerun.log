@@ -1,0 +1,28 @@
+# cl-10b rerun of the 3 specs that failed in cl-10, one spec per minute (GP2 sign-in limit: 10 per minute per client, which caused the requests and fulfilment failures); forecasting with GP2_FORECAST_PART=SP-021 (SP-075's alert was converted in Phase 05)
+
+Running 3 tests using 1 worker
+
+  ✓  1 e2e-gp2/requests.spec.ts:30:3 › request and approval › U-01: a requester submits a request and sees it confirmed on the ledger (U-03 detail) (6.6s)
+  ✓  2 e2e-gp2/requests.spec.ts:59:3 › request and approval › M-01/M-02: Management reviews (rules, warning) and approves; the QuantityBar shows the seven states (6.1s)
+  ✓  3 e2e-gp2/requests.spec.ts:86:3 › request and approval › M-03, M-06, M-07, W-01, W-02 load for Management and pass axe (10.9s)
+
+  3 passed (25.0s)
+
+Running 4 tests using 1 worker
+
+  ✓  1 e2e-gp2/fulfilment.spec.ts:58:3 › fulfilment and dispatch › W-02 -> W-03: the Warehouse dispatches part of a reserved request in four steps (11.8s)
+  ✓  2 e2e-gp2/fulfilment.spec.ts:83:3 › fulfilment and dispatch › W-04 lists the shipment and GP1 shipments as Legacy; W-01 shows in transit; the request shows its shipment (13.2s)
+  ✓  3 e2e-gp2/fulfilment.spec.ts:98:3 › fulfilment and dispatch › U-03: the unit sees the shipment on its request (2.6s)
+  -  4 e2e-gp2/fulfilment.spec.ts:105:3 › fulfilment and dispatch › W-03 SerialEntry: a serialized part needs one serial per unit
+
+  1 skipped
+  3 passed (28.8s)
+
+Running 3 tests using 1 worker
+
+2026-12-16 00:23:45,909 wethaq-forecast INFO run FR-2026-000013 succeeded: cutoff 2026-12, 62 parts, 372 rows, sha256 0d3852353ee6062aeb80c2b365cc84b88211b3f39cba912bd7540f3e4af8e9f7
+  ✓  1 e2e-gp2/forecasting.spec.ts:33:1 › P-04 / P-05: the Warehouse runs a forecast and sees the run with its sha256 checked (8.2s)
+  ✓  2 e2e-gp2/forecasting.spec.ts:55:1 › W-07: the alert for the part is converted once to a purchase need (5.1s)
+  ✓  3 e2e-gp2/forecasting.spec.ts:78:1 › Management sees forecasts and alerts but cannot run a forecast or convert (BR-14) (1.7s)
+
+  3 passed (16.3s)
