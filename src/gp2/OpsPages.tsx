@@ -380,7 +380,8 @@ export function Inventory() {
     <>
       <div className="gp2-title"><h1>Inventory</h1><p className="gp2-muted">Stock as recorded on the ledger. Available = on hand − reserved. Inventory position = on hand + on order − reserved − shortfall.</p></div>
       {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
-      <section className="gp2-panel">
+      {/* The stock table is wider than the page: the panel scrolls, so it takes keyboard focus (WCAG 2.1.1). */}
+      <section className="gp2-panel" tabIndex={0} role="region" aria-label="Stock table">
         {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No stock recorded yet. Register the opening stock first.</p> : <StockTable items={list.data} />}
       </section>
       {hasRole(user, 'Warehouse') && <OpeningStockForm />}
