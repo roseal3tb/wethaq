@@ -67,6 +67,15 @@ for (const [portal, email] of ROLES) {
         const d = new URL(page.url()).pathname; seen.push(d);
         await axe(page, d, problems); await manual(page, d, problems);
       }
+      // The Audit screen holds its views behind tabs (AU-01..AU-03): check each one, not only the first.
+      if (s === 'audit') await page.goto(`/portal/${portal}/audit`).then(() => settle(page));
+      if (s === 'audit') for (const view of ['Audit log', 'Ledger records', 'Integrity findings']) {
+        const b = page.getByRole('button', { name: view, exact: true });
+        if (!(await b.count())) continue;
+        await b.click(); await settle(page);
+        const l = `${label}#${view}`; seen.push(l);
+        await axe(page, l, problems); await manual(page, l, problems);
+      }
     }
     console.log(`${email}: ${seen.length} screens checked: ${seen.join(', ')}`);
     if (problems.length) console.log(problems.join('\n'));

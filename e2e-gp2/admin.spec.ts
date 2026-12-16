@@ -60,6 +60,10 @@ test('Admin manages an account; Auditor reads the change', async ({ page }) => {
   await expect(changes.filter({ hasText: 'Receiver + Requester' }).last()).toContainText('Procurement');   // newest first: the last is the role change
   await page.getByRole('button', { name: 'Ledger records' }).click();
   await expect(page.getByRole('heading', { name: 'Ledger records' })).toBeVisible();
+  await page.getByRole('button', { name: 'Integrity findings' }).click();
+  await expect(page.getByRole('heading', { name: 'Integrity findings' })).toBeVisible();
+  await page.getByRole('radio', { name: 'All' }).check();
+  await expect(page.getByRole('table').or(page.getByText('No findings.'))).toBeVisible();
   // the Auditor has no Users screen
   await page.goto('/portal/ops/admin/users');
   await expect(page.getByText('Not found or not available to you.')).toBeVisible();

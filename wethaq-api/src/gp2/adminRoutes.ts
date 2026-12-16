@@ -6,7 +6,8 @@
  *   Admin:   GET /ops/admin/users; GET /ops/admin/scopes; POST /ops/admin/users 201 (temporary password, shown once);
  *            PATCH /ops/admin/users/{id} {roles, unitId|supplierId|carrierId, active, version};
  *            POST /ops/admin/users/{id}/reset-password
- *   Auditor: GET /ops/audit/permission-changes; GET /ops/audit/log; GET /ops/audit/ledger-records (also Management)
+ *   Auditor: GET /ops/audit/permission-changes; GET /ops/audit/log; GET /ops/audit/ledger-records and
+ *   GET /ops/audit/integrity-findings (both also Management; read only, AU-03)
  *
  * No chaincode function and no Fabric identity: accounts and roles are off-chain (API Design §3.2). Each change runs
  * in one transaction that holds an advisory lock for account administration, so two administrators never interleave
@@ -248,6 +249,19 @@ export function adminRoutes(router: Router, c: Phase01Context) {
     [outcome ? [String(outcome)] : ['committed', 'rejected'], kind, refId, limit(req)])).rows;
     res.json({ items: rows.map(r => ({ operationId: r.operation_id, actorId: r.user_id, actorName: r.name, portal: r.portal, kind: r.kind, refType: r.ref_type, refId: r.ref_id, outcome: r.state, rule: r.rule,
       createdAt: new Date(r.created_at).toISOString(), resolvedAt: r.resolved_at ? new Date(r.resolved_at).toISOString() : null })) });
+  }));
+
+  /** AU-03: what the integrity checks found (on-chain hash differs from the stored content, or content missing). Read only. */
+  router.get('/ops/audit/integrity-findings', roles('Auditor', 'Management'), wrap(async (req, res) => {
+    const status = req.query.status;
+    if (status !== undefined && !['Open', 'all'].includes(String(status))) fail(400, 'INVALID_FILTER', 'status must be Open or all');
+    const refId = optId(req, 'refId');
+    const rows = (await db.query<{ finding_id: string; ref_type: string; ref_id: string; field: string; kind: string; onchain_hash: string | null; offchain_hash: string | null; detected_at: string; detected_by: string; status: string; note: string | null }>(
+      `SELECT finding_id::text, ref_type, ref_id, field, kind, onchain_hash, offchain_hash, detected_at, detected_by, status, note FROM integrity_findings
+        WHERE ($1::boolean OR status = 'Open') AND ($2::text IS NULL OR ref_id = $2) ORDER BY detected_at DESC LIMIT $3`,
+    [status === 'all', refId, limit(req)])).rows;
+    res.json({ items: rows.map(r => ({ findingId: r.finding_id, refType: r.ref_type, refId: r.ref_id, field: r.field, kind: r.kind, onchainHash: r.onchain_hash, offchainHash: r.offchain_hash,
+      detectedAt: new Date(r.detected_at).toISOString(), detectedBy: r.detected_by, status: r.status, note: r.note })) });
   }));
 }
 

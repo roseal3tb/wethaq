@@ -9579,6 +9579,63 @@
           }
         ]
       }
+    },
+    "/v1/ops/audit/integrity-findings": {
+      "get": {
+        "summary": "Integrity findings: ledger hash differs from stored content, or content missing; read only (Auditor, Management)",
+        "tags": [
+          "GP2 account administration and audit"
+        ],
+        "responses": {
+          "200": {
+            "description": "Read"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Open",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "refId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     }
   }
 }

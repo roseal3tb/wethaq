@@ -228,6 +228,7 @@ paths["/v1/ops/admin/users/{id}/reset-password"]={"post":op("Issue a temporary p
 paths["/v1/ops/audit/permission-changes"]=ro("Account, role, scope and status changes with actor, time, before and after; no password (Auditor, FR-AU-01)",[q("userId"),q("limit")],tag=P6)
 paths["/v1/ops/audit/log"]=ro("Application audit log, filter by action prefix and user (Auditor)",[q("action"),q("userId"),q("limit")],tag=P6)
 paths["/v1/ops/audit/ledger-records"]=ro("Committed and rejected ledger operations with actor and rule (Auditor, Management)",[q("outcome",["committed","rejected"]),q("kind"),q("refId"),q("limit")],tag=P6)
+paths["/v1/ops/audit/integrity-findings"]=ro("Integrity findings: ledger hash differs from stored content, or content missing; read only (Auditor, Management)",[q("status",["Open","all"]),q("refId"),q("limit")],tag=P6)
 
 doc={"openapi":"3.0.3","info":{"title":"Wethaq API","version":"0.4.0","description":"Application service for Wethaq (GP482): Express + PostgreSQL, with shipment rules enforced by the Hyperledger Fabric chaincode (or, in development, by the local development ledger, which is not Fabric). All routes are under /api."},
  "servers":[{"url":"/api"}],"components":{"securitySchemes":{"bearerAuth":{"type":"http","scheme":"bearer","bearerFormat":"JWT"}},"schemas":schemas},"paths":paths}

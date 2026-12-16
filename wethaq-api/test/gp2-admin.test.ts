@@ -244,6 +244,24 @@ describe('FR-AU-01: the Auditor reads permission changes, the audit log and ledg
     await expect(db.query('DELETE FROM permission_changes')).rejects.toThrow(/append-only/);
   });
 
+  it('AU-03: the Auditor and Management read integrity findings; the Admin cannot; the filter is checked', async () => {
+    const h = (c: string) => c.repeat(64);
+    await db.query(`INSERT INTO integrity_findings (ref_type, ref_id, field, kind, onchain_hash, offchain_hash, detected_by, status) VALUES
+      ('req', 'RQ-AU03-1', 'reason', 'Integrity Mismatch', $1, $2, 'verify', 'Open'), ('req', 'RQ-AU03-2', 'reason', 'Missing Content', $1, NULL, 'restore', 'Acknowledged')`, [h('a'), h('b')]);
+    const open = await get('aud', '/ops/audit/integrity-findings');
+    expect(open.status).toBe(200);
+    const ids = open.body.items.map((f: { refId: string }) => f.refId);
+    expect(ids).toContain('RQ-AU03-1'); expect(ids).not.toContain('RQ-AU03-2');
+    const one = open.body.items.find((f: { refId: string }) => f.refId === 'RQ-AU03-1');
+    expect(one).toMatchObject({ kind: 'Integrity Mismatch', onchainHash: h('a'), offchainHash: h('b'), detectedBy: 'verify', status: 'Open' });
+    const all = await get('mgt', '/ops/audit/integrity-findings?status=all&refId=RQ-AU03-2');
+    expect(all.status).toBe(200);
+    expect(all.body.items).toHaveLength(1);
+    expect(all.body.items[0]).toMatchObject({ kind: 'Missing Content', offchainHash: null, status: 'Acknowledged' });
+    expect((await get('admin', '/ops/audit/integrity-findings')).status).toBe(403);
+    expect((await get('aud', '/ops/audit/integrity-findings?status=Closed')).status).toBe(400);
+  });
+
   it('a change and its record are one transaction: a refused change leaves no record', async () => {
     const before = (await db.query<{ n: number }>('SELECT count(*)::int AS n FROM permission_changes')).rows[0].n;
     const r = await patch('admin', '/ops/admin/users/USR-010', { roles: ['Management', 'Procurement'], version: await version('USR-010') });

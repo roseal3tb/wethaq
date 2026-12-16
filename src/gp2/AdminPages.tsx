@@ -155,8 +155,8 @@ const accessText = (a: Access | null | undefined) => a ? [a.portal ? PORTAL_LABE
 export function AuditPage() {
   const { user, events } = usePortal();
   const auditor = user.roles.includes('Auditor');
-  const [tab, setTab] = useState<'changes' | 'log' | 'records'>(auditor ? 'changes' : 'records');
-  const tabs = auditor ? [['changes', 'Permission changes'], ['log', 'Audit log'], ['records', 'Ledger records']] as const : [['records', 'Ledger records']] as const;
+  const [tab, setTab] = useState<'changes' | 'log' | 'records' | 'findings'>(auditor ? 'changes' : 'records');
+  const tabs = auditor ? [['changes', 'Permission changes'], ['log', 'Audit log'], ['records', 'Ledger records'], ['findings', 'Integrity findings']] as const : [['records', 'Ledger records'], ['findings', 'Integrity findings']] as const;
   return (
     <>
       <div className="gp2-title"><h1>Audit</h1><p className="gp2-muted">Read only. Who changed accounts and roles, the application log, and every committed or rejected ledger operation.</p></div>
@@ -167,6 +167,7 @@ export function AuditPage() {
       {tab === 'changes' && <PermissionChanges events={events} />}
       {tab === 'log' && <AuditLog events={events} />}
       {tab === 'records' && <LedgerRecords events={events} />}
+      {tab === 'findings' && <IntegrityFindings events={events} />}
     </>
   );
 }
@@ -220,6 +221,27 @@ function LedgerRecords({ events }: { events: ReturnType<typeof usePortal>['event
       <thead><tr><th scope="col">When</th><th scope="col">Operation</th><th scope="col">Object</th><th scope="col">By</th><th scope="col">Outcome</th><th scope="col">Rule</th></tr></thead>
       <tbody>{list.data.map(r => <tr key={r.operationId}><td>{fmtDate(r.createdAt)}</td><td>{r.kind}</td><td>{r.refType} <code>{r.refId}</code></td>
         <td>{r.actorName ?? r.actorId}</td><td>{r.outcome === 'rejected' ? 'Rejected' : 'Committed'}</td><td>{r.rule ?? '—'}</td></tr>)}</tbody>
+    </table>}
+  </section>;
+}
+
+/** AU-03: what the integrity checks found. Read only: the stored content is never changed from here. */
+function IntegrityFindings({ events }: { events: ReturnType<typeof usePortal>['events'] }) {
+  const [all, setAll] = useState(false);
+  const list = useLoad(() => adminApi.findings(all), events, [all]);
+  const short = (h: string | null) => h ? <code title={h}>{h.slice(0, 12)}…</code> : '—';
+  return <section className="gp2-panel" aria-labelledby="if-title"><h2 id="if-title">Integrity findings</h2>
+    <p className="gp2-muted">A finding means the hash on the ledger does not match the stored content, or the content is missing. The content is kept as found.</p>
+    <fieldset className="gp2-radios"><legend>Show</legend>
+      <label className="gp2-check"><input type="radio" name="if-status" checked={!all} onChange={() => setAll(false)} /> Open</label>
+      <label className="gp2-check"><input type="radio" name="if-status" checked={all} onChange={() => setAll(true)} /> All</label>
+    </fieldset>
+    {list.error && <ErrorBanner status={list.error.status} body={list.error.body} />}
+    {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No findings.</p> : <table className="gp2-table">
+      <caption className="gp2-sr">Integrity findings, newest first</caption>
+      <thead><tr><th scope="col">Detected</th><th scope="col">Object</th><th scope="col">Field</th><th scope="col">Finding</th><th scope="col">Ledger hash</th><th scope="col">Stored hash</th><th scope="col">By</th><th scope="col">Status</th></tr></thead>
+      <tbody>{list.data.map(f => <tr key={f.findingId}><td>{fmtDate(f.detectedAt)}</td><td>{f.refType} <code>{f.refId}</code></td><td>{f.field}</td><td>{f.kind}</td>
+        <td>{short(f.onchainHash)}</td><td>{short(f.offchainHash)}</td><td>{f.detectedBy}</td><td>{f.status}</td></tr>)}</tbody>
     </table>}
   </section>;
 }
