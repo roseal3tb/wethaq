@@ -1,0 +1,48 @@
+# cl-24 DEMO_ROLE_SWITCH=false probe and API security sweep at 761343a (API LEDGER_MODE=fabric, DEMO_ROLE_SWITCH=false) 2026-12-16T15:25:50Z
+
+## First probe attempt (kept): wrong base path /api/v1 (the GP2 router; GP1 login and /auth/switch are under /api), so every call was 404 and proves nothing
+login management: NO TOKEN
+POST /auth/switch role=Admin -> 404 {"error":{"code":"NOT_FOUND","message":"Not found"},"requestId":"6263f6d2-8849-4217-9f25-bcde127cfaa6"}
+POST /auth/switch role=Planner -> 404 {"error":{"code":"NOT_FOUND","message":"Not found"},"requestId":"ff7d205d-6f47-4462-af41-93cfc00028b7"}
+POST /auth/switch role=Dispatcher -> 404 {"error":{"code":"NOT_FOUND","message":"Not found"},"requestId":"c4c07a4c-ef7d-4294-85cf-3922acd93b45"}
+POST /auth/switch role=Receiver -> 404 {"error":{"code":"NOT_FOUND","message":"Not found"},"requestId":"563254b2-5a93-46cf-bd35-e7ad31f5ddee"}
+GET /users with the same token (Approver, Admin-only route) -> 404 {"error":{"code":"NOT_FOUND","message":"Not found"},"requestId":"50d4045d-e05d-4bfa-8299-040a90107a13"}
+
+## Probe at /api (GP1) with DEMO_ROLE_SWITCH=false: POST /auth/switch from three GP1 accounts to every role, then an Admin-only write with the same token
+GP1 login management@wethaq.demo: token received
+  POST /api/auth/switch role=Admin -> 403 {"error":"Role switching is disabled on this server"}
+  POST /api/auth/switch role=Planner -> 403 {"error":"Role switching is disabled on this server"}
+  POST /api/auth/switch role=Dispatcher -> 403 {"error":"Role switching is disabled on this server"}
+  POST /api/auth/switch role=Receiver -> 403 {"error":"Role switching is disabled on this server"}
+  POST /api/auth/switch role=Approver -> 403 {"error":"Role switching is disabled on this server"}
+  POST /api/users (Admin-only) with this token -> 403 {"error":"Your role (Approver) is not permitted to perform this action"}
+GP1 login planner@wethaq.demo: token received
+  POST /api/auth/switch role=Admin -> 403 {"error":"Role switching is disabled on this server"}
+  POST /api/auth/switch role=Planner -> 403 {"error":"Role switching is disabled on this server"}
+  POST /api/auth/switch role=Dispatcher -> 403 {"error":"Role switching is disabled on this server"}
+  POST /api/auth/switch role=Receiver -> 403 {"error":"Role switching is disabled on this server"}
+  POST /api/auth/switch role=Approver -> 403 {"error":"Role switching is disabled on this server"}
+  POST /api/users (Admin-only) with this token -> 403 {"error":"Your role (Planner) is not permitted to perform this action"}
+GP1 login receiver@wethaq.demo: token received
+  POST /api/auth/switch role=Admin -> 403 {"error":"Role switching is disabled on this server"}
+  POST /api/auth/switch role=Planner -> 403 {"error":"Role switching is disabled on this server"}
+  POST /api/auth/switch role=Dispatcher -> 403 {"error":"Role switching is disabled on this server"}
+  POST /api/auth/switch role=Receiver -> 403 {"error":"Role switching is disabled on this server"}
+  POST /api/auth/switch role=Approver -> 403 {"error":"Role switching is disabled on this server"}
+  POST /api/users (Admin-only) with this token -> 403 {"error":"Your role (Receiver) is not permitted to perform this action"}
+
+## gf-sec-api.mjs
+15:26:58.656 PASS role matrix: 82 routes x the roles they do not name = 581 calls, all 403 
+15:26:58.656 PASS no operation was recorded by any refused call {"before":3159,"after":3159}
+15:26:58.687 PASS another unit reading a LOC-DS request: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+15:26:58.701 PASS another unit reading a LOC-DS shipment: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+15:26:58.713 PASS SUP-2 reading a SUP-1 order: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+15:26:58.722 PASS CAR-2 reading a CAR-1 assignment: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+15:26:58.747 PASS positive control: LOC-DS reads its own request 
+15:26:58.752 PASS another unit writing a receipt for a LOC-DS shipment: 404 404
+15:26:58.758 PASS SUP-2 responding to a SUP-1 order: 404 404
+15:27:06.776 PASS positive control: the acting unit (LOC-DS) receives its operation notice {"opId":"01M9ZQDGP6G90E5ZNHGNN3K39P"}
+15:27:06.776 PASS another unit (LOC-DC) receives nothing about it {"bytes":25}
+15:27:06.776 PASS the notice carries no reason text or serial numbers (DBC-35) 
+15:27:06.780 E-02 API: 12 PASS, 0 FAIL
+exit 0
