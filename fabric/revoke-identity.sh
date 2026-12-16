@@ -73,7 +73,8 @@ peer_env "$org"
 orderer_ca="$NET/organizations/ordererOrganizations/example.com/tlsca/tlsca.example.com-cert.pem"
 peer channel fetch config "$work/config_block.pb" -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com \
   -c "$CHANNEL" --tls --cafile "$orderer_ca" > "$work/fetch.out" 2>&1 || { cat "$work/fetch.out" >&2; exit 1; }
-configtxlator proto_decode --input "$work/config_block.pb" --type common.Block | jq '.data.data[0].payload.data.config' > "$work/config.json"
+configtxlator proto_decode --input "$work/config_block.pb" --type common.Block --output "$work/config_block.json"
+jq '.data.data[0].payload.data.config' "$work/config_block.json" > "$work/config.json"
 crl_b64=$(base64 < "$crl" | tr -d '\n')
 # The CA's CRL lists every certificate it has revoked, so it replaces the previous CRL of the same CA.
 jq --arg crl "$crl_b64" --arg msp "$msp" '.channel_group.groups.Application.groups[$msp].values.MSP.value.config.revocation_list = [$crl]' \
@@ -83,7 +84,7 @@ configtxlator proto_encode --input "$work/modified.json" --type common.Config --
 if ! configtxlator compute_update --channel_id "$CHANNEL" --original "$work/config.pb" --updated "$work/modified.pb" --output "$work/update.pb" 2>/dev/null; then
   echo "$msp: the channel already has this CRL; nothing to update"
 else
-  configtxlator proto_decode --input "$work/update.pb" --type common.ConfigUpdate > "$work/update.json"
+  configtxlator proto_decode --input "$work/update.pb" --type common.ConfigUpdate --output "$work/update.json"
   jq -n --arg ch "$CHANNEL" --slurpfile u "$work/update.json" '{payload:{header:{channel_header:{channel_id:$ch,type:2}},data:{config_update:$u[0]}}}' > "$work/envelope.json"
   configtxlator proto_encode --input "$work/envelope.json" --type common.Envelope --output "$work/envelope.pb"
   peer channel update -f "$work/envelope.pb" -c "$CHANNEL" -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com \

@@ -17,7 +17,8 @@ quiet() { local out; out=$("$@" 2>&1) || { echo "$out" >&2; echo "Failed: $1 $2 
 fetch_config() {
   peer_env 1
   quiet peer channel fetch config "$ART/config_block.pb" -c "$CHANNEL" $(orderer_args)
-  configtxlator proto_decode --input "$ART/config_block.pb" --type common.Block | jq '.data.data[0].payload.data.config'
+  configtxlator proto_decode --input "$ART/config_block.pb" --type common.Block --output "$ART/config_block.json"
+  jq '.data.data[0].payload.data.config' "$ART/config_block.json"
 }
 
 # Submits the change from $1 (current config) to $2 (modified config), signed by the Org1 and Org2 admins.
@@ -27,8 +28,9 @@ update_channel() {
   configtxlator proto_encode --input "$2" --type common.Config --output "$ART/$name-modified.pb"
   configtxlator compute_update --channel_id "$CHANNEL" --original "$ART/$name-original.pb" --updated "$ART/$name-modified.pb" \
     --output "$ART/$name-update.pb"
-  configtxlator proto_decode --input "$ART/$name-update.pb" --type common.ConfigUpdate |
-    jq --arg ch "$CHANNEL" '{payload: {header: {channel_header: {channel_id: $ch, type: 2}}, data: {config_update: .}}}' > "$ART/$name-envelope.json"
+  configtxlator proto_decode --input "$ART/$name-update.pb" --type common.ConfigUpdate --output "$ART/$name-update.json"
+  jq --arg ch "$CHANNEL" '{payload: {header: {channel_header: {channel_id: $ch, type: 2}}, data: {config_update: .}}}' \
+    "$ART/$name-update.json" > "$ART/$name-envelope.json"
   configtxlator proto_encode --input "$ART/$name-envelope.json" --type common.Envelope --output "$ART/$name-envelope.pb"
   peer_env 1
   quiet peer channel signconfigtx -f "$ART/$name-envelope.pb"
