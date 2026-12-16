@@ -1,0 +1,15 @@
+# cl-17 API security rerun at 527f56f (adds AU-03 route) 2026-12-16T01:04:01Z
+01:05:08.585 PASS role matrix: 82 routes x the roles they do not name = 581 calls, all 403 
+01:05:08.586 PASS no operation was recorded by any refused call {"before":2953,"after":2953}
+01:05:08.600 PASS another unit reading a LOC-DS request: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+01:05:08.609 PASS another unit reading a LOC-DS shipment: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+01:05:08.618 PASS SUP-2 reading a SUP-1 order: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+01:05:08.627 PASS CAR-2 reading a CAR-1 assignment: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+01:05:08.634 PASS positive control: LOC-DS reads its own request 
+01:05:08.639 PASS another unit writing a receipt for a LOC-DS shipment: 404 404
+01:05:08.644 PASS SUP-2 responding to a SUP-1 order: 404 404
+01:05:16.651 PASS positive control: the acting unit (LOC-DS) receives its operation notice {"opId":"01M9Y63EH6TD84AYX4JM3AR6GM"}
+01:05:16.652 PASS another unit (LOC-DC) receives nothing about it {"bytes":25}
+01:05:16.652 PASS the notice carries no reason text or serial numbers (DBC-35) 
+01:05:16.655 E-02 API: 12 PASS, 0 FAIL
+exit 0

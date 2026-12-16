@@ -1,0 +1,289 @@
+# cl-14 E-04 data for participants 03..10 on p00b at d6ccc24 2026-12-16T00:41:50Z (01 prepared in GF; 02 used by the independence check)
+ok policy LOC-DS/UX03-A
+ok policy LOC-DS/UX03-S
+ok policy LOC-DS/UX03-B
+ok stock UX03-A 20
+ok stock UX03-S 3 serials
+ok request UX03-A x2
+ok approve RQ-2026-000573
+ok request UX03-A x1
+ok request UX03-S x2
+ok approve RQ-2026-000575
+ok dispatch RQ-2026-000575
+ok carrier accepts
+ok carrier PickedUp
+ok carrier InTransit
+ok carrier Delivered
+ok request UX03-S x1
+ok approve RQ-2026-000576
+ok dispatch RQ-2026-000576
+ok carrier accepts
+ok carrier PickedUp
+ok carrier InTransit
+ok carrier Delivered
+ok receive SH-2026-000509 with S-3 missing
+ok request UX03-B x5
+ok approve RQ-2026-000577
+ok approve PN-2026-000743
+ok first order covers 2
+
+Participant 03 is ready. Task card values:
+  T1 submit:    unit portal, unita@ -> part UX03-A, quantity 3, any reason
+  T2 approve:   ops portal, management@ -> request RQ-2026-000574 (repeat warning appears; acknowledge with a reason)
+  T3 receive:   unit portal, unita@ -> shipment SH-2026-000508; the crate holds UX03-S-1 and UX03-S-X9 (not UX03-S-2)
+  T4 dispatch:  ops portal, dispatcher@ -> request RQ-2026-000573, 2 units, carrier CAR-1
+  T5 order:     ops portal, procurement@ -> need PN-2026-000743 (2 of 5 already on PO-2026-000055); order the other 3 from SUP-1
+  T6 resolve:   ops portal, management@ -> discrepancy DS-2026-000056 (S-3 missing); choose Settle or Reissue
+participant 3 exit 0
+ok policy LOC-DS/UX04-A
+ok policy LOC-DS/UX04-S
+ok policy LOC-DS/UX04-B
+ok stock UX04-A 20
+ok stock UX04-S 3 serials
+ok request UX04-A x2
+ok approve RQ-2026-000578
+ok request UX04-A x1
+ok request UX04-S x2
+ok approve RQ-2026-000580
+ok dispatch RQ-2026-000580
+ok carrier accepts
+ok carrier PickedUp
+ok carrier InTransit
+ok carrier Delivered
+ok request UX04-S x1
+ok approve RQ-2026-000581
+ok dispatch RQ-2026-000581
+ok carrier accepts
+ok carrier PickedUp
+ok carrier InTransit
+ok carrier Delivered
+ok receive SH-2026-000511 with S-3 missing
+ok request UX04-B x5
+ok approve RQ-2026-000582
+ok approve PN-2026-000747
+ok first order covers 2
+
+Participant 04 is ready. Task card values:
+  T1 submit:    unit portal, unita@ -> part UX04-A, quantity 3, any reason
+  T2 approve:   ops portal, management@ -> request RQ-2026-000579 (repeat warning appears; acknowledge with a reason)
+  T3 receive:   unit portal, unita@ -> shipment SH-2026-000510; the crate holds UX04-S-1 and UX04-S-X9 (not UX04-S-2)
+  T4 dispatch:  ops portal, dispatcher@ -> request RQ-2026-000578, 2 units, carrier CAR-1
+  T5 order:     ops portal, procurement@ -> need PN-2026-000747 (2 of 5 already on PO-2026-000056); order the other 3 from SUP-1
+  T6 resolve:   ops portal, management@ -> discrepancy DS-2026-000057 (S-3 missing); choose Settle or Reissue
+participant 4 exit 0
+ok policy LOC-DS/UX05-A
+ok policy LOC-DS/UX05-S
+ok policy LOC-DS/UX05-B
+ok stock UX05-A 20
+ok stock UX05-S 3 serials
+ok request UX05-A x2
+ok approve RQ-2026-000583
+ok request UX05-A x1
+ok request UX05-S x2
+ok approve RQ-2026-000585
+ok dispatch RQ-2026-000585
+ok carrier accepts
+ok carrier PickedUp
+ok carrier InTransit
+ok carrier Delivered
+ok request UX05-S x1
+ok approve RQ-2026-000586
+ok dispatch RQ-2026-000586
+ok carrier accepts
+ok carrier PickedUp
+ok carrier InTransit
+ok carrier Delivered
+ok receive SH-2026-000513 with S-3 missing
+ok request UX05-B x5
+ok approve RQ-2026-000587
+ok approve PN-2026-000751
+ok first order covers 2
+
+Participant 05 is ready. Task card values:
+  T1 submit:    unit portal, unita@ -> part UX05-A, quantity 3, any reason
+  T2 approve:   ops portal, management@ -> request RQ-2026-000584 (repeat warning appears; acknowledge with a reason)
+  T3 receive:   unit portal, unita@ -> shipment SH-2026-000512; the crate holds UX05-S-1 and UX05-S-X9 (not UX05-S-2)
+  T4 dispatch:  ops portal, dispatcher@ -> request RQ-2026-000583, 2 units, carrier CAR-1
+  T5 order:     ops portal, procurement@ -> need PN-2026-000751 (2 of 5 already on PO-2026-000057); order the other 3 from SUP-1
+  T6 resolve:   ops portal, management@ -> discrepancy DS-2026-000058 (S-3 missing); choose Settle or Reissue
+participant 5 exit 0
+ok policy LOC-DS/UX06-A
+ok policy LOC-DS/UX06-S
+ok policy LOC-DS/UX06-B
+ok stock UX06-A 20
+ok stock UX06-S 3 serials
+ok request UX06-A x2
+ok approve RQ-2026-000588
+ok request UX06-A x1
+ok request UX06-S x2
+ok approve RQ-2026-000590
+ok dispatch RQ-2026-000590
+ok carrier accepts
+ok carrier PickedUp
+ok carrier InTransit
+ok carrier Delivered
+ok request UX06-S x1
+ok approve RQ-2026-000591
+ok dispatch RQ-2026-000591
+ok carrier accepts
+ok carrier PickedUp
+ok carrier InTransit
+ok carrier Delivered
+ok receive SH-2026-000515 with S-3 missing
+ok request UX06-B x5
+ok approve RQ-2026-000592
+ok approve PN-2026-000755
+ok first order covers 2
+
+Participant 06 is ready. Task card values:
+  T1 submit:    unit portal, unita@ -> part UX06-A, quantity 3, any reason
+  T2 approve:   ops portal, management@ -> request RQ-2026-000589 (repeat warning appears; acknowledge with a reason)
+  T3 receive:   unit portal, unita@ -> shipment SH-2026-000514; the crate holds UX06-S-1 and UX06-S-X9 (not UX06-S-2)
+  T4 dispatch:  ops portal, dispatcher@ -> request RQ-2026-000588, 2 units, carrier CAR-1
+  T5 order:     ops portal, procurement@ -> need PN-2026-000755 (2 of 5 already on PO-2026-000058); order the other 3 from SUP-1
+  T6 resolve:   ops portal, management@ -> discrepancy DS-2026-000059 (S-3 missing); choose Settle or Reissue
+participant 6 exit 0
+ok policy LOC-DS/UX07-A
+ok policy LOC-DS/UX07-S
+ok policy LOC-DS/UX07-B
+ok stock UX07-A 20
+ok stock UX07-S 3 serials
+ok request UX07-A x2
+ok approve RQ-2026-000593
+ok request UX07-A x1
+ok request UX07-S x2
+ok approve RQ-2026-000595
+ok dispatch RQ-2026-000595
+ok carrier accepts
+ok carrier PickedUp
+ok carrier InTransit
+ok carrier Delivered
+ok request UX07-S x1
+ok approve RQ-2026-000596
+ok dispatch RQ-2026-000596
+ok carrier accepts
+ok carrier PickedUp
+ok carrier InTransit
+ok carrier Delivered
+ok receive SH-2026-000517 with S-3 missing
+ok request UX07-B x5
+ok approve RQ-2026-000597
+ok approve PN-2026-000759
+ok first order covers 2
+
+Participant 07 is ready. Task card values:
+  T1 submit:    unit portal, unita@ -> part UX07-A, quantity 3, any reason
+  T2 approve:   ops portal, management@ -> request RQ-2026-000594 (repeat warning appears; acknowledge with a reason)
+  T3 receive:   unit portal, unita@ -> shipment SH-2026-000516; the crate holds UX07-S-1 and UX07-S-X9 (not UX07-S-2)
+  T4 dispatch:  ops portal, dispatcher@ -> request RQ-2026-000593, 2 units, carrier CAR-1
+  T5 order:     ops portal, procurement@ -> need PN-2026-000759 (2 of 5 already on PO-2026-000059); order the other 3 from SUP-1
+  T6 resolve:   ops portal, management@ -> discrepancy DS-2026-000060 (S-3 missing); choose Settle or Reissue
+participant 7 exit 0
+ok policy LOC-DS/UX08-A
+ok policy LOC-DS/UX08-S
+ok policy LOC-DS/UX08-B
+ok stock UX08-A 20
+ok stock UX08-S 3 serials
+ok request UX08-A x2
+ok approve RQ-2026-000598
+ok request UX08-A x1
+ok request UX08-S x2
+ok approve RQ-2026-000600
+ok dispatch RQ-2026-000600
+ok carrier accepts
+ok carrier PickedUp
+ok carrier InTransit
+ok carrier Delivered
+ok request UX08-S x1
+ok approve RQ-2026-000601
+ok dispatch RQ-2026-000601
+ok carrier accepts
+ok carrier PickedUp
+ok carrier InTransit
+ok carrier Delivered
+ok receive SH-2026-000519 with S-3 missing
+ok request UX08-B x5
+ok approve RQ-2026-000602
+ok approve PN-2026-000763
+ok first order covers 2
+
+Participant 08 is ready. Task card values:
+  T1 submit:    unit portal, unita@ -> part UX08-A, quantity 3, any reason
+  T2 approve:   ops portal, management@ -> request RQ-2026-000599 (repeat warning appears; acknowledge with a reason)
+  T3 receive:   unit portal, unita@ -> shipment SH-2026-000518; the crate holds UX08-S-1 and UX08-S-X9 (not UX08-S-2)
+  T4 dispatch:  ops portal, dispatcher@ -> request RQ-2026-000598, 2 units, carrier CAR-1
+  T5 order:     ops portal, procurement@ -> need PN-2026-000763 (2 of 5 already on PO-2026-000060); order the other 3 from SUP-1
+  T6 resolve:   ops portal, management@ -> discrepancy DS-2026-000061 (S-3 missing); choose Settle or Reissue
+participant 8 exit 0
+ok policy LOC-DS/UX09-A
+ok policy LOC-DS/UX09-S
+ok policy LOC-DS/UX09-B
+ok stock UX09-A 20
+ok stock UX09-S 3 serials
+ok request UX09-A x2
+ok approve RQ-2026-000603
+ok request UX09-A x1
+ok request UX09-S x2
+ok approve RQ-2026-000605
+ok dispatch RQ-2026-000605
+ok carrier accepts
+ok carrier PickedUp
+ok carrier InTransit
+ok carrier Delivered
+ok request UX09-S x1
+ok approve RQ-2026-000606
+ok dispatch RQ-2026-000606
+ok carrier accepts
+ok carrier PickedUp
+ok carrier InTransit
+ok carrier Delivered
+ok receive SH-2026-000521 with S-3 missing
+ok request UX09-B x5
+ok approve RQ-2026-000607
+ok approve PN-2026-000767
+ok first order covers 2
+
+Participant 09 is ready. Task card values:
+  T1 submit:    unit portal, unita@ -> part UX09-A, quantity 3, any reason
+  T2 approve:   ops portal, management@ -> request RQ-2026-000604 (repeat warning appears; acknowledge with a reason)
+  T3 receive:   unit portal, unita@ -> shipment SH-2026-000520; the crate holds UX09-S-1 and UX09-S-X9 (not UX09-S-2)
+  T4 dispatch:  ops portal, dispatcher@ -> request RQ-2026-000603, 2 units, carrier CAR-1
+  T5 order:     ops portal, procurement@ -> need PN-2026-000767 (2 of 5 already on PO-2026-000061); order the other 3 from SUP-1
+  T6 resolve:   ops portal, management@ -> discrepancy DS-2026-000062 (S-3 missing); choose Settle or Reissue
+participant 9 exit 0
+ok policy LOC-DS/UX10-A
+ok policy LOC-DS/UX10-S
+ok policy LOC-DS/UX10-B
+ok stock UX10-A 20
+ok stock UX10-S 3 serials
+ok request UX10-A x2
+ok approve RQ-2026-000608
+ok request UX10-A x1
+ok request UX10-S x2
+ok approve RQ-2026-000610
+ok dispatch RQ-2026-000610
+ok carrier accepts
+ok carrier PickedUp
+ok carrier InTransit
+ok carrier Delivered
+ok request UX10-S x1
+ok approve RQ-2026-000611
+ok dispatch RQ-2026-000611
+ok carrier accepts
+ok carrier PickedUp
+ok carrier InTransit
+ok carrier Delivered
+ok receive SH-2026-000523 with S-3 missing
+ok request UX10-B x5
+ok approve RQ-2026-000612
+ok approve PN-2026-000771
+ok first order covers 2
+
+Participant 10 is ready. Task card values:
+  T1 submit:    unit portal, unita@ -> part UX10-A, quantity 3, any reason
+  T2 approve:   ops portal, management@ -> request RQ-2026-000609 (repeat warning appears; acknowledge with a reason)
+  T3 receive:   unit portal, unita@ -> shipment SH-2026-000522; the crate holds UX10-S-1 and UX10-S-X9 (not UX10-S-2)
+  T4 dispatch:  ops portal, dispatcher@ -> request RQ-2026-000608, 2 units, carrier CAR-1
+  T5 order:     ops portal, procurement@ -> need PN-2026-000771 (2 of 5 already on PO-2026-000062); order the other 3 from SUP-1
+  T6 resolve:   ops portal, management@ -> discrepancy DS-2026-000063 (S-3 missing); choose Settle or Reissue
+participant 10 exit 0

@@ -1,7 +1,7 @@
 // GF E-03 restore drill (RST-1, RST-3; RST-2 is shown in the A-Z run, S15).
 //   phase "post"   (API on p00b, after the backup was taken): new writes that the backup cannot hold.
 //   phase "verify" (a second API on the drill database restored from that backup): what the restored system says.
-// Usage (from wethaq-api): API=... PASS=... DATABASE_URL=... node gf-drill.mjs post|verify <state.json> [oldRequestId]
+// Usage (from wethaq-api): API=... PASS=... DATABASE_URL=... [DRILL_PART=P-1046] node gf-drill.mjs post|verify <state.json> [oldRequestId]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -11,7 +11,7 @@ const { Client } = require('pg');
 const API = (process.env.API ?? 'http://127.0.0.1:4000') + '/api/v1';
 const PASS = process.env.PASS ?? 'demo';
 const [phase, stateFile, oldReq] = process.argv.slice(2);
-const P = 'P-1044';
+const P = process.env.DRILL_PART ?? 'P-1044';   // an unused serialized part (gf-demo.sql P-1042..1049)
 const tok = {}; const portal = {};
 let failures = 0; let passes = 0;
 const log = (...a) => console.log(new Date().toISOString().slice(11, 23), ...a);

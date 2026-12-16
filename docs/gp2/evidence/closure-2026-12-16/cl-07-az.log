@@ -1,0 +1,143 @@
+00:13:17.982 GF A–Z on Fabric, part P-1045 unitA roles [ 'Receiver', 'Requester' ]
+00:13:17.983 ==== S0 set-up: SetPolicy A x P = 20, SetConfig, RegisterOpeningStock 6 (S1-S6)
+00:13:18.540 PASS SetPolicy LOC-DS/P-1045 quota 20 
+00:13:19.080 PASS SetConfig max_allocations_per_tx = 25 
+00:13:19.740 PASS RegisterOpeningStock 6 serials 
+00:13:19.746 PASS stock onHand 6, reserved 0 {"partId":"P-1045","name":"A-Z demo radar module 1045 (synthetic)","locationId":"LOC-CW","serialized":true,"onHand":6,"reserved":0,"available":6,"quarantined":0,"inTransit":0,"onOrder":0,"shortfall":0,"ip":6,"waitingRequests":0,"allocationPending":false,"openingBalance":{"qty":6,"synthetic":true}}
+00:13:19.746 ==== S1 R1: request 10, Urgent
+00:13:20.394 PASS R1 submitted 
+00:13:20.403 PASS RQ-2026-000564 Submitted 
+00:13:20.403 ==== S2 separation of duties
+00:13:20.410 PASS (a) the requester forcing the approval route: 403, nothing sent {"code":"WRONG_PORTAL","message":"This token is for the unit portal"}
+00:13:20.984 PASS (b) direct ApproveRequest, Management identity, actorId = the requester: SOD_VIOLATION recorded (op~ Rejected + rej~) {"operationId":"gf-sod-9b245d96-f256-471e-9ae4-be0d120d04b7","outcome":"Rejected","rule":"SOD_VIOLATION","txId":"77e3e700175666d5cb97ad4b723ae315805c71a7575288bef6e07accdf8ebafb"}
+00:13:20.993 PASS RQ-2026-000564 still Submitted 
+00:13:21.021 PASS S2: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20) 
+00:13:21.021 ==== S3 approve R1 10
+00:13:21.673 PASS approve RQ-2026-000564 10 
+00:13:21.685 PASS RQ-2026-000564: reserved 6, unallocated 4, Partially Reserved {"q":{"unallocated":4,"reserved":6,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},"status":"Partially Reserved","seq":1}
+00:13:21.685 PASS PN-1 PN-2026-000730: 4, shortfall 
+00:13:21.689 PASS quota used 10 {"partId":"P-1045","name":"A-Z demo radar module 1045 (synthetic)","criticality":"Critical","serialized":true,"monthlyQuota":20,"usedThisMonth":10,"remainingThisMonth":10,"validFrom":"2026-12-16","validTo":null}
+00:13:21.710 PASS S3: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20) 
+00:13:21.710 ==== S4 R2: request 2; repeat warning must be acknowledged
+00:13:22.356 PASS R2 submitted 
+00:13:22.361 PASS approval without acknowledgement: 422 before sending "REPEAT_WARNING_NOT_ACKNOWLEDGED"
+00:13:23.017 PASS approve RQ-2026-000565 2 with acknowledgement 
+00:13:23.031 PASS RQ-2026-000565: unallocated 2; PN-2 PN-2026-000731; shortfall 6 {"q":{"unallocated":2,"reserved":0,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},"shortfall":6}
+00:13:23.041 PASS RQ-2026-000565 verified against the ledger (the repeat-warning fields are on chain) []
+00:13:23.045 PASS quota used 12 12
+00:13:23.069 PASS S4: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20) 
+00:13:23.069 ==== S5 dispatch 6 (S1-S6) to R1, CAR-1, transport, receipt by serial
+00:13:23.725 PASS dispatch 6 with CAR-1 
+00:13:24.373 PASS CAR-1 accepts SH-2026-000498 
+00:13:24.914 PASS CAR-1 PickedUp SH-2026-000498 
+00:13:25.451 PASS CAR-1 InTransit SH-2026-000498 
+00:13:25.988 PASS CAR-1 Delivered SH-2026-000498 
+00:13:26.642 PASS unitA receives 6 by serial 
+00:13:26.649 PASS RQ-2026-000564: received 6, unallocated 4, Partially Received {"q":{"unallocated":4,"reserved":0,"inTransit":0,"disputed":0,"received":6,"settled":0,"cancelled":0},"status":"Partially Received"}
+00:13:26.673 PASS S5: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20) 
+00:13:26.673 ==== S6 approve PN-1 and PN-2, issue PO-1 to SUP-1 (PN-1 4 + PN-2 2)
+00:13:27.210 PASS PN-2026-000730 was raised by the approving manager: SOD_VIOLATION, decided by the second manager 
+00:13:27.746 PASS approve PN-2026-000730 
+00:13:28.281 PASS PN-2026-000731 was raised by the approving manager: SOD_VIOLATION, decided by the second manager 
+00:13:28.818 PASS approve PN-2026-000731 
+00:13:28.824 PASS coverage before the order: uncovered 6 {"shortfall":6,"onOrder":0,"uncovered":6,"onHand":0,"available":0,"ip":-6,"waitingRequests":2,"orderableNow":4}
+00:13:29.468 PASS PO-1 issued 
+00:13:29.479 PASS PO-2026-000052: ordered 6, unshipped 6; onOrder 6 {"q":{"unshipped":6,"inTransit":0,"disputed":0,"accepted":0,"shortClosed":0,"declined":0},"onOrder":6}
+00:13:29.486 PASS PN-1 and PN-2 Ordered 
+00:13:29.510 PASS S6: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20) 
+00:13:29.510 ==== S7 SUP-1 accepts with a date and ships 6 (T1-T6)
+00:13:30.156 PASS SUP-1 accepts 
+00:13:30.816 PASS SUP-1 ships 6 
+00:13:30.824 PASS PO-2026-000052: inTransit 6, Shipped {"q":{"unshipped":0,"inTransit":6,"disputed":0,"accepted":0,"shortClosed":0,"declined":0},"status":"Shipped"}
+00:13:30.850 PASS S7: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20) 
+00:13:30.850 ==== S8 inbound receipt: 5 accepted (T1-T5), 1 damaged (T6)
+00:13:31.517 PASS receive 5 + 1 damaged 
+00:13:31.543 PASS PO-2026-000052: accepted 5, disputed 1 {"unshipped":0,"inTransit":0,"disputed":1,"accepted":5,"shortClosed":0,"declined":0}
+00:13:31.543 PASS stock: onHand 5, quarantined 1, onOrder 1, shortfall 1 {"partId":"P-1045","name":"A-Z demo radar module 1045 (synthetic)","locationId":"LOC-CW","serialized":true,"onHand":5,"reserved":5,"available":0,"quarantined":1,"inTransit":0,"onOrder":1,"shortfall":1,"ip":0,"waitingRequests":1,"allocationPending":false,"openingBalance":{"qty":6,"synthetic":true}}
+00:13:31.543 PASS FIFO: RQ-2026-000564 +4 (reserved 4), RQ-2026-000565 +1 {"r1":{"unallocated":0,"reserved":4,"inTransit":0,"disputed":0,"received":6,"settled":0,"cancelled":0},"r2":{"unallocated":1,"reserved":1,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0}}
+00:13:31.557 PASS PN-1 Closed – Fulfilled; PN-2 delivered 1, onOrder 1 
+00:13:31.558 PASS DSC-1 DS-2026-000052 (Damaged 1) 
+00:13:31.584 PASS S8: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20) 
+00:13:31.584 ==== S9 DSC-1 Replace 1 -> SUP-1 ships T7 -> receive
+00:13:32.234 PASS Replace 1 
+00:13:32.884 PASS SUP-1 ships T7 
+00:13:33.553 PASS receive T7 
+00:13:33.574 PASS PO-2026-000052: accepted 6, Closed {"q":{"unshipped":0,"inTransit":0,"disputed":0,"accepted":6,"shortClosed":0,"declined":0},"status":"Closed"}
+00:13:33.582 PASS T6 WrittenOff {"serialNo":"P-1045-T6","events":["Listed","Rejected","WrittenOff"],"status":"WrittenOff"}
+00:13:33.587 PASS FIFO: RQ-2026-000565 reserved 2; PN-2 Closed – Fulfilled; shortfall 0, onOrder 0 {"r2":{"unallocated":0,"reserved":2,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},"st":{"partId":"P-1045","name":"A-Z demo radar module 1045 (synthetic)","locationId":"LOC-CW","serialized":true,"onHand":6,"reserved":6,"available":0,"quarantined":0,"inTransit":0,"onOrder":0,"shortfall":0,"ip":0,"waitingRequests":0,"allocationPending":false,"openingBalance":{"qty":6,"synthetic":true}}}
+00:13:33.613 PASS S9: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20) 
+00:13:33.613 ==== S10 dispatch R2 2 (T5, T7) -> transport -> receive
+00:13:34.268 PASS dispatch R2 
+00:13:34.914 PASS CAR-1 accepts SH-2026-000501 
+00:13:35.455 PASS CAR-1 PickedUp SH-2026-000501 
+00:13:36.002 PASS CAR-1 InTransit SH-2026-000501 
+00:13:36.543 PASS CAR-1 Delivered SH-2026-000501 
+00:13:37.198 PASS receive 2 
+00:13:37.206 PASS RQ-2026-000565 Closed – Fulfilled 
+00:13:37.234 PASS S10: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20) 
+00:13:37.234 ==== S11 dispatch R1 4 (T1-T4); the receiver finds X9 instead of T4
+00:13:37.886 PASS dispatch R1 4 
+00:13:38.429 PASS CAR-1 accepts SH-2026-000502 
+00:13:39.071 PASS CAR-1 PickedUp SH-2026-000502 
+00:13:39.611 PASS CAR-1 InTransit SH-2026-000502 
+00:13:40.151 PASS CAR-1 Delivered SH-2026-000502 
+00:13:40.700 PASS (a) accepting X9: 422 SerialNotInShipment, recorded on the ledger {"http":422,"state":"rejected","rule":"SerialNotInShipment"}
+00:13:40.708 PASS (a) nothing changed 
+00:13:41.363 PASS (b) accept T1-T3, mismatch T4 / X9 
+00:13:41.381 PASS RQ-2026-000564: received 9, disputed 1 {"unallocated":0,"reserved":0,"inTransit":0,"disputed":1,"received":9,"settled":0,"cancelled":0}
+00:13:41.383 PASS DSC-2 DS-2026-000053 SerialMismatch {"type":"SerialMismatch","expected":[{"serialNo":"P-1045-T4","resolved":false}],"presented":[{"serialNo":null}]}
+00:13:41.392 PASS T4 Held {"serialNo":"P-1045-T4","events":["Listed","Held"],"status":"Held"}
+00:13:41.417 PASS S11: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20) 
+00:13:41.418 ==== S12 DSC-2 Reissue T4 (Management, not the receiver)
+00:13:42.068 PASS Reissue 
+00:13:42.084 PASS T4 Lost "Lost"
+00:13:42.092 PASS RQ-2026-000564 unallocated 1, onHand 0, PN-3 PN-2026-000732 (1, shortfall) {"q":{"unallocated":1,"reserved":0,"inTransit":0,"disputed":0,"received":9,"settled":0,"cancelled":0},"onHand":0}
+00:13:42.092 PASS RQ-2026-000564 Partially Received (awaiting procurement) "Partially Received"
+00:13:42.115 PASS S12: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20) 
+00:13:42.116 ==== S13 PN-3 -> PO-2 1 -> SUP-1 ships T8 -> receive -> FIFO -> dispatch -> transport -> receipt
+00:13:42.653 PASS approve PN-3 (second manager; the reissuing manager raised it) 
+00:13:43.300 PASS PO-2 issued 
+00:13:43.953 PASS SUP-1 accepts PO-2 
+00:13:44.606 PASS SUP-1 ships T8 
+00:13:45.269 PASS receive T8 
+00:13:45.276 PASS FIFO reserves T8 for RQ-2026-000564 
+00:13:45.934 PASS dispatch T8 
+00:13:46.584 PASS CAR-1 accepts SH-2026-000504 
+00:13:47.234 PASS CAR-1 PickedUp SH-2026-000504 
+00:13:47.781 PASS CAR-1 InTransit SH-2026-000504 
+00:13:48.434 PASS CAR-1 Delivered SH-2026-000504 
+00:13:49.096 PASS receive T8 
+00:13:49.115 PASS PO-2 Closed; PN-3 Closed – Fulfilled; RQ-2026-000564 received 10, Closed – Fulfilled {"q":{"unallocated":0,"reserved":0,"inTransit":0,"disputed":0,"received":10,"settled":0,"cancelled":0},"status":"Closed – Fulfilled"}
+00:13:49.148 PASS S13: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20) 
+00:13:49.149 ==== S14 manual forecast -> alert without stock movement -> PN-4 -> second conversion 409 -> Management rejects PN-4
+00:13:49.156 PASS manual run queued {"runId":"FR-2026-000011","state":"queued"}
+2026-12-16 00:13:49,400 wethaq-forecast INFO run FR-2026-000011 succeeded: cutoff 2026-12, 58 parts, 348 rows, sha256 2bed336be353f728af478a76b725e4af4e98741c30430893b9be40896dadbf3f
+00:13:49.437 PASS forecast service ran FR-2026-000011 "FR-2026-000011 succeeded"
+00:13:51.573 PASS alert for the part with a recommendation, with no new stock movement {"forecast":{"runId":"FR-2026-000011","basisStatus":"valid","ip":0,"expectedDemand":23.3333,"leadDays":30,"recommendedQty":24},"stock":{"ledger_block":"2304","ledger_tx_index":0}}
+00:13:52.222 PASS convert to PN-4 
+00:13:52.225 PASS PN-4 PN-2026-000733: forecast hash on the ledger = run sha256 {"forecast_hash":"2bed336be353f728af478a76b725e4af4e98741c30430893b9be40896dadbf3f","source":"forecast"}
+00:13:52.232 PASS second conversion: 409 "ALERT_ALREADY_CONVERTED"
+00:13:52.777 PASS Management rejects PN-4 
+00:13:52.788 PASS PN-4 Rejected; no purchase order from the forecast 
+00:13:52.817 PASS S14: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20) 
+00:13:52.818 ==== S15 verification, tampering, rebuild, the Auditor
+00:13:52.828 PASS Auditor: RQ-2026-000564 Verified {"verified":true,"reason":"Verified"}
+00:13:52.844 PASS a manual edit of the R1 reason in PostgreSQL: Integrity Mismatch {"status":"Integrity Mismatch","onChainHash":"af5947b6f7beba62c8b9fed1c8734f3dae5c7511e558df5d752e50f033f8c809","textHash":"15f2a4007a9c43b05061e927037d55588c20c2944f417619a4a5641f9d85c2d9"}
+00:14:03.851 PASS finding recorded (Open); the text was not silently corrected [{"kind":"Integrity Mismatch","status":"Open"}]
+00:14:03.864 PASS after restoring the text by hand: Verified again (the finding stays on record) 
+00:14:03.873 PASS Auditor reads the S2(b) rejected attempt from the ledger {"actorId":"USR-UNITA","opType":"ApproveRequest","operationId":"gf-sod-9b245d96-f256-471e-9ae4-be0d120d04b7","outcome":"Rejected","payloadHash":"e0b3469e091ca876d723815240ac3d8ba462fcbd3e740fd9d8c057cffdf10d58","refHash":"1fe68692b3e158f38e60df8e625c588396cd263672baadfbc9fa8b1a5f32c656","rule":"SOD_VIOLATION","scope":{"msp":"Org1MSP","role":"management"},"txId":"77e3e700175666d5cb97ad4b723ae315805c71a7575288bef6e07accdf8ebafb","txTimestamp":"2026-12-16T00:13:20.427Z"}
+00:14:03.880 PASS Auditor sees RQ-2026-000564's committed operations in its timeline ["SubmitRequest:committed","ApproveRequest:committed","DispatchShipment:committed","DispatchShipment:committed","DispatchShipment:committed"]
+00:14:03.886 PASS Auditor reads shipment SH-2026-000502 (the S11 rejected receipt is on the ledger and in operations) 
+00:14:03.887 PASS the rejected receipt attempt is recorded [{"state":"rejected","rule":"SerialNotInShipment"}]
+00:14:03.891 GF A–Z: 113 PASS, 0 FAIL {
+  R1: 'RQ-2026-000564',
+  R2: 'RQ-2026-000565',
+  PO1: 'PO-2026-000052',
+  PO2: 'PO-2026-000053',
+  PN1: 'PN-2026-000730',
+  PN2: 'PN-2026-000731',
+  PN3: 'PN-2026-000732',
+  PN4: 'PN-2026-000733',
+  DSC1: 'DS-2026-000052',
+  DSC2: 'DS-2026-000053'
+}

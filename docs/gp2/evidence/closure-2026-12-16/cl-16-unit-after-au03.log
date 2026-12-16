@@ -1,0 +1,17 @@
+# cl-16 unit tests and checks after AU-03 (2026-12-16T01:01:57Z)
+api tsc ok
+ Test Files  21 passed | 1 skipped (22)
+      Tests  250 passed | 9 skipped (259)
+   Start at  01:02:01
+   Duration  39.85s (transform 1.21s, setup 0ms, import 5.49s, tests 107.77s, environment 2ms)
+
+root tsc ok
+ Test Files  8 passed (8)
+      Tests  61 passed (61)
+   Start at  01:02:47
+   Duration  440ms (transform 311ms, setup 0ms, import 427ms, tests 83ms, environment 1ms)
+
+✖ 117 problems (0 errors, 117 warnings)
+
+dist/assets/vendor-charts-BPFVxxIq.js  442.11 kB │ gzip: 116.95 kB
+✓ built in 3.48s

@@ -1,0 +1,60 @@
+== cl-12 E-03 restore drill at d6ccc24 2026-12-16T00:39:42Z, part P-1046
+-- 1. backup p00b
+adc801b7e3708c15a52303002c0a97a8f4b485de13342a0df5eb6fc3d6f1483c  /mnt/project-files/wethaq-closure/backup/p00b-before-drill2.dump
+53
+-- 2. writes after the backup (API :4000 on p00b)
+00:39:44.590 E-03 post-backup writes on http://127.0.0.1:4000/api/v1 database postgres://wethaq:***@127.0.0.1:55432/p00b
+00:39:45.337 PASS RegisterOpeningStock P-1046 with 3 serials after the backup {"state":"committed"}
+00:39:46.078 PASS SetPolicy LOC-DS/P-1046 after the backup {"state":"committed"}
+00:39:46.748 PASS SubmitRequest with a reason after the backup {"state":"committed","id":"RQ-2026-000572"}
+00:39:46.766 PASS on p00b the new reason is Verified before the drill {"status":"Verified","onChainHash":"99c84fc539fa6e51915159af194870a96ec5ed03e4bb73cf87ec612d67c0e527","textHash":"99c84fc539fa6e51915159af194870a96ec5ed03e4bb73cf87ec612d67c0e527"}
+00:39:46.771 PASS on p00b the 3 serial numbers are held off-chain by sid [{"sid":"01008f1084d19a5352a9f0bd59c148caa23a3ade12cf71dd4b3668a122b671e6","serial_no":"P-1046-DRILL-S1"},{"sid":"289b0822682f9ac6718af9fe6ac982bcc9950f90baa42341945cdf5a66fe54f7","serial_no":"P-1046-DRILL-S2"},{"sid":"8819b2a5b84964df7dedfc38759cf4346dbf4319bb09c3bc91db86d06bb3bf96","serial_no":"P-1046-DRILL-S3"}]
+00:39:46.775 E-03 post: 5 PASS, 0 FAIL
+-- 3. the database is lost: new empty database gfdrill2, restored from the backup only (p00b kept)
+NOTICE:  database "gfdrill2" does not exist, skipping
+created
+pg_restore exit 0
+RQ-2026-000572 in restored db: ERROR:  relation "requests" does not exist
+LINE 1: select count(*) from requests where request_id='RQ-2026-0005...
+                             ^
+-- 4. a second API (:4001) on gfdrill2; its projector catches up from the ledger
+00:40:20.011 E-03 verify on the restored drill database postgres://wethaq:***@127.0.0.1:55432/gfdrill2 via http://127.0.0.1:4001/api/v1
+00:40:20.027 PASS the request written after the backup is back from the ledger (RQ-2026-000572) {"http":200,"status":"Submitted"}
+00:40:20.050 PASS RST-1: its reason is reported Missing Content (the hash is on the ledger, the text is not in the restored database) {"status":"Missing Content","onChainHash":"99c84fc539fa6e51915159af194870a96ec5ed03e4bb73cf87ec612d67c0e527"}
+00:40:20.054 PASS no reason text was invented for it {"contentRows":0}
+00:40:20.055 PASS a Missing Content finding is recorded [{"kind":"Missing Content","status":"Open","detected_by":"verify"}]
+00:40:20.071 PASS an older request held in the backup (RQ-2026-000566) is still Verified {"status":"Verified","onChainHash":"6bc6ec639b2c4e5b0c01bc6e39485ffd440cb412d440a12e894f9d7a158bdc68","textHash":"6bc6ec639b2c4e5b0c01bc6e39485ffd440cb412d440a12e894f9d7a158bdc68"}
+00:40:20.074 PASS RST-3: the 3 serials registered after the backup are back by sid from the ledger [{"sid":"289b0822682f…","status":"In Stock"},{"sid":"01008f1084d1…","status":"In Stock"},{"sid":"8819b2a5b849…","status":"In Stock"}]
+00:40:20.074 PASS RST-3: their serial numbers are absent (NULL), none invented [null,null,null]
+00:40:20.081 PASS the stock of P-1046 is back from the ledger {"partId":"P-1046","name":"A-Z demo radar module 1046 (synthetic)","locationId":"LOC-CW","serialized":true,"onHand":3,"reserved":0,"available":3,"quarantined":0,"inTransit":0,"onOrder":0,"shortfall":0,"ip":3,"waitingRequests":0,"allocationPending":false,"openingBalance":{"qty":3,"synthetic":true}}
+00:40:20.085 E-03 verify: 8 PASS, 0 FAIL
+-- 5. rebuild and blockcheck on the restored database
+Rebuilt blocks 0..2348 (2349 blocks): 10156 keys, 0 differences, 0 typed-table differences
+Checked blocks 0..2348 (2349 blocks, 1702990 record checks): 0 violations
+-- 6. tamper the restored projection by hand (gfdrill2 only), then rebuild must report each one (NFR-02)
+T1 request RQ-2026-000572 requested_qty 1 -> 2
+UPDATE 1
+T2 request RQ-2026-000566 status -> Cancelled
+UPDATE 1
+T3 order PO-2026-000054 supplier_id -> SUP-2
+UPDATE 1
+T4 need PN-2026-000739 part_id -> SP-001
+UPDATE 1
+T5 shipment SH-2026-000507 to_ref LOC-DS -> LOC-DC
+UPDATE 1
+T6 stock SP-086/LOC-CW quarantined 0 -> 2
+UPDATE 1
+T7 world-state copy of PO-2026-000054: status -> Declined
+UPDATE 2
+Rebuilt blocks 0..2348 (2349 blocks): 10156 keys, 2 differences, 6 typed-table differences
+{"key":"␀pol␀PO-2026-000054␀PN-2026-000736␀","live":{"block":2338,"value":{"qty":3,"poId":"PO-2026-000054","needId":"PN-2026-000736","status":"Declined","returned":1,"delivered":2},"txIndex":0
+{"key":"␀po␀PO-2026-000054␀","live":{"block":2338,"value":{"loc":"LOC-CW","poId":"PO-2026-000054","links":["PN-2026-000736"],"partId":"SP-090","status":"Declined","history":{"foundTotal":0,"ship
+{"type":"pn","key":"PN-2026-000739","detail":"need differs or is missing"}
+{"type":"po","key":"PO-2026-000054","detail":"purchase order differs or is missing"}
+{"type":"req","key":"RQ-2026-000566","detail":"request differs or is missing"}
+{"type":"req","key":"RQ-2026-000572","detail":"request differs or is missing"}
+{"type":"shp","key":"SH-2026-000507","detail":"shipment differs or is missing"}
+{"type":"stock","key":"SP-086/LOC-CW","detail":"stock differs or is missing"}
+rebuild exit 1
+-- drill API (:4001) stopped next; gfdrill2 kept as evidence; p00b untouched by steps 3-6
+T1..T7: 7 of 7 tampers reported (T7 touched the po~ and pol~ world-state rows; both reported). Silent corrections: 0.
