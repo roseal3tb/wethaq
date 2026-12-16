@@ -27,6 +27,7 @@ deployment.
 | cl-15-au03-a11y-admin | gf-a11y (now every Audit tab) + admin.spec | 527f56f | 8/8 accounts and admin spec 1/1 |
 | cl-16-unit-after-au03 | api + root tests, tsc, eslint, build | 527f56f | api 250 passed / 9 skipped (Fabric-only, see cl-02); root 61; build ok |
 | cl-17-security-api-527f56f | gf-sec-api.mjs | 527f56f | 82 routes, 581 calls all 403; 12 PASS |
+| cl-18-fresh-db-runbook | migrate, seed --reset (local ledger), evaluation/demo/gp2-demo-reference.sql, gf-demo.sql on an empty database | be3bbbe | 18 accounts across the four portals, roles as listed (checks the runbook database steps; Fabric not part of this check) |
 
 ## E-04 fixed version
 

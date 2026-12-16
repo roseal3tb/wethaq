@@ -1,0 +1,27 @@
+# cl-18 fresh database per runbook: migrate, seed --reset (LEDGER_MODE=local), demo SQL, then the GP2 accounts (2026-12-16T01:08:12Z, be3bbbe)
+Seeded 6 organizations, 10 users, 60 parts and 180 inventory positions
+Replayed 48 shipments through the local ledger (120 transactions)
+Recorded 5 rejected demonstration attempts
+Recorded 4 supply requests (awaiting management, outside the rules, approved, rejected)
+             email              |  portal  |        roles         
+--------------------------------+----------+----------------------
+ carrier1@wethaq.demo           | delivery | {Delivery}
+ carrier2@wethaq.demo           | delivery | {Delivery}
+ admin@wethaq.demo              | ops      | {Admin}
+ auditor1@wethaq.demo           | ops      | {Auditor}
+ dispatcher.n.salem@wethaq.demo | ops      | {Warehouse}
+ dispatcher@wethaq.demo         | ops      | {Warehouse}
+ management2@wethaq.demo        | ops      | {Management}
+ management@wethaq.demo         | ops      | {Management}
+ planner.h.saud@wethaq.demo     | ops      | {Warehouse}
+ planner.l.anazi@wethaq.demo    | ops      | {Warehouse}
+ planner@wethaq.demo            | ops      | {Warehouse}
+ procurement@wethaq.demo        | ops      | {Procurement}
+ supplier1@wethaq.demo          | supplier | {Supplier}
+ supplier2@wethaq.demo          | supplier | {Supplier}
+ receiver.dc@wethaq.demo        | unit     | {Receiver}
+ receiver.ds@wethaq.demo        | unit     | {Receiver}
+ unit@wethaq.demo               | unit     | {Requester}
+ unita@wethaq.demo              | unit     | {Receiver,Requester}
+(18 rows)
+
