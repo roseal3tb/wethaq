@@ -82,3 +82,28 @@ for (const [portal, email] of ROLES) {
     expect(problems).toEqual([]);
   });
 }
+
+// P-05 Forecast Evaluation (UI/UX V1, Must) is served by the GP1 page /forecasts, outside /portal: the same checks on
+// the whole page (GP1 has no .gp2-root), signed in with a GP1 account that holds the forecasts permission.
+test('E-06 P-05 Forecast Evaluation (GP1 /forecasts) as management@wethaq.demo', async ({ page }) => {
+  test.setTimeout(180_000);
+  const problems: string[] = [];
+  await page.goto('/login');
+  await page.getByLabel('Email address').fill('management@wethaq.demo');
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in to Wethaq' }).click();
+  await page.waitForURL(u => !u.pathname.endsWith('/login'));
+  await page.goto('/forecasts');
+  await page.locator('h1').first().waitFor({ timeout: 20_000 });
+  await page.waitForTimeout(1500);
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(t => { localStorage.setItem('wethaq.theme', t); document.documentElement.dataset.theme = t; }, theme);
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    problems.push(...r.violations.map(v => `/forecasts ${theme}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`));
+  }
+  await page.evaluate(() => { localStorage.setItem('wethaq.theme', 'light'); document.documentElement.dataset.theme = 'light'; });
+  await manual(page, '/forecasts', problems);
+  console.log(`P-05 /forecasts checked; heading: ${await page.locator('h1').first().textContent()}`);
+  if (problems.length) console.log(problems.join('\n'));
+  expect(problems).toEqual([]);
+});

@@ -1,0 +1,10 @@
+# cl-21 sensitive-data scan of every file the branch adds or changes (git diff origin/main..HEAD) plus the new files of this round, 2026-12-16T13:48:33Z
+patterns: private-key blocks, JWT-shaped tokens, Bearer tokens, password/pepper assignments with literal values, bcrypt/argon2 hashes, the sandbox demo password, the sandbox JWT secret and serial pepper values (compared by value, not printed)
+files scanned: 63
+pattern hits: wethaq-api/src/gp2/routes.ts
+secret-value hits: none
+password/pepper assignments: 19 (only variable references such as password: PASSWORD remain)
+review of the hits:
+- wethaq-api/src/gp2/routes.ts:104 is a fixed dummy bcrypt string ('$2b$10$invalid...') used so a sign-in for an unknown email takes as long as for a known one (timing); not a real hash, and the line is from Phase 00B, not this branch's change.
+- the literal password assignments are test-only values in unit tests and evaluation scripts ('test-pass', 'chosen-pass-1', 'Closure-pass-1', 'A-long-new-passphrase-42') used on PGlite or scratch databases; none is the sandbox demo password or any real account's password.
+result: no keys, tokens, real password hashes, demo password, JWT secret or pepper value in the files the branch adds.

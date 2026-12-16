@@ -1,0 +1,79 @@
+# cl-19 NFR-03 concurrent ReceiveSupply on Fabric at b7f4f61 (script added in this run), DEMO_ROLE_SWITCH=false, 2026-12-16T13:44:26Z
+13:44:27.090 NFR-03 concurrency for ReceiveSupply on Fabric, part SP-091
+13:45:22.450 set-up done: PN-2026-000772 PO-2026-000063 100 inbound shipments of 1 unit
+13:46:14.913 ReceiveSupply x10 concurrent { n: 100, mean: 2752, p50: 2535, p95: 5243, max: 5295 }
+{
+ "part": "SP-091",
+ "need": "PN-2026-000772",
+ "poId": "PO-2026-000063",
+ "writeStats": {
+  "ReceiveSupply x10 concurrent (one stock key)": {
+   "n": 100,
+   "mean": 2752,
+   "p50": 2535,
+   "p95": 5243,
+   "max": 5295
+  }
+ },
+ "failed": {},
+ "mvcc": {
+  "ReceiveSupply": {
+   "ops": 100,
+   "attempts": 550,
+   "mvcc": 450,
+   "mvcc_pct": "81.82",
+   "blocks": 100
+  }
+ },
+ "stockAfter": {
+  "on_hand": 100,
+  "reserved": 0
+ },
+ "expectedOnHandIncrease": 100,
+ "operations": [
+  {
+   "kind": "DecidePurchaseNeed",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "IssuePurchaseOrder",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "RaisePurchaseNeed",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "ReceiveSupply",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 100
+  },
+  {
+   "kind": "RespondToPurchaseOrder",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "SetPolicy",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "ShipPurchaseOrder",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 100
+  }
+ ]
+}
+exit 0
+# note: SP-091 was an unused synthetic demo part (no earlier operation referenced it; not in any E-04 task).
