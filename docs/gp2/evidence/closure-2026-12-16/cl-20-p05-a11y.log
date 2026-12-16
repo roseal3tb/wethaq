@@ -1,0 +1,46 @@
+# cl-20 P-05 Forecast Evaluation (GP1 /forecasts) accessibility, gf-a11y spec at b7f4f61 + P-05 test, API with DEMO_ROLE_SWITCH=false (2026-12-16T13:47:02Z)
+
+Running 1 test using 1 worker
+
+P-05 /forecasts checked; heading: Demand forecasting
+/forecasts light: color-contrast (16) .sidebar-year
+/forecasts light: label-content-name-mismatch (1) #radix-\:r8\:
+/forecasts dark: color-contrast (26) .sidebar-year
+/forecasts dark: label-content-name-mismatch (1) #radix-\:r8\:
+/forecasts: reflow at 320 px overflows the page by 75 px
+  ✘  1 e2e-gp2/gf-a11y.spec.ts:88:1 › E-06 P-05 Forecast Evaluation (GP1 /forecasts) as management@wethaq.demo (6.5s)
+
+
+  1) e2e-gp2/gf-a11y.spec.ts:88:1 › E-06 P-05 Forecast Evaluation (GP1 /forecasts) as management@wethaq.demo 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   "/forecasts light: color-contrast (16) .sidebar-year",
+    +   "/forecasts light: label-content-name-mismatch (1) #radix-\\:r8\\:",
+    +   "/forecasts dark: color-contrast (26) .sidebar-year",
+    +   "/forecasts dark: label-content-name-mismatch (1) #radix-\\:r8\\:",
+    +   "/forecasts: reflow at 320 px overflows the page by 75 px",
+    + ]
+
+      106 |   console.log(`P-05 /forecasts checked; heading: ${await page.locator('h1').first().textContent()}`);
+      107 |   if (problems.length) console.log(problems.join('\n'));
+    > 108 |   expect(problems).toEqual([]);
+          |                    ^
+      109 | });
+      110 |
+        at /home/user/roseal3tb/wethaq/e2e-gp2/gf-a11y.spec.ts:108:20
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/gf-a11y-E-06-P-05-Forecast-28081-s-as-management-wethaq-demo/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/gf-a11y-E-06-P-05-Forecast-28081-s-as-management-wethaq-demo/error-context.md
+
+  1 failed
+    e2e-gp2/gf-a11y.spec.ts:88:1 › E-06 P-05 Forecast Evaluation (GP1 /forecasts) as management@wethaq.demo 
+exit 1

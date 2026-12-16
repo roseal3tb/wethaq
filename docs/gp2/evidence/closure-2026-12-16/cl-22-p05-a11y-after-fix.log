@@ -1,0 +1,67 @@
+# cl-22 P-05 after the accessibility fix (gf-a11y full spec), API DEMO_ROLE_SWITCH=false (2026-12-16T14:08:25Z)
+
+Running 9 tests using 1 worker
+
+unita@wethaq.demo: 8 screens checked: /portal/unit/, /portal/unit/requests, /portal/unit/requests/RQ-2026-000613, /portal/unit/requests/new, /portal/unit/shipments, /portal/unit/shipments/SH-2026-000522, /portal/unit/discrepancies, /portal/unit/shipments/SH-2026-000523
+  ✓  1 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 unit as unita@wethaq.demo (36.5s)
+management@wethaq.demo: 27 screens checked: /portal/ops/, /portal/ops/approvals, /portal/ops/approvals/RQ-2026-000006, /portal/ops/cancellations, /portal/ops/inventory, /portal/ops/fulfilment, /portal/ops/requests/RQ-2026-000003, /portal/ops/shipments, /portal/ops/shipments/SH-2026-000523, /portal/ops/policies, /portal/ops/purchase-needs, /portal/ops/purchase-needs/PN-2026-000772, /portal/ops/purchase-orders, /portal/ops/purchase-orders/PO-2026-000063, /portal/ops/inbound, /portal/ops/inbound/SH-2026-000616, /portal/ops/discrepancies, /portal/ops/discrepancies/DS-2026-000063, /portal/ops/forecasts, /portal/ops/forecasts/runs/FR-2026-000013, /portal/ops/alerts, /portal/ops/alerts/FA-2026-000279, /portal/ops/reconciliation, /portal/ops/settings, /portal/ops/audit, /portal/ops/audit#Ledger records, /portal/ops/audit#Integrity findings
+  ✓  2 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as management@wethaq.demo (1.5m)
+dispatcher@wethaq.demo: 19 screens checked: /portal/ops/, /portal/ops/inventory, /portal/ops/fulfilment, /portal/ops/requests/RQ-2026-000003, /portal/ops/shipments, /portal/ops/shipments/SH-2026-000523, /portal/ops/purchase-needs, /portal/ops/purchase-needs/PN-2026-000772, /portal/ops/purchase-orders, /portal/ops/purchase-orders/PO-2026-000063, /portal/ops/inbound, /portal/ops/inbound/SH-2026-000616, /portal/ops/discrepancies, /portal/ops/discrepancies/DS-2026-000063, /portal/ops/forecasts, /portal/ops/forecasts/runs/FR-2026-000013, /portal/ops/alerts, /portal/ops/alerts/FA-2026-000279, /portal/ops/reconciliation
+  ✓  3 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as dispatcher@wethaq.demo (1.2m)
+procurement@wethaq.demo: 17 screens checked: /portal/ops/, /portal/ops/inventory, /portal/ops/shipments, /portal/ops/shipments/SH-2026-000523, /portal/ops/purchase-needs, /portal/ops/purchase-needs/PN-2026-000772, /portal/ops/purchase-orders, /portal/ops/purchase-orders/PO-2026-000063, /portal/ops/inbound, /portal/ops/inbound/SH-2026-000616, /portal/ops/discrepancies, /portal/ops/discrepancies/DS-2026-000063, /portal/ops/forecasts, /portal/ops/forecasts/runs/FR-2026-000013, /portal/ops/alerts, /portal/ops/alerts/FA-2026-000279, /portal/ops/reconciliation
+  ✓  4 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as procurement@wethaq.demo (1.1m)
+auditor1@wethaq.demo: 23 screens checked: /portal/ops/, /portal/ops/inventory, /portal/ops/shipments, /portal/ops/shipments/SH-2026-000523, /portal/ops/policies, /portal/ops/purchase-needs, /portal/ops/purchase-needs/PN-2026-000772, /portal/ops/purchase-orders, /portal/ops/purchase-orders/PO-2026-000063, /portal/ops/inbound, /portal/ops/inbound/SH-2026-000616, /portal/ops/discrepancies, /portal/ops/discrepancies/DS-2026-000063, /portal/ops/forecasts, /portal/ops/forecasts/runs/FR-2026-000013, /portal/ops/alerts, /portal/ops/alerts/FA-2026-000279, /portal/ops/reconciliation, /portal/ops/settings, /portal/ops/audit, /portal/ops/audit#Audit log, /portal/ops/audit#Ledger records, /portal/ops/audit#Integrity findings
+  ✓  5 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as auditor1@wethaq.demo (1.2m)
+admin@wethaq.demo: 3 screens checked: /portal/ops/, /portal/ops/reconciliation, /portal/ops/admin/users
+  ✓  6 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 ops as admin@wethaq.demo (17.2s)
+supplier1@wethaq.demo: 4 screens checked: /portal/supplier/, /portal/supplier/shipments, /portal/supplier/purchase-orders, /portal/supplier/purchase-orders/PO-2026-000063
+  ✓  7 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 supplier as supplier1@wethaq.demo (21.3s)
+carrier1@wethaq.demo: 3 screens checked: /portal/delivery/, /portal/delivery/assignments, /portal/delivery/assignments/SH-2026-000397
+  ✓  8 e2e-gp2/gf-a11y.spec.ts:50:3 › E-06 delivery as carrier1@wethaq.demo (22.6s)
+P-05 /forecasts checked; heading: Demand forecasting
+/forecasts dark: color-contrast (40) .breadcrumbs
+  ✘  9 e2e-gp2/gf-a11y.spec.ts:88:1 › E-06 P-05 Forecast Evaluation (GP1 /forecasts) as management@wethaq.demo (5.9s)
+
+
+  1) e2e-gp2/gf-a11y.spec.ts:88:1 › E-06 P-05 Forecast Evaluation (GP1 /forecasts) as management@wethaq.demo 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "/forecasts dark: color-contrast (40) .breadcrumbs",
+    + ]
+
+      106 |   console.log(`P-05 /forecasts checked; heading: ${await page.locator('h1').first().textContent()}`);
+      107 |   if (problems.length) console.log(problems.join('\n'));
+    > 108 |   expect(problems).toEqual([]);
+          |                    ^
+      109 | });
+      110 |
+        at /home/user/roseal3tb/wethaq/e2e-gp2/gf-a11y.spec.ts:108:20
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/gf-a11y-E-06-P-05-Forecast-28081-s-as-management-wethaq-demo/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/gf-a11y-E-06-P-05-Forecast-28081-s-as-management-wethaq-demo/error-context.md
+
+  Slow test file: e2e-gp2/gf-a11y.spec.ts (6.8m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    e2e-gp2/gf-a11y.spec.ts:88:1 › E-06 P-05 Forecast Evaluation (GP1 /forecasts) as management@wethaq.demo 
+  8 passed (6.8m)
+exit 1
+
+# re-run of the failed P-05 test only, after adding an 800 ms wait for the GP1 theme colour transition (2026-12-16T14:15:32Z)
+
+Running 1 test using 1 worker
+
+P-05 /forecasts checked; heading: Demand forecasting
+  ✓  1 e2e-gp2/gf-a11y.spec.ts:88:1 › E-06 P-05 Forecast Evaluation (GP1 /forecasts) as management@wethaq.demo (7.9s)
+
+  1 passed (9.0s)
+exit 0

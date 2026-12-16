@@ -1,0 +1,26 @@
+/* E-06 P-05 (cl-20): colour contrast and 320 px reflow fixes found by axe on the GP1 /forecasts page.
+   Colours only darken (light theme) or lighten (dark theme) existing text to reach WCAG 1.4.3 (4.5:1);
+   no layout or behaviour changes beyond the narrow-screen header and badge wrapping. */
+.sidebar .sidebar-year{color:#9DB2C4}
+.header-icon .bell-count{background:#5A6930;color:#fff}
+html:not([data-theme="dark"]) .eyebrow{color:#5D6C33}
+html:not([data-theme="dark"]) .page-title-row p{color:#5B6875}
+html:not([data-theme="dark"]) .filter-heading span:first-child{color:#53697B}
+html:not([data-theme="dark"]) .filter-heading span:last-child{color:#5F6C77}
+html[data-theme="dark"] .filter-heading span:first-child{color:#A3B6C6}
+html:not([data-theme="dark"]) .chart-toolbar-label,
+html:not([data-theme="dark"]) .model-toggle,
+html:not([data-theme="dark"]) .detail-grid>div>span{color:#5F6C77}
+html:not([data-theme="dark"]) .subtle{color:#5B6875}
+html:not([data-theme="dark"]) .footer-title small{color:#53687A}
+html:not([data-theme="dark"]) .footer-version{color:#5F6C77}
+/* 1.4.10 Reflow: at 320 px the eight header controls and the long data-source badge overflowed */
+.page-title-side .badge{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+@media(max-width:380px){
+  .topbar{padding:0 8px;gap:6px}
+  .header-actions{gap:0;min-width:0}
+  .header-actions .demo-tour-button{padding:0 6px;min-width:32px!important}
+  .header-actions .w-role-header{max-width:62px}
+}
+/* 2.5.3 Label in Name: the avatar initial is drawn by CSS so it is not read as part of the button's visible label */
+.w-role-avatar[data-initial]::before{content:attr(data-initial)}
