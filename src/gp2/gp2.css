@@ -155,3 +155,20 @@ html[data-theme="dark"] .gp2-user-chip{background:#0B1723;border:1px solid #3448
 .gp2-root .gp2-table th{position:static}
 /* Scrolling panels also contain their visually hidden (absolute) labels. */
 .gp2-panel{position:relative}
+/* Entry pages: GP1's brand panel motion (orbiting cargo, flow line, pulsing nodes). Decorative only. */
+.gp2-entry-brand{position:relative;overflow:hidden;background:radial-gradient(circle at 30% 5%,#234663 0%,transparent 40%),linear-gradient(145deg,#102E48,#0D243B 75%)}
+.gp2-entry-brand>*:not(.login-graphic):not(.login-flow){position:relative;z-index:3}
+.gp2-entry-brand .gp2-entry-orbit{top:clamp(120px,20vh,210px)}
+.gp2-flow-line{animation:gp2-dash 18s linear infinite}
+.gp2-flow-node{transform-box:fill-box;transform-origin:center;animation:gp2-pulse 3.2s ease-in-out infinite}
+@keyframes gp2-dash{to{stroke-dashoffset:-260}}
+@keyframes gp2-pulse{0%,100%{opacity:.75;transform:scale(1)}50%{opacity:1;transform:scale(1.12)}}
+.gp2-portal-card{transition:transform .2s,box-shadow .2s,border-color .2s}
+.gp2-portal-card:hover,.gp2-portal-card:focus-visible{transform:translateY(-2px);box-shadow:0 12px 28px #0F2A4418}
+.gp2-portal-cards li,.gp2-login{animation:gp2-rise .45s ease-out both}
+.gp2-portal-cards li:nth-child(2){animation-delay:.06s}.gp2-portal-cards li:nth-child(3){animation-delay:.12s}.gp2-portal-cards li:nth-child(4){animation-delay:.18s}
+.gp2-kpi{animation:gp2-rise .4s ease-out both}
+.gp2-kpis>*:nth-child(2) .gp2-kpi,.gp2-kpis>*:nth-child(2).gp2-kpi{animation-delay:.04s}
+@keyframes gp2-rise{from{transform:translateY(10px)}to{transform:none}}
+@media(max-width:900px){.gp2-entry-brand .login-graphic,.gp2-entry-brand .gp2-entry-orbit{display:none}}
+@media(prefers-reduced-motion:reduce){.gp2-flow-line,.gp2-flow-node,.gp2-portal-cards li,.gp2-login,.gp2-kpi{animation:none!important}.gp2-portal-card{transition:none}}
