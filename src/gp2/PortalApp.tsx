@@ -5,14 +5,18 @@
  * The GP1 dashboard routes are unchanged. English UI, as GP1.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
-import { ArrowRight, LogOut, Radio } from 'lucide-react';
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { type LucideIcon, ArrowRight, Bell, Boxes, ChartLine, ChevronRight, CircleX, ClipboardCheck, ClipboardList, FilePlus2, LayoutGrid, ListTodo, LogOut, PackageCheck, PackageOpen, Radio, Scale, ScrollText, Settings2, ShieldCheck, ShoppingCart, TriangleAlert, Truck, Users } from 'lucide-react';
 import { PortalApiError, portalApi, portalSession, subscribeEvents, type PortalEvent, type PortalUser } from './api';
 import { ErrorBanner, NotAvailable, OperationCenter, OperationStatusCard } from './components';
 import { ForecastAlertPage, ForecastAlerts, ForecastRunPage, Forecasts } from './ForecastPages';
 import { AssignmentDetail, DeliveryAssignments, UnitDiscrepancies, UnitShipmentDetail, UnitShipments } from './DeliveryPages';
 import { OPEN_STATES, PORTALS, PORTAL_NAME, newIdempotencyKey, type OperationView, type Portal } from './operation';
 import { useOperation } from './useOperation';
+import { requestsApi, useLoad } from './requests';
+import { deliveryApi } from './delivery';
+import { procurementApi } from './procurement';
+import { forecastApi } from './forecasting';
 import { Ctx, hasRole, usePortal, type PortalCtx } from './context';
 import { MyRequests, NewRequest, UnitRequestDetail } from './RequestPages';
 import { ApprovalsQueue, CancellationDecisions, Inventory, OpsRequestDetail, Policies, ReviewDecide, Settings } from './OpsPages';
@@ -35,15 +39,43 @@ export default function PortalApp() {
   );
 }
 
+const PORTAL_ROLES: Record<Portal, { text: string; icon: LucideIcon }> = {
+  ops: { text: 'Management, warehouse, procurement, audit and admin', icon: LayoutGrid },
+  unit: { text: 'Requesting units: requests and receipts', icon: ClipboardList },
+  supplier: { text: 'Suppliers: purchase orders and shipments', icon: ShoppingCart },
+  delivery: { text: 'Carriers: pick-up, transit and delivery', icon: Truck }
+};
+
+function EntryBrand() {
+  return (
+    <section className="gp2-entry-brand" aria-label="Wethaq">
+      <img src="/brand/wethaq-logo-light.png" alt="Wethaq" />
+      <div>
+        <div className="gp2-entry-eyebrow">REQUEST TO RECEIPT / GP2</div>
+        <h1>Every movement <em>on the ledger</em></h1>
+        <p>Four portals, one shared record: each organization signs in to its own portal and sees only its own work.</p>
+      </div>
+      <p className="gp2-entry-eyebrow">ACADEMIC PROTOTYPE · SYNTHETIC DATA · KING SAUD UNIVERSITY</p>
+    </section>
+  );
+}
+
 function PortalChooser() {
   return (
-    <main className="gp2-center">
-      <h1>Wethaq portals</h1>
-      <p className="gp2-muted">Each portal signs in separately and shows only the work of its roles.</p>
-      <ul className="gp2-portals">
-        {PORTALS.map(p => <li key={p}><Link to={`/portal/${p}/login`} className="gp2-btn gp2-btn-primary">{PORTAL_NAME[p]} portal <ArrowRight size={16} aria-hidden="true" /></Link></li>)}
-      </ul>
-    </main>
+    <div className="gp2-entry">
+      <EntryBrand />
+      <main className="gp2-entry-body">
+        <div>
+          <h2>Wethaq portals</h2>
+          <p className="gp2-muted">Each portal signs in separately and shows only the work of its roles.</p>
+          <ul className="gp2-portal-cards">
+            {PORTALS.map(p => { const R = PORTAL_ROLES[p]; return (
+              <li key={p}><Link to={`/portal/${p}/login`} className="gp2-portal-card"><span className="gp2-portal-icon"><R.icon size={20} aria-hidden="true" /></span><span><strong>{PORTAL_NAME[p]} portal</strong><small>{R.text}</small></span><ArrowRight size={18} aria-hidden="true" /></Link></li>
+            ); })}
+          </ul>
+        </div>
+      </main>
+    </div>
   );
 }
 
@@ -60,19 +92,22 @@ function PortalLogin() {
     finally { setBusy(false); }
   };
   return (
-    <main className="gp2-center">
-      <form className="gp2-panel gp2-login" onSubmit={submit} aria-labelledby="login-title">
-        <h1 id="login-title">{PORTAL_NAME[portal]} portal</h1>
-        <p className="gp2-muted">Sign in with an account that has a role in this portal.</p>
-        <label htmlFor="gp2-email">Email</label>
-        <input id="gp2-email" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
-        <label htmlFor="gp2-password">Password</label>
-        <input id="gp2-password" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} />
-        {error && <ErrorBanner status={error.status} body={error.body} />}
-        <button type="submit" className="gp2-btn gp2-btn-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        <Link to="/portal" className="gp2-link">Choose another portal</Link>
-      </form>
-    </main>
+    <div className="gp2-entry">
+      <EntryBrand />
+      <main className="gp2-entry-body">
+        <form className="gp2-panel gp2-login" onSubmit={submit} aria-labelledby="login-title">
+          <h1 id="login-title">{PORTAL_NAME[portal]} portal</h1>
+          <p className="gp2-muted">Sign in with an account that has a role in this portal.</p>
+          <label htmlFor="gp2-email">Email</label>
+          <input id="gp2-email" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
+          <label htmlFor="gp2-password">Password</label>
+          <input id="gp2-password" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} />
+          {error && <ErrorBanner status={error.status} body={error.body} />}
+          <button type="submit" className="gp2-btn gp2-btn-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+          <Link to="/portal" className="gp2-link">Choose another portal</Link>
+        </form>
+      </main>
+    </div>
   );
 }
 
@@ -153,37 +188,96 @@ function PortalSession() {
 }
 
 const SUPERVISORS = ['Management', 'Auditor', 'Admin'];
+type NavEntry = { to: string; label: string; icon: LucideIcon; show: boolean; end?: boolean };
+const ANY_OPS = ['Warehouse', 'Management', 'Procurement', 'Auditor'];
+
+/** The sidebar groups of each portal: the same links and names as before, in the GP1 workspace layout. */
+function portalNav(portal: Portal, user: PortalUser): { label: string; items: NavEntry[] }[] {
+  const base = `/portal/${portal}`;
+  const o = portal === 'ops';
+  const groups: { label: string; items: NavEntry[] }[] = [
+    { label: 'Workspace', items: [{ to: base, label: 'Overview', icon: LayoutGrid, show: true, end: true }] }
+  ];
+  if (portal === 'unit') groups.push({ label: 'Requests', items: [
+    { to: `${base}/requests`, label: 'My requests', icon: ClipboardList, show: true, end: true },
+    { to: `${base}/requests/new`, label: 'New request', icon: FilePlus2, show: hasRole(user, 'Requester') },
+    { to: `${base}/shipments`, label: 'Shipments', icon: Truck, show: true },
+    { to: `${base}/discrepancies`, label: 'Discrepancies', icon: TriangleAlert, show: true }] });
+  if (portal === 'supplier') groups.push({ label: 'Supply', items: [
+    { to: `${base}/purchase-orders`, label: 'Orders', icon: ClipboardList, show: true },
+    { to: `${base}/shipments`, label: 'My shipments', icon: Truck, show: true }] });
+  if (portal === 'delivery') groups.push({ label: 'Transport', items: [
+    { to: `${base}/assignments`, label: 'Assignments', icon: Truck, show: true }] });
+  if (o) {
+    groups.push({ label: 'Requests', items: [
+      { to: `${base}/approvals`, label: 'Approvals', icon: ClipboardCheck, show: hasRole(user, 'Management') },
+      { to: `${base}/cancellations`, label: 'Cancellations', icon: CircleX, show: hasRole(user, 'Management') }] });
+    groups.push({ label: 'Warehouse', items: [
+      { to: `${base}/inventory`, label: 'Inventory', icon: Boxes, show: hasRole(user, ...ANY_OPS) },
+      { to: `${base}/fulfilment`, label: 'Fulfilment', icon: PackageCheck, show: hasRole(user, 'Warehouse', 'Management') },
+      { to: `${base}/shipments`, label: 'Shipments', icon: Truck, show: hasRole(user, ...ANY_OPS) }] });
+    groups.push({ label: 'Procurement', items: [
+      { to: `${base}/purchase-needs`, label: 'Needs', icon: ListTodo, show: hasRole(user, ...ANY_OPS) },
+      { to: `${base}/purchase-orders`, label: 'Orders', icon: ShoppingCart, show: hasRole(user, ...ANY_OPS) },
+      { to: `${base}/inbound`, label: 'Inbound', icon: PackageOpen, show: hasRole(user, ...ANY_OPS) },
+      { to: `${base}/discrepancies`, label: 'Discrepancies', icon: TriangleAlert, show: hasRole(user, ...ANY_OPS) }] });
+    groups.push({ label: 'Planning', items: [
+      { to: `${base}/forecasts`, label: 'Forecasts', icon: ChartLine, show: hasRole(user, ...ANY_OPS) },
+      { to: `${base}/alerts`, label: 'Alerts', icon: Bell, show: hasRole(user, ...ANY_OPS) }] });
+    groups.push({ label: 'Governance', items: [
+      { to: `${base}/policies`, label: 'Policies', icon: ShieldCheck, show: hasRole(user, 'Management', 'Auditor') },
+      { to: `${base}/settings`, label: 'Settings', icon: Settings2, show: hasRole(user, 'Management', 'Auditor') },
+      { to: `${base}/admin/users`, label: 'Users', icon: Users, show: hasRole(user, 'Admin') },
+      { to: `${base}/audit`, label: 'Audit', icon: ScrollText, show: hasRole(user, 'Auditor', 'Management') },
+      { to: `${base}/reconciliation`, label: 'Reconciliation', icon: Scale, show: user.roles.some(r => SUPERVISORS.includes(r)) }] });
+  }
+  return groups.map(g => ({ ...g, items: g.items.filter(i => i.show) })).filter(g => g.items.length);
+}
+
 function PortalShell({ children }: { children: React.ReactNode }) {
   const { portal, user, connected, signOut } = usePortal();
+  const location = useLocation();
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => { setMobile(false); }, [location.pathname]);
+  const groups = portalNav(portal, user);
+  const all = groups.flatMap(g => g.items);
+  const current = [...all].sort((a, b) => b.to.length - a.to.length).find(i => location.pathname === i.to || location.pathname.startsWith(`${i.to}/`));
+  const scope = user.scope.unit ?? user.scope.supplier ?? user.scope.carrier;
+  const eyebrow = `"${PORTAL_NAME[portal].toUpperCase()} PORTAL / GP2"`;
   return (
-    <div className="gp2-shell">
-      <header className="gp2-header">
-        <Link to={`/portal/${portal}`} className="gp2-brand">Wethaq · {PORTAL_NAME[portal]}</Link>
-        <nav aria-label="Portal">
-          <Link to={`/portal/${portal}`}>Overview</Link>
-          {portal === 'unit' && <Link to="/portal/unit/requests">My requests</Link>}
-          {portal === 'unit' && hasRole(user, 'Requester') && <Link to="/portal/unit/requests/new">New request</Link>}
-          {portal === 'unit' && <><Link to="/portal/unit/shipments">Shipments</Link><Link to="/portal/unit/discrepancies">Discrepancies</Link></>}
-          {portal === 'delivery' && <Link to="/portal/delivery/assignments">Assignments</Link>}
-          {portal === 'ops' && hasRole(user, 'Management') && <><Link to="/portal/ops/approvals">Approvals</Link><Link to="/portal/ops/cancellations">Cancellations</Link></>}
-          {portal === 'ops' && hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') && <Link to="/portal/ops/inventory">Inventory</Link>}
-          {portal === 'ops' && hasRole(user, 'Warehouse', 'Management') && <Link to="/portal/ops/fulfilment">Fulfilment</Link>}
-          {portal === 'ops' && hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') && <Link to="/portal/ops/shipments">Shipments</Link>}
-          {portal === 'ops' && hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') && <><Link to="/portal/ops/purchase-needs">Needs</Link><Link to="/portal/ops/purchase-orders">Orders</Link><Link to="/portal/ops/inbound">Inbound</Link><Link to="/portal/ops/discrepancies">Discrepancies</Link></>}
-          {portal === 'ops' && hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') && <><Link to="/portal/ops/forecasts">Forecasts</Link><Link to="/portal/ops/alerts">Alerts</Link></>}
-          {portal === 'supplier' && <><Link to="/portal/supplier/purchase-orders">Orders</Link><Link to="/portal/supplier/shipments">My shipments</Link></>}
-          {portal === 'ops' && hasRole(user, 'Management', 'Auditor') && <><Link to="/portal/ops/policies">Policies</Link><Link to="/portal/ops/settings">Settings</Link></>}
-          {portal === 'ops' && hasRole(user, 'Admin') && <Link to="/portal/ops/admin/users">Users</Link>}
-          {portal === 'ops' && hasRole(user, 'Auditor', 'Management') && <Link to="/portal/ops/audit">Audit</Link>}
-          {portal === 'ops' && user.roles.some(r => SUPERVISORS.includes(r)) && <Link to="/portal/ops/reconciliation">Reconciliation</Link>}
-        </nav>
-        <div className="gp2-user">
-          <span className={`gp2-live ${connected ? 'on' : 'off'}`}><Radio size={14} aria-hidden="true" />{connected ? 'Live' : 'Reconnecting'}</span>
-          <span><strong>{user.name}</strong> · {user.roles.join(' + ')}{user.scope.unit ? ` · ${user.scope.unit}` : ''}{user.scope.supplier ? ` · ${user.scope.supplier}` : ''}{user.scope.carrier ? ` · ${user.scope.carrier}` : ''}</span>
-          <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void signOut()}><LogOut size={15} aria-hidden="true" /> Sign out</button>
+    <div className={`app-shell gp2-shell ${mobile ? 'mobile-open' : ''}`}>
+      <a href="#gp2-main" className="skip-content">Skip to content</a>
+      <aside className="sidebar" id="gp2-navigation" aria-label="Portal navigation">
+        <div className="sidebar-brand">
+          <button className="mobile-nav-close" type="button" aria-label="Close menu" onClick={() => setMobile(false)}><span className="menu-mark" aria-hidden="true"><i /><i /><i /></span></button>
+          <Link to={`/portal/${portal}`} className="brand-expanded" aria-label={`Wethaq ${PORTAL_NAME[portal]} home`}><img src="/brand/wethaq-logo-light.png" alt="Wethaq" /></Link>
+          <Link to={`/portal/${portal}`} className="brand-collapsed" aria-label={`Wethaq ${PORTAL_NAME[portal]} home`}><img src="/brand/wethaq-icon-light.png" alt="Wethaq" /></Link>
         </div>
-      </header>
-      <main className="gp2-main">{children}</main>
+        <nav className="side-nav gp2-side-nav" aria-label="Portal">
+          {groups.map(g => (
+            <div key={g.label} className="gp2-nav-group">
+              <div className="nav-section-label">{g.label.toUpperCase()}</div>
+              {g.items.map(i => <NavLink key={i.to} to={i.to} end={i.end} title={i.label} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><i.icon size={19} strokeWidth={1.85} aria-hidden={true} /><span>{i.label}</span></NavLink>)}
+            </div>
+          ))}
+        </nav>
+        <div className="sidebar-bottom gp2-sidebar-bottom"><div className="sidebar-year">WETHAQ © 2026 · ACADEMIC PROTOTYPE</div></div>
+      </aside>
+      <div className="mobile-overlay" aria-hidden="true" onClick={() => setMobile(false)} />
+      <div className="main-area">
+        <header className="topbar gp2-topbar">
+          <div className="header-location">
+            <button className="icon-btn mobile-menu" type="button" aria-label="Open menu" aria-controls="gp2-navigation" aria-expanded={mobile} onClick={() => setMobile(true)}><span className="menu-mark" aria-hidden="true"><i /><i /><i /></span></button>
+            <div><div className="breadcrumbs">{PORTAL_NAME[portal]} portal <ChevronRight size={13} aria-hidden="true" /> {current?.label ?? 'Overview'}</div><div className="header-page">{current?.label ?? 'Overview'}</div></div>
+          </div>
+          <div className="gp2-user">
+            <span className={`gp2-live ${connected ? 'on' : 'off'}`}><Radio size={14} aria-hidden="true" />{connected ? 'Live' : 'Reconnecting'}</span>
+            <span className="gp2-user-chip"><span className="gp2-avatar" aria-hidden="true">{user.name.trim().charAt(0).toUpperCase()}</span><span><small>{user.roles.join(' + ')}{scope ? ` · ${scope}` : ''}</small><strong>{user.name}</strong></span></span>
+            <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void signOut()}><LogOut size={15} aria-hidden="true" /> Sign out</button>
+          </div>
+        </header>
+        <main className="page-content gp2-main" id="gp2-main" tabIndex={-1} style={{ '--gp2-eyebrow': eyebrow } as React.CSSProperties}>{children}</main>
+      </div>
     </div>
   );
 }
@@ -198,12 +292,57 @@ function useOpenOperations() {
   return { items, loading, error };
 }
 
+type Kpi = { label: string; note: string; icon: LucideIcon; to: string; count: () => Promise<number> };
+const awaiting = (xs: { awaiting: number | null }[]) => xs.filter(x => (x.awaiting ?? 0) > 0).length;
+const openOnes = (xs: { open: number }[]) => xs.filter(x => x.open > 0).length;
+
+/** The counts on a portal's Overview, each read from the same list its page shows (only the roles that may open it). */
+function portalKpis(portal: Portal, user: PortalUser): Kpi[] {
+  const b = `/portal/${portal}`;
+  const k: (Kpi & { show: boolean })[] = portal === 'unit' ? [
+    { label: 'My requests', note: 'All requests of your unit', icon: ClipboardList, to: `${b}/requests`, count: () => requestsApi.mine().then(x => x.length), show: true },
+    { label: 'Awaiting receipt', note: 'Shipments with units still to count', icon: Truck, to: `${b}/shipments`, count: () => deliveryApi.unitShipments().then(awaiting), show: true },
+    { label: 'Open discrepancies', note: 'Short, damaged or wrong units', icon: TriangleAlert, to: `${b}/discrepancies`, count: () => deliveryApi.unitDiscrepancies().then(openOnes), show: true }
+  ] : portal === 'supplier' ? [
+    { label: 'Orders to answer', note: 'Issued, waiting for accept or decline', icon: ClipboardList, to: `${b}/purchase-orders`, count: () => procurementApi.supplierOrders().then(x => x.filter(o => o.status === 'Issued').length), show: true },
+    { label: 'Open orders', note: 'Units still to deliver', icon: ShoppingCart, to: `${b}/purchase-orders`, count: () => procurementApi.supplierOrders().then(openOnes), show: true },
+    { label: 'Shipments awaiting receipt', note: 'Sent, not yet fully counted', icon: Truck, to: `${b}/shipments`, count: () => procurementApi.supplierShipments().then(awaiting), show: true }
+  ] : portal === 'delivery' ? [
+    { label: 'To accept', note: 'Assigned to you, not accepted yet', icon: ClipboardCheck, to: `${b}/assignments`, count: () => deliveryApi.assignments().then(x => x.filter(a => !a.accepted).length), show: true },
+    { label: 'Active assignments', note: 'Accepted, not yet received', icon: Truck, to: `${b}/assignments`, count: () => deliveryApi.assignments().then(x => x.filter(a => a.accepted && !a.received).length), show: true }
+  ] : [
+    { label: 'Waiting for approval', note: 'Submitted requests', icon: ClipboardCheck, to: `${b}/approvals`, count: () => requestsApi.opsList({ status: 'Submitted' }).then(r => r.length), show: hasRole(user, 'Management') },
+    { label: 'Cancellation requests', note: 'Waiting for a decision', icon: CircleX, to: `${b}/cancellations`, count: () => requestsApi.opsList({ pendingAction: 'true' }).then(r => r.length), show: hasRole(user, 'Management') },
+    { label: 'Ready to fulfil', note: 'Approved requests in the queue', icon: PackageCheck, to: `${b}/fulfilment`, count: () => requestsApi.fulfilment().then(x => x.length), show: hasRole(user, 'Warehouse', 'Management') },
+    { label: 'Awaiting receipt', note: 'Shipments still to be counted', icon: Truck, to: `${b}/shipments`, count: () => requestsApi.shipments().then(awaiting), show: hasRole(user, ...ANY_OPS) },
+    { label: 'Open purchase orders', note: 'Units still to arrive', icon: ShoppingCart, to: `${b}/purchase-orders`, count: () => procurementApi.orders().then(openOnes), show: hasRole(user, ...ANY_OPS) },
+    { label: 'Open discrepancies', note: 'Inbound and outbound', icon: TriangleAlert, to: `${b}/discrepancies`, count: () => procurementApi.discrepancies().then(openOnes), show: hasRole(user, ...ANY_OPS) },
+    { label: 'Open forecast alerts', note: 'Shortage expected within lead time', icon: Bell, to: `${b}/alerts`, count: () => forecastApi.alerts('Open').then(x => x.length), show: hasRole(user, ...ANY_OPS) }
+  ];
+  return k.filter(x => x.show);
+}
+
+function KpiTile({ kpi }: { kpi: Kpi }) {
+  const { events } = usePortal();
+  const n = useLoad(kpi.count, events);
+  return (
+    <Link to={kpi.to} className="gp2-kpi">
+      <span className="gp2-kpi-icon"><kpi.icon size={18} aria-hidden="true" /></span>
+      <span className="gp2-kpi-label">{kpi.label}</span>
+      <span className="gp2-kpi-value">{n.error ? '—' : n.data ?? '…'}</span>
+      <span className="gp2-kpi-note">{kpi.note}</span>
+    </Link>
+  );
+}
+
 function PortalOverview() {
   const { portal, user } = usePortal();
   const open = useOpenOperations();
+  const kpis = portalKpis(portal, user);
   return (
     <>
       <div className="gp2-title"><h1>Overview</h1><p className="gp2-muted">{PORTAL_NAME[portal]} portal · signed in as {user.roles.join(' + ')}</p></div>
+      {kpis.length > 0 && <section className="gp2-kpis" aria-label="Summary">{kpis.map(k => <KpiTile key={k.label} kpi={k} />)}</section>}
       <OperationCenter {...open} />
     </>
   );

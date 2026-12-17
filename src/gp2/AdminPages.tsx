@@ -174,7 +174,7 @@ export function AuditPage() {
 
 function PermissionChanges({ events }: { events: ReturnType<typeof usePortal>['events'] }) {
   const list = useLoad(() => adminApi.changes(), events);
-  return <section className="gp2-panel" aria-labelledby="pc-title"><h2 id="pc-title">Permission changes</h2>
+  return <section className="gp2-panel" aria-labelledby="pc-title" tabIndex={0}><h2 id="pc-title">Permission changes</h2>
     {list.error && <ErrorBanner status={list.error.status} body={list.error.body} />}
     {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No account changes yet.</p> : <table className="gp2-table">
       <caption className="gp2-sr">Account and role changes, newest first</caption>
@@ -192,7 +192,7 @@ function AuditLog({ events }: { events: ReturnType<typeof usePortal>['events'] }
   const [action, setAction] = useState('');
   const [applied, setApplied] = useState('');
   const list = useLoad(() => adminApi.log(applied || undefined), events, [applied]);
-  return <section className="gp2-panel" aria-labelledby="al-title"><h2 id="al-title">Audit log</h2>
+  return <section className="gp2-panel" aria-labelledby="al-title" tabIndex={0}><h2 id="al-title">Audit log</h2>
     <form className="gp2-inline-form" onSubmit={e => { e.preventDefault(); setApplied(action.trim()); }}>
       <label htmlFor="al-action">Action starts with</label>
       <input id="al-action" value={action} onChange={e => setAction(e.target.value)} placeholder="gp2.admin" pattern="[a-z0-9_.]*" />
@@ -210,7 +210,7 @@ function AuditLog({ events }: { events: ReturnType<typeof usePortal>['events'] }
 function LedgerRecords({ events }: { events: ReturnType<typeof usePortal>['events'] }) {
   const [outcome, setOutcome] = useState<'' | 'committed' | 'rejected'>('');
   const list = useLoad(() => adminApi.records(outcome || undefined), events, [outcome]);
-  return <section className="gp2-panel" aria-labelledby="lr-title"><h2 id="lr-title">Ledger records</h2>
+  return <section className="gp2-panel" aria-labelledby="lr-title" tabIndex={0}><h2 id="lr-title">Ledger records</h2>
     <fieldset className="gp2-radios"><legend>Outcome</legend>
       {([['', 'All'], ['committed', 'Committed'], ['rejected', 'Rejected']] as const).map(([v, l]) =>
         <label key={v} className="gp2-check"><input type="radio" name="lr-outcome" checked={outcome === v} onChange={() => setOutcome(v)} /> {l}</label>)}
@@ -230,7 +230,7 @@ function IntegrityFindings({ events }: { events: ReturnType<typeof usePortal>['e
   const [all, setAll] = useState(false);
   const list = useLoad(() => adminApi.findings(all), events, [all]);
   const short = (h: string | null) => h ? <code title={h}>{h.slice(0, 12)}…</code> : '—';
-  return <section className="gp2-panel" aria-labelledby="if-title"><h2 id="if-title">Integrity findings</h2>
+  return <section className="gp2-panel" aria-labelledby="if-title" tabIndex={0}><h2 id="if-title">Integrity findings</h2>
     <p className="gp2-muted">A finding means the hash on the ledger does not match the stored content, or the content is missing. The content is kept as found.</p>
     <fieldset className="gp2-radios"><legend>Show</legend>
       <label className="gp2-check"><input type="radio" name="if-status" checked={!all} onChange={() => setAll(false)} /> Open</label>
