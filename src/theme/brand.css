@@ -1,0 +1,6 @@
+/* Team logo (design A): gears above the wordmark, a tall mark. The light-surface files are the
+   original artwork; the dark-surface files place the same artwork on a white card. */
+.app-shell .sidebar-brand{height:146px}
+.app-shell .sidebar-brand .brand-expanded img{width:auto;height:112px;max-height:112px;max-width:none;object-fit:contain}
+.login .login-brand-top img,.gp2-entry-brand img{width:auto;height:118px;max-height:118px;max-width:none;object-fit:contain;object-position:left}
+@media(max-width:760px){.login .login-brand-top img,.gp2-entry-brand img{height:92px;max-height:92px}}
