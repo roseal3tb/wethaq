@@ -11,3 +11,6 @@
 @media (max-width:900px){.request-loop,.requests-kpis{grid-template-columns:1fr 1fr}}
 html[data-theme=dark] .request-loop-step{background:transparent}
 .validation-item.warning .rule-icon{background:#FBF1DE;color:#A36A12}
+/* Dark theme: step titles used --navy (navy text on the dark card) */
+html[data-theme=dark] .request-loop-step strong{color:#E6ECF0}
+html[data-theme=dark] .request-loop-step.mine{background:#243522}
