@@ -45,3 +45,6 @@ deploy/production.env
 
 # Live-mode dashboard build used by deploy/compose.yml
 dist-live/
+
+# Python virtual environment (Runbook section 2)
+.venv/

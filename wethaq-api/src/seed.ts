@@ -49,7 +49,15 @@ export async function insertReferenceData(q: Queryable, { catalogue }: { catalog
 export async function seed(db: Db, ledger: Ledger, { password, reset = false, log = () => undefined }: { password: string; reset?: boolean; log?: (s: string) => void }) {
   if (reset) {
     if (ledger.kind === 'fabric') log('Note: --reset clears PostgreSQL only. Restart the Fabric network to clear the ledger.');
-    await db.query(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`);
+    // CASCADE also empties reason_codes and app_settings, whose rows only the migrations insert (012, 016),
+    // because they reference users. Keep their rows; updated_by is cleared since those users are gone.
+    await db.transaction(async q => {
+      await q.query('CREATE TEMP TABLE keep_reason_codes ON COMMIT DROP AS SELECT code, label_en, label_ar, active FROM reason_codes');
+      await q.query('CREATE TEMP TABLE keep_app_settings ON COMMIT DROP AS SELECT key, value FROM app_settings');
+      await q.query(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`);
+      await q.query('INSERT INTO reason_codes (code, label_en, label_ar, active) SELECT code, label_en, label_ar, active FROM keep_reason_codes');
+      await q.query('INSERT INTO app_settings (key, value) SELECT key, value FROM keep_app_settings');
+    });
   }
   if ((await db.query('SELECT 1 FROM users LIMIT 1')).rows.length) { log('Database already seeded (use --reset to start again)'); return false; }
 

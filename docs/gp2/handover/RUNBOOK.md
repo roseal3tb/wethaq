@@ -2,20 +2,20 @@
 
 هذا الدليل يشغّل النظام كاملًا على جهاز واحد للعرض والاختبار: شبكة Fabric تجريبية، PostgreSQL، الـ API، الواجهة، وخدمة التنبؤ. هو بيئة تجريبية محلية (sandbox) وليس نشرًا إنتاجيًا، ولا يوجد نشر إنتاجي للنظام.
 
-ما تحقق منه فعليًا في هذه الجولة: خطوات قاعدة البيانات على قاعدة فارغة (السجل cl-18: migrate ثم seed ثم بيانات العرض، 18 حسابًا في البوابات الأربع). خطوات Fabric هي نفسها المستخدمة في كل مراحل GP2 على البيئة التجريبية، لكن لم تُجرب هذه الجولة على جهاز جديد تمامًا من الصفر.
+ما تحقق منه فعليًا: خطوات قاعدة البيانات على قاعدة فارغة (السجل cl-18: migrate ثم seed ثم بيانات العرض، 18 حسابًا في البوابات الأربع). وفي 17 Dec 2026 ثُبّت النظام كاملًا من الصفر على جهاز Mac (Intel) بهذا الدليل: Fabric والقاعدة والـ API والواجهة وتجهيز بيانات E-04. الخطوات التي تعثّرت في ذلك التثبيت صُححت في هذه النسخة (القائمة في القسم 11).
 
-**حالة الدليل: OPEN** حتى تثبّت عضوة من الفريق النظام على جهاز آخر بهذا الدليل وحده، وتسجّل أي خطوة تعثّرت فيها.
+**حالة الدليل: OPEN** حتى يُعاد التثبيت بهذه النسخة المصححة وحدها دون مساعدة، وتُسجّل أي خطوة تعثّرت.
 
 ## 1. المتطلبات
 
 | المكون | الإصدار المستخدم في الأدلة | ملاحظات |
 | --- | --- | --- |
 | Docker (مع Compose) | 29.x | تشغّل Fabric وPostgreSQL |
-| Node.js | 22.x | الـ API والواجهة والـ chaincode |
+| Node.js | 22.x بالضبط | الـ API والواجهة والـ chaincode. استخدمي nvm: `nvm install 22` ثم `nvm use 22` في كل terminal جديد. Node 26 (npm 11) يتخطى سكربتات التثبيت فتفشل الحزم |
 | Python | 3.13.18 | خدمة التنبؤ تحتاج psycopg\[binary\] من 3.2 إلى أقل من 4. سكربتات التحليل (E-07 وفحص التسرب) تحتاج pandas وnumpy وscikit-learn وopenpyxl. التثبيت في بيئة افتراضية (القسم 2) |
 | git | أي إصدار حديث |  |
 | Hyperledger Fabric | 2.5.12 و CA 1.5.15 | تُنزل عبر `fabric/install.sh` بتحقق SHA-256 |
-| PostgreSQL | 16 | عبر `npm run db:up` (docker compose) |
+| PostgreSQL | 16 | عبر `npm run db:up` (docker compose). لا يلزم `psql` على الجهاز: الأوامر في القسم 4 تستخدمه من داخل الحاوية |
 
 بيئة macOS أو Linux. على Windows استخدمي WSL2.
 
@@ -23,6 +23,7 @@
 
 ```bash
 git clone <repo> wethaq && cd wethaq
+nvm use 22                               # تحققي: node -v يطبع v22
 npm ci                                   # الواجهة
 (cd wethaq-api && npm ci)                # الـ API
 python3 -m venv .venv && . .venv/bin/activate
@@ -31,7 +32,9 @@ pip install -r forecast-service/requirements.txt -r analysis/requirements.txt
 ./fabric/up.sh                           # شبكة جديدة: 4 منظمات، قناة wethaq، الـ chaincode، الهويات
 ```
 
-`up.sh` ينشئ دائمًا سجلًا جديدًا فارغًا ويرفض استبدال شبكة موجودة دون تأكيد. لا تشغليه على بيئة فيها أدلة تريدين الاحتفاظ بها: خذي نسخة احتياطية أولًا (`fabric/backup.sh` و`pg_dump`).
+`up.sh` ينشئ دائمًا سجلًا جديدًا فارغًا ويرفض استبدال شبكة موجودة دون تأكيد. لا تشغليه على بيئة فيها أدلة تريدين الاحتفاظ بها: خذي نسخة احتياطية أولًا (`fabric/backup.sh` و`pg_dump`). `backup.sh` يحتاج الشبكة شغالة: إذا كانت موقوفة ينتهي بلا خطأ ولا ينشئ شيئًا، فشغّليها بـ `./fabric/start.sh` قبله وتأكدي أن ملف الأرشيف موجود فعلًا.
+
+على macOS يلزم main عند `cd3e711` أو بعده (PR #37): قبله يتوقف `up.sh` عند `configtxlator` بخطأ `/dev/stdout: permission denied`.
 
 ## 3. ملف الإعداد (wethaq-api/.env)
 
@@ -55,12 +58,16 @@ pip install -r forecast-service/requirements.txt -r analysis/requirements.txt
 
 ```bash
 cd wethaq-api
-npm run db:up                            # PostgreSQL في Docker
+npm run db:up                            # PostgreSQL في Docker (ينتظر حتى تجهز القاعدة)
 npm run migrate                          # الترحيلات 001..017
-npm run seed -- --reset                  # بيانات GP1 التجريبية وإعادة تشغيل تاريخها على السجل
-psql "$DATABASE_URL" -f ../evaluation/demo/gp2-demo-reference.sql   # الموردون والناقلون وحسابات GP2
-psql "$DATABASE_URL" -f ../evaluation/gf/gf-demo.sql                 # unita (Requester + Receiver) و auditor1
+npm run seed                             # بيانات GP1 التجريبية وإعادة تشغيل تاريخها على السجل
+docker exec -i wethaq-api-db psql -v ON_ERROR_STOP=1 -U wethaq -d wethaq < ../evaluation/demo/gp2-demo-reference.sql   # الموردون والناقلون وحسابات GP2
+docker exec -i wethaq-api-db psql -v ON_ERROR_STOP=1 -U wethaq -d wethaq < ../evaluation/gf/gf-demo.sql                 # unita (Requester + Receiver) و auditor1
 ```
+
+على قاعدة جديدة استخدمي `npm run seed` بدون `--reset`. الخيار `--reset` لإعادة قاعدة مستخدمة فقط، ويمسح PostgreSQL وحدها (أعيدي إنشاء شبكة Fabric معه).
+
+ثم شغّلي الـ API والواجهة (القسم 5)، وادخلي بوابة Operations بحساب management، وفي شاشة Settings اضبطي المستودع على `LOC-CW` (Set warehouse) وانتظري "Confirmed on ledger". هذه الخطوة تسجّل `warehouse_id` على السجل (CC-02)، وبدونها تُرفض الطلبات بـ `WarehouseNotConfigured` ويفشل `e04-prep.mjs`.
 
 بعدها: سياسات الأصناف والرصيد الافتتاحي تُضبط من الواجهة (M-06 Policies و W-08 Opening stock)، وأي حساب إضافي يُنشأ من شاشة Users بحساب admin (FR-SC-03).
 
@@ -81,7 +88,7 @@ npm run dev:live                         # الواجهة: GP2 على /portal، 
 
 | الفحص | الأمر | المتوقع |
 | --- | --- | --- |
-| الشبكة | `./fabric/verify-network.sh` | الحاويات والقناة والـ chaincode wethaq 1.6 sequence 6 |
+| الشبكة | `./fabric/verify-network.sh` | الحاويات والقناة والـ chaincode. على شبكة جديدة من `up.sh`: wethaq 1.0 sequence 1 (رقم 1.6 sequence 6 في الأدلة من البيئة التجريبية بعد ترقيات المراحل) |
 | اتساق السجل والقاعدة | `npx tsx src/cli/blockcheck.ts` و `npx tsx src/cli/rebuild.ts` في wethaq-api (كما في cl-13) | 0 violations، 0 differences |
 | الاختبارات | `npm test` في الجذر وفي wethaq-api | كما في cl-16 |
 | الأمان والـ A–Z | سكربتات `evaluation/gf/` (طريقة التشغيل في أول سطر من كل سكربت) | كما في cl-07..cl-09، ومع DEMO\_ROLE\_SWITCH=false كما في cl-24..cl-26 |
@@ -103,7 +110,7 @@ npm run dev:live                         # الواجهة: GP2 على /portal، 
 
 | الحالة | ما تفعلينه |
 | --- | --- |
-| **تثبيت جديد** (الطريق الموصى به للفريق) | `./fabric/up.sh` (سجل فارغ)، ثم migrate وseed --reset وبيانات العرض (القسم 4). القاعدة والسجل يبدآن معًا. |
+| **تثبيت جديد** (الطريق الموصى به للفريق) | `./fabric/up.sh` (سجل فارغ)، ثم migrate وseed وبيانات العرض وضبط المستودع (القسم 4). القاعدة والسجل يبدآن معًا. |
 | **استعادة بيئة موجودة** | `./fabric/restore.sh <archive>` لأرشيف `fabric/backup.sh`، و`pg_restore` لنسخة PostgreSQL أُخذت في نفس اللحظة (والشبكة والـ API موقوفان). ثم تحققي بـ `npx tsx src/cli/blockcheck.ts` و`npx tsx src/cli/rebuild.ts`: المطلوب 0 مخالفات و0 اختلافات. إذا كانت القاعدة متقدمة على السجل (عمليات بعد النسخة)، أعيدي النسختين معًا ولا تكمّلي عليها. |
 | **قاعدة PostgreSQL فقط** | لا تُستخدم مع سجل آخر. تصلح فقط مع `LEDGER_MODE=local`، وهذا للمقارنة (Baseline C) وليس للاختبارات الرسمية. |
 
@@ -115,8 +122,23 @@ npm run dev:live                         # الواجهة: GP2 على /portal، 
 
 ## 10. النسخة المستقرة للفريق
 
-1. النسخة النهائية المجمدة: main عند `5e2a49d` (دمج PR #33، شجرة الكود `8b45fe7`)، أو أي commit بعده لا يغيّر إلا `docs/` (مثل commit الأدلة c44acdd). تحققي بعد الـ clone: `git diff --stat 5e2a49d HEAD -- . ':!docs'` يجب أن يطبع لا شيء. سجّلي رقم الـ commit في نماذج E-04 وE-06.
+1. النسخة النهائية: main بعد دمج PR #38 (إصلاحات التثبيت الجديد والواجهة، فوق التجميد `5e2a49d` وإصلاح macOS في PR #37). استخدمي main عند ذلك الدمج أو أي commit بعده لا يغيّر إلا `docs/` و`evaluation/phases/`. تحققي بعد الـ clone: `git diff --stat <commit الدمج> HEAD -- . ':!docs' ':!evaluation/phases'` يجب أن يطبع لا شيء. سجّلي رقم الـ commit في نماذج E-04 وE-06.
 2. ثبّتي النظام من جديد بالأقسام 1 إلى 5، مع `DEMO_ROLE_SWITCH=false`.
 3. جهزي بيانات الاختبار من wethaq-api (مع API وPASS وDATABASE\_URL كما في أول سطور السكربت): `node ../evaluation/gf/e04-prep.mjs <n>` للأرقام 03..10 (E-04) و51..54 (E-06). كل رقم ينشئ أصنافه الخاصة ويطبع بطاقة المهام. اتركي دقيقة بين كل رقم واللي بعده (حد تسجيل الدخول 10 في الدقيقة).
 4. خذي نسخة PostgreSQL ونسخة Fabric معًا بعد التجهيز وقبل أول جلسة (القسم 8)، ولا تغيّري الكود حتى تنتهي الجلسات.
 5. البيانات على التثبيت الجديد مستقلة تمامًا عن بيئة Claude: الأرقام 03..10 و51..54 تُنشأ من جديد عندكم، ولا تُستخدم 02 (استُهلكت في فحص الاستقلالية). إذا فشل رقم في منتصفه، لا تعيدي استخدامه: انتقلي لرقم غير مستخدم (مثلًا 11 أو 55) وسجّلي ذلك.
+
+## 11. ما صُحح بعد تثبيت 17 Dec 2026
+
+| ما حدث | التصحيح |
+| --- | --- |
+| `up.sh` توقف على macOS عند `configtxlator` (`/dev/stdout`) | سكربتات Fabric تكتب إلى ملف (PR #37) |
+| Node 26 تخطى سكربتات التثبيت | Node 22 بـ nvm (القسم 1 و2) |
+| `backup.sh` لم ينشئ شيئًا والشبكة موقوفة | شغّلي الشبكة قبله وتأكدي من الأرشيف (القسم 2) |
+| `migrate` فشل لأن `db:up` رجع قبل جاهزية القاعدة | `db:up` ينتظر الآن (`--wait`) |
+| `psql` غير موجود على الجهاز | الأوامر تستخدم psql من داخل الحاوية (القسم 4) |
+| `seed --reset` مسح reason\_codes وapp\_settings فرُفضت الطلبات | `seed` بدون `--reset` على قاعدة جديدة، و`--reset` صار يحتفظ بالجدولين (PR #38) |
+| `WarehouseNotConfigured` عند تجهيز E-04 | خطوة ضبط المستودع في القسم 4 |
+| رقم الـ chaincode 1.0 sequence 1 لا 1.6 sequence 6 | القسم 6 |
+| فحص `git diff` أظهر `evaluation/phases` | الاستثناء أُضيف (القسم 10) |
+| مجلد `.venv` ظهر في git | أُضيف إلى `.gitignore` |

@@ -16,6 +16,8 @@ html[data-theme="dark"] .gp2-root{--g-ink:#E6ECF0;--g-muted:#AEBBC6;--g-bg:#0E18
 .gp2-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:650;border-radius:8px;padding:9px 14px;border:1px solid transparent;cursor:pointer;text-decoration:none}
 .gp2-btn:disabled{opacity:.6;cursor:not-allowed}
 .gp2-btn-primary{background:var(--g-primary);color:var(--g-primary-ink)}.gp2-btn-secondary{background:var(--g-surface);color:var(--g-ink);border-color:var(--g-muted)}
+/* Links styled as buttons keep the button text colour (.gp2-root a would otherwise paint it in --g-primary). */
+.gp2-root a.gp2-btn-primary{color:var(--g-primary-ink)}.gp2-root a.gp2-btn-secondary{color:var(--g-ink)}
 .gp2-btn-danger{background:var(--g-surface);color:var(--g-danger);border-color:var(--g-danger)}
 .gp2-link{align-self:flex-start}
 .gp2-shell{min-height:100vh}.gp2-header{display:flex;flex-wrap:wrap;align-items:center;gap:18px;padding:14px 28px;background:var(--g-surface);border-bottom:1px solid var(--g-line)}
@@ -64,3 +66,16 @@ html[data-theme="dark"] .gp2-root{--g-ink:#E6ECF0;--g-muted:#AEBBC6;--g-bg:#0E18
 .gp2-root .gp2-badge{margin-left:6px}
 @media (max-width:760px){.gp2-form-grid{grid-template-columns:1fr}.gp2-grid{grid-template-columns:1fr}}
 .gp2-root p a:not(.gp2-btn),.gp2-root dd a:not(.gp2-btn){text-decoration:underline}
+/* Fresh-install review (17 Dec). GP1's serif display font (src/theme/polish.css) leaked into GP2 headings. */
+.gp2-root h1,.gp2-root h2,.gp2-root h3{font-family:inherit;letter-spacing:normal}
+/* Wide tables scroll inside their panel at every width, not only below 760px. */
+.gp2-panel:has(.gp2-table){overflow-x:auto}
+/* GP1 caps every td at 320px (src/styles.css); in GP2 a long cell with a badge then spilled over the next column. */
+.gp2-table td{max-width:none}
+/* Form grids: a checkbox, fieldset or problem list takes a whole row and a hint sits under its field, so every label stays beside its own field. */
+.gp2-form-grid>.gp2-check,.gp2-form-grid>fieldset,.gp2-form-grid>.gp2-problems{grid-column:1/-1}.gp2-form-grid>.gp2-hint{grid-column:2}
+@media (max-width:760px){.gp2-form-grid>.gp2-hint{grid-column:auto}}
+/* Facts written as bare dt/dd pairs: each label keeps its value on the same row. */
+.gp2-facts:not(:has(>div)){grid-template-columns:repeat(auto-fill,minmax(130px,max-content) minmax(110px,1fr));align-items:baseline}
+/* Radios and checkboxes keep their native size (the text-input padding made them oversized). */
+.gp2-root input[type=radio],.gp2-root input[type=checkbox]{padding:0;margin:0;width:auto}.gp2-radios label{display:flex;align-items:center;gap:6px}
