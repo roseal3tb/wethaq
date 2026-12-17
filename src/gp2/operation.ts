@@ -139,11 +139,11 @@ export function contrast(a: string, b: string): number {
 /** GP2 status colours, text on its tinted background, per theme (src/gp2/gp2.css uses the same values). */
 export const TONES: Record<'light' | 'dark', Record<Tone, { fg: string; bg: string }>> = {
   light: {
-    waiting: { fg: '#1D4E7A', bg: '#E7F0F8' }, success: { fg: '#1E5E34', bg: '#E5F3E9' }, danger: { fg: '#8E1B1B', bg: '#FBE9E9' },
+    waiting: { fg: '#1D4E7A', bg: '#E7F0F8' }, success: { fg: '#3F5A22', bg: '#EEF3E2' }, danger: { fg: '#8E1B1B', bg: '#FBE9E9' },
     neutral: { fg: '#3D4954', bg: '#EEF1F3' }, warning: { fg: '#6B4500', bg: '#FCF1DC' }
   },
   dark: {
-    waiting: { fg: '#A9CDEE', bg: '#13283B' }, success: { fg: '#9FD9AF', bg: '#11291A' }, danger: { fg: '#F3B1B1', bg: '#341515' },
-    neutral: { fg: '#C9D2D9', bg: '#1E2832' }, warning: { fg: '#F2CC85', bg: '#33260C' }
+    waiting: { fg: '#A9CDEE', bg: '#13283B' }, success: { fg: '#C4D58C', bg: '#243522' }, danger: { fg: '#F3B1B1', bg: '#341515' },
+    neutral: { fg: '#C9D2D9', bg: '#223241' }, warning: { fg: '#F2CC85', bg: '#33260C' }
   }
 };
