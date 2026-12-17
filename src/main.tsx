@@ -7,5 +7,6 @@ import './theme/qa-fixes.css';
 import './theme/ui-consistency.css';
 import './theme/requests.css';
 import './theme/a11y-contrast.css';
+import './theme/brand.css';
 
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);
