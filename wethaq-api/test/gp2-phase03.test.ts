@@ -112,6 +112,9 @@ describe('E2E-P3 through the API: shortfall -> need -> order -> supplier -> rece
     expect(await po(poId)).toMatchObject({ status: 'Issued', ordered: 6, quantities: { unshipped: 6 }, links: [{ needId, qty: 6, open: 6 }] });
     expect(await need(needId)).toMatchObject({ status: 'Ordered', quantities: { unordered: 0, onOrder: 6 }, coverage: { onOrder: 6, uncovered: 0 } });
     expect(await inventory('SP-001')).toMatchObject({ onOrder: 6, shortfall: 6 });
+    const directory = (await get('proc','/ops/suppliers')).body.items;
+    expect(directory.find((s:any)=>s.supplierId==='SUP-1')).toMatchObject({openOrders:1,lastActivity:expect.any(String)});
+    expect(directory.find((s:any)=>s.supplierId==='SUP-2')).toMatchObject({openOrders:0,lastActivity:null});
   });
 
   it('another supplier gets 404 for the order, its response and its shipment (CT-17-1); the supplier sees no needs or requests', async () => {
@@ -164,6 +167,7 @@ describe('E2E-P3 through the API: shortfall -> need -> order -> supplier -> rece
     const s2 = await ok('sup1', `/supplier/purchase-orders/${poId}/shipments`, { qty: 1 }, 201);
     await ok('wh', `/ops/inbound-shipments/${s2.result.shipmentId}/receipts`, { acceptedQty: 1 }, 201);
     expect(await po(poId)).toMatchObject({ status: 'Closed', open: 0, quantities: { accepted: 6 }, history: { shipped: 7, rejected: 1, replaced: 1 } });
+    expect((await get('proc','/ops/suppliers')).body.items.find((s:any)=>s.supplierId==='SUP-1')).toMatchObject({openOrders:0,lastActivity:expect.any(String)});
     expect(await need(needId)).toMatchObject({ status: 'Closed – Fulfilled', quantities: { delivered: 6, onOrder: 0 } });
     expect((await get('mgt', `/ops/requests/${requestId}`)).body).toMatchObject({ status: 'Reserved', quantities: { reserved: 10, unallocated: 0 } });
     expect(await inventory('SP-001')).toMatchObject({ onHand: 10, reserved: 10, onOrder: 0, shortfall: 0 });

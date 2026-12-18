@@ -15,9 +15,12 @@ async function capture(page:Page,info:TestInfo,name:string) {
   for(const width of [1440,320]) {
     await page.setViewportSize({width,height:width===320?640:900});
     await page.waitForTimeout(200);
-    const result=await new AxeBuilder({page}).include('.gp2-root').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
-    expect(result.violations.map(v=>({id:v.id,target:v.nodes[0]?.target}))).toEqual([]);
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+    for (const theme of ['dark','light']) {
+      await page.evaluate(t => { localStorage.setItem('wethaq.theme', t); document.documentElement.dataset.theme = t; }, theme);
+      const result=await new AxeBuilder({page}).include('.gp2-root').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+      expect(result.violations.map(v=>({id:v.id,target:v.nodes[0]?.target})), `${name} ${width}px ${theme}`).toEqual([]);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth), `${name} ${width}px ${theme}`).toBeLessThanOrEqual(1);
+    }
     const path=info.outputPath(`${name}-${width}.png`);
     await page.screenshot({path,fullPage:true});
     await info.attach(`${name}-${width}`,{path,contentType:'image/png'});
@@ -25,7 +28,7 @@ async function capture(page:Page,info:TestInfo,name:string) {
   await page.setViewportSize({width:1440,height:900});
 }
 test('party profiles, scoped directories, catalog and filtered links',async({page},info)=>{
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   await login(page,'ops','dispatcher@wethaq.demo');
   await expect(page.getByRole('region',{name:'Signed-in organization'})).toContainText('Operations');
   await capture(page,info,'ops-overview');
@@ -58,6 +61,7 @@ test('party profiles, scoped directories, catalog and filtered links',async({pag
   await capture(page,info,'unit-overview');
 });
 test('genuine operation notice, detail, read mark and next user isolation',async({page},info)=>{
+  test.setTimeout(120_000);
   test.skip(!PART,'GP2_PART must be authorized for LOC-DS');
   await login(page,'unit','unita@wethaq.demo');
   await expect(page.getByRole('button',{name:'Notifications, 0 unread'})).toBeVisible();
@@ -85,7 +89,7 @@ test('genuine operation notice, detail, read mark and next user isolation',async
 });
 
 test('each changed list has labelled controls and responsive screenshots', async ({page},info)=>{
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const groups:[string,string,string[]][]=[
     ['ops','management@wethaq.demo',['approvals','cancellations','fulfilment','shipments','purchase-needs','purchase-orders','inbound','discrepancies']],
     ['unit','unita@wethaq.demo',['requests','shipments','discrepancies']],
@@ -104,6 +108,7 @@ test('each changed list has labelled controls and responsive screenshots', async
 });
 
 test('unit timeline lists two linked purchase orders and supplier dates', async ({page},info)=>{
+  test.setTimeout(120_000);
   const requestId=process.env.GP2_PARITY_REQUEST;
   test.skip(!requestId,'GP2_PARITY_REQUEST must identify a waiting request with two linked purchase orders');
   await login(page,'unit','unita@wethaq.demo');

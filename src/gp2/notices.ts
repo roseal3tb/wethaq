@@ -42,8 +42,8 @@ export function mapNotice(user: PortalUser, e: PortalEvent): Notice | null {
   }
   if (e.kind !== 'operation') return null;
   const messages = { committed: 'Your operation was committed', rejected: 'Your operation was rejected', failed: 'Your operation was not completed', voided: 'Your operation was voided' };
+  if (!e.state || !Object.prototype.hasOwnProperty.call(messages, e.state)) return null;
   const message = messages[e.state as keyof typeof messages];
-  if (!message) return null;
   return { ...base, message: message + (e.rule && (e.state === 'rejected' || e.state === 'failed') ? `: ${e.rule}` : ''), href: `/portal/${user.portal}/operations/${encodeURIComponent(e.operationId)}` };
 }
 export function receiveNotice(state: NoticeState, user: PortalUser, e: PortalEvent): NoticeState {

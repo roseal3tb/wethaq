@@ -56,6 +56,9 @@ describe('SSE notice bell', () => {
     expect(mapNotice(a,event(2,{state:'rejected',rule:'SOD_VIOLATION'}))?.message).toContain('SOD_VIOLATION');
     expect(mapNotice(a,event(3,{kind:'projection'}))).toBeNull();
     expect(mapNotice(a,event(4,{kind:'new-assignment'}))).toBeNull();
+    expect(mapNotice(a,event(8,{state:'toString' as PortalEvent['state']}))).toBeNull();
+    expect(mapNotice(a,event(9,{state:'__proto__' as PortalEvent['state']}))).toBeNull();
+    expect(mapNotice(a,event(10,{state:'pending' as PortalEvent['state']}))).toBeNull();
     expect(mapNotice(a,event(5,{kind:'reconciliation'}))).toBeNull();
     expect(mapNotice(user('W','ops',['Warehouse']),event(6,{kind:'reconciliation'}))).toBeNull();
     expect(mapNotice(user('M','ops',['Management']),event(7,{kind:'reconciliation'}))?.href).toBe('/portal/ops/reconciliation');
