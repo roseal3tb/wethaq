@@ -7,7 +7,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
 import { PortalApiError } from './api';
-import { ErrorBanner, NotAvailable, OperationStatusCard } from './components';
+import { ErrorBanner, NotAvailable, OperationStatusCard, useListToolbar, TableRegion } from './components';
 import { hasRole, usePortal } from './context';
 import { OPEN_STATES, type ApiErrorBody } from './operation';
 import { RequestDetailView, RequestFacts, RequestsTable } from './RequestPages';
@@ -28,21 +28,22 @@ const Loading = () => <p className="gp2-muted" role="status">Loading…</p>;
 export function ApprovalsQueue() {
   const { events } = usePortal();
   const list = useLoad(() => requestsApi.opsList({ status: 'Submitted' }), events);
+  const controls = useListToolbar(list.data, { search: r => [r.requestId,r.unitId,r.partId,r.partName,r.priority], orderBy: r => r.requestedAt, initialOrder: 'Oldest' });
   return (
     <>
-      <div className="gp2-title"><h1>Approvals</h1><p className="gp2-muted">Submitted requests, oldest first. Open one to review and decide.</p></div>
+      <div className="gp2-title"><h1>Approvals</h1><p className="gp2-muted">Submitted requests. Open one to review and decide.</p></div>
       {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
-      <section className="gp2-panel">
-        {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No requests are waiting for a decision.</p> : (
-          <table className="gp2-table" data-testid="approvals-table">
+      <section className="gp2-panel">{controls.toolbar}
+        {!list.data ? <Loading /> : controls.rows.length === 0 ? <p className="gp2-empty">No requests are waiting for a decision.</p> : (
+          <TableRegion label="Approvals table"><table className="gp2-table" data-testid="approvals-table">
             <caption className="gp2-sr">Requests waiting for approval</caption>
             <thead><tr><th scope="col">Request</th><th scope="col">Unit</th><th scope="col">Part</th><th scope="col">Quantity</th><th scope="col">Priority</th><th scope="col">Requested</th><th scope="col">Action</th></tr></thead>
-            <tbody>{[...list.data].reverse().map(r => <tr key={r.requestId}>
+            <tbody>{controls.rows.map(r => <tr key={r.requestId}>
               <td>{r.requestId}</td><td>{r.unitId}</td><td>{r.partId} · {r.partName}</td><td>{r.requestedQty}</td>
               <td>{r.priority === 'Urgent' ? <span className="gp2-badge gp2-tone-warning">Urgent</span> : 'Routine'}</td><td>{fmtDate(r.requestedAt)}</td>
               <td><Link to={`/portal/ops/approvals/${r.requestId}`} className="gp2-btn gp2-btn-secondary">Review</Link></td>
             </tr>)}</tbody>
-          </table>
+          </table></TableRegion>
         )}
       </section>
     </>
@@ -171,12 +172,16 @@ export function CancellationDecisions() {
   // An item stays on screen after its decision is sent, so its status card is not lost when it leaves the list.
   const [kept, setKept] = useState<Record<string, RequestView>>({});
   const items = list.data ? [...list.data, ...Object.values(kept).filter(k => !list.data!.some(r => r.requestId === k.requestId))] : null;
+  const controls = useListToolbar(items && Object.assign(items, { truncated: list.data?.truncated }), { search: r => [r.requestId,r.partId,r.partName,r.unitId], orderBy: r => r.requestedAt });
+  // Keep the operation cards visible even if the filtered list changes after a decision.
+  const visible = [...controls.rows, ...Object.values(kept).filter(k => !controls.rows.some(r => r.requestId === k.requestId))];
   return (
     <>
       <div className="gp2-title"><h1>Cancellation decisions</h1><p className="gp2-muted">Requests whose unit asked to cancel part of an approved quantity.</p></div>
       {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
-      {!items ? <Loading /> : items.length === 0 ? <section className="gp2-panel"><p className="gp2-empty">No cancellation requests.</p></section>
-        : items.map(r => <CancellationDecision key={r.requestId} r={r} onStarted={() => setKept(k => ({ ...k, [r.requestId]: r }))} />)}
+      <section className="gp2-panel">{controls.toolbar}</section>
+      {!items ? <Loading /> : visible.length === 0 ? <section className="gp2-panel"><p className="gp2-empty">No cancellation requests.</p></section>
+        : visible.map(r => <CancellationDecision key={r.requestId} r={r} onStarted={() => setKept(k => ({ ...k, [r.requestId]: r }))} />)}
     </>
   );
 }

@@ -2,10 +2,10 @@
  * Phase 03 data for the portals: purchase needs, purchase orders, inbound shipments, discrepancies and the supplier's
  * own orders (API Design V1.1 §3.2, §3.3), plus the checks the forms show before sending. The chaincode decides.
  */
-import { call } from './api';
+import { call, listItems } from './api';
 import type { Portal } from './operation';
 
-export interface NeedRow { needId: string; partId: string; partName: string; locationId: string; qty: number; unordered: number; onOrder: number; delivered: number; closed: number; source: string; requestId: string | null; status: string }
+export interface NeedRow { lastLedgerPosition: string; needId: string; partId: string; partName: string; locationId: string; qty: number; unordered: number; onOrder: number; delivered: number; closed: number; source: string; requestId: string | null; status: string }
 export interface Coverage { shortfall: number; onOrder: number; uncovered: number; onHand: number; available: number; ip: number; waitingRequests: number; orderableNow: number }
 export interface NeedDetail {
   needId: string; partId: string; partName: string; locationId: string; source: string; requestId: string | null; reason: string | null; status: string; qty: number;
@@ -37,18 +37,18 @@ export interface DiscrepancyDetail extends DiscrepancyRow {
 const get = <T,>(portal: Portal, path: string) => call<T>(portal, path).then(r => r.body);
 const e = encodeURIComponent;
 export const procurementApi = {
-  needs: (status?: string) => get<{ items: NeedRow[] }>('ops', `/ops/purchase-needs${status ? `?status=${e(status)}` : ''}`).then(r => r.items),
+  needs: (status?: string) => get<{ items: NeedRow[]; truncated?: boolean }>('ops', `/ops/purchase-needs${status ? `?status=${e(status)}` : ''}`).then(listItems),
   need: (id: string) => get<NeedDetail>('ops', `/ops/purchase-needs/${e(id)}`),
-  suppliers: () => get<{ items: { supplierId: string; name: string; active: boolean }[] }>('ops', '/ops/suppliers').then(r => r.items),
-  orders: () => get<{ items: PoView[] }>('ops', '/ops/purchase-orders').then(r => r.items),
+  suppliers: () => get<{ items: { supplierId: string; name: string; active: boolean; openOrders: number; lastActivity: string | null }[]; truncated?: boolean }>('ops', '/ops/suppliers').then(listItems),
+  orders: () => get<{ items: PoView[]; truncated?: boolean }>('ops', '/ops/purchase-orders').then(listItems),
   order: (id: string) => get<PoDetail>('ops', `/ops/purchase-orders/${e(id)}`),
-  inbound: () => get<{ items: InboundShipment[] }>('ops', '/ops/inbound-shipments').then(r => r.items),
+  inbound: () => get<{ items: InboundShipment[]; truncated?: boolean }>('ops', '/ops/inbound-shipments').then(listItems),
   inboundOne: (id: string) => get<InboundDetail>('ops', `/ops/inbound-shipments/${e(id)}`),
-  discrepancies: () => get<{ items: DiscrepancyRow[] }>('ops', '/ops/discrepancies').then(r => r.items),
+  discrepancies: () => get<{ items: DiscrepancyRow[]; truncated?: boolean }>('ops', '/ops/discrepancies').then(listItems),
   discrepancy: (id: string) => get<DiscrepancyDetail>('ops', `/ops/discrepancies/${e(id)}`),
-  supplierOrders: () => get<{ items: PoView[] }>('supplier', '/supplier/purchase-orders').then(r => r.items),
+  supplierOrders: () => get<{ items: PoView[]; truncated?: boolean }>('supplier', '/supplier/purchase-orders').then(listItems),
   supplierOrder: (id: string) => get<PoDetail>('supplier', `/supplier/purchase-orders/${e(id)}`),
-  supplierShipments: () => get<{ items: InboundShipment[] }>('supplier', '/supplier/shipments').then(r => r.items)
+  supplierShipments: () => get<{ items: InboundShipment[]; truncated?: boolean }>('supplier', '/supplier/shipments').then(listItems)
 };
 
 /** FDP-01 buckets in the order of an order's life, for the bar and the table. */

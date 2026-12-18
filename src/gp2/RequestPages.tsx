@@ -2,11 +2,11 @@
  * Unit portal, Phase 01 (UI/UX V1): U-01 New Request, U-02 My Requests, U-03 Request Detail, U-04 Cancel /
  * Request cancellation. Shared pieces used by the Operations portal too: QuantityBar, Timeline, VerifyPanel.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import { PortalApiError } from './api';
-import { ErrorBanner, NotAvailable, OperationStatusCard } from './components';
+import { ErrorBanner, NotAvailable, OperationStatusCard, useListToolbar, TableRegion } from './components';
 import { hasRole, usePortal } from './context';
 import { OPEN_STATES, statusView, type ApiErrorBody, type Portal } from './operation';
 import {
@@ -14,6 +14,7 @@ import {
   type RequestDetail, type RequestView, type TimelineEntry, type VerifyResult
 } from './requests';
 import { useOperation } from './useOperation';
+import { requestFilters } from './listFilters';
 import { RequestShipments } from './FulfilmentPages';
 
 // ---- Shared pieces ------------------------------------------------------------------------------------------------
@@ -165,7 +166,7 @@ export function NewRequest() {
 export function RequestsTable({ items, base, caption, showUnit }: { items: RequestView[]; base: string; caption: string; showUnit?: boolean }) {
   if (items.length === 0) return <p className="gp2-empty">No requests.</p>;
   return (
-    <table className="gp2-table" data-testid="requests-table">
+    <TableRegion label={caption}><table className="gp2-table" data-testid="requests-table">
       <caption className="gp2-sr">{caption}</caption>
       <thead><tr><th scope="col">Request</th>{showUnit && <th scope="col">Unit</th>}<th scope="col">Part</th><th scope="col">Status</th><th scope="col">Requested</th><th scope="col">Approved</th><th scope="col">Received</th><th scope="col">Outstanding</th><th scope="col">Date</th></tr></thead>
       <tbody>
@@ -178,22 +179,14 @@ export function RequestsTable({ items, base, caption, showUnit }: { items: Reque
           </tr>;
         })}
       </tbody>
-    </table>
+    </table></TableRegion>
   );
 }
-
-const FILTERS: Record<string, (r: RequestView) => boolean> = {
-  All: () => true,
-  Open: r => !r.status.startsWith('Closed') && !['Rejected', 'Cancelled'].includes(r.status),
-  'Waiting for decision': r => r.status === 'Submitted' || !!r.pendingAction,
-  Closed: r => r.status.startsWith('Closed') || ['Rejected', 'Cancelled'].includes(r.status)
-};
 
 export function MyRequests() {
   const { user, events } = usePortal();
   const list = useLoad(requestsApi.mine, events);
-  const [filter, setFilter] = useState('Open'); const [search, setSearch] = useState('');
-  const items = useMemo(() => (list.data ?? []).filter(FILTERS[filter]).filter(r => !search || `${r.requestId} ${r.partId} ${r.partName}`.toLowerCase().includes(search.toLowerCase())), [list.data, filter, search]);
+  const controls = useListToolbar(list.data, { search: r => [r.requestId, r.partId, r.partName], orderBy: r => r.requestedAt, filters: requestFilters });
   return (
     <>
       <div className="gp2-title gp2-title-row">
@@ -202,12 +195,8 @@ export function MyRequests() {
       </div>
       {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
       <section className="gp2-panel">
-        <div className="gp2-filters">
-          <div role="group" aria-label="Filter">{Object.keys(FILTERS).map(f => <button key={f} type="button" aria-pressed={filter === f} className={`gp2-btn ${filter === f ? 'gp2-btn-primary' : 'gp2-btn-secondary'}`} onClick={() => setFilter(f)}>{f}</button>)}</div>
-          <label className="gp2-sr" htmlFor="rq-search">Search</label>
-          <input id="rq-search" type="search" placeholder="Search number or part" value={search} onChange={e => setSearch(e.target.value)} />
-        </div>
-        {list.data ? <RequestsTable items={items} base="/portal/unit/requests" caption="My requests" /> : <p className="gp2-muted">Loading…</p>}
+        {controls.toolbar}
+        {list.data ? <RequestsTable items={controls.rows} base="/portal/unit/requests" caption="My requests" /> : <p className="gp2-muted">Loading…</p>}
       </section>
     </>
   );
@@ -224,7 +213,9 @@ export function RequestDetailView({ portal, r, children }: { portal: Portal; r: 
       </section>
       <section className="gp2-panel" aria-labelledby="facts-title"><h2 id="facts-title">Request</h2><RequestFacts r={r} /></section>
       {children}
-      <section className="gp2-panel" aria-labelledby="tl-title"><h2 id="tl-title">Timeline</h2><Timeline items={r.timeline} /></section>
+      <section className="gp2-panel" aria-labelledby="tl-title"><h2 id="tl-title">Timeline</h2><Timeline items={r.timeline} />
+        {portal === 'unit' && (r.quantities?.unallocated ?? 0) > 0 && <div className="gp2-linked-orders"><h3>Linked purchase orders</h3>{r.purchaseOrders?.length ? <ul className="gp2-list">{r.purchaseOrders.map(o => <li key={o.poId}><strong>{o.poId}</strong> · {o.status} · {o.expectedDate ? `Expected: ${o.expectedDate}` : 'No date yet'}</li>)}</ul> : <p>No purchase order yet</p>}</div>}
+      </section>
       <section className="gp2-panel" aria-labelledby="ship-title"><h2 id="ship-title">Shipments</h2><RequestShipments items={r.shipments} portal={portal === 'unit' ? 'unit' : 'ops'} /></section>
       <VerifyPanel portal={portal} requestId={r.requestId} />
     </>

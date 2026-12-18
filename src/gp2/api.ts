@@ -2,16 +2,23 @@
  * GP2 portal API client (/api/v1). One token per portal in sessionStorage. Events come from GET /{portal}/events
  * read with fetch, so the token travels in the Authorization header and never in a URL.
  */
+import { clearNotices } from './notices';
 import type { ApiErrorBody, OperationView, Portal } from './operation';
 
 const API_BASE = String(import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
 export interface PortalUser { id: string; name: string; email: string; portal: Portal; roles: string[]; scope: Record<string, string> }
 
+export type ListRows<T> = T[] & { truncated?: boolean };
+export function listItems<T>(response: { items: T[]; truncated?: boolean }): ListRows<T> {
+  return Object.assign(response.items, { truncated: response.truncated === true });
+}
+export interface PartyProfile { name: string; unitId?: string; locationName?: string; supplierId?: string; carrierId?: string; active?: boolean; warehouseId?: string | null }
+
 const tokenKey = (p: Portal) => `wethaq.gp2.${p}`;
 export const portalSession = {
   get(p: Portal): string | null { try { return sessionStorage.getItem(tokenKey(p)); } catch { return null; } },
   set(p: Portal, token: string) { try { sessionStorage.setItem(tokenKey(p), token); } catch { /* storage unavailable */ } },
-  clear(p: Portal) { try { sessionStorage.removeItem(tokenKey(p)); } catch { /* storage unavailable */ } }
+  clear(p: Portal) { try { sessionStorage.removeItem(tokenKey(p)); clearNotices(sessionStorage, p); } catch { /* storage unavailable */ } }
 };
 
 export class PortalApiError extends Error {
@@ -50,6 +57,7 @@ export const portalApi = {
     portalSession.set(portal, r.body.token);
     return r.body.user;
   },
+  profile: (portal: Portal) => call<PartyProfile>(portal, `/${portal}/profile`).then(r => r.body),
   me: (portal: Portal) => call<{ user: PortalUser }>(portal, '/auth/me').then(r => r.body.user),
   async logout(portal: Portal) { try { await call(portal, '/auth/logout', { method: 'POST' }); } finally { portalSession.clear(portal); } },
   operations: (portal: Portal, state = 'open') => call<{ items: OperationView[] }>(portal, `/${portal}/operations?mine=true&state=${encodeURIComponent(state)}`).then(r => r.body.items),
@@ -58,19 +66,20 @@ export const portalApi = {
   check: (id: string, key: string) => call<{ operationId: string; before: string; state: string; rule?: string; leaseHeldBy?: string }>('ops', `/ops/reconciliation/operations/${encodeURIComponent(id)}/check`, { method: 'POST', idempotencyKey: key }).then(r => r.body)
 };
 
-export interface PortalEvent { id: number; kind: string; operationId: string | null; state?: OperationView['state']; rule?: string; projectionStatus?: string }
+export interface PortalEvent { id: number; kind: string; operationId: string | null; state?: OperationView['state']; rule?: string; projectionStatus?: string; at?: string }
 
 /**
  * Follows GET /{portal}/events. Reconnects after a drop with Last-Event-ID, so no notice is lost (API-AC-32).
  * Returns a stop function.
  */
-export function subscribeEvents(portal: Portal, onEvent: (e: PortalEvent) => void, onStatus?: (connected: boolean) => void): () => void {
-  let stopped = false; let lastId: number | null = null; let ctrl: AbortController | null = null;
+export function subscribeEvents(portal: Portal, onEvent: (e: PortalEvent) => void, onStatus?: (connected: boolean) => void, initialLastId: number | null = null): () => void {
+  const sessionToken = portalSession.get(portal);
+  let stopped = false; let lastId: number | null = initialLastId; let ctrl: AbortController | null = null;
   const run = async () => {
-    while (!stopped) {
+    while (!stopped && sessionToken === portalSession.get(portal)) {
       ctrl = new AbortController();
       try {
-        const headers: Record<string, string> = { Accept: 'text/event-stream', Authorization: `Bearer ${portalSession.get(portal) ?? ''}` };
+        const headers: Record<string, string> = { Accept: 'text/event-stream', Authorization: `Bearer ${sessionToken ?? ''}` };
         if (lastId !== null) headers['Last-Event-ID'] = String(lastId);
         const res = await fetch(`${API_BASE}/api/v1/${portal}/events`, { headers, signal: ctrl.signal });
         if (res.status === 401 || res.status === 403) { onStatus?.(false); return; }
@@ -90,7 +99,8 @@ export function subscribeEvents(portal: Portal, onEvent: (e: PortalEvent) => voi
               else if (line.startsWith('event: ')) kind = line.slice(7);
               else if (line.startsWith('data: ')) data += line.slice(6);
             }
-            if (id === null || !data) continue;
+            if (stopped || sessionToken !== portalSession.get(portal)) return;
+            if (id === null || !Number.isSafeInteger(id) || !data || (lastId !== null && id <= lastId)) continue;
             lastId = id;
             onEvent({ id, kind, ...JSON.parse(data) });
           }

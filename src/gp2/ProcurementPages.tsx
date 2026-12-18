@@ -5,8 +5,9 @@
  * (orders, respond, ship with serials, own shipments). Every write is an operation recorded on the ledger.
  */
 import React, { useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ErrorBanner, NotAvailable, OperationStatusCard } from './components';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { ErrorBanner, NotAvailable, OperationStatusCard, useListToolbar, TableRegion } from './components';
+import { openClosed, needClosed, orderClosed, shipmentClosed, discrepancyClosed } from './listFilters';
 import { hasRole, usePortal } from './context';
 import { OPEN_STATES } from './operation';
 import { fmtDate, parseSerials, useLoad } from './requests';
@@ -51,19 +52,20 @@ function ReasonField({ id, label, value, onChange, optional }: { id: string; lab
 export function PurchaseNeeds() {
   const { user, events } = usePortal();
   const list = useLoad(() => procurementApi.needs(), events);
+  const controls = useListToolbar(list.data, { search: n => [n.needId,n.partId,n.partName,n.source,n.requestId,n.status], orderBy: n => n.lastLedgerPosition, filters: openClosed(needClosed) });
   return (
     <>
       <div className="gp2-title"><h1>Purchase needs</h1><p className="gp2-muted">Quantities to buy: from a shortfall at approval, or raised by the warehouse. Each need&apos;s quantity is always unordered + on order + delivered + closed.</p></div>
       {hasRole(user, 'Warehouse') && <RaiseNeed />}
       {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
-      <section className="gp2-panel">
-        {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No purchase needs.</p> : (
-          <table className="gp2-table" data-testid="needs-table"><caption className="gp2-sr">Purchase needs</caption>
+      <section className="gp2-panel">{controls.toolbar}<p className="gp2-muted">Sort by latest ledger update.</p>
+        {!list.data ? <Loading /> : controls.rows.length === 0 ? <p className="gp2-empty">No purchase needs.</p> : (
+          <TableRegion label="Purchase needs table"><table className="gp2-table" data-testid="needs-table"><caption className="gp2-sr">Purchase needs</caption>
             <thead><tr><th scope="col">Need</th><th scope="col">Part</th><th scope="col">Source</th><th scope="col">Qty</th><th scope="col">Unordered</th><th scope="col">On order</th><th scope="col">Delivered</th><th scope="col">Closed</th><th scope="col">Status</th></tr></thead>
-            <tbody>{list.data.map(n => <tr key={n.needId}><td><Link to={`/portal/ops/purchase-needs/${n.needId}`}>{n.needId}</Link></td><td>{n.partId}</td>
+            <tbody>{controls.rows.map(n => <tr key={n.needId}><td><Link to={`/portal/ops/purchase-needs/${n.needId}`}>{n.needId}</Link></td><td>{n.partId}</td>
               <td>{n.source}{n.requestId ? <> · <Link to={`/portal/ops/requests/${n.requestId}`}>{n.requestId}</Link></> : ''}</td>
               <td>{n.qty}</td><td>{n.unordered}</td><td>{n.onOrder}</td><td>{n.delivered}</td><td>{n.closed}</td><td>{n.status}</td></tr>)}</tbody>
-          </table>
+          </table></TableRegion>
         )}
       </section>
     </>
@@ -205,17 +207,20 @@ export function PurchaseOrders({ supplier = false }: { supplier?: boolean }) {
   const { events } = usePortal();
   const list = useLoad(supplier ? procurementApi.supplierOrders : procurementApi.orders, events, [supplier]);
   const base = supplier ? '/portal/supplier/purchase-orders' : '/portal/ops/purchase-orders';
+  const [params] = useSearchParams();
+  const supplierId = supplier ? null : params.get('supplierId');
+  const controls = useListToolbar(list.data, { search: o => [o.poId,o.partId,o.partName,o.supplierId,o.status], orderBy: o => o.issuedAt, filters: openClosed(orderClosed), include: o => !supplierId || o.supplierId === supplierId, initialFilter: supplierId ? 'All' : 'Open' });
   return (
     <>
       <div className="gp2-title"><h1>Purchase orders</h1><p className="gp2-muted">{supplier ? 'Orders issued to your company.' : 'Orders issued to suppliers. Open = not shipped + in transit + disputed.'}</p></div>
       {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
-      <section className="gp2-panel">
-        {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No purchase orders.</p> : (
-          <table className="gp2-table" data-testid="orders-table"><caption className="gp2-sr">Purchase orders</caption>
+      <section className="gp2-panel">{controls.toolbar}{supplierId && <p className="gp2-note">Supplier: {supplierId} · <Link to="/portal/ops/purchase-orders">Clear supplier filter</Link></p>}
+        {!list.data ? <Loading /> : controls.rows.length === 0 ? <p className="gp2-empty">No purchase orders.</p> : (
+          <TableRegion label="Purchase orders table"><table className="gp2-table" data-testid="orders-table"><caption className="gp2-sr">Purchase orders</caption>
             <thead><tr><th scope="col">Order</th>{!supplier && <th scope="col">Supplier</th>}<th scope="col">Part</th><th scope="col">Ordered</th><th scope="col">Open</th><th scope="col">Accepted</th><th scope="col">Expected</th><th scope="col">Status</th></tr></thead>
-            <tbody>{list.data.map(o => <tr key={o.poId}><td><Link to={`${base}/${o.poId}`}>{o.poId}</Link></td>{!supplier && <td>{o.supplierId}</td>}<td>{o.partId}{o.serialized && <span className="gp2-badge">Serialized</span>}</td>
+            <tbody>{controls.rows.map(o => <tr key={o.poId}><td><Link to={`${base}/${o.poId}`}>{o.poId}</Link></td>{!supplier && <td>{o.supplierId}</td>}<td>{o.partId}{o.serialized && <span className="gp2-badge">Serialized</span>}</td>
               <td>{o.ordered}</td><td>{o.open}</td><td>{o.quantities.accepted}</td><td>{o.expectedDate}</td><td>{o.status}</td></tr>)}</tbody>
-          </table>
+          </table></TableRegion>
         )}
       </section>
     </>
@@ -314,11 +319,12 @@ function ShipOrder({ po }: { po: PoView }) {
 export function SupplierShipments() {
   const { events } = usePortal();
   const list = useLoad(procurementApi.supplierShipments, events);
+  const controls = useListToolbar(list.data, { search: s => [s.shipmentId,s.poId,s.partId,s.partName,s.supplierId,s.status], orderBy: s => s.shippedAt, filters: openClosed(shipmentClosed) });
   return (
     <>
       <div className="gp2-title"><h1>My shipments</h1><p className="gp2-muted">Shipments you sent, and what the warehouse has counted.</p></div>
       {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
-      <section className="gp2-panel">{!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No shipments yet.</p> : <InboundTable rows={list.data} link={false} />}</section>
+      <section className="gp2-panel">{controls.toolbar}{!list.data ? <Loading /> : controls.rows.length === 0 ? <p className="gp2-empty">No shipments yet.</p> : <InboundTable rows={controls.rows} link={false} />}</section>
     </>
   );
 }
@@ -327,22 +333,23 @@ export function SupplierShipments() {
 
 function InboundTable({ rows, link }: { rows: Awaited<ReturnType<typeof procurementApi.inbound>>; link: boolean }) {
   return (
-    <table className="gp2-table" data-testid="inbound-table"><caption className="gp2-sr">Inbound shipments</caption>
+    <TableRegion label="Inbound shipments table"><table className="gp2-table" data-testid="inbound-table"><caption className="gp2-sr">Inbound shipments</caption>
       <thead><tr><th scope="col">Shipment</th><th scope="col">Order</th><th scope="col">Part</th><th scope="col">Supplier</th><th scope="col">Shipped</th><th scope="col">Accepted</th><th scope="col">Awaiting</th><th scope="col">Status</th><th scope="col">Shipped at</th></tr></thead>
       <tbody>{rows.map(s => <tr key={s.shipmentId}><td>{link ? <Link to={`/portal/ops/inbound/${s.shipmentId}`}>{s.shipmentId}</Link> : s.shipmentId}</td><td>{s.poId}</td>
         <td>{s.partId}{s.serialized && <span className="gp2-badge">Serialized</span>}</td><td>{s.supplierId}</td><td>{s.shipped}</td><td>{s.accepted}</td><td>{s.awaiting}</td><td>{s.status}</td><td>{fmtDate(s.shippedAt)}</td></tr>)}</tbody>
-    </table>
+    </table></TableRegion>
   );
 }
 
 export function InboundShipments() {
   const { events } = usePortal();
   const list = useLoad(procurementApi.inbound, events);
+  const controls = useListToolbar(list.data, { search: s => [s.shipmentId,s.poId,s.partId,s.partName,s.supplierId,s.status], orderBy: s => s.shippedAt, filters: openClosed(shipmentClosed) });
   return (
     <>
       <div className="gp2-title"><h1>Inbound shipments</h1><p className="gp2-muted">Supplier shipments to the warehouse. Receive them when they arrive.</p></div>
       {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
-      <section className="gp2-panel">{!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No inbound shipments.</p> : <InboundTable rows={list.data} link />}</section>
+      <section className="gp2-panel">{controls.toolbar}{!list.data ? <Loading /> : controls.rows.length === 0 ? <p className="gp2-empty">No inbound shipments.</p> : <InboundTable rows={controls.rows} link />}</section>
     </>
   );
 }
@@ -428,17 +435,18 @@ export function ReceiveForm({ d, portal = 'ops', path, intro }: { d: { shipmentI
 export function Discrepancies() {
   const { events } = usePortal();
   const list = useLoad(procurementApi.discrepancies, events);
+  const controls = useListToolbar(list.data, { search: x => [x.discrepancyId,x.direction,x.type,x.partId,x.poId,x.status], orderBy: x => x.raisedAt, filters: openClosed(discrepancyClosed) });
   return (
     <>
       <div className="gp2-title"><h1>Discrepancies</h1><p className="gp2-muted">Damaged, short or mismatched units from receipts. Open ones first.</p></div>
       {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
-      <section className="gp2-panel">
-        {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No discrepancies.</p> : (
-          <table className="gp2-table" data-testid="discrepancies-table"><caption className="gp2-sr">Discrepancies</caption>
+      <section className="gp2-panel">{controls.toolbar}
+        {!list.data ? <Loading /> : controls.rows.length === 0 ? <p className="gp2-empty">No discrepancies.</p> : (
+          <TableRegion label="Discrepancies table"><table className="gp2-table" data-testid="discrepancies-table"><caption className="gp2-sr">Discrepancies</caption>
             <thead><tr><th scope="col">Discrepancy</th><th scope="col">Direction</th><th scope="col">Type</th><th scope="col">Part</th><th scope="col">Order</th><th scope="col">Qty</th><th scope="col">Open</th><th scope="col">Status</th><th scope="col">Raised</th></tr></thead>
-            <tbody>{list.data.map(x => <tr key={x.discrepancyId}><td><Link to={`/portal/ops/discrepancies/${x.discrepancyId}`}>{x.discrepancyId}</Link></td><td>{x.direction}</td><td>{x.type}</td><td>{x.partId}</td>
+            <tbody>{controls.rows.map(x => <tr key={x.discrepancyId}><td><Link to={`/portal/ops/discrepancies/${x.discrepancyId}`}>{x.discrepancyId}</Link></td><td>{x.direction}</td><td>{x.type}</td><td>{x.partId}</td>
               <td>{x.poId ? <Link to={`/portal/ops/purchase-orders/${x.poId}`}>{x.poId}</Link> : '—'}</td><td>{x.qty}</td><td>{x.open}</td><td>{x.status}</td><td>{fmtDate(x.raisedAt)}</td></tr>)}</tbody>
-          </table>
+          </table></TableRegion>
         )}
       </section>
     </>

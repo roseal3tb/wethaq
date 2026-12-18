@@ -172,3 +172,32 @@ html[data-theme="dark"] .gp2-user-chip{background:#0B1723;border:1px solid #3448
 @keyframes gp2-rise{from{transform:translateY(10px)}to{transform:none}}
 @media(max-width:900px){.gp2-entry-brand .login-graphic,.gp2-entry-brand .gp2-entry-orbit{display:none}}
 @media(prefers-reduced-motion:reduce){.gp2-flow-line,.gp2-flow-node,.gp2-portal-cards li,.gp2-login,.gp2-kpi{animation:none!important}.gp2-portal-card{transition:none}}
+
+/* GP2 presentation parity: reuse the existing workspace palette and keep tables scrollable locally. */
+.gp2-list-toolbar{margin-bottom:12px;min-width:0}
+.gp2-list-toolbar .gp2-filters{align-items:end;justify-content:flex-start}
+.gp2-list-toolbar label{display:flex;flex-direction:column;gap:4px;max-width:100%;font-size:12px;font-weight:600}
+.gp2-list-toolbar input,.gp2-list-toolbar select{max-width:100%;min-width:0}
+.gp2-table-scroll{max-width:100%;min-width:0;overflow-x:auto;padding:3px}
+.gp2-panel:has(.gp2-table-scroll){overflow:hidden;min-width:0}
+.gp2-linked-orders{border-top:1px solid var(--g-line);margin-top:12px;padding-top:12px;overflow-wrap:anywhere}
+.gp2-party-head{display:flex;gap:12px;align-items:center;margin-bottom:14px;min-width:0}
+.gp2-party-head .gp2-kpi-icon{flex:none;margin:0}
+.gp2-party-head h2,.gp2-party-head p{margin:0;overflow-wrap:anywhere}
+.gp2-party-facts{display:flex;flex-wrap:wrap;gap:12px 32px;margin:0}
+.gp2-party-facts>div{min-width:0;max-width:100%}
+.gp2-notices{position:relative;flex:none}
+.gp2-notice-trigger{position:relative;min-width:40px;justify-content:center;padding:8px}
+.gp2-notice-count{font-size:11px;color:var(--g-primary-ink);background:var(--g-primary);border-radius:20px;padding:1px 5px}
+.gp2-notice-dropdown{position:absolute;right:0;top:calc(100% + 8px);width:min(350px,calc(100vw - 32px));max-height:65vh;overflow:auto;z-index:100;background:var(--g-surface);color:var(--g-ink);border:1px solid var(--g-muted);border-radius:14px;padding:12px;box-shadow:0 12px 28px #0003}
+.gp2-notice-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gp2-notice-heading h2{font-size:16px;margin:0}
+.gp2-notice-dropdown ul{list-style:none;padding:0;margin:8px 0 0}
+.gp2-notice-dropdown li a{display:block;padding:10px 4px;border-top:1px solid var(--g-line);overflow-wrap:anywhere}
+.gp2-notice-dropdown small{display:block;color:var(--g-muted)}
+.gp2-notice-unread{font-weight:700}
+@media(max-width:760px){.gp2-notice-dropdown{position:fixed;right:16px;top:76px}.gp2-user{gap:6px}.gp2-notice-trigger{padding:6px;min-width:36px}}
+@media(max-width:380px){.gp2-topbar .gp2-live{font-size:10px;padding:3px 5px;gap:3px}.gp2-topbar .gp2-user>.gp2-btn{padding:6px;font-size:11px}.gp2-topbar .header-location{min-width:0}.gp2-topbar .breadcrumbs{display:none}}
+
+.gp2-directory-row{cursor:pointer}
+.gp2-directory-row:hover td{background:var(--g-subtle, var(--g-surface))}
