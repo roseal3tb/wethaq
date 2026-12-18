@@ -147,7 +147,7 @@ html[data-theme="dark"] .gp2-user-chip{background:#0B1723;border:1px solid #3448
 .gp2-topbar{background:var(--g-surface);border-bottom-color:var(--g-line)}
 @media (max-width:760px){.gp2-panel{padding:16px}.gp2-facts:not(:has(>div)){grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:8px 12px}}
 /* No colour transitions on the GP1 shell inside the portals: a theme switch is at full contrast at once (E-06 checks right after it). */
-.gp2-root .app-shell.gp2-shell,.gp2-shell .header-page,.gp2-shell .breadcrumbs,.gp2-shell .topbar,.gp2-shell .sidebar,.gp2-shell .nav-item{transition:none}
+.gp2-root .app-shell.gp2-shell,.gp2-shell .main-area,.gp2-shell .header-page,.gp2-shell .breadcrumbs,.gp2-shell .topbar,.gp2-shell .sidebar,.gp2-shell .nav-item{transition:none}
 .gp2-kpi,.gp2-portal-card{transition:transform .2s}
 .gp2-grid>*{min-width:0}
 .gp2-root .gp2-table th{position:static}
@@ -173,11 +173,13 @@ html[data-theme="dark"] .gp2-user-chip{background:#0B1723;border:1px solid #3448
 
 /* GP2 presentation parity: reuse the existing workspace palette and keep tables scrollable locally. */
 .gp2-list-toolbar{margin-bottom:12px;min-width:0}
-.gp2-list-toolbar .gp2-filters{align-items:end;justify-content:flex-start}
+.gp2-list-toolbar .gp2-filters{align-items:end;justify-content:flex-start;min-width:0;max-width:100%}
+.gp2-list-toolbar .gp2-filters>*{min-width:0;max-width:100%}
 .gp2-list-toolbar label{display:flex;flex-direction:column;gap:4px;max-width:100%;font-size:12px;font-weight:600}
 .gp2-list-toolbar input,.gp2-list-toolbar select{max-width:100%;min-width:0}
-.gp2-table-scroll{max-width:100%;min-width:0;overflow-x:auto;padding:3px}
-.gp2-panel:has(.gp2-table-scroll){min-width:0}
+/* The scroll region owns absolute table captions and all horizontal scrolling. */
+.gp2-table-scroll{position:relative;box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow-x:auto;padding:3px}
+.gp2-panel:has(.gp2-table-scroll){min-width:0;max-width:100%;overflow:clip}
 .gp2-linked-orders{border-top:1px solid var(--g-line);margin-top:12px;padding-top:12px;overflow-wrap:anywhere}
 .gp2-party-head{display:flex;gap:12px;align-items:center;margin-bottom:14px;min-width:0}
 .gp2-party-head .gp2-kpi-icon{flex:none;margin:0}
@@ -199,3 +201,5 @@ html[data-theme="dark"] .gp2-user-chip{background:#0B1723;border:1px solid #3448
 
 .gp2-directory-row{cursor:pointer}
 .gp2-directory-row:hover td{background:var(--g-subtle, var(--g-surface))}
+
+@media(max-width:760px){.gp2-title{min-width:0;max-width:100%;overflow-wrap:anywhere}}
