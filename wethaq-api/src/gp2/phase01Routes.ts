@@ -176,9 +176,16 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     res.json({ minReasonChars: Number(await setting(db, 'min_reason_chars', 15)), items: rows.map(r => ({ code: r.code, label: r.label_en, labelAr: r.label_ar })) });
   }));
 
+  router.get('/unit/profile', roles('Requester', 'Receiver'), wrap(async (req, res) => {
+    const row = (await db.query<{ location_id: string; name: string }>(
+      'SELECT location_id, name FROM locations WHERE location_id = $1', [req.gp2!.scope.unit])).rows[0];
+    if (!row) fail(404, 'NOT_FOUND', 'Not found');
+    res.json({ unitId: row!.location_id, name: row!.name, locationName: row!.name });
+  }));
+
   router.get('/unit/requests', roles('Requester', 'Receiver'), wrap(async (req, res) => {
     const rows = (await db.query<RequestRow>(`${REQUEST_SELECT} AND r.location_id = $1 ORDER BY r.requested_at DESC LIMIT 200`, [req.gp2!.scope.unit])).rows;
-    res.json({ items: rows.map(requestDto) });
+    res.json({ items: rows.map(requestDto), truncated: rows.length === 200 });
   }));
 
   const ownRequest = async (req: Req) => {
@@ -189,7 +196,17 @@ export function phase01Routes(router: Router, c: Phase01Context) {
 
   router.get('/unit/requests/:id', roles('Requester', 'Receiver'), wrap(async (req, res) => {
     const r = await ownRequest(req);
-    res.json({ ...requestDto(r), timeline: await timeline(db, r.request_id), shipments: await requestShipments(db, r.request_id) });
+    const orders = (await db.query<{ po_id: string; status: string; expected_date: string | null }>(
+      `SELECT DISTINCT o.po_id, o.status,
+          CASE WHEN o.supplier_accepted AND EXISTS (
+            SELECT 1 FROM operations op WHERE op.kind = 'RespondToPurchaseOrder' AND op.ref_type = 'po' AND op.ref_id = o.po_id
+              AND op.state = 'committed' AND op.ledger_args->>'accept' = 'true' AND op.ledger_args ? 'expectedDate'
+          ) THEN o.expected_date::text ELSE NULL END AS expected_date
+        FROM purchase_needs n JOIN purchase_order_needs l ON l.need_id = n.need_id
+        JOIN purchase_orders o ON o.po_id = l.po_id
+        WHERE n.request_id = $1 ORDER BY o.po_id`, [r.request_id])).rows;
+    res.json({ ...requestDto(r), timeline: await timeline(db, r.request_id), shipments: await requestShipments(db, r.request_id),
+      purchaseOrders: orders.map(o => ({ poId: o.po_id, status: o.status, expectedDate: o.expected_date })) });
   }));
 
   router.post('/unit/requests', roles('Requester'), wrap(async (req, res) => {
@@ -251,7 +268,7 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     if (typeof f.to === 'string' && DATE.test(f.to)) add("r.requested_at < ?::date + interval '1 day'", f.to);
     if (f.pendingAction === 'true') where.push('r.pending_action IS NOT NULL');
     const rows = (await db.query<RequestRow>(`${REQUEST_SELECT} ${where.map(w => `AND ${w}`).join(' ')} ORDER BY r.requested_at DESC LIMIT 500`, args)).rows;
-    res.json({ items: rows.map(requestDto) });
+    res.json({ items: rows.map(requestDto), truncated: rows.length === 500 });
   }));
 
   const anyRequest = async (req: Req) => { const r = await loadRequest(db, String(req.params.id)); if (!r) fail(404, 'NOT_FOUND', 'Not found'); return r!; };
@@ -468,11 +485,11 @@ export function phase01Routes(router: Router, c: Phase01Context) {
   }));
 
   router.get('/ops/purchase-needs', roles('Warehouse', 'Management', 'Procurement', 'Auditor'), wrap(async (req, res) => {
-    const rows = (await db.query<{ need_id: string; part_id: string; name: string; location_id: string; qty: number; unordered_qty: number; on_order_qty: number; delivered_qty: number; closed_qty: number; source: string; request_id: string | null; status: string; raised_by: string | null }>(
-      `SELECT n.need_id, n.part_id, p.name, n.location_id, n.qty, n.unordered_qty, n.on_order_qty, n.delivered_qty, n.closed_qty, n.source, n.request_id, n.status, n.raised_by
+    const rows = (await db.query<{ need_id: string; part_id: string; name: string; location_id: string; qty: number; unordered_qty: number; on_order_qty: number; delivered_qty: number; closed_qty: number; source: string; request_id: string | null; status: string; raised_by: string | null; ledger_block: string; ledger_tx_index: number }>(
+      `SELECT n.need_id, n.part_id, p.name, n.location_id, n.qty, n.unordered_qty, n.on_order_qty, n.delivered_qty, n.closed_qty, n.source, n.request_id, n.status, n.raised_by, n.ledger_block, n.ledger_tx_index
          FROM purchase_needs n JOIN parts p ON p.part_id = n.part_id WHERE ($1::text IS NULL OR n.status = $1) ORDER BY n.need_id DESC LIMIT 500`, [typeof req.query.status === 'string' ? req.query.status : null])).rows;
     res.json({ items: rows.map(r => ({ needId: r.need_id, partId: r.part_id, partName: r.name, locationId: r.location_id, qty: r.qty, unordered: r.unordered_qty, onOrder: r.on_order_qty,
-      delivered: r.delivered_qty, closed: r.closed_qty, source: r.source, requestId: r.request_id, status: r.status })) });
+      delivered: r.delivered_qty, closed: r.closed_qty, source: r.source, requestId: r.request_id, status: r.status, lastLedgerPosition: String(r.ledger_block).padStart(20, '0') + ':' + String(r.ledger_tx_index).padStart(10, '0') })), truncated: rows.length === 500 });
   }));
 
   // ---- Verify (P1-12) -----------------------------------------------------------------------------------------

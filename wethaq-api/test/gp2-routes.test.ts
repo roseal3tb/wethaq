@@ -204,3 +204,31 @@ describe('P0-18 operations and events', () => {
     server.close();
   });
 });
+
+it('Parity SSE: never sends another user or portal event; reconciliation only reaches Ops supervisors', async () => {
+  const uid = async (email: string) => (await db.query<{user_id:string}>('SELECT user_id FROM users WHERE email=$1',[email])).rows[0].user_id;
+  const users = { mgt:await uid('management@wethaq.demo'), wh:await uid('dispatcher@wethaq.demo'), unit:await uid('unit@wethaq.demo') };
+  const last = (await db.query<{seq:string}>('SELECT COALESCE(max(seq),0) AS seq FROM gp2_events')).rows[0].seq;
+  const add = async (portal:string,userId:string,kind:string) => Number((await db.query<{seq:string}>("INSERT INTO gp2_events(portal,user_id,kind,payload) VALUES ($1,$2,$3,'{\"state\":\"committed\"}') RETURNING seq",[portal,userId,kind])).rows[0].seq);
+  const wh=await add('ops',users.wh,'operation');
+  const other=await add('ops',users.mgt,'operation');
+  const unit=await add('unit',users.unit,'operation');
+  const recWh=await add('ops',users.wh,'reconciliation');
+  const recUnit=await add('unit',users.unit,'reconciliation');
+  const server=app.listen(0); const base=`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1`;
+  const read=async(who:string,portal:string)=>{
+    const ctrl=new AbortController(); const timer=setTimeout(()=>ctrl.abort(),500); let text='';
+    try {
+      const r=await fetch(`${base}/${portal}/events`,{headers:{...bearer(who),'Last-Event-ID':last},signal:ctrl.signal});
+      expect(r.status).toBe(200); const reader=r.body!.getReader(); const dec=new TextDecoder();
+      for (;;) {const {value,done}=await reader.read();if(done)break;text+=dec.decode(value);}
+    } catch(e) { if ((e as Error).name!=='AbortError') throw e; } finally {clearTimeout(timer); ctrl.abort();}
+    return [...text.matchAll(/^id: (\d+)$/gm)].map(m=>Number(m[1]));
+  };
+  try {
+    expect(await read('wh','ops')).toEqual([wh]);
+    expect(await read('unit','unit')).toEqual([unit]);
+    expect(await read('mgt','ops')).toEqual([other,recWh,recUnit]);
+    expect((await request(app).get('/api/v1/unit/events').set(bearer('wh'))).status).toBe(403);
+  } finally {server.close();}
+});

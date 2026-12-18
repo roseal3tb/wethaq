@@ -235,3 +235,42 @@ describe('projection and per-block check', () => {
     expect(await verifyTypedProjection(db)).toEqual([]);
   });
 });
+
+describe('Parity: carrier directory, profiles and scoped lists', () => {
+  it('returns current carrier only; directory counters are scoped by carrier and role', async () => {
+    const one=await get('car1','/delivery/profile?carrierId=CAR-2');
+    expect(one.status).toBe(200); expect(one.body).toMatchObject({carrierId:'CAR-1',active:true});
+    expect((await get('car2','/delivery/profile')).body.carrierId).toBe('CAR-2');
+    expect((await get('unit','/delivery/profile')).status).toBe(403);
+    const rows=await get('wh','/ops/carriers');
+    expect(rows.status).toBe(200); expect(rows.body.items.find((x:any)=>x.carrierId==='CAR-1')).toMatchObject({openAssignments:expect.any(Number),lastActivity:expect.any(String)});
+    expect((await get('car1','/ops/carriers')).status).toBe(403);
+    expect((await get('rcvDC','/unit/profile')).body.unitId).toBe('LOC-DC');
+    const unit=await get('rcv','/unit/shipments');
+    expect(unit.body.truncated).toBe(false);
+    expect((await get('car1','/unit/shipments')).status).toBe(403);
+    expect((await get('rcv','/unit/discrepancies')).body.truncated).toBe(false);
+    expect((await get('car1','/unit/discrepancies')).status).toBe(403);
+    expect((await get('car1','/delivery/assignments')).body.truncated).toBe(false);
+    expect((await get('rcv','/delivery/assignments')).status).toBe(403);
+    const shipments=unit.body.items;
+    if (shipments.length) expect((await get('rcvDC',`/unit/requests/${shipments[0].requestId}`)).status).toBe(404);
+  });
+  it('retains the existing shipment, assignment and discrepancy caps', async () => {
+    const cases = [
+      {table:'gp2_shipments', id:'shipment_id', where:"direction='outbound' AND to_ref='LOC-DS' AND carrier_id='CAR-1'", routes:[['wh','/ops/shipments'],['rcv','/unit/shipments'],['car1','/delivery/assignments']]},
+      {table:'discrepancies', id:'discrepancy_id', where:"direction='outbound' AND location_id='LOC-DS'", routes:[['wh','/ops/discrepancies'],['rcv','/unit/discrepancies']]}
+    ];
+    for (const c of cases) {
+      for (const [who,path] of c.routes) expect((await get(who,path)).body.truncated).toBe(false);
+      await db.query(`INSERT INTO ${c.table} SELECT (jsonb_populate_record(NULL::${c.table}, to_jsonb(r) || jsonb_build_object('${c.id}','CAP-P4-'||g))).*
+        FROM (SELECT * FROM ${c.table} WHERE ${c.where} LIMIT 1) r CROSS JOIN generate_series(1,501) g`);
+      try {
+        for (const [who,path] of c.routes) {
+          const result=await get(who,path);
+          expect(result.body.items.filter((x:any)=>!x.legacy)).toHaveLength(500); expect(result.body.truncated).toBe(true);
+        }
+      } finally { await db.query(`DELETE FROM ${c.table} WHERE ${c.id} LIKE 'CAP-P4-%'`); }
+    }
+  });
+});

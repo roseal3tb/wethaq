@@ -229,3 +229,66 @@ describe('projection and per-block check', () => {
     expect(r.blocks).toBeGreaterThan(20);
   });
 });
+
+describe('Parity: supplier directory, scoped profile, linked purchase orders', () => {
+  it('exposes the own supplier profile, and an authorized Operations directory', async () => {
+    const one = await get('sup1','/supplier/profile?supplierId=SUP-2');
+    expect(one.status).toBe(200); expect(one.body).toMatchObject({supplierId:'SUP-1',active:true});
+    expect((await get('sup2','/supplier/profile')).body.supplierId).toBe('SUP-2');
+    expect((await get('wh','/supplier/profile')).status).toBe(403);
+    const directory = await get('proc','/ops/suppliers');
+    expect(directory.status).toBe(200);
+    expect(directory.body.items.find((s: any)=>s.supplierId==='SUP-1')).toMatchObject({active:true,openOrders:expect.any(Number),lastActivity:expect.any(String)});
+    expect((await get('sup1','/ops/suppliers')).status).toBe(403);
+    for (const path of ['/ops/purchase-needs','/ops/purchase-orders','/ops/inbound-shipments','/ops/discrepancies']) {
+      expect((await get('wh',path)).body.truncated).toBe(false);
+      expect((await get('sup1',path)).status).toBe(403);
+    }
+    for (const path of ['/supplier/purchase-orders','/supplier/shipments']) {
+      expect((await get('sup1',path)).body.truncated).toBe(false);
+      expect((await get('wh',path)).status).toBe(403);
+    }
+  });
+  it('retains the existing 500-row caps for purchase needs, orders and inbound shipments', async () => {
+    // Clone projection rows in this isolated test DB only; these are not transactions or ledger evidence.
+    const cases = [
+      {table:'purchase_needs', id:'need_id', where:"TRUE", extra:" || jsonb_build_object('source_alert_id',NULL)", routes:[['wh','/ops/purchase-needs']]},
+      {table:'purchase_orders', id:'po_id', where:"supplier_id='SUP-1'", extra:"", routes:[['proc','/ops/purchase-orders'],['sup1','/supplier/purchase-orders']]},
+      {table:'gp2_shipments', id:'shipment_id', where:"direction='inbound' AND from_ref='SUP-1'", extra:"", routes:[['wh','/ops/inbound-shipments'],['sup1','/supplier/shipments']]}
+    ];
+    for (const c of cases) {
+      for (const [who,path] of c.routes) expect((await get(who,path)).body.truncated).toBe(false);
+      await db.query(`INSERT INTO ${c.table} SELECT (jsonb_populate_record(NULL::${c.table}, to_jsonb(r) || jsonb_build_object('${c.id}','CAP-P3-'||g)${c.extra})).*
+          FROM (SELECT * FROM ${c.table} WHERE ${c.where} LIMIT 1) r CROSS JOIN generate_series(1,501) g`);
+      try {
+        for (const [who,path] of c.routes) {
+          const result=await get(who,path);
+          expect(result.body.items).toHaveLength(500); expect(result.body.truncated).toBe(true);
+        }
+      } finally { await db.query(`DELETE FROM ${c.table} WHERE ${c.id} LIKE 'CAP-P3-%'`); }
+    }
+  });
+  it('links zero, one and two orders and only dates explicitly supplied by the accepting supplier', async () => {
+    await db.query("UPDATE parts SET serialized=false WHERE part_id='SP-003'");
+    expect((await put('mgt','/ops/policies/LOC-DS/SP-003',{authorized:true,monthlyQuota:100,validFrom:'2026-01-01'})).status).toBe(200);
+    await ok('wh','/ops/inventory/opening-stock',{partId:'SP-003',locationId:'LOC-CW',onHand:1,source:'Synthetic parity test opening count'},201);
+    const s=await ok('unit','/unit/requests',{partId:'SP-003',quantity:3,priority:'Routine',reasonCode:'SCHEDULED_MAINTENANCE',reason:'Synthetic linked orders test case'},201);
+    const rid=s.result.requestId;
+    await ok('mgt',`/ops/requests/${rid}/approval`,{approvedQty:3});
+    const linked = async () => (await get('unit',`/unit/requests/${rid}`)).body.purchaseOrders;
+    expect(await linked()).toEqual([]);
+    const nid=(await get('proc','/ops/purchase-needs')).body.items.find((n:any)=>n.requestId===rid).needId;
+    await ok('mgt2',`/ops/purchase-needs/${nid}/decision`,{approve:true,reason:NOTE});
+    const date=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
+    const issue=()=>ok('proc','/ops/purchase-orders',{supplierId:'SUP-1',partId:'SP-003',needs:[{needId:nid,qty:1}],expectedDate:date},201);
+    const one=(await issue()).result.poId;
+    expect(await linked()).toEqual([{poId:one,status:'Issued',expectedDate:null}]);
+    await ok('sup1',`/supplier/purchase-orders/${one}/response`,{accept:true});
+    expect(await linked()).toEqual([{poId:one,status:'Accepted',expectedDate:null}]);
+    const two=(await issue()).result.poId;
+    await ok('sup1',`/supplier/purchase-orders/${two}/response`,{accept:true,expectedDate:date});
+    expect(await linked()).toEqual([{poId:one,status:'Accepted',expectedDate:null},{poId:two,status:'Accepted',expectedDate:date}]);
+    expect((await get('unit','/unit/requests/NOT-OWNED')).status).toBe(404);
+    expect((await get('sup1',`/unit/requests/${rid}`)).status).toBe(403);
+  });
+});

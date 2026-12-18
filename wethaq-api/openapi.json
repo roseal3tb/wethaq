@@ -5308,6 +5308,138 @@
         ]
       }
     },
+    "/v1/unit/profile": {
+      "get": {
+        "summary": "Own unit profile (Requester, Receiver)",
+        "tags": [
+          "GP2 requests"
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped party profile"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/ops/profile": {
+      "get": {
+        "summary": "Operations profile; configured warehouse only for inventory readers",
+        "tags": [
+          "GP2 requests"
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped party profile"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/supplier/profile": {
+      "get": {
+        "summary": "Own supplier profile (Supplier)",
+        "tags": [
+          "GP2 requests"
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped party profile"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/delivery/profile": {
+      "get": {
+        "summary": "Own carrier profile (Delivery)",
+        "tags": [
+          "GP2 requests"
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped party profile"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/ops/catalog": {
+      "get": {
+        "summary": "Read-only parts catalog and configured warehouse inventory (Warehouse, Management, Procurement, Auditor)",
+        "tags": [
+          "GP2 requests"
+        ],
+        "responses": {
+          "200": {
+            "description": "{warehouseId, items, truncated}"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/unit/requests": {
       "get": {
         "summary": "The unit's own requests (Requester, Receiver)",
@@ -5316,7 +5448,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{items}"
+            "description": "{items, truncated}; true at an existing result cap"
           },
           "401": {
             "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
@@ -5432,7 +5564,7 @@
     },
     "/v1/unit/requests/{id}": {
       "get": {
-        "summary": "One of the unit's requests: status, pendingAction, the seven quantities and the timeline; another unit's is 404",
+        "summary": "One of the unit's requests: status, pendingAction, the seven quantities, timeline, and linked purchase orders; another unit's is 404",
         "tags": [
           "GP2 requests"
         ],
@@ -5690,7 +5822,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{items}"
+            "description": "{items, truncated}; true at an existing result cap"
           },
           "401": {
             "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
@@ -6695,7 +6827,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{items}"
+            "description": "{items, truncated}; true at an existing result cap"
           },
           "401": {
             "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
@@ -6719,7 +6851,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{items}"
+            "description": "{items, truncated}; true at an existing result cap"
           },
           "401": {
             "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
@@ -6837,7 +6969,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{items}"
+            "description": "{items, truncated}; true at an existing result cap"
           },
           "401": {
             "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
@@ -7309,7 +7441,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Read"
+            "description": "{items, truncated}; true at an existing result cap"
           },
           "401": {
             "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
@@ -7485,7 +7617,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Read"
+            "description": "{items, truncated}; true at an existing result cap"
           },
           "401": {
             "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
@@ -7682,7 +7814,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Read"
+            "description": "{items, truncated}; true at an existing result cap"
           },
           "401": {
             "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
@@ -7869,7 +8001,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Read"
+            "description": "{items, truncated}; true at an existing result cap"
           },
           "401": {
             "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
@@ -8110,7 +8242,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Read"
+            "description": "{items, truncated}; true at an existing result cap"
           },
           "401": {
             "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
@@ -8395,7 +8527,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Read"
+            "description": "{items, truncated}; true at an existing result cap"
           },
           "401": {
             "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
@@ -8592,7 +8724,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Read"
+            "description": "{items, truncated}; true at an existing result cap"
           },
           "401": {
             "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
@@ -8619,7 +8751,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Read"
+            "description": "{items, truncated}; true at an existing result cap"
           },
           "401": {
             "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"

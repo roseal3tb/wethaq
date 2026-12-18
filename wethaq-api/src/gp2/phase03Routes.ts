@@ -253,9 +253,24 @@ export function phase03Routes(router: Router, c: Phase01Context) {
   }));
 
   // ---- Purchase orders (CC-15) ----------------------------------------------------------------------------------
+  router.get('/supplier/profile', roles('Supplier'), wrap(async (req, res) => {
+    const row = (await db.query<{ supplier_id: string; name: string; active: boolean }>(
+      'SELECT supplier_id, name, active FROM suppliers WHERE supplier_id = $1', [supplierOf(req)])).rows[0];
+    if (!row) fail(404, 'NOT_FOUND', 'Not found');
+    res.json({ supplierId: row!.supplier_id, name: row!.name, active: row!.active });
+  }));
+
   router.get('/ops/suppliers', roles('Procurement', 'Management', 'Warehouse', 'Auditor'), wrap(async (_req, res) => {
-    const rows = (await db.query<{ supplier_id: string; name: string; active: boolean }>('SELECT supplier_id, name, active FROM suppliers ORDER BY supplier_id')).rows;
-    res.json({ items: rows.map(s => ({ supplierId: s.supplier_id, name: s.name, active: s.active })) });
+    const rows = (await db.query<{ supplier_id: string; name: string; active: boolean; open_orders: number; last_activity: string | null }>(
+      `SELECT s.supplier_id, s.name, s.active,
+        (SELECT count(*)::int FROM purchase_orders o WHERE o.supplier_id = s.supplier_id AND o.status NOT IN ('Closed', 'Declined')) AS open_orders,
+        GREATEST(
+          (SELECT max(o.issued_at) FROM purchase_orders o WHERE o.supplier_id = s.supplier_id),
+          (SELECT max(sh.dispatched_at) FROM gp2_shipments sh WHERE sh.direction = 'inbound' AND sh.from_ref = s.supplier_id),
+          (SELECT max(op.resolved_at) FROM operations op JOIN purchase_orders o ON op.ref_type = 'po' AND op.ref_id = o.po_id WHERE o.supplier_id = s.supplier_id AND op.state = 'committed'),
+          (SELECT max(op.resolved_at) FROM operations op JOIN gp2_shipments sh ON op.ref_type = 'shp' AND op.ref_id = sh.shipment_id WHERE sh.direction = 'inbound' AND sh.from_ref = s.supplier_id AND op.state = 'committed')
+        ) AS last_activity FROM suppliers s ORDER BY s.supplier_id`)).rows;
+    res.json({ items: rows.map(s => ({ supplierId: s.supplier_id, name: s.name, active: s.active, openOrders: s.open_orders, lastActivity: iso(s.last_activity) })) });
   }));
 
   router.post('/ops/purchase-orders', roles('Procurement'), wrap(async (req, res) => {
@@ -281,7 +296,7 @@ export function phase03Routes(router: Router, c: Phase01Context) {
   router.get('/ops/purchase-orders', roles('Procurement', 'Management', 'Warehouse', 'Auditor'), wrap(async (req, res) => {
     const status = typeof req.query.status === 'string' ? req.query.status : null;
     const rows = (await db.query<PoRow>(`${PO_SELECT} WHERE ($1::text IS NULL OR o.status = $1) ORDER BY o.issued_at DESC LIMIT 500`, [status])).rows;
-    res.json({ items: rows.map(poDto) });
+    res.json({ items: rows.map(poDto), truncated: rows.length === 500 });
   }));
 
   router.get('/ops/purchase-orders/:id', roles('Procurement', 'Management', 'Warehouse', 'Auditor'), wrap(async (req, res) => {
@@ -294,7 +309,8 @@ export function phase03Routes(router: Router, c: Phase01Context) {
   // ---- Inbound receipt (CC-22) ----------------------------------------------------------------------------------
   router.get('/ops/inbound-shipments', roles('Warehouse', 'Management', 'Procurement', 'Auditor'), wrap(async (req, res) => {
     const open = req.query.open === 'true';
-    res.json({ items: await inboundShipments(db, open ? 'AND s.awaiting_qty > 0' : '', []) });
+    const items = await inboundShipments(db, open ? 'AND s.awaiting_qty > 0' : '', []);
+    res.json({ items, truncated: items.length === 500 });
   }));
 
   router.get('/ops/inbound-shipments/:id', roles('Warehouse', 'Management', 'Procurement', 'Auditor'), wrap(async (req, res) => {
@@ -333,7 +349,8 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     if (typeof req.query.direction === 'string') { args.push(req.query.direction); where += ` AND d.direction = $${args.length}`; }
     if (req.query.status === 'open') where += " AND d.status <> 'Resolved'";
     else if (typeof req.query.status === 'string') { args.push(req.query.status); where += ` AND d.status = $${args.length}`; }
-    res.json({ items: await discrepancyRows(db, where, args) });
+    const items = await discrepancyRows(db, where, args);
+    res.json({ items, truncated: items.length === 500 });
   }));
 
   router.get('/ops/discrepancies/:id', roles('Management', 'Warehouse', 'Procurement', 'Auditor'), wrap(async (req, res) => {
@@ -390,7 +407,7 @@ export function phase03Routes(router: Router, c: Phase01Context) {
 
   router.get('/supplier/purchase-orders', roles('Supplier'), wrap(async (req, res) => {
     const rows = (await db.query<PoRow>(`${PO_SELECT} WHERE o.supplier_id = $1 ORDER BY o.issued_at DESC LIMIT 500`, [supplierOf(req)])).rows;
-    res.json({ items: rows.map(o => { const { issuedBy: _i, ...dto } = poDto(o); return dto; }) });
+    res.json({ items: rows.map(o => { const { issuedBy: _i, ...dto } = poDto(o); return dto; }), truncated: rows.length === 500 });
   }));
 
   router.get('/supplier/purchase-orders/:id', roles('Supplier'), wrap(async (req, res) => {
@@ -440,7 +457,8 @@ export function phase03Routes(router: Router, c: Phase01Context) {
   }));
 
   router.get('/supplier/shipments', roles('Supplier'), wrap(async (req, res) => {
-    res.json({ items: await inboundShipments(db, 'AND s.from_ref = $1', [supplierOf(req)]) });
+    const items = await inboundShipments(db, 'AND s.from_ref = $1', [supplierOf(req)]);
+    res.json({ items, truncated: items.length === 500 });
   }));
 
   router.get('/supplier/shipments/:id', roles('Supplier'), wrap(async (req, res) => {
