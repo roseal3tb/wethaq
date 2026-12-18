@@ -5,7 +5,7 @@
  * form only shows the choices the matrix allows.
  */
 import React, { useMemo, useState } from 'react';
-import { ErrorBanner } from './components';
+import { ErrorBanner, TableRegion } from './components';
 import { usePortal } from './context';
 import { PortalApiError } from './api';
 import { PORTAL_LABEL, adminApi, roleChoices, type Access, type Account, type Scope, type Scopes, type Ref } from './admin';
@@ -43,7 +43,7 @@ export function AdminUsers() {
       <section className="gp2-panel" aria-labelledby="users-title">
         <h2 id="users-title">Accounts</h2>
         {users.error && <ErrorBanner status={users.error.status} body={users.error.body} />}
-        {!users.data ? <Loading /> : <table className="gp2-table">
+        {!users.data ? <Loading /> : <TableRegion label="User accounts table"><table className="gp2-table">
           <caption className="gp2-sr">Accounts with their portal, roles, scope and status</caption>
           <thead><tr><th scope="col">Account</th><th scope="col">Portal</th><th scope="col">Roles</th><th scope="col">Scope</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
           <tbody>{users.data.map(a => <React.Fragment key={a.id}>
@@ -62,7 +62,7 @@ export function AdminUsers() {
               <EditAccount account={a} scopes={scopes.data} onSaved={() => { reload(); }} onReset={p => setSecret({ email: a.email, password: p })} />
             </td></tr>}
           </React.Fragment>)}</tbody>
-        </table>}
+        </table></TableRegion>}
       </section>
     </>
   );
@@ -174,9 +174,9 @@ export function AuditPage() {
 
 function PermissionChanges({ events }: { events: ReturnType<typeof usePortal>['events'] }) {
   const list = useLoad(() => adminApi.changes(), events);
-  return <section className="gp2-panel" aria-labelledby="pc-title" tabIndex={0}><h2 id="pc-title">Permission changes</h2>
+  return <section className="gp2-panel" aria-labelledby="pc-title"><h2 id="pc-title">Permission changes</h2>
     {list.error && <ErrorBanner status={list.error.status} body={list.error.body} />}
-    {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No account changes yet.</p> : <table className="gp2-table">
+    {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No account changes yet.</p> : <TableRegion label="Permission changes table"><table className="gp2-table">
       <caption className="gp2-sr">Account and role changes, newest first</caption>
       <thead><tr><th scope="col">When</th><th scope="col">By</th><th scope="col">Account</th><th scope="col">Change</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
       <tbody>{list.data.map(c => <tr key={c.id}>
@@ -184,7 +184,7 @@ function PermissionChanges({ events }: { events: ReturnType<typeof usePortal>['e
         <td>{c.action === 'reset_password' ? 'Temporary password issued' : c.action === 'create' ? 'Account created' : 'Access changed'}</td>
         <td>{c.action === 'reset_password' ? '—' : accessText(c.before)}</td><td>{c.action === 'reset_password' ? 'Must change password' : accessText(c.after)}</td>
       </tr>)}</tbody>
-    </table>}
+    </table></TableRegion>}
   </section>;
 }
 
@@ -192,36 +192,36 @@ function AuditLog({ events }: { events: ReturnType<typeof usePortal>['events'] }
   const [action, setAction] = useState('');
   const [applied, setApplied] = useState('');
   const list = useLoad(() => adminApi.log(applied || undefined), events, [applied]);
-  return <section className="gp2-panel" aria-labelledby="al-title" tabIndex={0}><h2 id="al-title">Audit log</h2>
+  return <section className="gp2-panel" aria-labelledby="al-title"><h2 id="al-title">Audit log</h2>
     <form className="gp2-inline-form" onSubmit={e => { e.preventDefault(); setApplied(action.trim()); }}>
       <label htmlFor="al-action">Action starts with</label>
       <input id="al-action" value={action} onChange={e => setAction(e.target.value)} placeholder="gp2.admin" pattern="[a-z0-9_.]*" />
       <button type="submit" className="gp2-btn gp2-btn-secondary">Filter</button>
     </form>
     {list.error && <ErrorBanner status={list.error.status} body={list.error.body} />}
-    {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No entries.</p> : <table className="gp2-table">
+    {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No entries.</p> : <TableRegion label="Application audit log table"><table className="gp2-table">
       <caption className="gp2-sr">Application audit log, newest first</caption>
       <thead><tr><th scope="col">When</th><th scope="col">User</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Outcome</th></tr></thead>
       <tbody>{list.data.map(e => <tr key={e.id}><td>{fmtDate(e.at)}</td><td><code>{e.userId ?? '—'}</code></td><td><code>{e.action}</code></td><td>{e.target ?? '—'}</td><td>{e.outcome}</td></tr>)}</tbody>
-    </table>}
+    </table></TableRegion>}
   </section>;
 }
 
 function LedgerRecords({ events }: { events: ReturnType<typeof usePortal>['events'] }) {
   const [outcome, setOutcome] = useState<'' | 'committed' | 'rejected'>('');
   const list = useLoad(() => adminApi.records(outcome || undefined), events, [outcome]);
-  return <section className="gp2-panel" aria-labelledby="lr-title" tabIndex={0}><h2 id="lr-title">Ledger records</h2>
+  return <section className="gp2-panel" aria-labelledby="lr-title"><h2 id="lr-title">Ledger records</h2>
     <fieldset className="gp2-radios"><legend>Outcome</legend>
       {([['', 'All'], ['committed', 'Committed'], ['rejected', 'Rejected']] as const).map(([v, l]) =>
         <label key={v} className="gp2-check"><input type="radio" name="lr-outcome" checked={outcome === v} onChange={() => setOutcome(v)} /> {l}</label>)}
     </fieldset>
     {list.error && <ErrorBanner status={list.error.status} body={list.error.body} />}
-    {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No records.</p> : <table className="gp2-table">
+    {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No records.</p> : <TableRegion label="Ledger records table"><table className="gp2-table">
       <caption className="gp2-sr">Committed and rejected ledger operations, newest first</caption>
       <thead><tr><th scope="col">When</th><th scope="col">Operation</th><th scope="col">Object</th><th scope="col">By</th><th scope="col">Outcome</th><th scope="col">Rule</th></tr></thead>
       <tbody>{list.data.map(r => <tr key={r.operationId}><td>{fmtDate(r.createdAt)}</td><td>{r.kind}</td><td>{r.refType} <code>{r.refId}</code></td>
         <td>{r.actorName ?? r.actorId}</td><td>{r.outcome === 'rejected' ? 'Rejected' : 'Committed'}</td><td>{r.rule ?? '—'}</td></tr>)}</tbody>
-    </table>}
+    </table></TableRegion>}
   </section>;
 }
 
@@ -230,18 +230,18 @@ function IntegrityFindings({ events }: { events: ReturnType<typeof usePortal>['e
   const [all, setAll] = useState(false);
   const list = useLoad(() => adminApi.findings(all), events, [all]);
   const short = (h: string | null) => h ? <code title={h}>{h.slice(0, 12)}…</code> : '—';
-  return <section className="gp2-panel" aria-labelledby="if-title" tabIndex={0}><h2 id="if-title">Integrity findings</h2>
+  return <section className="gp2-panel" aria-labelledby="if-title"><h2 id="if-title">Integrity findings</h2>
     <p className="gp2-muted">A finding means the hash on the ledger does not match the stored content, or the content is missing. The content is kept as found.</p>
     <fieldset className="gp2-radios"><legend>Show</legend>
       <label className="gp2-check"><input type="radio" name="if-status" checked={!all} onChange={() => setAll(false)} /> Open</label>
       <label className="gp2-check"><input type="radio" name="if-status" checked={all} onChange={() => setAll(true)} /> All</label>
     </fieldset>
     {list.error && <ErrorBanner status={list.error.status} body={list.error.body} />}
-    {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No findings.</p> : <table className="gp2-table">
+    {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No findings.</p> : <TableRegion label="Integrity findings table"><table className="gp2-table">
       <caption className="gp2-sr">Integrity findings, newest first</caption>
       <thead><tr><th scope="col">Detected</th><th scope="col">Object</th><th scope="col">Field</th><th scope="col">Finding</th><th scope="col">Ledger hash</th><th scope="col">Stored hash</th><th scope="col">By</th><th scope="col">Status</th></tr></thead>
       <tbody>{list.data.map(f => <tr key={f.findingId}><td>{fmtDate(f.detectedAt)}</td><td>{f.refType} <code>{f.refId}</code></td><td>{f.field}</td><td>{f.kind}</td>
         <td>{short(f.onchainHash)}</td><td>{short(f.offchainHash)}</td><td>{f.detectedBy}</td><td>{f.status}</td></tr>)}</tbody>
-    </table>}
+    </table></TableRegion>}
   </section>;
 }

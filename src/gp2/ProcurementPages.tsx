@@ -120,8 +120,8 @@ export function NeedDetailPage() {
         <dl className="gp2-facts"><dt>Quantity</dt><dd>{d.qty}</dd><dt>Unordered</dt><dd>{d.quantities.unordered}</dd><dt>On order</dt><dd>{d.quantities.onOrder}</dd>
           <dt>Delivered</dt><dd>{d.quantities.delivered}</dd><dt>Closed</dt><dd>{d.quantities.closed}{d.closeReason ? ` (${d.closeReason})` : ''}</dd>
           <dt>Raised by</dt><dd>{d.raisedBy ?? '—'}</dd><dt>Decided by</dt><dd>{d.decidedBy ?? '—'}</dd>{d.reason && <><dt>Reason</dt><dd>{d.reason}</dd></>}</dl>
-        {d.orders.length > 0 && <table className="gp2-table"><caption>Orders for this need</caption><thead><tr><th scope="col">Order</th><th scope="col">Supplier</th><th scope="col">Linked</th><th scope="col">Delivered</th><th scope="col">Returned</th><th scope="col">Order status</th></tr></thead>
-          <tbody>{d.orders.map(o => <tr key={o.poId}><td><Link to={`/portal/ops/purchase-orders/${o.poId}`}>{o.poId}</Link></td><td>{o.supplierId}</td><td>{o.qty}</td><td>{o.delivered}</td><td>{o.returned}</td><td>{o.status}</td></tr>)}</tbody></table>}
+        {d.orders.length > 0 && <TableRegion label="Orders for this need"><table className="gp2-table"><caption>Orders for this need</caption><thead><tr><th scope="col">Order</th><th scope="col">Supplier</th><th scope="col">Linked</th><th scope="col">Delivered</th><th scope="col">Returned</th><th scope="col">Order status</th></tr></thead>
+          <tbody>{d.orders.map(o => <tr key={o.poId}><td><Link to={`/portal/ops/purchase-orders/${o.poId}`}>{o.poId}</Link></td><td>{o.supplierId}</td><td>{o.qty}</td><td>{o.delivered}</td><td>{o.returned}</td><td>{o.status}</td></tr>)}</tbody></table></TableRegion>}
       </section>
       {showDecide && <DecideNeed id={d.needId} />}
       {showOrder && <>
@@ -259,17 +259,17 @@ export function PurchaseOrderDetail({ supplier = false }: { supplier?: boolean }
       {showShip && <ShipOrder po={d} />}
       <OrderFacts o={d} />
       {d.links && <section className="gp2-panel" aria-labelledby="ol-title"><h2 id="ol-title">Needs covered</h2>
-        <table className="gp2-table"><thead><tr><th scope="col">Need</th><th scope="col">Linked</th><th scope="col">Delivered</th><th scope="col">Returned</th><th scope="col">Open</th><th scope="col">Need status</th></tr></thead>
-          <tbody>{d.links.map(l => <tr key={l.needId}><td><Link to={`/portal/ops/purchase-needs/${l.needId}`}>{l.needId}</Link></td><td>{l.qty}</td><td>{l.delivered}</td><td>{l.returned}</td><td>{l.open}</td><td>{l.needStatus}</td></tr>)}</tbody></table>
+        <TableRegion label="Linked purchase needs"><table className="gp2-table"><thead><tr><th scope="col">Need</th><th scope="col">Linked</th><th scope="col">Delivered</th><th scope="col">Returned</th><th scope="col">Open</th><th scope="col">Need status</th></tr></thead>
+          <tbody>{d.links.map(l => <tr key={l.needId}><td><Link to={`/portal/ops/purchase-needs/${l.needId}`}>{l.needId}</Link></td><td>{l.qty}</td><td>{l.delivered}</td><td>{l.returned}</td><td>{l.open}</td><td>{l.needStatus}</td></tr>)}</tbody></table></TableRegion>
       </section>}
       <section className="gp2-panel" aria-labelledby="os-title"><h2 id="os-title">Shipments</h2>
         {d.shipments.length === 0 ? <p className="gp2-empty">Nothing shipped yet.</p> :
-          <table className="gp2-table"><thead><tr><th scope="col">Shipment</th><th scope="col">Shipped</th><th scope="col">Accepted</th><th scope="col">Rejected</th><th scope="col">Short</th><th scope="col">Awaiting</th><th scope="col">Status</th></tr></thead>
-            <tbody>{d.shipments.map(s => <tr key={s.shipmentId}><td>{supplier ? s.shipmentId : <Link to={`/portal/ops/inbound/${s.shipmentId}`}>{s.shipmentId}</Link>}</td><td>{s.shipped}</td><td>{s.accepted}</td><td>{s.rejected}</td><td>{s.shortDeclared}</td><td>{s.awaiting}</td><td>{s.status}</td></tr>)}</tbody></table>}
+          <TableRegion label="Purchase order shipments"><table className="gp2-table"><thead><tr><th scope="col">Shipment</th><th scope="col">Shipped</th><th scope="col">Accepted</th><th scope="col">Rejected</th><th scope="col">Short</th><th scope="col">Awaiting</th><th scope="col">Status</th></tr></thead>
+            <tbody>{d.shipments.map(s => <tr key={s.shipmentId}><td>{supplier ? s.shipmentId : <Link to={`/portal/ops/inbound/${s.shipmentId}`}>{s.shipmentId}</Link>}</td><td>{s.shipped}</td><td>{s.accepted}</td><td>{s.rejected}</td><td>{s.shortDeclared}</td><td>{s.awaiting}</td><td>{s.status}</td></tr>)}</tbody></table></TableRegion>}
       </section>
       {d.discrepancies.length > 0 && <section className="gp2-panel" aria-labelledby="od-title"><h2 id="od-title">Discrepancies</h2>
-        <table className="gp2-table"><thead><tr><th scope="col">Discrepancy</th><th scope="col">Type</th><th scope="col">Qty</th><th scope="col">Open</th><th scope="col">Status</th></tr></thead>
-          <tbody>{d.discrepancies.map(x => <tr key={x.discrepancyId}><td>{supplier ? x.discrepancyId : <Link to={`/portal/ops/discrepancies/${x.discrepancyId}`}>{x.discrepancyId}</Link>}</td><td>{x.type}</td><td>{x.qty}</td><td>{x.open}</td><td>{x.status}</td></tr>)}</tbody></table>
+        <TableRegion label="Purchase order discrepancies"><table className="gp2-table"><thead><tr><th scope="col">Discrepancy</th><th scope="col">Type</th><th scope="col">Qty</th><th scope="col">Open</th><th scope="col">Status</th></tr></thead>
+          <tbody>{d.discrepancies.map(x => <tr key={x.discrepancyId}><td>{supplier ? x.discrepancyId : <Link to={`/portal/ops/discrepancies/${x.discrepancyId}`}>{x.discrepancyId}</Link>}</td><td>{x.type}</td><td>{x.qty}</td><td>{x.open}</td><td>{x.status}</td></tr>)}</tbody></table></TableRegion>
       </section>}
     </>
   );
@@ -370,13 +370,13 @@ export function InboundDetailPage() {
       </section>
       {showReceive && <ReceiveForm d={d} />}
       {d.receipts.length > 0 && <section className="gp2-panel" aria-labelledby="ib-rc"><h2 id="ib-rc">Receipts</h2>
-        <table className="gp2-table"><thead><tr><th scope="col">No.</th><th scope="col">Accepted</th><th scope="col">Damaged</th><th scope="col">Short</th><th scope="col">Mismatch</th><th scope="col">Discrepancies</th><th scope="col">By</th><th scope="col">At</th></tr></thead>
+        <TableRegion label="Inbound receipts"><table className="gp2-table"><thead><tr><th scope="col">No.</th><th scope="col">Accepted</th><th scope="col">Damaged</th><th scope="col">Short</th><th scope="col">Mismatch</th><th scope="col">Discrepancies</th><th scope="col">By</th><th scope="col">At</th></tr></thead>
           <tbody>{d.receipts.map(r => <tr key={r.receiptNo}><td>{r.receiptNo}{r.final ? ' (final)' : ''}</td><td>{r.accepted}</td><td>{r.damaged}</td><td>{r.shortage}</td><td>{r.mismatch}</td>
-            <td>{r.discrepancyIds.map(x => <Link key={x} to={`/portal/ops/discrepancies/${x}`}>{x} </Link>)}</td><td>{r.receivedBy}</td><td>{fmtDate(r.receivedAt)}</td></tr>)}</tbody></table>
+            <td>{r.discrepancyIds.map(x => <Link key={x} to={`/portal/ops/discrepancies/${x}`}>{x} </Link>)}</td><td>{r.receivedBy}</td><td>{fmtDate(r.receivedAt)}</td></tr>)}</tbody></table></TableRegion>
       </section>}
       {d.serialized && <section className="gp2-panel" aria-labelledby="ib-sn"><h2 id="ib-sn">Serial numbers</h2>
-        <table className="gp2-table"><thead><tr><th scope="col">Serial</th><th scope="col">Now</th><th scope="col">History</th></tr></thead>
-          <tbody>{d.serials.map(x => <tr key={x.serialNo ?? '?'}><td>{x.serialNo ?? 'Unknown'}</td><td>{x.status}</td><td>{x.events.join(' → ')}</td></tr>)}</tbody></table>
+        <TableRegion label="Inbound serial history"><table className="gp2-table"><thead><tr><th scope="col">Serial</th><th scope="col">Now</th><th scope="col">History</th></tr></thead>
+          <tbody>{d.serials.map(x => <tr key={x.serialNo ?? '?'}><td>{x.serialNo ?? 'Unknown'}</td><td>{x.status}</td><td>{x.events.join(' → ')}</td></tr>)}</tbody></table></TableRegion>
       </section>}
     </>
   );
@@ -478,8 +478,8 @@ export function DiscrepancyDetailPage() {
         <dl className="gp2-facts"><dt>Quantity</dt><dd>{x.qty}</dd><dt>Resolved</dt><dd>{x.resolved}</dd><dt>Open</dt><dd><strong>{x.open}</strong></dd>{x.reason && <><dt>Reason</dt><dd>{x.reason}</dd></>}</dl>
         {x.expectedSerials.length > 0 && <p>Listed serials: {x.expectedSerials.map(s => `${s.serialNo ?? '?'}${s.resolved ? ' (resolved)' : ''}`).join(', ')}</p>}
         {x.presentedSerials.length > 0 && <p>Arrived but not listed: {x.presentedSerials.map(s => s.serialNo ?? '?').join(', ')}</p>}
-        {x.resolutions.length > 0 && <table className="gp2-table"><caption>Resolutions</caption><thead><tr><th scope="col">Resolution</th><th scope="col">Qty</th><th scope="col">Serials</th><th scope="col">By</th><th scope="col">At</th></tr></thead>
-          <tbody>{x.resolutions.map((r, i) => <tr key={i}><td>{r.resolution}</td><td>{r.qty}</td><td>{r.serials.join(', ')}</td><td>{r.by}</td><td>{fmtDate(r.at)}</td></tr>)}</tbody></table>}
+        {x.resolutions.length > 0 && <TableRegion label="Discrepancy resolutions"><table className="gp2-table"><caption>Resolutions</caption><thead><tr><th scope="col">Resolution</th><th scope="col">Qty</th><th scope="col">Serials</th><th scope="col">By</th><th scope="col">At</th></tr></thead>
+          <tbody>{x.resolutions.map((r, i) => <tr key={i}><td>{r.resolution}</td><td>{r.qty}</td><td>{r.serials.join(', ')}</td><td>{r.by}</td><td>{fmtDate(r.at)}</td></tr>)}</tbody></table></TableRegion>}
       </section>
       {showResolve && <ResolveForm d={x} />}
     </>

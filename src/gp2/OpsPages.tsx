@@ -241,14 +241,14 @@ export function Policies() {
       {editing && <PolicyForm key={`${editing.unitId}/${editing.partId}`} initial={editing} onClose={() => setEditing(null)} />}
       <section className="gp2-panel">
         {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No policies yet.</p> : (
-          <table className="gp2-table" data-testid="policies-table">
+          <TableRegion label="Policies by unit and part table"><table className="gp2-table" data-testid="policies-table">
             <caption className="gp2-sr">Policies by unit and part</caption>
             <thead><tr><th scope="col">Unit</th><th scope="col">Part</th><th scope="col">Authorized</th><th scope="col">Monthly quota</th><th scope="col">Valid</th>{manage && <th scope="col">Action</th>}</tr></thead>
             <tbody>{list.data.map(p => <tr key={`${p.unitId}/${p.partId}`}>
               <td>{p.unitId} · {p.unitName}</td><td>{p.partId} · {p.partName}</td><td>{p.authorized ? 'Yes' : 'No'}</td><td>{p.monthlyQuota}</td><td>{p.validFrom} → {p.validTo ?? 'open'}</td>
               {manage && <td><button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => setEditing(p)}>Edit</button></td>}
             </tr>)}</tbody>
-          </table>
+          </table></TableRegion>
         )}
       </section>
     </>
@@ -303,11 +303,11 @@ export function Settings() {
       <div className="gp2-title"><h1>Settings and reason codes</h1><p className="gp2-muted">System settings are saved in the database and audited; they are not ledger records. The warehouse is a ledger setting.</p></div>
       {settings.error && <ErrorBanner status={settings.error.status} body={settings.error.body} />}
       <section className="gp2-panel" aria-labelledby="set-title"><h2 id="set-title">System settings</h2>
-        {!settings.data ? <Loading /> : <table className="gp2-table"><caption className="gp2-sr">System settings</caption>
+        {!settings.data ? <Loading /> : <TableRegion label="System settings table"><table className="gp2-table"><caption className="gp2-sr">System settings</caption>
           <thead><tr><th scope="col">Setting</th><th scope="col">Value</th><th scope="col">Updated</th></tr></thead>
           <tbody>{settings.data.map(s => <tr key={s.key}><th scope="row">{SETTING_LABEL[s.key] ?? s.key}</th>
             <td>{manage && typeof s.value === 'number' ? <SettingEditor k={s.key} value={s.value} onSaved={() => void settings.reload()} /> : String(s.value)}</td><td>{fmtDate(s.updatedAt)}</td></tr>)}</tbody>
-        </table>}
+        </table></TableRegion>}
       </section>
       {manage && <WarehouseSetting />}
       <section className="gp2-panel" aria-labelledby="rc-title"><h2 id="rc-title">Reason codes</h2>
@@ -361,11 +361,11 @@ function ReasonCodes({ items, manage, reload }: { items: { code: string; label: 
   const [code, setCode] = useState(''); const [label, setLabel] = useState('');
   return (
     <>
-      <table className="gp2-table" data-testid="reason-codes"><caption className="gp2-sr">Reason codes</caption>
+      <TableRegion label="Reason codes table"><table className="gp2-table" data-testid="reason-codes"><caption className="gp2-sr">Reason codes</caption>
         <thead><tr><th scope="col">Code</th><th scope="col">Label</th><th scope="col">Active</th>{manage && <th scope="col">Action</th>}</tr></thead>
         <tbody>{items.map(c => <tr key={c.code}><td><code>{c.code}</code></td><td>{c.label}</td><td>{c.active ? 'Yes' : 'No'}</td>
           {manage && <td><button type="button" className="gp2-btn gp2-btn-secondary" disabled={d.busy} onClick={() => void d.run(() => requestsApi.patchReasonCode(c.code, { active: !c.active }).then(reload))}>{c.active ? 'Deactivate' : 'Activate'}</button></td>}</tr>)}</tbody>
-      </table>
+      </table></TableRegion>
       {manage && <form className="gp2-inline-form" onSubmit={e => { e.preventDefault(); void d.run(() => requestsApi.addReasonCode({ code, label }).then(() => { setCode(''); setLabel(''); reload(); })); }}>
         <label htmlFor="rc-code">New code</label><input id="rc-code" required pattern="[A-Z][A-Z0-9_]{2,39}" value={code} onChange={e => setCode(e.target.value.toUpperCase())} />
         <label htmlFor="rc-label">Label</label><input id="rc-label" required value={label} onChange={e => setLabel(e.target.value)} />
@@ -396,14 +396,14 @@ export function Inventory() {
 
 function StockTable({ items }: { items: StockRow[] }) {
   return (
-    <table className="gp2-table" data-testid="inventory-table"><caption className="gp2-sr">Stock by part and location</caption>
+    <TableRegion label="Stock by part and location table"><table className="gp2-table" data-testid="inventory-table"><caption className="gp2-sr">Stock by part and location</caption>
       <thead><tr><th scope="col">Part</th><th scope="col">Location</th><th scope="col">On hand</th><th scope="col">Reserved</th><th scope="col">Available</th><th scope="col">In transit</th><th scope="col">Waiting requests</th><th scope="col">Shortfall</th><th scope="col">On order</th><th scope="col">Inventory position</th><th scope="col">Quarantined</th><th scope="col">Opening</th></tr></thead>
       <tbody>{items.map(s => <tr key={`${s.partId}/${s.locationId}`}>
         <td>{s.partId} · {s.name}{s.serialized && <span className="gp2-badge">Serialized</span>}</td><td>{s.locationId}</td><td>{s.onHand}</td><td>{s.reserved}</td><td><strong>{s.available}</strong></td>
         <td>{s.inTransit}</td><td>{s.waitingRequests}{s.allocationPending && <span className="gp2-badge">Allocation pending</span>}</td>
         <td>{s.shortfall}</td><td>{s.onOrder}</td><td>{s.ip}</td><td>{s.quarantined}</td><td>{s.openingBalance ? `${s.openingBalance.qty} (opening balance)` : '—'}</td>
       </tr>)}</tbody>
-    </table>
+    </table></TableRegion>
   );
 }
 

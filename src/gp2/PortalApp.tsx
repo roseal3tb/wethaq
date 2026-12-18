@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { type LucideIcon, ArrowRight, Bell, Boxes, ChartLine, ChevronRight, CircleX, ClipboardCheck, ClipboardList, FilePlus2, LayoutGrid, ListTodo, LogOut, PackageCheck, PackageOpen, Radio, Scale, ScrollText, Settings2, ShieldCheck, ShoppingCart, TriangleAlert, Truck, Users } from 'lucide-react';
 import { PortalApiError, portalApi, portalSession, subscribeEvents, type PortalEvent, type PortalUser } from './api';
-import { ErrorBanner, NotAvailable, OperationCenter, OperationStatusCard } from './components';
+import { ErrorBanner, NotAvailable, OperationCenter, OperationStatusCard, TableRegion } from './components';
 import { ForecastAlertPage, ForecastAlerts, ForecastRunPage, Forecasts } from './ForecastPages';
 import { AssignmentDetail, DeliveryAssignments, UnitDiscrepancies, UnitShipmentDetail, UnitShipments } from './DeliveryPages';
 import { OPEN_STATES, PORTALS, PORTAL_NAME, newIdempotencyKey, type OperationView, type Portal } from './operation';
@@ -428,7 +428,7 @@ function Reconciliation() {
         <h2 id="recon-title">Open operations</h2>
         {checkNote && <p role="status" className="gp2-note">{checkNote}</p>}
         {items.length === 0 ? <p className="gp2-empty">No operations need reconciliation.</p> : (
-          <table className="gp2-table">
+          <TableRegion label="Operations requiring reconciliation"><table className="gp2-table">
             <caption className="gp2-sr">Operations in unknown or needs_reconciliation</caption>
             <thead><tr><th scope="col">Operation</th><th scope="col">Portal</th><th scope="col">Kind</th><th scope="col">State</th><th scope="col">Attempts</th><th scope="col">Started</th>{manage && <th scope="col">Actions</th>}</tr></thead>
             <tbody>
@@ -438,7 +438,7 @@ function Reconciliation() {
                 {manage && <td className="gp2-actions"><button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void check(i.operationId)}>Check</button><button type="button" className="gp2-btn gp2-btn-danger" onClick={() => setSelected(i.operationId)}>Void…</button></td>}
               </tr>)}
             </tbody>
-          </table>
+          </table></TableRegion>
         )}
       </section>
       {manage && selected && <VoidForm key={selected} target={selected} onDone={() => { void load(); }} onClose={() => setSelected(null)} events={events} />}

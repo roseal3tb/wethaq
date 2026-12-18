@@ -154,13 +154,13 @@ export function UnitShipmentDetail() {
       {showReceive && <ReceiveForm d={d} portal="unit" path={`/unit/shipments/${d.shipmentId}/receipts`}
         intro="Accepted units go to your unit's stock. Damaged units are held in quarantine. Short or wrong units open a discrepancy for Operations. You can receive before the carrier marks it delivered." />}
       {d.receipts.length > 0 && <section className="gp2-panel" aria-labelledby="us-rc"><h2 id="us-rc">Receipts</h2>
-        <table className="gp2-table"><thead><tr><th scope="col">No.</th><th scope="col">Accepted</th><th scope="col">Damaged</th><th scope="col">Short</th><th scope="col">Mismatch</th><th scope="col">Discrepancies</th><th scope="col">By</th><th scope="col">At</th></tr></thead>
+        <TableRegion label="Unit shipment receipts"><table className="gp2-table"><thead><tr><th scope="col">No.</th><th scope="col">Accepted</th><th scope="col">Damaged</th><th scope="col">Short</th><th scope="col">Mismatch</th><th scope="col">Discrepancies</th><th scope="col">By</th><th scope="col">At</th></tr></thead>
           <tbody>{d.receipts.map(r => <tr key={r.receiptNo}><td>{r.receiptNo}{r.final ? ' (final)' : ''}</td><td>{r.accepted}</td><td>{r.damaged}</td><td>{r.shortage}</td><td>{r.mismatch}</td>
-            <td>{r.discrepancyIds.join(', ') || '—'}</td><td>{r.receivedBy}</td><td>{fmtDate(r.receivedAt)}</td></tr>)}</tbody></table>
+            <td>{r.discrepancyIds.join(', ') || '—'}</td><td>{r.receivedBy}</td><td>{fmtDate(r.receivedAt)}</td></tr>)}</tbody></table></TableRegion>
       </section>}
       {d.serialized && <section className="gp2-panel" aria-labelledby="us-sn"><h2 id="us-sn">Serial numbers</h2>
-        <table className="gp2-table"><thead><tr><th scope="col">Serial</th><th scope="col">Now</th><th scope="col">History</th></tr></thead>
-          <tbody>{d.serials.map(x => <tr key={x.serialNo ?? '?'}><td>{x.serialNo ?? 'Unknown'}</td><td>{x.status}</td><td>{x.events.join(' → ')}</td></tr>)}</tbody></table>
+        <TableRegion label="Unit shipment serial history"><table className="gp2-table"><thead><tr><th scope="col">Serial</th><th scope="col">Now</th><th scope="col">History</th></tr></thead>
+          <tbody>{d.serials.map(x => <tr key={x.serialNo ?? '?'}><td>{x.serialNo ?? 'Unknown'}</td><td>{x.status}</td><td>{x.events.join(' → ')}</td></tr>)}</tbody></table></TableRegion>
       </section>}
     </>
   );

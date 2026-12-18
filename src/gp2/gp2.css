@@ -39,7 +39,7 @@ html[data-theme="dark"] .gp2-root{--g-ink:#E6ECF0;--g-muted:#AEBBC6;--g-bg:#1320
 .gp2-table{width:100%;border-collapse:collapse}.gp2-root .gp2-table th{color:var(--g-ink);background:var(--g-surface);font-size:12px;font-weight:700;letter-spacing:normal;text-transform:none}.gp2-root .gp2-table td{color:var(--g-ink);background:var(--g-surface)}.gp2-table th,.gp2-table td{text-align:left;padding:8px;border-bottom:1px solid var(--g-line);vertical-align:top}
 .gp2-table code{word-break:break-all}.gp2-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.gp2-form{display:flex;flex-direction:column;gap:8px}
 .gp2-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (max-width:760px){.gp2-main{padding:16px}.gp2-header{padding:12px 16px}.gp2-user{margin-left:0}.gp2-panel:has(.gp2-table){overflow-x:auto}}
+@media (max-width:760px){.gp2-main{padding:16px}.gp2-header{padding:12px 16px}.gp2-user{margin-left:0}}
 @media (prefers-reduced-motion:reduce){.gp2-root *{transition:none!important;animation:none!important}}
 /* Phase 01 screens */
 .gp2-root select{font:inherit;color:var(--g-ink);background:var(--g-surface);border:1px solid var(--g-muted);border-radius:8px;padding:9px 11px}
@@ -67,8 +67,6 @@ html[data-theme="dark"] .gp2-root{--g-ink:#E6ECF0;--g-muted:#AEBBC6;--g-bg:#1320
 @media (max-width:760px){.gp2-form-grid{grid-template-columns:1fr}.gp2-grid{grid-template-columns:1fr}}
 .gp2-root p a:not(.gp2-btn),.gp2-root dd a:not(.gp2-btn){text-decoration:underline}
 /* Fresh-install review (17 Dec). */
-/* Wide tables scroll inside their panel at every width, not only below 760px. */
-.gp2-panel:has(.gp2-table){overflow-x:auto}
 /* GP1 caps every td at 320px (src/styles.css); in GP2 a long cell with a badge then spilled over the next column. */
 .gp2-table td{max-width:none}
 /* Form grids: a checkbox, fieldset or problem list takes a whole row and a hint sits under its field, so every label stays beside its own field. */
@@ -179,7 +177,7 @@ html[data-theme="dark"] .gp2-user-chip{background:#0B1723;border:1px solid #3448
 .gp2-list-toolbar label{display:flex;flex-direction:column;gap:4px;max-width:100%;font-size:12px;font-weight:600}
 .gp2-list-toolbar input,.gp2-list-toolbar select{max-width:100%;min-width:0}
 .gp2-table-scroll{max-width:100%;min-width:0;overflow-x:auto;padding:3px}
-.gp2-panel:has(.gp2-table-scroll){overflow:hidden;min-width:0}
+.gp2-panel:has(.gp2-table-scroll){min-width:0}
 .gp2-linked-orders{border-top:1px solid var(--g-line);margin-top:12px;padding-top:12px;overflow-wrap:anywhere}
 .gp2-party-head{display:flex;gap:12px;align-items:center;margin-bottom:14px;min-width:0}
 .gp2-party-head .gp2-kpi-icon{flex:none;margin:0}

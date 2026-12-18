@@ -172,10 +172,10 @@ export function ShipmentDetailPage() {
       </section>
       <CarrierPanel s={s} />
       {s.serialized && <section className="gp2-panel" aria-labelledby="s-ser"><h2 id="s-ser">Serial numbers</h2>
-        <table className="gp2-table"><caption className="gp2-sr">Serial numbers in this shipment</caption>
+        <TableRegion label="Shipment serial numbers"><table className="gp2-table"><caption className="gp2-sr">Serial numbers in this shipment</caption>
           <thead><tr><th scope="col">Serial number</th><th scope="col">Movement</th><th scope="col">From</th><th scope="col">To</th></tr></thead>
           <tbody>{s.serials.map((x, i) => <tr key={i}><td>{x.serialNo ?? '(not known here)'}</td><td>{x.event}</td><td>{x.from ?? '—'}</td><td>{x.to ?? '—'}</td></tr>)}</tbody>
-        </table>
+        </table></TableRegion>
       </section>}
     </>
   );
@@ -185,12 +185,12 @@ export function ShipmentDetailPage() {
 export function RequestShipments({ items, portal }: { items: ShipmentSummary[] | undefined; portal: 'unit' | 'ops' }) {
   if (!items || items.length === 0) return <p className="gp2-empty">No shipments yet.</p>;
   return (
-    <table className="gp2-table" data-testid="request-shipments"><caption className="gp2-sr">Shipments of this request</caption>
+    <TableRegion label="Shipments of this request"><table className="gp2-table" data-testid="request-shipments"><caption className="gp2-sr">Shipments of this request</caption>
       <thead><tr><th scope="col">Shipment</th><th scope="col">Shipped</th><th scope="col">Awaiting receipt</th><th scope="col">Accepted</th><th scope="col">Status</th><th scope="col">Dispatched</th></tr></thead>
       <tbody>{items.map(s => <tr key={s.shipmentId}>
         <td>{portal === 'ops' ? <Link to={`/portal/ops/shipments/${s.shipmentId}`}>{s.shipmentId}</Link> : s.shipmentId}{s.serialized && <span className="gp2-badge">Serialized</span>}</td>
         <td>{s.shipped}</td><td>{s.awaiting}</td><td>{s.accepted}</td><td>{s.status}</td><td>{fmtDate(s.dispatchedAt)}</td>
       </tr>)}</tbody>
-    </table>
+    </table></TableRegion>
   );
 }
