@@ -34,7 +34,7 @@ test.describe.serial('procurement and supplier', () => {
 
   test('W-06: the Warehouse raises a need; M-04: the same account cannot decide, a second manager approves', async ({ page }) => {
     await signIn(page, 'ops', 'dispatcher@wethaq.demo');
-    await page.getByRole('link', { name: 'Needs' }).click();
+    await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'Needs', exact: true }).click();
     await axe(page, 'W-06');
     await page.getByLabel('Part').fill(PART);
     await page.getByLabel('Quantity').fill('3');
@@ -79,7 +79,7 @@ test.describe.serial('procurement and supplier', () => {
     await page.goto(`/portal/supplier/purchase-orders/${poId}`);
     await expect(page.getByText(/not available/i)).toBeVisible();
     await signIn(page, 'supplier', 'supplier1@wethaq.demo');
-    await page.getByRole('link', { name: 'Orders' }).click();
+    await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'Orders', exact: true }).click();
     await expect(page.getByTestId('orders-table')).toContainText(poId);
     await axe(page, 'S-01');
     await page.getByRole('link', { name: poId }).click();
@@ -89,7 +89,7 @@ test.describe.serial('procurement and supplier', () => {
     await page.reload();
     await page.getByRole('button', { name: 'Ship' }).click();
     await confirmed(page);
-    await page.getByRole('link', { name: 'My shipments' }).click();
+    await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'My shipments', exact: true }).click();
     const row = page.getByTestId('inbound-table').getByRole('row').filter({ hasText: poId });
     await expect(row).toBeVisible();
     shipmentId = (await row.getByRole('cell').first().textContent())!.trim();
@@ -98,7 +98,7 @@ test.describe.serial('procurement and supplier', () => {
 
   test('W-05 / W-09: the Warehouse receives 2 + 1 damaged; M-05: Management closes the damaged unit short', async ({ page }) => {
     await signIn(page, 'ops', 'dispatcher@wethaq.demo');
-    await page.getByRole('link', { name: 'Inbound' }).click();
+    await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'Inbound', exact: true }).click();
     await expect(page.getByTestId('inbound-table')).toContainText(shipmentId);
     await axe(page, 'W-05');
     await page.getByRole('link', { name: shipmentId }).click();
@@ -111,7 +111,7 @@ test.describe.serial('procurement and supplier', () => {
     await page.getByRole('button', { name: 'Record receipt' }).click();
     await confirmed(page);
     await signIn(page, 'ops', 'management@wethaq.demo');
-    await page.getByRole('link', { name: 'Discrepancies' }).click();
+    await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'Discrepancies', exact: true }).click();
     const row = page.getByTestId('discrepancies-table').getByRole('row').filter({ hasText: poId });
     await row.getByRole('link', { name: /^DS-/ }).click();
     await axe(page, 'M-05');

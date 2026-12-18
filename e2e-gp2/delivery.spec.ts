@@ -83,7 +83,7 @@ test.describe.serial('delivery and receipt', () => {
     await page.goto(`/portal/delivery/assignments/${shipmentId}`);
     await expect(page.getByText(/not available/i)).toBeVisible();
     await signIn(page, 'delivery', 'carrier1@wethaq.demo');
-    await page.getByRole('link', { name: 'Assignments' }).click();
+    await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'Assignments', exact: true }).click();
     await expect(page.getByTestId('assignments')).toContainText(shipmentId);
     await axe(page, 'D-01');
     await page.getByRole('link', { name: shipmentId }).click();
@@ -107,7 +107,7 @@ test.describe.serial('delivery and receipt', () => {
 
   test('U-05..U-07: the unit receives 2 + 1 damaged while In Transit; the discrepancy is listed', async ({ page }) => {
     await signIn(page, 'unit', 'receiver.ds@wethaq.demo');
-    await page.getByRole('link', { name: 'Shipments' }).click();
+    await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'Shipments', exact: true }).click();
     await expect(page.getByTestId('unit-shipments')).toContainText(shipmentId);
     await axe(page, 'U-05');
     await page.getByRole('link', { name: shipmentId }).click();
@@ -119,7 +119,7 @@ test.describe.serial('delivery and receipt', () => {
     await axe(page, 'U-06 / U-07');
     await page.getByRole('button', { name: 'Record receipt' }).click();
     await confirmed(page);
-    await page.getByRole('link', { name: 'Discrepancies' }).click();
+    await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'Discrepancies', exact: true }).click();
     const row = page.getByTestId('unit-discrepancies').getByRole('row').filter({ hasText: shipmentId });
     await expect(row).toContainText('Damaged');
     discrepancyId = (await row.getByRole('cell').first().textContent())!.trim();
