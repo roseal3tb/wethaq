@@ -6,7 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { PortalApiError } from './api';
-import { ErrorBanner, NotAvailable, OperationStatusCard } from './components';
+import { ErrorBanner, NotAvailable, OperationStatusCard, TableRegion } from './components';
 import { hasRole, usePortal } from './context';
 import { OPEN_STATES, type ApiErrorBody } from './operation';
 import { fmtDate, useLoad } from './requests';
@@ -67,7 +67,7 @@ export function Forecasts() {
       </section>
       <section className="gp2-panel" aria-labelledby="parts-title"><h2 id="parts-title">By part</h2>
         {!data.data ? <Loading /> : data.data.items.length === 0 ? <p className="gp2-empty">No part may be requested yet, so there is nothing to forecast.</p> : (
-          <table className="gp2-table" data-testid="forecasts-table"><caption className="gp2-sr">Forecast per part</caption>
+          <TableRegion label="Forecast per part table"><table className="gp2-table" data-testid="forecasts-table"><caption className="gp2-sr">Forecast per part</caption>
             <thead><tr><th scope="col">Part</th><th scope="col">Status</th><th scope="col">Basis</th><th scope="col">Next month</th><th scope="col">90% range</th><th scope="col">Lead time</th></tr></thead>
             <tbody>{data.data.items.map(p => {
               const v = p.values[0];
@@ -75,17 +75,17 @@ export function Forecasts() {
                 <td>{p.regime ? `${REGIME_TEXT[p.regime] ?? p.regime} · ${p.method}${p.historyMonths ? ` · ${p.historyMonths} months` : ''}` : '—'}</td>
                 <td>{v ? `${v.value} (${v.month})` : '—'}</td><td>{v ? `${v.lower} – ${v.upper}` : '—'}</td><td>{p.leadDays} days</td></tr>;
             })}</tbody>
-          </table>
+          </table></TableRegion>
         )}
       </section>
       <section className="gp2-panel" aria-labelledby="runs-title"><h2 id="runs-title">Runs</h2>
         {runs.error && <ErrorBanner status={runs.error.status} body={runs.error.body} onRefresh={() => void runs.reload()} />}
         {!runs.data ? <Loading /> : runs.data.length === 0 ? <p className="gp2-empty">No runs.</p> : (
-          <table className="gp2-table" data-testid="runs-table"><caption className="gp2-sr">Forecast runs</caption>
+          <TableRegion label="Forecast runs table"><table className="gp2-table" data-testid="runs-table"><caption className="gp2-sr">Forecast runs</caption>
             <thead><tr><th scope="col">Run</th><th scope="col">Trigger</th><th scope="col">State</th><th scope="col">Requested</th><th scope="col">Demand up to</th></tr></thead>
             <tbody>{runs.data.map(r => <tr key={r.runId}><td><Link to={`/portal/ops/forecasts/runs/${r.runId}`}>{r.runId}</Link></td>
               <td>{r.trigger}{r.triggeredBy ? ` · ${r.triggeredBy}` : ''}</td><td>{r.state}</td><td>{fmtDate(r.requestedAt)}</td><td>{r.dataCutoff ?? '—'}</td></tr>)}</tbody>
-          </table>
+          </table></TableRegion>
         )}
       </section>
     </>
@@ -144,13 +144,13 @@ export function ForecastAlerts() {
       {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
       <section className="gp2-panel">
         {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No {status.toLowerCase()} forecast alerts.</p> : (
-          <table className="gp2-table" data-testid="alerts-table"><caption className="gp2-sr">{status} forecast alerts</caption>
+          <TableRegion label="Forecast alerts table"><table className="gp2-table" data-testid="alerts-table"><caption className="gp2-sr">{status} forecast alerts</caption>
             <thead><tr><th scope="col">Alert</th><th scope="col">Part</th><th scope="col">IP</th><th scope="col">Expected in lead time</th><th scope="col">Recommended</th><th scope="col">Forecast</th><th scope="col">Converted</th></tr></thead>
             <tbody>{list.data.map(a => <tr key={a.alertId}><td><Link to={`/portal/ops/alerts/${a.alertId}`}>{a.alertId}</Link> <span className="gp2-badge">{a.severity}</span></td>
               <td>{a.partId} · {a.partName}</td><td>{a.forecast?.ip}</td><td>{a.forecast ? `${a.forecast.expectedDemand.toFixed(1)} in ${a.forecast.leadDays} days` : ''}</td>
               <td>{a.forecast?.recommendedQty ?? '—'}</td><td>{a.forecast && <ForecastStatusBadge status={a.forecast.basisStatus} />}</td>
               <td>{a.conversion?.needId ? <Link to={`/portal/ops/purchase-needs/${a.conversion.needId}`}>{a.conversion.needId}</Link> : a.conversion ? 'In progress' : '—'}</td></tr>)}</tbody>
-          </table>
+          </table></TableRegion>
         )}
       </section>
     </>

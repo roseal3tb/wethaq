@@ -1,5 +1,7 @@
 /** GP2 shared UI pieces (P0-19, UI/UX V1 §4.1 and §4.5): OperationStatusCard, ErrorBanner, OperationCenter. */
 import React from 'react';
+import { filterList, truncationNote, type ListOptions, type ListOrder } from './listFilters';
+import type { ListRows } from './api';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, CircleSlash, Clock3, ShieldCheck, XCircle } from 'lucide-react';
 import { errorText, statusView, type ApiErrorBody, type OperationView, type Tone } from './operation';
@@ -73,4 +75,30 @@ export function OperationCenter({ items, loading, error }: { items: OperationVie
 
 export function NotAvailable() {
   return <section className="gp2-panel"><h1>Not found or not available to you.</h1><Link to=".." relative="path" className="gp2-link">Back to Overview</Link></section>;
+}
+
+/** Shared controls work only on the rows already returned by the scoped API. */
+export function ListToolbar({ search, setSearch, filters, filter, setFilter, orders, order, setOrder, count, truncated }: {
+  search: string; setSearch(value: string): void; filters?: string[]; filter: string; setFilter(value: string): void;
+  orders: ListOrder[]; order: ListOrder; setOrder(value: ListOrder): void; count: number; truncated: boolean;
+}) {
+  const searchId = React.useId(), sortId = React.useId();
+  return <div className="gp2-list-toolbar">
+    <div className="gp2-filters">
+      <label htmlFor={searchId}>Search <input id={searchId} type="search" placeholder="Search records" value={search} onChange={e => setSearch(e.target.value)} /></label>
+      {filters?.length ? <div role="group" aria-label="Filter">{filters.map(f => <button key={f} type="button" aria-pressed={filter === f} className={`gp2-btn ${filter === f ? 'gp2-btn-primary' : 'gp2-btn-secondary'}`} onClick={() => setFilter(f)}>{f}</button>)}</div> : null}
+      <label htmlFor={sortId}>Sort <select id={sortId} value={order} onChange={e => setOrder(e.target.value as ListOrder)}>{orders.map(o => <option key={o}>{o}</option>)}</select></label>
+    </div>
+    {truncated && <p role="status" className="gp2-note">{truncationNote(count)}</p>}
+  </div>;
+}
+export function useListToolbar<T>(items: ListRows<T> | null, options: ListOptions<T>) {
+  const [search, setSearch] = React.useState('');
+  const [filter, setFilter] = React.useState(options.initialFilter ?? 'Open');
+  const [order, setOrder] = React.useState<ListOrder>(options.initialOrder ?? 'Newest');
+  const rows = filterList(items ?? [], options, search, filter, order);
+  return { rows, toolbar: <ListToolbar search={search} setSearch={setSearch} filters={options.filters && Object.keys(options.filters)} filter={filter} setFilter={setFilter} orders={options.orders ?? ['Newest','Oldest']} order={order} setOrder={setOrder} count={items?.length ?? 0} truncated={items?.truncated === true} /> };
+}
+export function TableRegion({ label, children }: { label: string; children: React.ReactNode }) {
+  return <div className="gp2-table-scroll" role="region" tabIndex={0} aria-label={label}>{children}</div>;
 }

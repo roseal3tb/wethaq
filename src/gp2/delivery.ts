@@ -3,7 +3,7 @@
  * (U-05..U-07), the carrier's assignments (D-01, D-02) and settlement (M-08). API Design V1.1 §3.1, §3.2, §3.4.
  * The chaincode decides; these helpers only say what the forms may offer now.
  */
-import { call } from './api';
+import { call, listItems } from './api';
 import type { Portal } from './operation';
 import type { DiscrepancyRow, SerialTrace } from './procurement';
 
@@ -21,16 +21,16 @@ export interface Assignment {
   shipmentId: string; partId: string; partName: string; from: string; to: string; toName: string | null; qty: number; status: string; accepted: boolean;
   deliveryConfirmed: boolean; received: boolean; events: TransportEvent[]; dispatchedAt: string; next: string | null;
 }
-export interface Carrier { carrierId: string; name: string; active: boolean }
+export interface Carrier { carrierId: string; name: string; active: boolean; openAssignments: number; lastActivity: string | null }
 
 const get = <T,>(portal: Portal, path: string) => call<T>(portal, path).then(r => r.body);
 const e = encodeURIComponent;
 export const deliveryApi = {
-  carriers: () => get<{ items: Carrier[] }>('ops', '/ops/carriers').then(r => r.items),
-  unitShipments: () => get<{ items: UnitShipment[] }>('unit', '/unit/shipments').then(r => r.items),
+  carriers: () => get<{ items: Carrier[]; truncated?: boolean }>('ops', '/ops/carriers').then(listItems),
+  unitShipments: () => get<{ items: UnitShipment[]; truncated?: boolean }>('unit', '/unit/shipments').then(listItems),
   unitShipment: (id: string) => get<UnitShipmentDetail>('unit', `/unit/shipments/${e(id)}`),
-  unitDiscrepancies: () => get<{ items: DiscrepancyRow[] }>('unit', '/unit/discrepancies').then(r => r.items),
-  assignments: () => get<{ items: Assignment[] }>('delivery', '/delivery/assignments').then(r => r.items),
+  unitDiscrepancies: () => get<{ items: DiscrepancyRow[]; truncated?: boolean }>('unit', '/unit/discrepancies').then(listItems),
+  assignments: () => get<{ items: Assignment[]; truncated?: boolean }>('delivery', '/delivery/assignments').then(listItems),
   assignment: (id: string) => get<Assignment>('delivery', `/delivery/assignments/${e(id)}`)
 };
 

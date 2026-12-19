@@ -283,7 +283,7 @@ export function gp2Router(o: Gp2Options) {
       if (closed || busy) return; busy = true;
       try {
         const rows = (await db.query<{ seq: string; operation_id: string | null; kind: string; payload: Record<string, unknown>; at: string }>(`SELECT seq, operation_id, kind, payload, at FROM gp2_events
-          WHERE seq > $1 AND ((portal = $2 AND user_id = $3) OR ($4 AND kind = 'reconciliation')) ORDER BY seq LIMIT 200`, [last, portal, user.id, supervisor])).rows;
+          WHERE seq > $1 AND ((portal = $2 AND user_id = $3 AND kind <> 'reconciliation') OR ($4 AND kind = 'reconciliation')) ORDER BY seq LIMIT 200`, [last, portal, user.id, supervisor])).rows;
         for (const r of rows) {
           last = Number(r.seq);
           const p = r.payload ?? {};

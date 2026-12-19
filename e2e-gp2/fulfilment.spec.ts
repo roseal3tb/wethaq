@@ -58,7 +58,7 @@ test.describe.serial('fulfilment and dispatch', () => {
   test('W-02 -> W-03: the Warehouse dispatches part of a reserved request in four steps', async ({ page, request }) => {
     requestId = await reservedRequest(request, PART, 2);
     await signIn(page, 'ops', 'dispatcher@wethaq.demo');
-    await page.getByRole('link', { name: 'Fulfilment' }).click();                                            // 1. W-02
+    await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'Fulfilment', exact: true }).click();                                            // 1. W-02
     const row = page.getByRole('row').filter({ hasText: requestId });
     await expect(row).toBeVisible();
     await axe(page, 'W-02');
@@ -82,12 +82,12 @@ test.describe.serial('fulfilment and dispatch', () => {
 
   test('W-04 lists the shipment and GP1 shipments as Legacy; W-01 shows in transit; the request shows its shipment', async ({ page }) => {
     await signIn(page, 'ops', 'dispatcher@wethaq.demo');
-    await page.getByRole('link', { name: 'Shipments' }).click();
+    await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'Shipments', exact: true }).click();
     const table = page.getByTestId('shipments-table');
     await expect(table).toContainText(shipmentId);
     await expect(table.getByText('Legacy').first()).toBeVisible();
     await axe(page, 'W-04');
-    await page.getByRole('link', { name: 'Inventory' }).click();
+    await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'Inventory', exact: true }).click();
     await expect(page.getByTestId('inventory-table')).toContainText('In transit');
     await axe(page, 'W-01');
     await page.goto(`/portal/ops/requests/${requestId}`);

@@ -4,7 +4,7 @@
  * tests/gp2-requests.test.ts without a browser.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { PortalApiError, call } from './api';
+import { PortalApiError, call, listItems } from './api';
 import type { ApiErrorBody, OperationView, Portal } from './operation';
 import type { PortalEvents } from './context';
 
@@ -19,7 +19,7 @@ export interface RequestView {
 }
 export interface TimelineEntry { operationId: string; step: string; kind: string; state: OperationView['state']; rule?: string; by: string; at: string; result?: Record<string, unknown> }
 export interface ShipmentSummary { shipmentId: string; shipped: number; accepted: number; rejected: number; shortDeclared: number; awaiting: number; status: string; carrierId: string | null; serialized: boolean; dispatchedAt: string }
-export interface RequestDetail extends RequestView { timeline: TimelineEntry[]; shipments?: ShipmentSummary[] }
+export interface RequestDetail extends RequestView { timeline: TimelineEntry[]; purchaseOrders?: { poId: string; status: string; expectedDate: string | null }[]; shipments?: ShipmentSummary[] }
 export interface QueueItem extends RequestView { serialized: boolean; dispatchable: number }
 export interface ShipmentRow { shipmentId: string; legacy: boolean; requestId: string | null; partId: string; partName: string; from: string; to: string; shipped: number; awaiting: number | null; accepted: number; status: string; carrierId: string | null; serialized: boolean; dispatchedAt: string; dispatchedBy: string | null }
 export interface ShipmentDetail {
@@ -50,13 +50,15 @@ const q = (o: Record<string, string | undefined>) => {
   return s ? `?${s}` : '';
 };
 const get = <T,>(portal: Portal, path: string) => call<T>(portal, path).then(r => r.body);
+export interface PartCatalogRow { partId: string; name: string; serialized: boolean; criticality: string; demandClass: string; unit: string; onHand: number | null; reserved: number | null }
 export const requestsApi = {
+  opsCatalog: () => get<{ warehouseId: string | null; items: PartCatalogRow[]; truncated: boolean }>('ops', '/ops/catalog'),
   catalog: () => get<{ unitId: string; quotaMonth: string; items: CatalogItem[] }>('unit', '/unit/catalog'),
   reasonCodes: () => get<{ minReasonChars: number; items: ReasonCode[] }>('unit', '/unit/reason-codes'),
-  mine: () => get<{ items: RequestView[] }>('unit', '/unit/requests').then(r => r.items),
+  mine: () => get<{ items: RequestView[]; truncated?: boolean }>('unit', '/unit/requests').then(listItems),
   unitDetail: (id: string) => get<RequestDetail>('unit', `/unit/requests/${encodeURIComponent(id)}`),
   verify: (portal: Portal, id: string) => get<VerifyResult>(portal, `/${portal}/requests/${encodeURIComponent(id)}/verify`),
-  opsList: (f: { status?: string; unitId?: string; partId?: string; pendingAction?: string } = {}) => get<{ items: RequestView[] }>('ops', `/ops/requests${q(f)}`).then(r => r.items),
+  opsList: (f: { status?: string; unitId?: string; partId?: string; pendingAction?: string } = {}) => get<{ items: RequestView[]; truncated?: boolean }>('ops', `/ops/requests${q(f)}`).then(listItems),
   opsDetail: (id: string) => get<RequestDetail>('ops', `/ops/requests/${encodeURIComponent(id)}`),
   review: (id: string) => get<Review>('ops', `/ops/requests/${encodeURIComponent(id)}/review`),
   policies: () => get<{ items: Policy[] }>('ops', '/ops/policies').then(r => r.items),
@@ -66,8 +68,8 @@ export const requestsApi = {
   addReasonCode: (b: { code: string; label: string; labelAr?: string }) => call<ReasonCode>('ops', '/ops/reason-codes', { method: 'POST', body: b }).then(r => r.body),
   patchReasonCode: (code: string, b: { active?: boolean; label?: string }) => call<ReasonCode>('ops', `/ops/reason-codes/${encodeURIComponent(code)}`, { method: 'PATCH', body: b }).then(r => r.body),
   inventory: () => get<{ items: StockRow[] }>('ops', '/ops/inventory').then(r => r.items),
-  fulfilment: () => get<{ items: QueueItem[] }>('ops', '/ops/fulfilment-queue').then(r => r.items),
-  shipments: () => get<{ items: ShipmentRow[] }>('ops', '/ops/shipments').then(r => r.items),
+  fulfilment: () => get<{ items: QueueItem[]; truncated?: boolean }>('ops', '/ops/fulfilment-queue').then(listItems),
+  shipments: () => get<{ items: ShipmentRow[]; truncated?: boolean }>('ops', '/ops/shipments').then(listItems),
   shipment: (id: string) => get<ShipmentDetail>('ops', `/ops/shipments/${encodeURIComponent(id)}`)
 };
 

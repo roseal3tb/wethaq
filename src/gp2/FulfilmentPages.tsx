@@ -5,8 +5,9 @@
  */
 import { CarrierPanel } from './DeliveryPages';
 import React, { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ErrorBanner, NotAvailable, OperationStatusCard } from './components';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { ErrorBanner, NotAvailable, OperationStatusCard, useListToolbar, TableRegion } from './components';
+import { openClosed, shipmentClosed } from './listFilters';
 import { hasRole, usePortal } from './context';
 import { OPEN_STATES } from './operation';
 import { dispatchProblems, fmtDate, parseSerials, requestsApi, statusLabel, useLoad, type ShipmentSummary, type StockRow } from './requests';
@@ -24,6 +25,7 @@ export function FulfilmentQueue() {
   const stock = useLoad(requestsApi.inventory, events);
   const pending = (stock.data ?? []).filter(s => s.allocationPending);
   const warehouse = hasRole(user, 'Warehouse');
+  const controls = useListToolbar(list.data, { search: r => [r.requestId,r.unitId,r.partId,r.partName,r.status], orderBy: r => r.requestedAt, orders: ['FIFO','Newest','Oldest'], initialOrder: 'FIFO' });
   return (
     <>
       <div className="gp2-title"><h1>Fulfilment queue</h1><p className="gp2-muted">Approved requests with reserved stock or waiting for stock, in FIFO order per part.</p></div>
@@ -32,16 +34,16 @@ export function FulfilmentQueue() {
         <p className="gp2-muted">The system continues these allocations by itself in a few seconds. You can also continue now.</p>
         <ul className="gp2-list">{pending.map(s => <li key={`${s.partId}/${s.locationId}`}>{s.partId} at {s.locationId}: {s.available} available, {s.waitingRequests} waiting{warehouse && <> <ContinueAllocation s={s} /></>}</li>)}</ul>
       </section>}
-      <section className="gp2-panel">
-        {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">Nothing to fulfil.</p> : (
-          <table className="gp2-table" data-testid="fulfilment-table"><caption className="gp2-sr">Fulfilment queue</caption>
+      <section className="gp2-panel">{controls.toolbar}
+        {!list.data ? <Loading /> : controls.rows.length === 0 ? <p className="gp2-empty">Nothing to fulfil.</p> : (
+          <TableRegion label="Fulfilment queue table"><table className="gp2-table" data-testid="fulfilment-table"><caption className="gp2-sr">Fulfilment queue</caption>
             <thead><tr><th scope="col">FIFO</th><th scope="col">Request</th><th scope="col">Unit</th><th scope="col">Part</th><th scope="col">Reserved</th><th scope="col">Can dispatch</th><th scope="col">Waiting for stock</th><th scope="col">In transit</th><th scope="col">Status</th>{warehouse && <th scope="col"><span className="gp2-sr">Action</span></th>}</tr></thead>
-            <tbody>{list.data.map(r => <tr key={r.requestId}><td>{r.approvalSeq}</td><td><Link to={`/portal/ops/requests/${r.requestId}`}>{r.requestId}</Link></td><td>{r.unitId}</td>
+            <tbody>{controls.rows.map(r => <tr key={r.requestId}><td>{r.approvalSeq}</td><td><Link to={`/portal/ops/requests/${r.requestId}`}>{r.requestId}</Link></td><td>{r.unitId}</td>
               <td>{r.partId}{r.serialized && <span className="gp2-badge">Serialized</span>}</td>
               <td>{r.quantities?.reserved ?? 0}</td><td><strong>{r.dispatchable}</strong></td><td>{r.quantities?.unallocated ?? 0}</td><td>{r.quantities?.inTransit ?? 0}</td><td>{statusLabel(r)}</td>
               {warehouse && <td>{r.dispatchable > 0 ? <Link className="gp2-btn gp2-btn-primary" to={`/portal/ops/dispatch/${r.requestId}`} aria-label={`Dispatch ${r.requestId}`}>Dispatch</Link> : null}</td>}
             </tr>)}</tbody>
-          </table>
+          </table></TableRegion>
         )}
       </section>
     </>
@@ -129,20 +131,23 @@ export function SerialEntry({ id, qty, value, onChange }: { id: string; qty: num
 export function Shipments() {
   const { events } = usePortal();
   const list = useLoad(requestsApi.shipments, events);
+  const [params] = useSearchParams();
+  const carrierId = params.get('carrierId');
+  const controls = useListToolbar(list.data, { search: s => [s.shipmentId,s.requestId,s.partId,s.partName,s.status,s.from,s.to,s.carrierId], orderBy: s => s.dispatchedAt, filters: openClosed(shipmentClosed), include: s => !carrierId || s.carrierId === carrierId, initialFilter: carrierId ? 'All' : 'Open' });
   return (
     <>
       <div className="gp2-title"><h1>Shipments</h1><p className="gp2-muted">Outbound shipments recorded on the ledger. Legacy rows are GP1 shipments, shown read-only.</p></div>
       {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
-      <section className="gp2-panel">
-        {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No shipments yet.</p> : (
-          <table className="gp2-table" data-testid="shipments-table"><caption className="gp2-sr">Shipments</caption>
+      <section className="gp2-panel">{controls.toolbar}{carrierId && <p className="gp2-note">Carrier: {carrierId} · <Link to="/portal/ops/shipments">Clear carrier filter</Link></p>}
+        {!list.data ? <Loading /> : controls.rows.length === 0 ? <p className="gp2-empty">No shipments yet.</p> : (
+          <TableRegion label="Shipments table"><table className="gp2-table" data-testid="shipments-table"><caption className="gp2-sr">Shipments</caption>
             <thead><tr><th scope="col">Shipment</th><th scope="col">Request</th><th scope="col">Part</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Shipped</th><th scope="col">Awaiting receipt</th><th scope="col">Status</th><th scope="col">Dispatched</th></tr></thead>
-            <tbody>{list.data.map(s => <tr key={`${s.legacy ? 'gp1' : 'gp2'}-${s.shipmentId}`}>
+            <tbody>{controls.rows.map(s => <tr key={`${s.legacy ? 'gp1' : 'gp2'}-${s.shipmentId}`}>
               <td>{s.legacy ? <>{s.shipmentId} <span className="gp2-badge">Legacy</span></> : <Link to={`/portal/ops/shipments/${s.shipmentId}`}>{s.shipmentId}</Link>}</td>
               <td>{s.requestId ? <Link to={`/portal/ops/requests/${s.requestId}`}>{s.requestId}</Link> : '—'}</td>
               <td>{s.partId}{s.serialized && <span className="gp2-badge">Serialized</span>}</td><td>{s.from}</td><td>{s.to}</td><td>{s.shipped}</td><td>{s.awaiting ?? '—'}</td><td>{s.status}</td><td>{fmtDate(s.dispatchedAt)}</td>
             </tr>)}</tbody>
-          </table>
+          </table></TableRegion>
         )}
       </section>
     </>
@@ -167,10 +172,10 @@ export function ShipmentDetailPage() {
       </section>
       <CarrierPanel s={s} />
       {s.serialized && <section className="gp2-panel" aria-labelledby="s-ser"><h2 id="s-ser">Serial numbers</h2>
-        <table className="gp2-table"><caption className="gp2-sr">Serial numbers in this shipment</caption>
+        <TableRegion label="Shipment serial numbers"><table className="gp2-table"><caption className="gp2-sr">Serial numbers in this shipment</caption>
           <thead><tr><th scope="col">Serial number</th><th scope="col">Movement</th><th scope="col">From</th><th scope="col">To</th></tr></thead>
           <tbody>{s.serials.map((x, i) => <tr key={i}><td>{x.serialNo ?? '(not known here)'}</td><td>{x.event}</td><td>{x.from ?? '—'}</td><td>{x.to ?? '—'}</td></tr>)}</tbody>
-        </table>
+        </table></TableRegion>
       </section>}
     </>
   );
@@ -180,12 +185,12 @@ export function ShipmentDetailPage() {
 export function RequestShipments({ items, portal }: { items: ShipmentSummary[] | undefined; portal: 'unit' | 'ops' }) {
   if (!items || items.length === 0) return <p className="gp2-empty">No shipments yet.</p>;
   return (
-    <table className="gp2-table" data-testid="request-shipments"><caption className="gp2-sr">Shipments of this request</caption>
+    <TableRegion label="Shipments of this request"><table className="gp2-table" data-testid="request-shipments"><caption className="gp2-sr">Shipments of this request</caption>
       <thead><tr><th scope="col">Shipment</th><th scope="col">Shipped</th><th scope="col">Awaiting receipt</th><th scope="col">Accepted</th><th scope="col">Status</th><th scope="col">Dispatched</th></tr></thead>
       <tbody>{items.map(s => <tr key={s.shipmentId}>
         <td>{portal === 'ops' ? <Link to={`/portal/ops/shipments/${s.shipmentId}`}>{s.shipmentId}</Link> : s.shipmentId}{s.serialized && <span className="gp2-badge">Serialized</span>}</td>
         <td>{s.shipped}</td><td>{s.awaiting}</td><td>{s.accepted}</td><td>{s.status}</td><td>{fmtDate(s.dispatchedAt)}</td>
       </tr>)}</tbody>
-    </table>
+    </table></TableRegion>
   );
 }

@@ -78,9 +78,23 @@ export function phase04Routes(router: Router, c: Phase01Context) {
   };
 
   // ---- Operations: carrier assignment (CC-19) and settlement (CC-25) ---------------------------------------------
+  router.get('/delivery/profile', roles('Delivery'), wrap(async (req, res) => {
+    const row = (await db.query<{ carrier_id: string; name: string; active: boolean }>(
+      'SELECT carrier_id, name, active FROM carriers WHERE carrier_id = $1', [carrierOf(req)])).rows[0];
+    if (!row) fail(404, 'NOT_FOUND', 'Not found');
+    res.json({ carrierId: row!.carrier_id, name: row!.name, active: row!.active });
+  }));
+
   router.get('/ops/carriers', roles('Warehouse', 'Management', 'Auditor'), wrap(async (_req, res) => {
-    const rows = (await db.query<{ carrier_id: string; name: string; active: boolean }>('SELECT carrier_id, name, active FROM carriers ORDER BY carrier_id')).rows;
-    res.json({ items: rows.map(k => ({ carrierId: k.carrier_id, name: k.name, active: k.active })) });
+    const rows = (await db.query<{ carrier_id: string; name: string; active: boolean; open_assignments: number; last_activity: string | null }>(
+      `SELECT k.carrier_id, k.name, k.active,
+        (SELECT count(*)::int FROM gp2_shipments sh WHERE sh.carrier_id = k.carrier_id AND sh.direction = 'outbound'
+           AND sh.status IN ('Assigned', 'Picked Up', 'In Transit')) AS open_assignments,
+        (SELECT max(op.resolved_at) FROM operations op WHERE op.state = 'committed' AND op.ref_type = 'shp'
+          AND ((op.kind IN ('DispatchShipment', 'AssignCarrier') AND op.ledger_args->>'carrierId' = k.carrier_id)
+            OR (op.kind IN ('RespondToAssignment', 'RecordTransport') AND op.fabric_identity = k.fabric_identity)))
+        AS last_activity FROM carriers k ORDER BY k.carrier_id`)).rows;
+    res.json({ items: rows.map(k => ({ carrierId: k.carrier_id, name: k.name, active: k.active, openAssignments: k.open_assignments, lastActivity: iso(k.last_activity) })) });
   }));
 
   router.post('/ops/shipments/:id/carrier', roles('Warehouse'), wrap(async (req, res) => {
@@ -115,7 +129,7 @@ export function phase04Routes(router: Router, c: Phase01Context) {
   router.get('/unit/shipments', roles('Receiver', 'Requester'), wrap(async (req, res) => {
     const open = req.query.open === 'true';
     const rows = (await db.query<OutboundRow>(`${OUTBOUND} AND s.to_ref = $1 ${open ? 'AND s.awaiting_qty > 0' : ''} ORDER BY (s.awaiting_qty = 0), s.dispatched_at DESC LIMIT 500`, [unitOf(req)])).rows;
-    res.json({ items: rows.map(outboundDto) });
+    res.json({ items: rows.map(outboundDto), truncated: rows.length === 500 });
   }));
 
   const ownShipment = async (req: Req) => {
@@ -143,13 +157,14 @@ export function phase04Routes(router: Router, c: Phase01Context) {
   }));
 
   router.get('/unit/discrepancies', roles('Receiver', 'Requester'), wrap(async (req, res) => {
-    res.json({ items: (await discrepancyRows(db, "AND d.direction = 'outbound' AND d.location_id = $1", [unitOf(req)])).map(({ supplierId: _s, poId: _p, ...x }) => x) });
+    const items = (await discrepancyRows(db, "AND d.direction = 'outbound' AND d.location_id = $1", [unitOf(req)])).map(({ supplierId: _s, poId: _p, ...x }) => x);
+    res.json({ items, truncated: items.length === 500 });
   }));
 
   // ---- Delivery portal (CC-20, CC-21) ----------------------------------------------------------------------------
   router.get('/delivery/assignments', roles('Delivery'), wrap(async (req, res) => {
     const rows = (await db.query<OutboundRow>(`${OUTBOUND} AND s.carrier_id = $1 ORDER BY (s.status IN ('Delivered', 'Partially Received', 'Received')), s.dispatched_at DESC LIMIT 500`, [carrierOf(req)])).rows;
-    res.json({ items: rows.map(carrierDto) });
+    res.json({ items: rows.map(carrierDto), truncated: rows.length === 500 });
   }));
 
   const ownAssignment = async (req: Req) => {

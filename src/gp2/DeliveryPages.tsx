@@ -6,7 +6,8 @@
  */
 import React, { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ErrorBanner, NotAvailable, OperationStatusCard } from './components';
+import { ErrorBanner, NotAvailable, OperationStatusCard, useListToolbar, TableRegion } from './components';
+import { openClosed, shipmentClosed, discrepancyClosed, assignmentClosed } from './listFilters';
 import { hasRole, usePortal } from './context';
 import { OPEN_STATES } from './operation';
 import { fmtDate, useLoad } from './requests';
@@ -113,18 +114,19 @@ export function SettlePanel({ requestId, unallocated }: { requestId: string; una
 export function UnitShipments() {
   const { events } = usePortal();
   const list = useLoad(deliveryApi.unitShipments, events);
+  const controls = useListToolbar(list.data, { search: s => [s.shipmentId,s.requestId,s.partId,s.partName,s.carrierName,s.carrierId,s.status], orderBy: s => s.dispatchedAt, filters: openClosed(shipmentClosed) });
   return (
     <>
       <div className="gp2-title"><h1>Shipments to my unit</h1><p className="gp2-muted">Outbound shipments for your unit&apos;s requests. Those still awaited come first.</p></div>
       {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
-      <section className="gp2-panel">
-        {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No shipments to your unit yet.</p> : (
-          <table className="gp2-table" data-testid="unit-shipments"><caption className="gp2-sr">Shipments to my unit</caption>
+      <section className="gp2-panel">{controls.toolbar}
+        {!list.data ? <Loading /> : controls.rows.length === 0 ? <p className="gp2-empty">No shipments to your unit yet.</p> : (
+          <TableRegion label="Unit shipments table"><table className="gp2-table" data-testid="unit-shipments"><caption className="gp2-sr">Shipments to my unit</caption>
             <thead><tr><th scope="col">Shipment</th><th scope="col">Request</th><th scope="col">Part</th><th scope="col">Shipped</th><th scope="col">Awaiting</th><th scope="col">Carrier</th><th scope="col">Status</th><th scope="col">Dispatched</th></tr></thead>
-            <tbody>{list.data.map(s => <tr key={s.shipmentId}><td><Link to={`/portal/unit/shipments/${s.shipmentId}`}>{s.shipmentId}</Link>{s.serialized && <span className="gp2-badge">Serialized</span>}</td>
+            <tbody>{controls.rows.map(s => <tr key={s.shipmentId}><td><Link to={`/portal/unit/shipments/${s.shipmentId}`}>{s.shipmentId}</Link>{s.serialized && <span className="gp2-badge">Serialized</span>}</td>
               <td><Link to={`/portal/unit/requests/${s.requestId}`}>{s.requestId}</Link></td><td>{s.partId} · {s.partName}</td><td>{s.shipped}</td><td>{s.awaiting}</td>
               <td>{s.carrierName ?? s.carrierId ?? '—'}</td><td>{s.status}</td><td>{fmtDate(s.dispatchedAt)}</td></tr>)}</tbody>
-          </table>
+          </table></TableRegion>
         )}
       </section>
     </>
@@ -152,13 +154,13 @@ export function UnitShipmentDetail() {
       {showReceive && <ReceiveForm d={d} portal="unit" path={`/unit/shipments/${d.shipmentId}/receipts`}
         intro="Accepted units go to your unit's stock. Damaged units are held in quarantine. Short or wrong units open a discrepancy for Operations. You can receive before the carrier marks it delivered." />}
       {d.receipts.length > 0 && <section className="gp2-panel" aria-labelledby="us-rc"><h2 id="us-rc">Receipts</h2>
-        <table className="gp2-table"><thead><tr><th scope="col">No.</th><th scope="col">Accepted</th><th scope="col">Damaged</th><th scope="col">Short</th><th scope="col">Mismatch</th><th scope="col">Discrepancies</th><th scope="col">By</th><th scope="col">At</th></tr></thead>
+        <TableRegion label="Unit shipment receipts"><table className="gp2-table"><thead><tr><th scope="col">No.</th><th scope="col">Accepted</th><th scope="col">Damaged</th><th scope="col">Short</th><th scope="col">Mismatch</th><th scope="col">Discrepancies</th><th scope="col">By</th><th scope="col">At</th></tr></thead>
           <tbody>{d.receipts.map(r => <tr key={r.receiptNo}><td>{r.receiptNo}{r.final ? ' (final)' : ''}</td><td>{r.accepted}</td><td>{r.damaged}</td><td>{r.shortage}</td><td>{r.mismatch}</td>
-            <td>{r.discrepancyIds.join(', ') || '—'}</td><td>{r.receivedBy}</td><td>{fmtDate(r.receivedAt)}</td></tr>)}</tbody></table>
+            <td>{r.discrepancyIds.join(', ') || '—'}</td><td>{r.receivedBy}</td><td>{fmtDate(r.receivedAt)}</td></tr>)}</tbody></table></TableRegion>
       </section>}
       {d.serialized && <section className="gp2-panel" aria-labelledby="us-sn"><h2 id="us-sn">Serial numbers</h2>
-        <table className="gp2-table"><thead><tr><th scope="col">Serial</th><th scope="col">Now</th><th scope="col">History</th></tr></thead>
-          <tbody>{d.serials.map(x => <tr key={x.serialNo ?? '?'}><td>{x.serialNo ?? 'Unknown'}</td><td>{x.status}</td><td>{x.events.join(' → ')}</td></tr>)}</tbody></table>
+        <TableRegion label="Unit shipment serial history"><table className="gp2-table"><thead><tr><th scope="col">Serial</th><th scope="col">Now</th><th scope="col">History</th></tr></thead>
+          <tbody>{d.serials.map(x => <tr key={x.serialNo ?? '?'}><td>{x.serialNo ?? 'Unknown'}</td><td>{x.status}</td><td>{x.events.join(' → ')}</td></tr>)}</tbody></table></TableRegion>
       </section>}
     </>
   );
@@ -167,17 +169,18 @@ export function UnitShipmentDetail() {
 export function UnitDiscrepancies() {
   const { events } = usePortal();
   const list = useLoad(deliveryApi.unitDiscrepancies, events);
+  const controls = useListToolbar(list.data, { search: x => [x.discrepancyId,x.type,x.shipmentId,x.requestId,x.status], orderBy: x => x.raisedAt, filters: openClosed(discrepancyClosed) });
   return (
     <>
       <div className="gp2-title"><h1>Discrepancies</h1><p className="gp2-muted">Damaged or missing units from your receipts. Operations decides: found, sent again, or settled.</p></div>
       {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
-      <section className="gp2-panel">
-        {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No discrepancies.</p> : (
-          <table className="gp2-table" data-testid="unit-discrepancies"><caption className="gp2-sr">Discrepancies of my unit</caption>
+      <section className="gp2-panel">{controls.toolbar}
+        {!list.data ? <Loading /> : controls.rows.length === 0 ? <p className="gp2-empty">No discrepancies.</p> : (
+          <TableRegion label="Unit discrepancies table"><table className="gp2-table" data-testid="unit-discrepancies"><caption className="gp2-sr">Discrepancies of my unit</caption>
             <thead><tr><th scope="col">Discrepancy</th><th scope="col">Type</th><th scope="col">Shipment</th><th scope="col">Request</th><th scope="col">Qty</th><th scope="col">Open</th><th scope="col">Status</th><th scope="col">Last decision</th><th scope="col">Raised</th></tr></thead>
-            <tbody>{list.data.map(x => <tr key={x.discrepancyId}><td>{x.discrepancyId}</td><td>{x.type}</td><td><Link to={`/portal/unit/shipments/${x.shipmentId}`}>{x.shipmentId}</Link></td>
+            <tbody>{controls.rows.map(x => <tr key={x.discrepancyId}><td>{x.discrepancyId}</td><td>{x.type}</td><td><Link to={`/portal/unit/shipments/${x.shipmentId}`}>{x.shipmentId}</Link></td>
               <td>{x.requestId ? <Link to={`/portal/unit/requests/${x.requestId}`}>{x.requestId}</Link> : '—'}</td><td>{x.qty}</td><td>{x.open}</td><td>{x.status}</td><td>{x.lastResolution ?? '—'}</td><td>{fmtDate(x.raisedAt)}</td></tr>)}</tbody>
-          </table>
+          </table></TableRegion>
         )}
       </section>
     </>
@@ -189,17 +192,18 @@ export function UnitDiscrepancies() {
 export function DeliveryAssignments() {
   const { events } = usePortal();
   const list = useLoad(deliveryApi.assignments, events);
+  const controls = useListToolbar(list.data, { search: a => [a.shipmentId,a.partId,a.partName,a.from,a.to,a.toName,a.status], orderBy: a => a.dispatchedAt, filters: openClosed(assignmentClosed) });
   return (
     <>
       <div className="gp2-title"><h1>My assignments</h1><p className="gp2-muted">Shipments assigned to your company. Open ones first.</p></div>
       {list.error && <ErrorBanner status={list.error.status} body={list.error.body} onRefresh={() => void list.reload()} />}
-      <section className="gp2-panel">
-        {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No assignments.</p> : (
-          <table className="gp2-table" data-testid="assignments"><caption className="gp2-sr">My assignments</caption>
+      <section className="gp2-panel">{controls.toolbar}
+        {!list.data ? <Loading /> : controls.rows.length === 0 ? <p className="gp2-empty">No assignments.</p> : (
+          <TableRegion label="Assignments table"><table className="gp2-table" data-testid="assignments"><caption className="gp2-sr">My assignments</caption>
             <thead><tr><th scope="col">Shipment</th><th scope="col">Part</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Qty</th><th scope="col">Status</th><th scope="col">Next step</th></tr></thead>
-            <tbody>{list.data.map(a => <tr key={a.shipmentId}><td><Link to={`/portal/delivery/assignments/${a.shipmentId}`}>{a.shipmentId}</Link></td><td>{a.partId} · {a.partName}</td>
+            <tbody>{controls.rows.map(a => <tr key={a.shipmentId}><td><Link to={`/portal/delivery/assignments/${a.shipmentId}`}>{a.shipmentId}</Link></td><td>{a.partId} · {a.partName}</td>
               <td>{a.from}</td><td>{a.toName ?? a.to}</td><td>{a.qty}</td><td>{a.status}{a.accepted ? '' : ' (awaiting your answer)'}</td><td>{a.next ? (a.next === 'Respond' ? 'Accept or decline' : TRANSPORT_LABEL[a.next]) : '—'}</td></tr>)}</tbody>
-          </table>
+          </table></TableRegion>
         )}
       </section>
     </>

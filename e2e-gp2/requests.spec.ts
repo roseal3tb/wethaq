@@ -51,14 +51,14 @@ test.describe.serial('request and approval', () => {
     await expect(page.getByTestId('timeline')).toContainText('Submitted');
     await expect(page.getByRole('heading', { name: 'Cancel request' })).toBeVisible();
     await axe(page, 'U-03');
-    await page.getByRole('link', { name: 'My requests' }).click();
+    await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'My requests', exact: true }).click();
     await expect(page.getByTestId('requests-table')).toContainText(requestId);
     await axe(page, 'U-02');
   });
 
   test('M-01/M-02: Management reviews (rules, warning) and approves; the QuantityBar shows the seven states', async ({ page }) => {
     await signIn(page, 'ops', 'management@wethaq.demo');
-    await page.getByRole('link', { name: 'Approvals' }).click();
+    await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'Approvals', exact: true }).click();
     const row = page.getByRole('row').filter({ hasText: requestId });
     await expect(row).toBeVisible();
     await axe(page, 'M-01');

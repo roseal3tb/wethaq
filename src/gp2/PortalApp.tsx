@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { type LucideIcon, ArrowRight, Bell, Boxes, ChartLine, ChevronRight, CircleX, ClipboardCheck, ClipboardList, FilePlus2, LayoutGrid, ListTodo, LogOut, PackageCheck, PackageOpen, Radio, Scale, ScrollText, Settings2, ShieldCheck, ShoppingCart, TriangleAlert, Truck, Users } from 'lucide-react';
 import { PortalApiError, portalApi, portalSession, subscribeEvents, type PortalEvent, type PortalUser } from './api';
-import { ErrorBanner, NotAvailable, OperationCenter, OperationStatusCard } from './components';
+import { ErrorBanner, NotAvailable, OperationCenter, OperationStatusCard, TableRegion } from './components';
 import { ForecastAlertPage, ForecastAlerts, ForecastRunPage, Forecasts } from './ForecastPages';
 import { AssignmentDetail, DeliveryAssignments, UnitDiscrepancies, UnitShipmentDetail, UnitShipments } from './DeliveryPages';
 import { OPEN_STATES, PORTALS, PORTAL_NAME, newIdempotencyKey, type OperationView, type Portal } from './operation';
@@ -24,6 +24,8 @@ import { ApprovalsQueue, CancellationDecisions, Inventory, OpsRequestDetail, Pol
 import { Dispatch, FulfilmentQueue, ShipmentDetailPage, Shipments } from './FulfilmentPages';
 import { DiscrepancyDetailPage, Discrepancies, InboundDetailPage, InboundShipments, NeedDetailPage, PurchaseNeeds, PurchaseOrderDetail, PurchaseOrders, SupplierShipments } from './ProcurementPages';
 import { AdminUsers, AuditPage } from './AdminPages';
+import { PartyCard, NoticeBell, OperationDetailPage, SuppliersDirectory, CarriersDirectory, PartsCatalog } from './ParityPages';
+import { clearNotices, loadNotices, saveNotices, receiveNotice, markNoticesRead, type NoticeState } from './notices';
 import './gp2.css';
 
 const isPortal = (p: string | undefined): p is Portal => !!p && (PORTALS as string[]).includes(p);
@@ -34,7 +36,7 @@ export default function PortalApp() {
       <Routes>
         <Route index element={<PortalChooser />} />
         <Route path=":portal/login" element={<PortalLogin />} />
-        <Route path=":portal/*" element={<PortalSession />} />
+        <Route path=":portal/*" element={<PortalSessionRoute />} />
       </Routes>
     </div>
   );
@@ -124,29 +126,60 @@ function PortalLogin() {
 }
 
 /** Loads the signed-in user and opens one event stream for the portal, shared by every page and form. */
+function PortalSessionRoute() {
+  const { portal } = useParams();
+  return <PortalSession key={portal} />;
+}
 function PortalSession() {
   const { portal } = useParams();
   const navigate = useNavigate();
   const [user, setUser] = useState<PortalUser | null>(null); const [failed, setFailed] = useState(false); const [connected, setConnected] = useState(false);
   const listeners = useRef(new Set<(e: PortalEvent) => void>());
   const events = useMemo(() => ({ subscribe(fn: (e: PortalEvent) => void) { listeners.current.add(fn); return () => { listeners.current.delete(fn); }; } }), []);
+  const [notices, setNotices] = useState<NoticeState | null>(null);
+  const noticesRef = useRef<NoticeState | null>(null);
+  const active = useRef(true);
   useEffect(() => {
-    if (!isPortal(portal) || !portalSession.get(portal)) { setFailed(true); return; }
-    portalApi.me(portal).then(setUser).catch(() => setFailed(true));
+    if (!isPortal(portal) || !portalSession.get(portal)) { if (isPortal(portal)) clearNotices(sessionStorage, portal); setFailed(true); return; }
+    let cancelled = false;
+    active.current = true;
+    portalApi.me(portal).then(u => {
+      if (cancelled) return;
+      const state = loadNotices(sessionStorage, u);
+      noticesRef.current = state; setNotices(state); setUser(u);
+    }).catch(() => { if (!cancelled) { clearNotices(sessionStorage, portal); setFailed(true); } });
+    return () => { cancelled = true; active.current = false; };
   }, [portal]);
   useEffect(() => {
     if (!isPortal(portal) || !user) return;
-    return subscribeEvents(portal, e => listeners.current.forEach(fn => fn(e)), setConnected);
+    return subscribeEvents(portal, e => {
+      if (!active.current || !noticesRef.current) return;
+      const next = receiveNotice(noticesRef.current, user, e);
+      noticesRef.current = next; saveNotices(sessionStorage, user, next); setNotices(next);
+      listeners.current.forEach(fn => fn(e));
+    }, setConnected, noticesRef.current?.lastId ?? null);
   }, [portal, user]);
-  const signOut = useCallback(async () => { if (isPortal(portal)) await portalApi.logout(portal); navigate(`/portal/${portal}/login`, { replace: true }); }, [portal, navigate]);
+  const markRead = () => {
+    if (!user || !noticesRef.current) return;
+    const next = markNoticesRead(noticesRef.current);
+    noticesRef.current = next; saveNotices(sessionStorage, user, next); setNotices(next);
+  };
+  const signOut = useCallback(async () => {
+    active.current = false;
+    if (isPortal(portal)) {
+      clearNotices(sessionStorage, portal); noticesRef.current = null; setNotices(null); setUser(null);
+      try { await portalApi.logout(portal); } finally { navigate(`/portal/${portal}/login`, { replace: true }); }
+    }
+  }, [portal, navigate]);
   if (!isPortal(portal)) return <Navigate to="/portal" replace />;
   if (failed) return <Navigate to={`/portal/${portal}/login`} replace />;
-  if (!user) return <main className="gp2-center"><p className="gp2-muted" role="status">Loading…</p></main>;
+  if (!user || !notices) return <main className="gp2-center"><p className="gp2-muted" role="status">Loading…</p></main>;
   return (
     <Ctx.Provider value={{ portal, user, events, connected, signOut }}>
-      <PortalShell>
+      <PortalShell notices={notices} markRead={markRead}>
         <Routes>
           <Route index element={<PortalOverview />} />
+          <Route path="operations/:id" element={<OperationDetailPage />} />
           <Route path="reconciliation" element={portal === 'ops' ? <Reconciliation /> : <NotAvailable />} />
           {portal === 'unit' && <>
             <Route path="requests" element={<MyRequests />} />
@@ -157,6 +190,9 @@ function PortalSession() {
             <Route path="discrepancies" element={<UnitDiscrepancies />} />
           </>}
           {portal === 'ops' && <>
+            <Route path="suppliers" element={hasRole(user, ...ANY_OPS) ? <SuppliersDirectory /> : <NotAvailable />} />
+            <Route path="carriers" element={hasRole(user, 'Warehouse', 'Management', 'Auditor') ? <CarriersDirectory /> : <NotAvailable />} />
+            <Route path="catalog" element={hasRole(user, ...ANY_OPS) ? <PartsCatalog /> : <NotAvailable />} />
             <Route path="approvals" element={hasRole(user, 'Management') ? <ApprovalsQueue /> : <NotAvailable />} />
             <Route path="approvals/:id" element={hasRole(user, 'Management') ? <ReviewDecide /> : <NotAvailable />} />
             <Route path="cancellations" element={hasRole(user, 'Management') ? <CancellationDecisions /> : <NotAvailable />} />
@@ -226,8 +262,12 @@ function portalNav(portal: Portal, user: PortalUser): { label: string; items: Na
       { to: `${base}/cancellations`, label: 'Cancellations', icon: CircleX, show: hasRole(user, 'Management') }] });
     groups.push({ label: 'Warehouse', items: [
       { to: `${base}/inventory`, label: 'Inventory', icon: Boxes, show: hasRole(user, ...ANY_OPS) },
+      { to: `${base}/catalog`, label: 'Parts catalog', icon: ClipboardList, show: hasRole(user, ...ANY_OPS) },
       { to: `${base}/fulfilment`, label: 'Fulfilment', icon: PackageCheck, show: hasRole(user, 'Warehouse', 'Management') },
       { to: `${base}/shipments`, label: 'Shipments', icon: Truck, show: hasRole(user, ...ANY_OPS) }] });
+    groups.push({ label: 'Directory', items: [
+      { to: `${base}/suppliers`, label: 'Suppliers', icon: Users, show: hasRole(user, ...ANY_OPS) },
+      { to: `${base}/carriers`, label: 'Carriers', icon: Truck, show: hasRole(user, 'Warehouse', 'Management', 'Auditor') }] });
     groups.push({ label: 'Procurement', items: [
       { to: `${base}/purchase-needs`, label: 'Needs', icon: ListTodo, show: hasRole(user, ...ANY_OPS) },
       { to: `${base}/purchase-orders`, label: 'Orders', icon: ShoppingCart, show: hasRole(user, ...ANY_OPS) },
@@ -246,7 +286,7 @@ function portalNav(portal: Portal, user: PortalUser): { label: string; items: Na
   return groups.map(g => ({ ...g, items: g.items.filter(i => i.show) })).filter(g => g.items.length);
 }
 
-function PortalShell({ children }: { children: React.ReactNode }) {
+function PortalShell({ children, notices, markRead }: { children: React.ReactNode; notices: NoticeState; markRead(): void }) {
   const { portal, user, connected, signOut } = usePortal();
   const location = useLocation();
   const [mobile, setMobile] = useState(false);
@@ -284,6 +324,7 @@ function PortalShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="gp2-user">
             <span className={`gp2-live ${connected ? 'on' : 'off'}`}><Radio size={14} aria-hidden="true" />{connected ? 'Live' : 'Reconnecting'}</span>
+            <NoticeBell state={notices} markRead={markRead} />
             <span className="gp2-user-chip"><span className="gp2-avatar" aria-hidden="true">{user.name.trim().charAt(0).toUpperCase()}</span><span><small>{user.roles.join(' + ')}{scope ? ` · ${scope}` : ''}</small><strong>{user.name}</strong></span></span>
             <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void signOut()}><LogOut size={15} aria-hidden="true" /> Sign out</button>
           </div>
@@ -354,6 +395,7 @@ function PortalOverview() {
   return (
     <>
       <div className="gp2-title"><h1>Overview</h1><p className="gp2-muted">{PORTAL_NAME[portal]} portal · signed in as {user.roles.join(' + ')}</p></div>
+      <PartyCard />
       {kpis.length > 0 && <section className="gp2-kpis" aria-label="Summary">{kpis.map(k => <KpiTile key={k.label} kpi={k} />)}</section>}
       <OperationCenter {...open} />
     </>
@@ -386,7 +428,7 @@ function Reconciliation() {
         <h2 id="recon-title">Open operations</h2>
         {checkNote && <p role="status" className="gp2-note">{checkNote}</p>}
         {items.length === 0 ? <p className="gp2-empty">No operations need reconciliation.</p> : (
-          <table className="gp2-table">
+          <TableRegion label="Operations requiring reconciliation"><table className="gp2-table">
             <caption className="gp2-sr">Operations in unknown or needs_reconciliation</caption>
             <thead><tr><th scope="col">Operation</th><th scope="col">Portal</th><th scope="col">Kind</th><th scope="col">State</th><th scope="col">Attempts</th><th scope="col">Started</th>{manage && <th scope="col">Actions</th>}</tr></thead>
             <tbody>
@@ -396,7 +438,7 @@ function Reconciliation() {
                 {manage && <td className="gp2-actions"><button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void check(i.operationId)}>Check</button><button type="button" className="gp2-btn gp2-btn-danger" onClick={() => setSelected(i.operationId)}>Void…</button></td>}
               </tr>)}
             </tbody>
-          </table>
+          </table></TableRegion>
         )}
       </section>
       {manage && selected && <VoidForm key={selected} target={selected} onDone={() => { void load(); }} onClose={() => setSelected(null)} events={events} />}

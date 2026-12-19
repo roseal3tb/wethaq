@@ -255,3 +255,36 @@ describe('P1-11 projection and settings', () => {
     await db.query("UPDATE parts SET serialized = false WHERE part_id = 'SP-002'");
   });
 });
+
+describe('Parity: profiles, catalog and capped request lists', () => {
+  it('returns only authorized profile data and inventory fields', async () => {
+    const u = await get('unit','/unit/profile');
+    expect(u.status).toBe(200); expect(u.body).toMatchObject({unitId:'LOC-DS',name:'Deployment Site',locationName:'Deployment Site'});
+    expect((await get('mgt','/unit/profile')).status).toBe(403);
+    const profile = await get('wh','/ops/profile');
+    expect(profile.body).toEqual({name:'Operations',warehouseId:'LOC-CW'});
+    expect((await get('admin','/ops/profile')).body).toEqual({name:'Operations'});
+    expect((await get('unit','/ops/profile')).status).toBe(403);
+    const catalog = await get('wh','/ops/catalog');
+    expect(catalog.status).toBe(200); expect(catalog.body).toMatchObject({warehouseId:'LOC-CW',truncated:false});
+    expect(catalog.body.items.find((x: any)=>x.partId==='SP-001')).toMatchObject({partId:'SP-001',serialized:false,unit:'units'});
+    expect((await get('admin','/ops/catalog')).status).toBe(403);
+    expect((await get('unit','/ops/catalog')).status).toBe(403);
+  });
+  it('unit list reports false below cap and true when 200 are returned', async () => {
+    const before = await get('unit','/unit/requests');
+    expect(before.body.truncated).toBe(false);
+    expect((await get('admin','/ops/requests')).status).toBe(403);
+    expect((await get('mgt','/ops/requests')).body.truncated).toBe(false);
+    // Test-only cloned projection rows to check the existing cap; not a business transaction or ledger evidence.
+    await db.query(`INSERT INTO supply_requests (request_id,part_id,requested_qty,location_id,priority,status,requested_by,ledger_kind,warehouse_id,reason_code,reason_hash,ledger_block,ledger_tx_index)
+      SELECT 'CAP-TEST-'||g, r.part_id, 1, r.location_id, 'Routine', 'Submitted', r.requested_by, 'supply', r.warehouse_id,r.reason_code,r.reason_hash,r.ledger_block,r.ledger_tx_index
+      FROM (SELECT * FROM supply_requests WHERE location_id='LOC-DS' AND ledger_kind='supply' LIMIT 1) r CROSS JOIN generate_series(1,500) g`);
+    try {
+      const limited = await get('unit','/unit/requests');
+      expect(limited.body.items).toHaveLength(200); expect(limited.body.truncated).toBe(true);
+      const ops = await get('mgt','/ops/requests');
+      expect(ops.body.items).toHaveLength(500); expect(ops.body.truncated).toBe(true);
+    } finally { await db.query("DELETE FROM supply_requests WHERE request_id LIKE 'CAP-TEST-%'"); }
+  });
+});

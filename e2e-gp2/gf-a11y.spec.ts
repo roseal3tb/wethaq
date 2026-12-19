@@ -8,7 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const PASSWORD = process.env.GP2_PASSWORD || 'demo';
 const SCREENS = ['', 'requests', 'requests/new', 'approvals', 'cancellations', 'inventory', 'fulfilment', 'shipments', 'policies', 'purchase-needs',
-  'purchase-orders', 'inbound', 'discrepancies', 'assignments', 'forecasts', 'alerts', 'reconciliation', 'settings', 'admin/users', 'audit'];
+  'purchase-orders', 'inbound', 'discrepancies', 'assignments', 'forecasts', 'alerts', 'reconciliation', 'settings', 'admin/users', 'audit', 'suppliers', 'carriers', 'catalog'];
 const ROLES: [string, string][] = [['unit', 'unita@wethaq.demo'], ['ops', 'management@wethaq.demo'], ['ops', 'dispatcher@wethaq.demo'], ['ops', 'procurement@wethaq.demo'],
   ['ops', 'auditor1@wethaq.demo'], ['ops', 'admin@wethaq.demo'], ['supplier', 'supplier1@wethaq.demo'], ['delivery', 'carrier1@wethaq.demo']];
 const NOT_FOUND = 'Not found or not available to you.';
@@ -32,6 +32,7 @@ async function manual(page: Page, label: string, out: string[]) {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.waitForTimeout(150);
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (await page.locator('.gp2-root').count()) await axe(page, `${label} 320px`, out);
   if (over > 1) out.push(`${label}: reflow at 320 px overflows the page by ${over} px`);
   await page.setViewportSize(size);
   await page.locator('body').click({ position: { x: 1, y: 1 } });

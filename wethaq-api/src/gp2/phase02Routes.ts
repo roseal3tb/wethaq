@@ -23,6 +23,25 @@ export function phase02Routes(router: Router, c: Phase01Context) {
   const op = async (req: Req, res: Parameters<Parameters<Phase01Context['wrap']>[0]>[1], r: Parameters<typeof runOperation>[1]) =>
     c.sendOperation(req, res, 'ops', await runOperation(c.deps(), r));
 
+  // The configured warehouse is the projected SetConfig value, not a hard-coded demo location.
+  const warehouseId = async () => (await db.query<{ warehouse_id: string }>(
+    `SELECT value->>'value' AS warehouse_id FROM ledger_state
+      WHERE object_type = 'cfg' AND attributes = ARRAY['warehouse_id'] AND deleted_at IS NULL`)).rows[0]?.warehouse_id ?? null;
+  router.get('/ops/profile', roles('Warehouse', 'Management', 'Procurement', 'Auditor', 'Admin'), wrap(async (req, res) => {
+    const canReadInventory = req.gp2!.roles.some(r => ['Warehouse', 'Management', 'Procurement', 'Auditor'].includes(r));
+    res.json({ name: 'Operations', ...(canReadInventory ? { warehouseId: await warehouseId() } : {}) });
+  }));
+
+  router.get('/ops/catalog', roles('Warehouse', 'Management', 'Procurement', 'Auditor'), wrap(async (_req, res) => {
+    const warehouse = await warehouseId();
+    const rows = (await db.query<{ part_id: string; name: string; serialized: boolean; criticality: string; demand_class: string; unit: string; on_hand: number | null; reserved: number | null }>(
+      `SELECT p.part_id, p.name, p.serialized, p.criticality, p.demand_class, p.unit, v.on_hand, v.reserved
+        FROM parts p LEFT JOIN inventory_position v ON v.part_id = p.part_id AND v.location_id = $1
+        ORDER BY p.part_id`, [warehouse])).rows;
+    res.json({ warehouseId: warehouse, items: rows.map(p => ({ partId: p.part_id, name: p.name, serialized: p.serialized,
+      criticality: p.criticality, demandClass: p.demand_class, unit: p.unit, onHand: p.on_hand, reserved: p.reserved })), truncated: false });
+  }));
+
   router.get('/ops/inventory', roles('Warehouse', 'Management', 'Procurement', 'Auditor'), wrap(async (_req, res) => {
     const rows = (await db.query<{ part_id: string; name: string; location_id: string; serialized: boolean; on_hand: number; reserved: number; available: number; quarantined: number;
       in_transit: number; on_order: number; shortfall: number; ip: number; waiting_requests: number; opening_qty: number | null }>(
@@ -40,7 +59,7 @@ export function phase02Routes(router: Router, c: Phase01Context) {
   router.get('/ops/fulfilment-queue', roles('Warehouse', 'Management'), wrap(async (_req, res) => {
     const rows = (await db.query<RequestRow & { serialized: boolean }>(
       `SELECT x.*, p.serialized FROM (${REQUEST_SELECT} AND (r.reserved_qty > 0 OR r.unallocated_qty > 0)) x JOIN parts p ON p.part_id = x.part_id ORDER BY x.part_id, x.approval_seq`)).rows;
-    res.json({ items: rows.map(r => ({ ...requestDto(r), serialized: r.serialized, dispatchable: dispatchableQty({ reserved: r.reserved_qty, unallocated: r.unallocated_qty }, r.pending_cancel_qty ?? 0) })) });
+    res.json({ items: rows.map(r => ({ ...requestDto(r), serialized: r.serialized, dispatchable: dispatchableQty({ reserved: r.reserved_qty, unallocated: r.unallocated_qty }, r.pending_cancel_qty ?? 0) })), truncated: false });
   }));
 
   router.post('/ops/shipments', roles('Warehouse'), wrap(async (req, res) => {
@@ -103,7 +122,7 @@ export function phase02Routes(router: Router, c: Phase01Context) {
       shipmentId: s.shipment_id, legacy: true, requestId: null, partId: s.part_id, partName: s.name, from: s.from_location, to: s.to_location,
       shipped: s.dispatched_qty ?? s.requested_qty, awaiting: null, accepted: s.received_qty ?? 0, status: s.status, carrierId: null, serialized: false,
       dispatchedAt: new Date(s.requested_at).toISOString(), dispatchedBy: null }));
-    res.json({ items: [...items, ...legacy] });
+    res.json({ items: [...items, ...legacy], truncated: gp2.length === 500 || legacy.length === 200 });
   }));
 
   router.get('/ops/shipments/:id', roles('Warehouse', 'Management', 'Procurement', 'Auditor'), wrap(async (req, res) => {
