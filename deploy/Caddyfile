@@ -10,7 +10,7 @@
 		X-Frame-Options "DENY"
 		# The hash allows the theme script inlined in index.html; update it if that script changes
 		# (node deploy/check-csp-hash.mjs checks it; e2e-deploy/csp.spec.ts checks the page).
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-FyLB8HewowGpjHcA0THpcA+5C3U/rqeuzEGMdVLuZsc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-0j9lQ2oyE579122TRRcHPEDHj/yrOs5elVR8k4H9GWs='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		-Server
 	}
 
