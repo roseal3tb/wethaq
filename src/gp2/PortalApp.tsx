@@ -55,11 +55,11 @@ function EntryBrand() {
       <div className="login-graphic gp2-entry-graphic" aria-hidden="true">
         <span className="graphic-circle circle-1" /><span className="graphic-circle circle-2" /><span className="graphic-circle circle-3" />
         <svg viewBox="0 0 610 430">
-          <defs><linearGradient id="gp2-lg" x1="0" x2="1"><stop stopColor="#8A9A4B" stopOpacity=".8" /><stop offset="1" stopColor="#8A9A4B" stopOpacity=".1" /></linearGradient></defs>
+          <defs><linearGradient id="gp2-lg" x1="0" x2="1"><stop stopColor="#637545" stopOpacity=".8" /><stop offset="1" stopColor="#637545" stopOpacity=".1" /></linearGradient></defs>
           <path className="gp2-flow-line" d="M-20 335 C125 300 160 400 280 255 S480 130 640 55" fill="none" stroke="url(#gp2-lg)" strokeWidth="1.5" strokeDasharray="5 8" />
           <path d="M30 100C160 160 245 65 340 145 S490 270 620 220" fill="none" stroke="#FFFFFF" strokeOpacity=".1" strokeWidth="1.3" />
-          <path d="M175 345L288 250L412 292L510 176" fill="none" stroke="#8A9A4B" strokeOpacity=".45" strokeWidth="1" />
-          {[[175, 345], [288, 250], [412, 292], [510, 176]].map(([x, y], i) => <g key={i} className="gp2-flow-node" style={{ animationDelay: `${i * 0.6}s` }}><circle cx={x} cy={y} r="20" fill="#8A9A4B" fillOpacity=".07" /><circle cx={x} cy={y} r="6" fill="#8A9A4B" /><circle cx={x} cy={y} r="2" fill="#FFFFFF" /></g>)}
+          <path d="M175 345L288 250L412 292L510 176" fill="none" stroke="#637545" strokeOpacity=".45" strokeWidth="1" />
+          {[[175, 345], [288, 250], [412, 292], [510, 176]].map(([x, y], i) => <g key={i} className="gp2-flow-node" style={{ animationDelay: `${i * 0.6}s` }}><circle cx={x} cy={y} r="20" fill="#637545" fillOpacity=".07" /><circle cx={x} cy={y} r="6" fill="#637545" /><circle cx={x} cy={y} r="2" fill="#FFFFFF" /></g>)}
         </svg>
       </div>
       <div className="login-flow gp2-entry-orbit" aria-hidden="true"><OrbitingCargo location="login" /></div>

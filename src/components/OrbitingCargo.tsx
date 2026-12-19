@@ -16,7 +16,7 @@ export function OrbitingCargo({ location = 'overview' }: { location?: 'overview'
         {/* An illuminated star travels on the same track but well beside its cube. */}
         <span className="w-orbit-beacon w-orbit-beacon--upper" />
         <div className="w-orbit-satellite">
-          <div className="w-cargo-cube w-cargo-cube--navy">
+          <div className="w-cargo-cube w-cargo-cube--brand-charcoal">
             <span className="w-cargo-face w-cargo-face--front"><Package size={16} strokeWidth={1.85} /></span>
             <span className="w-cargo-face w-cargo-face--top" />
             <span className="w-cargo-face w-cargo-face--right" />

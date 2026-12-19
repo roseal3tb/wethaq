@@ -1,19 +1,19 @@
 /* E-06 P-05 (cl-20): colour contrast and 320 px reflow fixes found by axe on the GP1 /forecasts page.
    Colours only darken (light theme) or lighten (dark theme) existing text to reach WCAG 1.4.3 (4.5:1);
    no layout or behaviour changes beyond the narrow-screen header and badge wrapping. */
-.sidebar .sidebar-year{color:#9DB2C4}
-.header-icon .bell-count{background:#5A6930;color:#fff}
-html:not([data-theme="dark"]) .eyebrow{color:#5D6C33}
-html:not([data-theme="dark"]) .page-title-row p{color:#5B6875}
-html:not([data-theme="dark"]) .filter-heading span:first-child{color:#53697B}
-html:not([data-theme="dark"]) .filter-heading span:last-child{color:#5F6C77}
-html[data-theme="dark"] .filter-heading span:first-child{color:#A3B6C6}
+.sidebar .sidebar-year{color:#AAB398}
+.header-icon .bell-count{background:#596840;color:#fff}
+html:not([data-theme="dark"]) .eyebrow{color:#5C6C42}
+html:not([data-theme="dark"]) .page-title-row p{color:#626957}
+html:not([data-theme="dark"]) .filter-heading span:first-child{color:#626957}
+html:not([data-theme="dark"]) .filter-heading span:last-child{color:#666D5A}
+html[data-theme="dark"] .filter-heading span:first-child{color:#AFB79D}
 html:not([data-theme="dark"]) .chart-toolbar-label,
 html:not([data-theme="dark"]) .model-toggle,
-html:not([data-theme="dark"]) .detail-grid>div>span{color:#5F6C77}
-html:not([data-theme="dark"]) .subtle{color:#5B6875}
-html:not([data-theme="dark"]) .footer-title small{color:#53687A}
-html:not([data-theme="dark"]) .footer-version{color:#5F6C77}
+html:not([data-theme="dark"]) .detail-grid>div>span{color:#666D5A}
+html:not([data-theme="dark"]) .subtle{color:#626957}
+html:not([data-theme="dark"]) .footer-title small{color:#626856}
+html:not([data-theme="dark"]) .footer-version{color:#666D5A}
 /* 1.4.10 Reflow: at 320 px the eight header controls and the long data-source badge overflowed */
 .page-title-side .badge{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 @media(max-width:380px){
@@ -24,3 +24,22 @@ html:not([data-theme="dark"]) .footer-version{color:#5F6C77}
 }
 /* 2.5.3 Label in Name: the avatar initial is drawn by CSS so it is not read as part of the button's visible label */
 .w-role-avatar[data-initial]::before{content:attr(data-initial)}
+
+/* Green identity: preserve readable secondary labels after the palette migration. */
+.app-shell .sidebar .nav-section-label{color:#B8C59E}
+.app-shell .overview-page .mini-table-heading>span,
+.app-shell .overview-page .activity-body small code,
+.app-shell .grid-count,.app-shell .grid-count>span,
+.app-shell .record-name>small,.app-shell .route-small,
+.app-shell .grid-footer>span,.app-shell .soft-label{color:var(--workspace-muted)}
+html:not([data-theme="dark"]) .app-shell .tab:not(.active):not([aria-selected="true"]){color:#535B48!important}
+html:not([data-theme="dark"]) .app-shell .tab:not(.active) .tab-count{color:#535B48!important}
+
+/* Recharts keeps an invisible tooltip at its last desktop position after resize.
+   Keep the invisible measurement box inside the chart; visible tooltips keep
+   Recharts' own positioning and remain interactive. */
+.chart-box .recharts-tooltip-wrapper[style*="visibility: hidden"]{
+  transform:none!important;
+  max-width:100%;
+  overflow:hidden;
+}
