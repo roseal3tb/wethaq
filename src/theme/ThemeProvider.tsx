@@ -35,7 +35,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = resolved;
     document.documentElement.style.colorScheme = resolved;
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (meta) meta.content = resolved === 'dark' ? '#101B28' : '#F7F8FA';
+    if (meta) meta.content = resolved === 'dark' ? '#24271F' : '#F8F8F1';
     try { localStorage.setItem(STORAGE_KEY, preference); } catch { /* restricted storage */ }
   }, [preference, resolved]);
 

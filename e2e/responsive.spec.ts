@@ -212,7 +212,7 @@ test('Theme switches animate on login and overview without changing the login la
   await expect(page.locator('.theme-moon')).toHaveCSS('opacity', '1');
   await expect(hero).not.toHaveCSS('background-color', lightColor);
   expect(await hero.boundingBox()).toEqual(originalLayout);
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#101B28');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#24271F');
 
   await login(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -225,7 +225,7 @@ test('Theme switches animate on login and overview without changing the login la
   await setTheme(page, 'Light');
   expect(await topbarTransition).toBe(true);
   await expect(page.locator('.theme-sun')).toHaveCSS('opacity', '1');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F7F8FA');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F8F8F1');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });

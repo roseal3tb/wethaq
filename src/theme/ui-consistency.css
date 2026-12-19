@@ -1,21 +1,21 @@
 /* Wethaq UI consistency pass — geometry shared by light/dark; only surface tokens change. */
 .app-shell {
   --ui-surface: #fff;
-  --ui-surface-subtle: #f4f7f8;
-  --ui-heading: #20374b;
-  --ui-muted: #62798a;
-  --ui-line: #e0e9ed;
-  --ui-table-head: #edf3f6;
-  --ui-on-table-head: #324a5d;
+  --ui-surface-subtle: #F7F7EF;
+  --ui-heading: #33362E;
+  --ui-muted: #717963;
+  --ui-line: #E8E9D6;
+  --ui-table-head: #F3F3E7;
+  --ui-on-table-head: #45493E;
 }
 html[data-theme='dark'] .app-shell {
-  --ui-surface: #1a2c3d;
-  --ui-surface-subtle: #22394d;
-  --ui-heading: #edf5f8;
-  --ui-muted: #b9ccda;
-  --ui-line: #3a5164;
-  --ui-table-head: #2b465b;
-  --ui-on-table-head: #edf5f8;
+  --ui-surface: #282C23;
+  --ui-surface-subtle: #34382F;
+  --ui-heading: #F4F4EB;
+  --ui-muted: #C7CBB9;
+  --ui-line: #4C5044;
+  --ui-table-head: #40453A;
+  --ui-on-table-head: #F4F4EB;
 }
 
 /* Hero: the two small cargo boxes are satellites of the central softly floating Qaf.
@@ -34,18 +34,18 @@ html[data-theme='dark'] .app-shell {
 }
 .w-orbit-grid {
   position: absolute; inset: -13%; border-radius: 50%;
-  background: linear-gradient(#c6dce91a 1px, transparent 1px), linear-gradient(90deg,#c6dce91a 1px, transparent 1px);
+  background: linear-gradient(#D8DACB1A 1px, transparent 1px), linear-gradient(90deg,#D8DACB1A 1px, transparent 1px);
   background-size: 25px 25px; mask-image: radial-gradient(circle, #0004 28%, transparent 71%);
 }
-.w-orbit-ring {position:absolute; border:1px solid rgba(213,231,188,.35); border-radius:50%; pointer-events:none;}
+.w-orbit-ring {position:absolute; border:1px solid rgba(225,226,205,.35); border-radius:50%; pointer-events:none;}
 .w-orbit-ring--outer {inset:4%; transform: rotateX(15deg) rotate(-18deg);}
-.w-orbit-ring--inner {inset:16%; border-color:rgba(213,231,188,.19); transform: rotateX(15deg) rotate(19deg);}
-.w-orbit-ring--core {inset:32%; border-color:rgba(213,231,188,.11);}
+.w-orbit-ring--inner {inset:16%; border-color:rgba(225,226,205,.19); transform: rotateX(15deg) rotate(19deg);}
+.w-orbit-ring--core {inset:32%; border-color:rgba(225,226,205,.11);}
 /* Separate luminous star markers travel beside (not on top of) the miniature cargo cubes. */
 .w-orbit-beacon {
   position:absolute; z-index:3; width:11px; height:11px; border-radius:50%;
-  background:#e6f49b; border:1px solid rgba(255,255,226,.8);
-  box-shadow:0 0 0 5px rgba(226,240,128,.13), 0 0 14px 5px rgba(229,243,144,.45);
+  background:#EDEDDD; border:1px solid rgba(255,255,226,.8);
+  box-shadow:0 0 0 5px rgba(232,233,213,.13), 0 0 14px 5px rgba(236,236,217,.45);
   transform:translate(-50%,-50%);
   animation:wethaq-beacon-breathe 11s ease-in-out infinite;
 }
@@ -71,30 +71,30 @@ html[data-theme='dark'] .app-shell {
 .w-cargo-cube {
   position:relative; width:100%; height:100%; transform-style:preserve-3d;
   transform:rotateX(-22deg) rotateY(-29deg);
-  filter: drop-shadow(0 6px 8px rgba(0,14,27,.38));
+  filter: drop-shadow(0 6px 8px rgba(12,13,11,.38));
 }
 .w-cargo-face {
   position:absolute; inset:0; display:grid; place-items:center;
-  border-radius:4px; border:1px solid rgba(241,251,255,.48); backface-visibility:hidden;
+  border-radius:4px; border:1px solid rgba(250,250,244,.48); backface-visibility:hidden;
 }
-.w-cargo-face--front {transform:translateZ(calc(var(--orbit-cargo-size) / 2)); z-index:3; background:linear-gradient(145deg,#5f99b7,#234f70);color:#f6fcff;box-shadow:inset 0 2px 9px #ffffff25;}
-.w-cargo-face--top {transform:rotateX(90deg) translateZ(calc(var(--orbit-cargo-size) / 2)); background:linear-gradient(120deg,#aacfe0,#5b8ba3);}
-.w-cargo-face--right {transform:rotateY(90deg) translateZ(calc(var(--orbit-cargo-size) / 2)); background:linear-gradient(145deg,#244d66,#173c56);}
-.w-cargo-cube--olive .w-cargo-face--front {background:linear-gradient(145deg,#bbcb7e,#6c853b);color:#163626;}
-.w-cargo-cube--olive .w-cargo-face--top {background:linear-gradient(135deg,#e4eabd,#9cba62);}
-.w-cargo-cube--olive .w-cargo-face--right {background:linear-gradient(145deg,#67813c,#415e33);}
+.w-cargo-face--front {transform:translateZ(calc(var(--orbit-cargo-size) / 2)); z-index:3; background:linear-gradient(145deg,#8B9677,#494D41);color:#FBFBF8;box-shadow:inset 0 2px 9px #ffffff25;}
+.w-cargo-face--top {transform:rotateX(90deg) translateZ(calc(var(--orbit-cargo-size) / 2)); background:linear-gradient(120deg,#C7CBB9,#7F886E);}
+.w-cargo-face--right {transform:rotateY(90deg) translateZ(calc(var(--orbit-cargo-size) / 2)); background:linear-gradient(145deg,#464B3F,#363B31);}
+.w-cargo-cube--olive .w-cargo-face--front {background:linear-gradient(145deg,#BFC7A9,#728257);color:#2C3224;}
+.w-cargo-cube--olive .w-cargo-face--top {background:linear-gradient(135deg,#E7E7D4,#AAB395);}
+.w-cargo-cube--olive .w-cargo-face--right {background:linear-gradient(145deg,#6E7E52,#4F5A3B);}
 .w-orbit-center-float {
   position:relative; z-index:5; animation:wethaq-qaf-float 9s ease-in-out infinite;
   perspective:650px;
 }
 .w-orbit-center-box {
   width:88px; aspect-ratio:1; border-radius:21px; display:grid;place-items:center;
-  border:1px solid rgba(222,246,245,.58);
-  background:linear-gradient(145deg,#4e7892,#173852);
+  border:1px solid rgba(242,242,229,.58);
+  background:linear-gradient(145deg,#6E7661,#33372E);
   transform:rotateX(11deg) rotateY(-15deg);
-  box-shadow:12px 13px 0 -7px #122c43, 0 21px 36px #06172b77, inset 2px 2px 9px #e1f2ff55;
+  box-shadow:12px 13px 0 -7px #282B23, 0 21px 36px #16171377, inset 2px 2px 9px #F0F0E355;
 }
-.w-orbit-center-box img {width:62%;height:74%;object-fit:contain; filter:drop-shadow(0 2px 1px #09263b55);}
+.w-orbit-center-box img {width:62%;height:74%;object-fit:contain; filter:drop-shadow(0 2px 1px #22251E55);}
 @keyframes wethaq-orbit-clockwise {from {transform:rotate(0deg)} to {transform:rotate(360deg)}}
 @keyframes wethaq-cargo-counter-spin {from {transform:translate(-50%,-50%) rotate(0deg)} to {transform:translate(-50%,-50%) rotate(-360deg)}}
 @keyframes wethaq-cargo-forward-spin {from {transform:translate(-50%,-50%) rotate(0deg)} to {transform:translate(-50%,-50%) rotate(360deg)}}
@@ -174,9 +174,9 @@ html[data-theme='dark'] .app-shell {
 /* Shipments and Ledger: exact same space, navigation, filter, context and grid structure. */
 .shipments-workspace .tabs {display:flex;align-items:stretch;gap:4px;width:max-content;max-width:100%;margin:0 0 16px;padding:4px;border:1px solid var(--ui-line);border-radius:15px;background:var(--ui-surface-subtle);overflow-x:auto;}
 .shipments-workspace .tabs .tab {min-height:43px;padding:9px 17px;border:1px solid transparent;border-radius:11px;color:var(--ui-muted);white-space:nowrap;line-height:1.25;}
-.shipments-workspace .tabs .tab.active {background:var(--olive);border-color:var(--olive);color:#fff;box-shadow:0 3px 10px #0e291c1e;}
+.shipments-workspace .tabs .tab.active {background:var(--olive);border-color:var(--olive);color:#fff;box-shadow:0 3px 10px #2026151E;}
 .shipments-workspace .tabs .tab-count {border-radius:20px;}
-.shipments-workspace .tabs .tab.active .tab-count {background:#eff8d23b;color:inherit;}
+.shipments-workspace .tabs .tab.active .tab-count {background:#F4F4EB3B;color:inherit;}
 .shipments-workspace .filters-panel {padding:18px 20px;margin-bottom:15px;background:var(--ui-surface);}
 .shipments-workspace .shipment-filters {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;align-items:end;}
 .shipments-workspace .shipment-filters > :first-child {grid-column:span 2;}
@@ -271,21 +271,21 @@ html[data-theme] .app-shell .overview-hero h1 {
   line-height: .99;
 }
 
-/* Same exact navy hero in BOTH modes — the surrounding page changes palette.
+/* Same charcoal hero in BOTH modes — the surrounding page changes palette.
    No theme-specific gradient stops, padding or alignment. */
 html[data-theme] .app-shell .overview-hero {
   min-height: 266px;
   display: grid;
   align-items: center;
   padding: clamp(25px, 3.1vw, 49px);
-  border: 1px solid #315266;
+  border: 1px solid #4B5044;
   border-radius: 27px;
-  background: radial-gradient(ellipse at 78% 6%, #274f62, transparent 65%),
-    linear-gradient(122deg, #142f49, #0e2338 72%);
+  background: radial-gradient(ellipse at 78% 6%, #484C40, transparent 65%),
+    linear-gradient(122deg, #2B2F26, #20231B 72%);
 }
 html[data-theme] .app-shell .overview-hero h1 { color: #fff; }
-html[data-theme] .app-shell .overview-hero h1 em { color: #d5e5a6; }
-html[data-theme] .app-shell .overview-hero p { color: #d1dee7; }
+html[data-theme] .app-shell .overview-hero h1 em { color: #DDE0CA; }
+html[data-theme] .app-shell .overview-hero p { color: #DCDDCD; }
 html[data-theme] .app-shell .overview-hero-content { max-width: 54%; }
 html[data-theme] .app-shell .overview-hero-art { inset: 0 0 0 52%; opacity: 1; }
 

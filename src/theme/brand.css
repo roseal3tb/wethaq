@@ -1,14 +1,51 @@
-/* Team logo (design A): gears above the wordmark, a tall mark. The light-surface files are the
-   original artwork; the dark-surface files place the same artwork on a white card. */
+/* Team logo (design A): gears above the wordmark, a tall mark. Both supplied
+   variants use the same transparent artwork; backing is provided by CSS. */
 .app-shell .sidebar-brand{height:146px}
 .app-shell .sidebar-brand .brand-expanded img{width:auto;height:112px;max-height:112px;max-width:none;object-fit:contain}
-.login .login-brand-top img,.gp2-entry-brand img{width:auto;height:118px;max-height:118px;max-width:none;object-fit:contain;object-position:left}
-@media(max-width:760px){.login .login-brand-top img,.gp2-entry-brand img{height:92px;max-height:92px}}
+.login .login-brand-top img,.gp2-entry-brand > img{width:auto;height:118px;max-height:118px;max-width:none;object-fit:contain;object-position:left}
+@media(max-width:760px){.login .login-brand-top img,.gp2-entry-brand > img{height:92px;max-height:92px}}
 /* Entry to the GP2 portals from GP1 (sign-in page and sidebar) */
-.gp1-portals-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 4px;padding:13px 16px;border:1px solid #D9E2D0;border-radius:14px;background:#F3F6EC;color:#1E354A;text-decoration:none;transition:transform .2s,box-shadow .2s}
-.gp1-portals-entry strong{display:block;font-size:13px}.gp1-portals-entry small{display:block;font-size:11.5px;color:#4E6070;margin-top:2px}
-.gp1-portals-entry:hover,.gp1-portals-entry:focus-visible{transform:translateY(-1px);box-shadow:0 8px 20px #0F2A4414}
-html[data-theme="dark"] .gp1-portals-entry{background:#1C2E22;border-color:#33492F;color:#E6ECF0}
-html[data-theme="dark"] .gp1-portals-entry small{color:#B5C2CC}
+.gp1-portals-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 4px;padding:13px 16px;border:1px solid #DEE1CB;border-radius:14px;background:#F5F5EC;color:#31342C;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.gp1-portals-entry strong{display:block;font-size:13px}.gp1-portals-entry small{display:block;font-size:11.5px;color:#5A6051;margin-top:2px}
+.gp1-portals-entry:hover,.gp1-portals-entry:focus-visible{transform:translateY(-1px);box-shadow:0 8px 20px #34382F14}
+html[data-theme="dark"] .gp1-portals-entry{background:#262C1B;border-color:#3F4634;color:#ECECDB}
+html[data-theme="dark"] .gp1-portals-entry small{color:#BDC3AD}
 .app-shell .side-nav .gp1-portals-link{margin-top:10px;border-top:1px solid rgba(255,255,255,.07);padding-top:0}
 @media(prefers-reduced-motion:reduce){.gp1-portals-entry{transition:none}}
+
+/* Keep the original two-tone transparent green logo recognizable on every surface.
+   The pale tile is part of the UI, not a recoloured or redesigned brand asset. */
+.app-shell .sidebar-brand :is(.brand-expanded,.brand-collapsed),
+.login .login-brand-top .login-logo,
+.gp2-root .gp2-entry-brand > img {
+  background:var(--wethaq-cream);
+  border-radius:12px;
+  box-shadow:0 0 0 6px var(--wethaq-cream);
+}
+.app-shell .sidebar-brand .brand-expanded img,
+.app-shell .sidebar-brand .brand-collapsed img {
+  display:block;
+}
+html[data-theme] .footer-brand-mark,
+html[data-theme] .login .mini-mark {
+  background:var(--wethaq-cream);
+  border-color:var(--wethaq-sand);
+}
+.w-orbit-center-box img {
+  background:var(--wethaq-cream);
+  border-radius:6px;
+  padding:4px;
+}
+html[data-theme="dark"] .about-logo-surface img,
+html[data-theme="dark"] .branded-notfound img {
+  background:var(--wethaq-cream);
+  border-color:var(--wethaq-sand);
+  border-radius:12px;
+}
+
+.gp2-root .gp2-entry-brand > img {
+  align-self:flex-start;
+  width:auto;
+  max-width:100%;
+  object-position:center;
+}

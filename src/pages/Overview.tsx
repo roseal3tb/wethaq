@@ -77,9 +77,9 @@ export default function Overview() {
             </NiceSelect>
           </div>
           <div className="chart-legend">
-            <span><i className="legend-line navy" /> Actual demand</span>
+            <span><i className="legend-line actual" /> Actual demand</span>
             <span><i className="legend-line olive" /> TSB</span>
-            <span><i className="legend-line" style={{ background: '#0F2A44' }} /> Gradient boosting</span>
+            <span><i className="legend-line gbm" /> Gradient boosting</span>
           </div>
           {raf ? <RafForecastChart key={part} data={forecastPoints} show={['tsb', 'gbm']} testStart={raf.meta.testMonths[0]} projectionStart={raf.futureMonths[0]} compact />
             : <p className="subtle" role="status">{rafSource.status === 'loading' ? 'Loading the forecasting results from the Wethaq API…' : `The forecasting results could not be loaded from the Wethaq API (${rafSource.error ?? 'unknown error'}).`}</p>}

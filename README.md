@@ -4,7 +4,7 @@
 
 **A React + TypeScript academic demonstration of military logistics planning, inventory recommendations, simulated supply movements, and permissioned-ledger-style transaction validation.**
 
-Designed for the King Saud University GP481 graduation project. The interface is English/LTR; authentic olive-and-navy Arabic brand assets are included in `public/brand/`.
+Designed for the King Saud University GP481 graduation project. The interface is English/LTR; authentic green-only Arabic brand assets are included in `public/brand/`.
 
 ## Run locally
 
@@ -110,7 +110,7 @@ src/
   pages/                      Login, Overview, Forecasts, Inventory, Shipments, Users
   types.ts                   shared domain types
   utils/core.ts              formatting, CSV, permissions and validation rules
-  styles.css                 centralized navy/olive tokens and responsive design
+  styles.css                 centralized charcoal/olive tokens and responsive design
   App.tsx                    navigation, guarded routes and application shell
 tests/                        unit tests
 docs/                         demo walkthrough, acceptance matrix, design guidelines
@@ -130,7 +130,7 @@ authorized by the API, and every shipment operation is validated by the chaincod
 
 ## Brand and UI
 
-- Navy `#0F2A44`, olive `#8A9A4B`, deep olive `#5F6B32` (no bright mint/emerald).
+- Approved identity: charcoal `#34382F`, military olive `#637545`, sage `#929E7D`, sand `#D6C5A5`, cream `#EBEBD8`. Derived tonal surfaces; red/amber remain reserved for semantic states. See [design system](docs/DESIGN_SYSTEM.md).
 - Fully rounded cards, buttons, controls, dialogs and drawers; subtle hover and focus animations; reduced-motion support.
 - Fluid responsive design at 1440, 1280, 1024, 768 and 390 px targets.
 - Charts use Recharts for React integration and responsive, accessible tabular alternatives.

@@ -10,7 +10,7 @@ import data from './raf-forecasts.json';
 export type RafModel = 'naive' | 'croston' | 'tsb' | 'gbm';
 export const rafModels: RafModel[] = ['naive', 'croston', 'tsb', 'gbm'];
 export const rafModelLabel: Record<RafModel, string> = { naive: 'Naive', croston: 'Croston', tsb: 'TSB', gbm: 'Gradient boosting' };
-export const rafModelColor: Record<RafModel, string> = { naive: '#A2ADBA', croston: '#96612F', tsb: '#8A9A4B', gbm: '#0F2A44' };
+export const rafModelColor: Record<RafModel, string> = { naive: 'var(--chart-naive)', croston: 'var(--chart-croston)', tsb: 'var(--chart-olive)', gbm: 'var(--chart-gbm)' };
 
 export interface RafPartMetrics { mae: number; bias: number; forecastTotal: number; }
 export interface RafPart {
