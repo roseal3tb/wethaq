@@ -11,8 +11,9 @@
  * (session_version + 1) and sign in again to their portal. Running it twice changes nothing the second time.
  *
  * Before --apply on a team database: take the coordinated PostgreSQL + Fabric backup (Runbook §8). The change is
- * off-chain only (users table); nothing is written to the ledger. Rollback: the SQL printed or written by --apply,
- * run with psql, or restore the backup.
+ * off-chain only (users table); nothing is written to the ledger. Rollback: `psql -v ON_ERROR_STOP=1 -f <file>` with
+ * the SQL written by --apply, or restore the backup. That SQL restores nothing unless every account is still exactly
+ * as this run left it (ROLLBACK_ABORTED otherwise), and it never lowers session_version.
  */
 import { writeFileSync } from 'node:fs';
 import '../env.js';
