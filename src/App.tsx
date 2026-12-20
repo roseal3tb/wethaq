@@ -17,9 +17,27 @@ function Guard({ children, permission }: { children: React.ReactNode; permission
   const { authenticated, role } = useStore();
   const { pathname, search } = useLocation();
   if (!authenticated) return <Navigate to="/login" state={{ returnTo: pathname + search }} replace />;
+  // A GP2-only account never gets the GP1 dashboard (it has no GP1 role, and homePage() would loop back here).
+  if (!roles.includes(role)) return <PortalAccountGate />;
   // A role without an Overview (the requesting unit) starts on its own page instead.
   if (permission === 'overview' && !allowed(role, 'overview')) return <Navigate to={homePage(role)} replace />;
   return <Shell>{allowed(role, permission) ? children : <Restricted />}</Shell>;
+}
+/**
+ * Live mode: a GP2-only account reaches the GP1 sign-in only with a temporary password (the API refuses it
+ * otherwise). It sees no dashboard and loads no GP1 data: it chooses its own password here, then this GP1
+ * session is signed out (its token revoked) and the user continues to the portals with the new password.
+ */
+function PortalAccountGate() {
+  const { user, logout } = useStore(); const navigate = useNavigate();
+  const pending = !!user?.mustChangePassword; const leaving = useRef(false);
+  useEffect(() => {
+    if (user && !pending && !leaving.current) { leaving.current = true; navigate('/portal', { replace: true, state: { passwordChanged: true } }); }
+  }, [user, pending]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Signed out once the page has left (signing out first would send the user to the GP1 sign-in instead).
+  useEffect(() => () => { if (leaving.current) logout(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <div className="state-page" role="main"><img src="/brand/wethaq-icon-light.png" width="66" height="66" alt="Wethaq" /><span className="eyebrow">WETHAQ / PORTAL ACCOUNT</span><h1>Choose a new password</h1><p>{user ? 'This account uses the Wethaq portals. Choose your own password, then sign in to your portal.' : 'Loading…'}</p>
+    {pending && <PasswordDialog open required onClose={() => undefined} onSignOut={() => { logout(); navigate('/login'); }} />}</div>;
 }
 function Restricted() { return <div className="state-page"><span className="state-icon"><LockKeyhole size={30} /></span><h1>Access restricted</h1><p>This page isn't available for your current demonstration role. Switch roles from the header or return to Overview</p><Link to="/overview" className="btn btn-primary">Back to Overview <ArrowRight size={16} /></Link></div>; }
 function ScrollToTop() {

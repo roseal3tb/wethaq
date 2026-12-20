@@ -50,6 +50,7 @@ what the frozen version was checked against.
 | `evaluation/gf/gf-drill.mjs` | restore drill and tamper detection | first lines |
 | `evaluation/gf/gf-demo.sql`, `evaluation/demo/gp2-demo-reference.sql` | demo accounts, suppliers, carriers | Runbook section 4 |
 | `evaluation/closure/admin-concurrency.mjs` | FR-SC-03/FR-AU-01 concurrency and escalation (scratch database only) | first lines |
+| `evaluation/closure/rollback-concurrency.mjs` | Isolation rollback under concurrent admin changes on real PostgreSQL (scratch database only) | first lines |
 | `wethaq-api/src/cli/blockcheck.ts`, `rebuild.ts` | ledger and database consistency | `npx tsx src/cli/blockcheck.ts` in `wethaq-api` |
 | `analysis/` | forecasting evaluation (E-07), leakage check | `analysis/requirements.txt` |
 | `e2e-gp2/*.spec.ts` | Playwright GP2 specs incl. `gf-a11y.spec.ts` (axe, 320 px, P-05) | `playwright.gp2.config.ts`, `PW_CHANNEL=chrome`, `GP2_PASSWORD` |

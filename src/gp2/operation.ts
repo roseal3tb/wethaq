@@ -101,6 +101,7 @@ export function errorText(status: number, body: ApiErrorBody | undefined): { tit
   if (status === 404) return { title: 'Not found or not available to you.', detail: '', recordedOnLedger: false, refresh: false };
   if (code === 'FORBIDDEN_ROLE') return { title: 'Your role cannot perform this action.', detail: '', recordedOnLedger: false, refresh: false };
   if (code === 'WRONG_PORTAL') return { title: 'This page belongs to another portal.', detail: 'Sign in to that portal to continue.', recordedOnLedger: false, refresh: false };
+  if (code === 'PASSWORD_CHANGE_REQUIRED') return { title: 'Choose your own password first.', detail: 'Your account has a temporary password. Sign in once on the Wethaq sign-in page with it, choose a new password, then sign in here with the new one.', recordedOnLedger: false, refresh: false };
   if (code === 'CONCURRENT_UPDATE') return { title: 'Another update happened at the same time. Try again.', detail: '', recordedOnLedger: false, refresh: false };
   if (status === 409) return { title: 'This item changed since you opened it. Refresh and review.', detail: body?.message ?? '', recordedOnLedger: false, refresh: true };
   if (status === 401) return { title: 'Your session has ended. Sign in again.', detail: '', recordedOnLedger: false, refresh: false };

@@ -75,6 +75,7 @@ function EntryBrand() {
 }
 
 function PortalChooser() {
+  const passwordChanged = (useLocation().state as { passwordChanged?: boolean } | null)?.passwordChanged === true;
   return (
     <div className="gp2-entry">
       <EntryBrand />
@@ -82,6 +83,7 @@ function PortalChooser() {
         <div>
           <h2>Wethaq portals</h2>
           <p className="gp2-muted">Each portal signs in separately and shows only the work of its roles.</p>
+          {passwordChanged && <p className="gp2-muted" role="status">Password changed. Choose your portal and sign in with your new password.</p>}
           <ul className="gp2-portal-cards">
             {PORTALS.map(p => { const R = PORTAL_ROLES[p]; return (
               <li key={p}><Link to={`/portal/${p}/login`} className="gp2-portal-card"><span className="gp2-portal-icon"><R.icon size={20} aria-hidden="true" /></span><span><strong>{PORTAL_NAME[p]} portal</strong><small>{R.text}</small></span><ArrowRight size={18} aria-hidden="true" /></Link></li>
@@ -117,6 +119,7 @@ function PortalLogin() {
           <label htmlFor="gp2-password">Password</label>
           <input id="gp2-password" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} />
           {error && <ErrorBanner status={error.status} body={error.body} />}
+          {error?.body?.code === 'PASSWORD_CHANGE_REQUIRED' && <Link to="/login" className="gp2-link">Choose a new password on the Wethaq sign-in page</Link>}
           <button type="submit" className="gp2-btn gp2-btn-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
           <Link to="/portal" className="gp2-link">Choose another portal</Link>
         </form>
