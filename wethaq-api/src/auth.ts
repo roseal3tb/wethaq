@@ -81,11 +81,14 @@ export function requireAuth(db: Queryable, secret: string, { allowPendingPasswor
     const header = req.headers.authorization || '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     if (!token) return res.status(401).json({ error: 'Sign in required' });
-    let sub: string; let version: number; let jti: string | null; let exp: number | undefined;
+    let sub: string; let version: number; let jti: string | null; let exp: number | undefined; let portalClaim: unknown;
     try {
       const payload = jwt.verify(token, secret, { algorithms: ['HS256'] }) as jwt.JwtPayload;
-      sub = String(payload.sub); version = Number(payload.sv ?? 0); jti = typeof payload.jti === 'string' ? payload.jti : null; exp = payload.exp;
+      sub = String(payload.sub); version = Number(payload.sv ?? 0); jti = typeof payload.jti === 'string' ? payload.jti : null; exp = payload.exp; portalClaim = payload.portal;
     } catch { return res.status(401).json({ error: 'Session expired — sign in again' }); }
+    // A GP2 portal token (it carries a portal claim) is not a GP1 session, whatever the account (GP2 routes refuse
+    // GP1 tokens the same way).
+    if (portalClaim !== undefined) return res.status(401).json({ error: 'Sign in to the GP1 dashboard', code: 'GP2_TOKEN' });
     try {
       const user = await findUser(db, 'id', sub);
       if (!user || !user.active) return res.status(401).json({ error: 'Account is not active' });
