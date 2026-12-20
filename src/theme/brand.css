@@ -10,12 +10,12 @@
 .gp1-portals-entry:hover,.gp1-portals-entry:focus-visible{transform:translateY(-1px);box-shadow:0 8px 20px #34382F14}
 html[data-theme="dark"] .gp1-portals-entry{background:#262C1B;border-color:#3F4634;color:#ECECDB}
 html[data-theme="dark"] .gp1-portals-entry small{color:#BDC3AD}
-.app-shell .side-nav .gp1-portals-link{margin-top:10px;border-top:1px solid rgba(255,255,255,.07);padding-top:0}
+.app-shell .side-nav .gp1-portals-link{margin-top:10px;border-top:1px solid var(--side-line);padding-top:0}
 @media(prefers-reduced-motion:reduce){.gp1-portals-entry{transition:none}}
 
 /* Keep the original two-tone transparent green logo recognizable on every surface.
-   The pale tile is part of the UI, not a recoloured or redesigned brand asset. */
-.app-shell .sidebar-brand :is(.brand-expanded,.brand-collapsed),
+   The pale tile is part of the UI, not a recoloured or redesigned brand asset.
+   The sidebar is light sage in both themes, so its logo sits on the sage without a tile. */
 .login .login-brand-top .login-logo,
 .gp2-root .gp2-entry-brand > img {
   background:var(--wethaq-cream);
