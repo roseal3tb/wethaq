@@ -65,6 +65,15 @@ docker exec -i wethaq-api-db psql -v ON_ERROR_STOP=1 -U wethaq -d wethaq < ../ev
 docker exec -i wethaq-api-db psql -v ON_ERROR_STOP=1 -U wethaq -d wethaq < ../evaluation/gf/gf-demo.sql                 # unita (Requester + Receiver) و auditor1
 ```
 
+**فصل صلاحيات GP1 وGP2 (F-01):** حسابات العرض في الملفين أعلاه لها دور GP1 اسمه `GP2 Portal`، فلا تدخل لوحة GP1 ولا تعتمد طلباتها. قاعدة جُهزت بنسخة أقدم من الملفين (قبل هذا التصحيح) تحتفظ بدور Approver لهذه الحسابات، لأن الملفين لا يعيدان كتابة الحسابات الموجودة. صححيها هكذا، بعد نسخة احتياطية منسقة (القسم 8)، ومن `wethaq-api`:
+
+```bash
+npx tsx src/cli/isolate-gp2-demo-accounts.ts                                    # تجربة: يطبع الخطة ولا يغيّر شيئًا
+npx tsx src/cli/isolate-gp2-demo-accounts.ts --apply --rollback-file ~/gp2-isolation-rollback.sql
+```
+
+يغيّر الحسابات العشرة فقط (بالمعرف والبريد معًا)، ولا يمس حسابًا له دور `gp1-legacy`، ويُنهي جلساتها في GP1 وGP2 (تسجيل دخول جديد للبوابة)، ويسجل كل تغيير في سجل الصلاحيات. التشغيل الثاني لا يغيّر شيئًا. التراجع: `psql -f ~/gp2-isolation-rollback.sql` (يعيد المشكلة؛ بقرار الفريق فقط) أو استعادة النسخة الاحتياطية.
+
 على قاعدة جديدة استخدمي `npm run seed` بدون `--reset`. الخيار `--reset` لإعادة قاعدة مستخدمة فقط، ويمسح PostgreSQL وحدها (أعيدي إنشاء شبكة Fabric معه).
 
 ثم شغّلي الـ API والواجهة (القسم 5)، وادخلي بوابة Operations بحساب management، وفي شاشة Settings اضبطي المستودع على `LOC-CW` (Set warehouse) وانتظري "Confirmed on ledger". هذه الخطوة تسجّل `warehouse_id` على السجل (CC-02)، وبدونها تُرفض الطلبات بـ `WarehouseNotConfigured` ويفشل `e04-prep.mjs`.

@@ -73,13 +73,13 @@ describe('FR-SC-03 Admin manages GP2 accounts, roles and scope', () => {
     expect((await login('proc2@wethaq.demo', r.body.temporaryPassword, 'ops')).body.error.code).toBe('PASSWORD_CHANGE_REQUIRED');
   });
 
-  it('a GP2-only account changes its password through GP1 but cannot use a GP1 screen; it signs in to its portal', async () => {
+  it('a GP2-only account changes its temporary password through GP1, then cannot sign in to GP1; it signs in to its portal', async () => {
     await account('wh9@wethaq.demo', ['Warehouse']);
+    // F-01 isolation: once the temporary password is changed, the GP1 sign-in refuses the account (no token at all).
     const gp1 = await request(app).post('/api/auth/login').send({ email: 'wh9@wethaq.demo', password: 'chosen-pass-1' });
-    expect(gp1.status).toBe(200);
-    const state = await request(app).get('/api/state').set({ Authorization: `Bearer ${gp1.body.token}` });
-    expect(state.status).toBe(403);
-    expect(state.body.code).toBe('GP2_ACCOUNT');
+    expect(gp1.status).toBe(403);
+    expect(gp1.body.code).toBe('GP2_ACCOUNT');
+    expect(gp1.body.token).toBeUndefined();
     const p = await login('wh9@wethaq.demo', 'chosen-pass-1', 'ops');
     expect(p.status, JSON.stringify(p.body)).toBe(200);
     expect(p.body.user.roles).toEqual(['Warehouse']);

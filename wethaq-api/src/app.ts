@@ -109,6 +109,12 @@ export function createApp({ db, ledger, config, bus = new EventBus(), gp2 }: { d
     }
     if (!user.active) throw new HttpError(401, 'This account has been deactivated');
     if (temporaryPasswordExpired(user)) throw new HttpError(401, 'Your temporary password has expired — ask an administrator to issue a new one');
+    // A GP2-only account (role 'GP2 Portal', migration 017) does not sign in to GP1. The one exception is a temporary
+    // password: the token then reaches only the change-password, sign-out and identity routes (requireAuth).
+    if (!ROLES.includes(user.role) && !user.mustChangePassword) {
+      await audit(db, { action: 'auth.login', outcome: 'denied', userId: user.id, requestId: (req as { requestId?: string }).requestId, detail: { reason: 'gp2 account' } });
+      return res.status(403).json({ error: 'This account uses the Wethaq portals (/portal)', code: 'GP2_ACCOUNT' });
+    }
     await db.query('UPDATE users SET last_seen = now() WHERE user_id = $1', [user.id]);
     await audit(db, { action: 'auth.login', outcome: 'ok', userId: user.id, org: user.org, requestId: (req as { requestId?: string }).requestId });
     res.json(session(user));
