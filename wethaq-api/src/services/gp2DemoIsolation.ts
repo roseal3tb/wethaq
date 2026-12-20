@@ -30,25 +30,37 @@ export const GP2_DEMO_ACCOUNTS: ReadonlyArray<{ id: string; email: string; sourc
 export const ACTOR = 'system:gp2-demo-isolation';
 const TARGET_ROLE_ID = 'ROLE-GP2';
 
+export interface AccountState {
+  email: string; roleId: string; gp2Roles: string[]; portal: string | null; sessionVersion: number; active: boolean;
+  locationId: string | null; supplierId: string | null; carrierId: string | null;
+}
 export type Decision = 'change' | 'already-isolated' | 'absent' | 'email-mismatch' | 'gp1-legacy-account';
 export interface AccountPlan {
   id: string; email: string; decision: Decision;
-  before?: { roleId: string; gp1Role: string | null; gp2Roles: string[]; portal: string | null; sessionVersion: number; active: boolean };
-  after?: { roleId: string; gp1Role: string; sessionVersion: number };
+  before?: AccountState & { gp1Role: string | null };
+  /** The state the remediation left; a rollback restores the account only if it still finds exactly this. */
+  after?: AccountState & { gp1Role: string };
 }
 export interface IsolationReport { mode: 'dry-run' | 'apply'; changed: number; plans: AccountPlan[]; verification: { id: string; ok: boolean; detail: string }[] }
 
 class DryRun extends Error {}
 
+async function state(q: Queryable, id: string): Promise<AccountState> {
+  const u = (await q.query<{ email: string; role_id: string; portal: string | null; session_version: number; active: boolean; location_id: string | null; supplier_id: string | null; carrier_id: string | null }>(
+    'SELECT email, role_id, portal, session_version, active, location_id, supplier_id, carrier_id FROM users WHERE user_id = $1', [id])).rows[0];
+  const roles = (await q.query<{ role: string }>('SELECT role FROM user_roles WHERE user_id = $1 ORDER BY role', [id])).rows.map(r => r.role);
+  return { email: u.email, roleId: u.role_id, gp2Roles: roles, portal: u.portal, sessionVersion: u.session_version, active: u.active,
+    locationId: u.location_id, supplierId: u.supplier_id, carrierId: u.carrier_id };
+}
+
 async function plan(q: Queryable): Promise<AccountPlan[]> {
   const out: AccountPlan[] = [];
   for (const a of GP2_DEMO_ACCOUNTS) {
-    const u = (await q.query<{ email: string; role_id: string; role: string | null; portal: string | null; session_version: number; active: boolean }>(
-      `SELECT u.email, u.role_id, r.name AS role, u.portal, u.session_version, u.active FROM users u LEFT JOIN roles r ON r.role_id = u.role_id
-        WHERE u.user_id = $1 FOR UPDATE OF u`, [a.id])).rows[0];
+    const u = (await q.query<{ email: string; role_id: string; role: string | null }>(
+      `SELECT u.email, u.role_id, r.name AS role FROM users u LEFT JOIN roles r ON r.role_id = u.role_id WHERE u.user_id = $1 FOR UPDATE OF u`, [a.id])).rows[0];
     if (!u) { out.push({ id: a.id, email: a.email, decision: 'absent' }); continue; }
     const roles = (await q.query<{ role: string; granted_by: string | null }>('SELECT role, granted_by FROM user_roles WHERE user_id = $1 ORDER BY role', [a.id])).rows;
-    const before = { roleId: u.role_id, gp1Role: u.role, gp2Roles: roles.map(r => r.role), portal: u.portal, sessionVersion: u.session_version, active: u.active };
+    const before = { ...(await state(q, a.id)), gp1Role: u.role };
     let decision: Decision;
     if (u.email.toLowerCase() !== a.email) decision = 'email-mismatch';
     else if (roles.some(r => r.granted_by === 'gp1-legacy')) decision = 'gp1-legacy-account';
@@ -82,8 +94,8 @@ export async function isolateGp2DemoAccounts(db: Db, { apply }: { apply: boolean
       const plans = await plan(q);
       for (const p of plans.filter(x => x.decision === 'change')) {
         await q.query('UPDATE users SET role_id = $2, session_version = session_version + 1 WHERE user_id = $1', [p.id, TARGET_ROLE_ID]);
-        const v = (await q.query<{ v: number }>('SELECT session_version AS v FROM users WHERE user_id = $1', [p.id])).rows[0].v;
-        p.after = { roleId: TARGET_ROLE_ID, gp1Role: 'GP2 Portal', sessionVersion: v };
+        p.after = { ...(await state(q, p.id)), gp1Role: 'GP2 Portal' };
+        const v = p.after.sessionVersion;
         await q.query(`INSERT INTO permission_changes (actor_id, target_id, action, before, after) VALUES ($1, $2, 'update', $3, $4)`,
           [ACTOR, p.id, JSON.stringify({ gp1Role: p.before!.gp1Role }), JSON.stringify({ gp1Role: null, reason: 'GP1/GP2 access isolation (F-01)' })]);
         await q.query(`INSERT INTO audit_log (user_id, action, target, outcome, detail) VALUES (NULL, 'gp2.demo.isolate', $1, 'ok', $2)`,
@@ -99,19 +111,65 @@ export async function isolateGp2DemoAccounts(db: Db, { apply }: { apply: boolean
 }
 
 /**
- * SQL that puts back the GP1 roles this run removed. Setting role_id fires users_legacy_role_sync (009), which
- * replaces the GP2 roles with a 'gp1-legacy' one and may move the portal, so the SQL restores both afterwards.
- * It does not lower session_version: tokens ended by the run stay ended.
+ * SQL that puts back the GP1 roles this run removed (it re-opens F-01; the team's decision only). One transaction
+ * and one PL/pgSQL block, so it is all or nothing:
+ *  1. Every account is locked and compared with the exact state this run left (email, GP1 role, portal, GP2 roles,
+ *     session_version, active, scope). If any account differs (an Admin change, a password change, a new role, a
+ *     deactivation, another run), it raises ROLLBACK_ABORTED and nothing is restored, not even the other accounts.
+ *  2. Each account gets its previous GP1 role. Setting role_id fires users_legacy_role_sync (009), which replaces the
+ *     GP2 roles with a 'gp1-legacy' one and may move the portal, so the block restores both.
+ *  3. session_version only goes up (+1 here; the portal step may add more): no token ended by the remediation and no
+ *     token issued after it works again. One permission_changes row per account records the rollback.
+ *  4. The result is checked again; a mismatch raises ROLLBACK_VERIFY_FAILED and undoes everything.
+ * Run with: psql -v ON_ERROR_STOP=1 -f <file>
  */
+export const ROLLBACK_ACTOR = 'system:gp2-demo-isolation-rollback';
 export function rollbackSql(report: IsolationReport): string {
-  const changed = report.plans.filter(p => p.decision === 'change');
+  const changed = report.plans.filter(p => p.decision === 'change' && p.before && p.after);
   if (!changed.length) return '-- nothing to roll back';
-  const q = (v: string) => `'${v.replace(/'/g, "''")}'`;
-  return ["-- Re-opens finding F-01 for these accounts. Run only with the team's decision.", 'BEGIN;',
-    ...changed.flatMap(p => [
-      `UPDATE users SET role_id = ${q(p.before!.roleId)} WHERE user_id = ${q(p.id)} AND role_id = 'ROLE-GP2';`,
-      `DELETE FROM user_roles WHERE user_id = ${q(p.id)};`,
-      `UPDATE users SET portal = ${p.before!.portal === null ? 'NULL' : q(p.before!.portal)} WHERE user_id = ${q(p.id)};`,
-      ...p.before!.gp2Roles.map(r => `INSERT INTO user_roles (user_id, role) VALUES (${q(p.id)}, ${q(r)});`)]),
+  const q = (v: string | null) => (v === null ? 'NULL' : `'${v.replace(/'/g, "''")}'`);
+  const rolesOf = (id: string) => `(SELECT coalesce(string_agg(role, '+' ORDER BY role), '') FROM user_roles WHERE user_id = ${q(id)})`;
+  const check = changed.map(p => {
+    const a = p.after!;
+    return `  SELECT * INTO u FROM users WHERE user_id = ${q(p.id)} FOR UPDATE;
+  IF NOT FOUND OR u.email IS DISTINCT FROM ${q(a.email)} OR u.role_id IS DISTINCT FROM ${q(a.roleId)} OR u.portal IS DISTINCT FROM ${q(a.portal)}
+     OR u.session_version IS DISTINCT FROM ${a.sessionVersion} OR u.active IS DISTINCT FROM ${a.active}
+     OR u.location_id IS DISTINCT FROM ${q(a.locationId)} OR u.supplier_id IS DISTINCT FROM ${q(a.supplierId)} OR u.carrier_id IS DISTINCT FROM ${q(a.carrierId)}
+     OR ${rolesOf(p.id)} IS DISTINCT FROM ${q(a.gp2Roles.join('+'))} THEN
+    RAISE EXCEPTION 'ROLLBACK_ABORTED: account % changed after the remediation; nothing was restored', ${q(p.id)};
+  END IF;`;
+  });
+  const restore = changed.map(p => {
+    const b = p.before!;
+    return [
+      `  UPDATE users SET role_id = ${q(b.roleId)} WHERE user_id = ${q(p.id)};`,
+      `  DELETE FROM user_roles WHERE user_id = ${q(p.id)};`,
+      `  UPDATE users SET portal = ${q(b.portal)} WHERE user_id = ${q(p.id)} AND portal IS DISTINCT FROM ${q(b.portal)};`,
+      ...b.gp2Roles.map(r => `  INSERT INTO user_roles (user_id, role) VALUES (${q(p.id)}, ${q(r)});`),
+      `  UPDATE users SET session_version = session_version + 1 WHERE user_id = ${q(p.id)};`,
+      `  INSERT INTO permission_changes (actor_id, target_id, action, before, after) VALUES (${q(ROLLBACK_ACTOR)}, ${q(p.id)}, 'update', '{"gp1Role":null}', ${q(JSON.stringify({ gp1Role: b.gp1Role, reason: 'rollback of the GP1/GP2 access isolation (re-opens F-01)' }))});`
+    ].join('\n');
+  });
+  const verify = changed.map(p => {
+    const b = p.before!;
+    return `  SELECT * INTO u FROM users WHERE user_id = ${q(p.id)};
+  IF u.role_id IS DISTINCT FROM ${q(b.roleId)} OR u.portal IS DISTINCT FROM ${q(b.portal)} OR u.session_version <= ${p.after!.sessionVersion}
+     OR ${rolesOf(p.id)} IS DISTINCT FROM ${q(b.gp2Roles.join('+'))} THEN
+    RAISE EXCEPTION 'ROLLBACK_VERIFY_FAILED: account % is not in its previous state; nothing was restored', ${q(p.id)};
+  END IF;`;
+  });
+  return [
+    "-- Rollback of the GP1/GP2 access isolation. Re-opens finding F-01 for these accounts: run only with the team's decision,",
+    '-- after a coordinated PostgreSQL + Fabric backup, with: psql -v ON_ERROR_STOP=1 -f <this file>',
+    `-- Generated for ${changed.length} account(s): ${changed.map(p => p.id).join(', ')}`,
+    'BEGIN;',
+    'DO $wq_rollback$',
+    'DECLARE u users%ROWTYPE;',
+    'BEGIN',
+    '  -- 1. every account must still be exactly as the remediation left it', ...check,
+    '  -- 2. restore', ...restore,
+    '  -- 3. verify', ...verify,
+    'END',
+    '$wq_rollback$;',
     'COMMIT;'].join('\n');
 }

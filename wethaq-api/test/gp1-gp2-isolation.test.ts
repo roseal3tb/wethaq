@@ -12,7 +12,7 @@ import { migrate, type Db } from '../src/db.js';
 import { PORTALS } from '../src/gp2/routes.js';
 import { localLedger } from '../src/ledger/local.js';
 import { seed } from '../src/seed.js';
-import { GP2_DEMO_ACCOUNTS, isolateGp2DemoAccounts, rollbackSql } from '../src/services/gp2DemoIsolation.js';
+import { GP2_DEMO_ACCOUNTS, isolateGp2DemoAccounts, ROLLBACK_ACTOR, rollbackSql } from '../src/services/gp2DemoIsolation.js';
 
 type App = Express & { sync: { stop(): Promise<void> } };
 const PASS = 'test-pass';
@@ -207,5 +207,121 @@ describe('remediation guards and rollback', () => {
     await env.pg.exec(rollbackSql(r));
     const restored = JSON.stringify([await accountRows(env.db, DEMO_IDS), await gp2Roles(env.db, DEMO_IDS)].map(x => x.map(r => ({ ...r, session_version: undefined }))));
     expect(restored).toBe(original);
+  });
+});
+
+/** Every column a rollback could touch, for all ten accounts plus the history counts. */
+async function fullSnapshot(db: Db) {
+  const users = (await db.query('SELECT user_id, email, role_id, portal, session_version, active, location_id, supplier_id, carrier_id, must_change_password FROM users WHERE user_id = ANY($1) ORDER BY user_id', [DEMO_IDS])).rows;
+  const roles = (await db.query('SELECT user_id, role, granted_by FROM user_roles WHERE user_id = ANY($1) ORDER BY user_id, role', [DEMO_IDS])).rows;
+  return JSON.stringify({ users, roles, pc: await count(db, 'SELECT count(*)::int AS n FROM permission_changes') });
+}
+
+describe('rollback safety', () => {
+  const remediated = async () => {
+    const env = await environment([legacy(GF_DEMO), legacy(GP2_REF)]);
+    const report = await isolateGp2DemoAccounts(env.db, { apply: true });
+    expect(report.changed).toBe(10);
+    return { env, report };
+  };
+
+  it('restores the previous state, only raises session_version, and ends tokens from before and after the remediation', async () => {
+    const env = await environment([legacy(GF_DEMO), legacy(GP2_REF)]);
+    try {
+      const app = newApp(env);
+      const original = await accountRows(env.db, DEMO_IDS);
+      const originalRoles = JSON.stringify(await gp2Roles(env.db, DEMO_IDS));
+      const gp1Before = (await gp1Login(app, 'carrier1@wethaq.demo')).body.token;
+      const report = await isolateGp2DemoAccounts(env.db, { apply: true });
+      const gp2After = (await gp2Login(app, 'carrier1@wethaq.demo', 'delivery')).body.token;
+      expect((await request(app).get('/api/v1/delivery/assignments').set(bearer(gp2After))).status).toBe(200);
+      const afterRemediation = Object.fromEntries((await accountRows(env.db, DEMO_IDS)).map(r => [r.user_id, r.session_version]));
+      await env.pg.exec(rollbackSql(report));
+      const restored = await accountRows(env.db, DEMO_IDS);
+      expect(restored.map(r => [r.user_id, r.role_id, r.portal])).toEqual(original.map(r => [r.user_id, r.role_id, r.portal]));
+      expect(JSON.stringify(await gp2Roles(env.db, DEMO_IDS))).toBe(originalRoles);
+      for (const r of restored) expect(r.session_version, r.user_id).toBeGreaterThan(afterRemediation[r.user_id]);
+      expect(await count(env.db, `SELECT count(*)::int AS n FROM permission_changes WHERE actor_id = '${ROLLBACK_ACTOR}'`)).toBe(10);
+      expect((await request(app).get('/api/state').set(bearer(gp1Before))).status).toBe(401);
+      expect((await request(app).get('/api/v1/delivery/assignments').set(bearer(gp2After))).body.error.code).toBe('TOKEN_REVOKED');
+    } finally { await close(env); }
+  }, 60_000);
+
+  const between: [string, string][] = [
+    ['an Admin role change', "DELETE FROM user_roles WHERE user_id = 'USR-MGT-2'; INSERT INTO user_roles (user_id, role) VALUES ('USR-MGT-2', 'Auditor')"],
+    ['a password reset (session_version + 1)', "UPDATE users SET must_change_password = TRUE, session_version = session_version + 1 WHERE user_id = 'USR-SUP-1'"],
+    ['a deactivation', "UPDATE users SET active = FALSE WHERE user_id = 'USR-RCV-DC'"],
+    ['a new email', "UPDATE users SET email = 'carrier1.new@wethaq.demo' WHERE user_id = 'USR-CAR-1'"],
+    ['a GP1 role set by someone else', "UPDATE users SET role_id = 'ROLE-RECEIVER' WHERE user_id = 'USR-RCV-DS'"],
+    ['a scope change', "UPDATE users SET location_id = 'LOC-DC' WHERE user_id = 'USR-UNITA'"]
+  ];
+  for (const [what, sql] of between) {
+    it(`aborts without restoring anything when an account had ${what} after the remediation`, async () => {
+      const { env, report } = await remediated();
+      try {
+        const script = rollbackSql(report);
+        await env.pg.exec(sql);
+        const before = await fullSnapshot(env.db);
+        await expect(env.pg.exec(script)).rejects.toThrow(/ROLLBACK_ABORTED/);
+        await env.pg.exec('ROLLBACK');   // psql with ON_ERROR_STOP ends the session; here the test closes the open transaction
+        expect(await fullSnapshot(env.db)).toBe(before);
+        expect(await count(env.db, `SELECT count(*)::int AS n FROM permission_changes WHERE actor_id = '${ROLLBACK_ACTOR}'`)).toBe(0);
+      } finally { await close(env); }
+    }, 60_000);
+  }
+
+  it('a rollback script cannot run twice, and running the remediation again after it isolates the accounts again', async () => {
+    const { env, report } = await remediated();
+    try {
+      const script = rollbackSql(report);
+      await env.pg.exec(script);
+      const once = await fullSnapshot(env.db);
+      await expect(env.pg.exec(script)).rejects.toThrow(/ROLLBACK_ABORTED/);
+      await env.pg.exec('ROLLBACK');
+      expect(await fullSnapshot(env.db)).toBe(once);
+      expect((await isolateGp2DemoAccounts(env.db, { apply: true })).changed).toBe(10);
+    } finally { await close(env); }
+  }, 60_000);
+});
+
+describe('GP2-only accounts: temporary password and password change workflow', () => {
+  let env: Env; let app: App;
+  beforeAll(async () => { env = await environment([GF_DEMO, GP2_REF]); app = newApp(env); }, 60_000);
+  afterAll(async () => { await close(env); });
+
+  it('Admin reset -> temporary-password token reaches no GP1 data or decision -> password changed in GP1 -> portal sign-in', async () => {
+    const admin = (await gp2Login(app, 'admin@wethaq.demo', 'ops')).body.token;
+    const oldPortal = (await gp2Login(app, 'carrier1@wethaq.demo', 'delivery')).body.token;
+    const reset = await request(app).post('/api/v1/ops/admin/users/USR-CAR-1/reset-password').set(bearer(admin)).set('Idempotency-Key', 'reset-car-1');
+    expect(reset.status, JSON.stringify(reset.body)).toBe(200);
+    const temp = reset.body.temporaryPassword as string;
+    expect((await request(app).get('/api/v1/delivery/assignments').set(bearer(oldPortal))).body.error.code).toBe('TOKEN_REVOKED');
+    expect((await request(app).post('/api/v1/auth/login').send({ email: 'carrier1@wethaq.demo', password: temp, portal: 'delivery' })).body.error.code).toBe('PASSWORD_CHANGE_REQUIRED');
+
+    const t = await request(app).post('/api/auth/login').send({ email: 'carrier1@wethaq.demo', password: temp });
+    expect([t.status, t.body.user.mustChangePassword]).toEqual([200, true]);
+    const tempToken = t.body.token as string;
+    const id = await submittedGp1Request(env.db);
+    for (const [method, path] of [['get', '/api/state'], ['get', '/api/requests'], ['get', '/api/shipments'], ['get', '/api/inventory'], ['get', '/api/events'], ['get', '/api/shipments/SH-0000'], ['get', `/api/requests/${'REQ-2026-0001'}/verify`]] as const) {
+      const r = await request(app)[method](path).set(bearer(tempToken));
+      expect([path, r.status, r.body.code]).toEqual([path, 403, 'PASSWORD_CHANGE_REQUIRED']);
+    }
+    const d = await request(app).post(`/api/requests/${id}/decision`).set(bearer(tempToken)).send({ decision: 'reject', note: 'Temporary token must not decide' });
+    expect([d.status, d.body.code]).toEqual([403, 'PASSWORD_CHANGE_REQUIRED']);
+    const me = await request(app).get('/api/auth/me').set(bearer(tempToken));
+    expect(me.status).toBe(200);
+    expect(Object.keys(me.body).sort()).toEqual(['demoRoleSwitch', 'ledger', 'user']);
+
+    const changed = await request(app).post('/api/auth/password').set(bearer(tempToken)).send({ currentPassword: temp, newPassword: 'carrier-new-1' });
+    expect(changed.status, JSON.stringify(changed.body)).toBe(200);
+    const after = changed.body.token as string;
+    expect((await request(app).get('/api/state').set(bearer(after))).body.code).toBe('GP2_ACCOUNT');
+    expect((await request(app).post(`/api/requests/${id}/decision`).set(bearer(after)).send({ decision: 'reject', note: 'GP2 account must not decide' })).status).toBe(403);
+    expect((await request(app).get('/api/state').set(bearer(tempToken))).status).toBe(401);
+    expect((await request(app).post('/api/auth/login').send({ email: 'carrier1@wethaq.demo', password: 'carrier-new-1' })).body.code).toBe('GP2_ACCOUNT');
+    const p = await request(app).post('/api/v1/auth/login').send({ email: 'carrier1@wethaq.demo', password: 'carrier-new-1', portal: 'delivery' });
+    expect(p.status).toBe(200);
+    expect((await request(app).get('/api/v1/delivery/assignments').set(bearer(p.body.token))).status).toBe(200);
+    expect(await submittedGp1Request(env.db)).toBe(id);
   });
 });
