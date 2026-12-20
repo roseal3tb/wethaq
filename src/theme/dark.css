@@ -8,7 +8,6 @@ html[data-theme="dark"]{
 }
 html[data-theme="light"]{color-scheme:light}
 html[data-theme="dark"] body{background:var(--canvas);color:var(--ink)}
-html[data-theme="dark"] .sidebar{background:#20231C;border-right:1px solid #34372F}
 html[data-theme="dark"] .topbar{background:rgba(29,32,25,.96);border-bottom-color:#43483C}
 html[data-theme="dark"] .panel,html[data-theme="dark"] .kpi,html[data-theme="dark"] .dialog,html[data-theme="dark"] .drawer,html[data-theme="dark"] .drawer-head,
 html[data-theme="dark"] .filters-panel,html[data-theme="dark"] .demo-panel,html[data-theme="dark"] .network-banner,
@@ -127,7 +126,6 @@ html[data-theme="dark"] .recharts-tooltip-wrapper .recharts-default-tooltip{back
 html[data-theme="dark"] .recharts-tooltip-item{color:#E7E8D5!important}
 html[data-theme="dark"] .col-menu label{color:#E3E3D2}
 html[data-theme="dark"] .grid-count{color:#C9CCBA}
-html[data-theme="dark"] .sidebar .nav-item.active{background:#3B4232;color:#ECECDB}
 html[data-theme="dark"] .empty{color:#BFC4AF}
 html[data-theme="dark"] .state-icon{background:#3B3F35}
 @media (prefers-reduced-motion:reduce) {

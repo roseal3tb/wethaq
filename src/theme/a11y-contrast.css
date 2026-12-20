@@ -1,7 +1,6 @@
 /* E-06 P-05 (cl-20): colour contrast and 320 px reflow fixes found by axe on the GP1 /forecasts page.
    Colours only darken (light theme) or lighten (dark theme) existing text to reach WCAG 1.4.3 (4.5:1);
    no layout or behaviour changes beyond the narrow-screen header and badge wrapping. */
-.sidebar .sidebar-year{color:#AAB398}
 .header-icon .bell-count{background:#596840;color:#fff}
 html:not([data-theme="dark"]) .eyebrow{color:#5C6C42}
 html:not([data-theme="dark"]) .page-title-row p{color:#626957}
@@ -26,7 +25,6 @@ html:not([data-theme="dark"]) .footer-version{color:#666D5A}
 .w-role-avatar[data-initial]::before{content:attr(data-initial)}
 
 /* Green identity: preserve readable secondary labels after the palette migration. */
-.app-shell .sidebar .nav-section-label{color:#B8C59E}
 .app-shell .overview-page .mini-table-heading>span,
 .app-shell .overview-page .activity-body small code,
 .app-shell .grid-count,.app-shell .grid-count>span,

@@ -4,7 +4,7 @@
  * /portal/ops/admin/users (Admin, FR-SC-03) and /portal/ops/audit (Auditor; Management sees ledger records, FR-AU-01).
  * The GP1 dashboard routes are unchanged. English UI, as GP1.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { type LucideIcon, ArrowRight, Bell, Boxes, ChartLine, ChevronRight, CircleX, ClipboardCheck, ClipboardList, FilePlus2, LayoutGrid, ListTodo, LogOut, PackageCheck, PackageOpen, Radio, Scale, ScrollText, Settings2, ShieldCheck, ShoppingCart, TriangleAlert, Truck, Users } from 'lucide-react';
 import { PortalApiError, portalApi, portalSession, subscribeEvents, type PortalEvent, type PortalUser } from './api';
@@ -291,17 +291,49 @@ function PortalShell({ children, notices, markRead }: { children: React.ReactNod
   const location = useLocation();
   const [mobile, setMobile] = useState(false);
   useEffect(() => { setMobile(false); }, [location.pathname]);
+  const sidebar = useRef<HTMLElement>(null); const mainArea = useRef<HTMLDivElement>(null);
+  const mobileTrigger = useRef<HTMLButtonElement>(null); const mobileClose = useRef<HTMLButtonElement>(null);
+  // Narrow-screen drawer, as in the GP1 workspace: closed links are inert; the open drawer is modal (focus starts on
+  // Close, Escape closes it, the content behind it is inert) and focus returns to the menu button.
+  useLayoutEffect(() => {
+    const panel = sidebar.current;
+    if (!panel) return;
+    const narrow = window.matchMedia('(max-width: 760px)');
+    const sync = () => { panel.inert = narrow.matches && !mobile; };
+    sync();
+    narrow.addEventListener('change', sync);
+    return () => narrow.removeEventListener('change', sync);
+  }, [mobile]);
+  useLayoutEffect(() => {
+    if (!mobile) return;
+    const content = mainArea.current;
+    const trigger = mobileTrigger.current;
+    if (content) content.inert = true;
+    mobileClose.current?.focus();
+    const desktop = window.matchMedia('(min-width: 761px)');
+    const closeMenu = () => setMobile(false);
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') closeMenu(); };
+    desktop.addEventListener('change', closeMenu);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      if (content) content.inert = false;
+      desktop.removeEventListener('change', closeMenu);
+      window.removeEventListener('keydown', onKey);
+      requestAnimationFrame(() => { if (trigger?.getAttribute('aria-expanded') === 'false') trigger.focus({ preventScroll: true }); });
+    };
+  }, [mobile]);
   const groups = portalNav(portal, user);
   const all = groups.flatMap(g => g.items);
   const current = [...all].sort((a, b) => b.to.length - a.to.length).find(i => location.pathname === i.to || location.pathname.startsWith(`${i.to}/`));
+  // A detail page under an exact-match link (My requests -> requests/:id) keeps that link current, as the breadcrumb does.
   const scope = user.scope.unit ?? user.scope.supplier ?? user.scope.carrier;
   const eyebrow = `"${PORTAL_NAME[portal].toUpperCase()} PORTAL / GP2"`;
   return (
     <div className={`app-shell gp2-shell ${mobile ? 'mobile-open' : ''}`}>
       <a href="#gp2-main" className="skip-content">Skip to content</a>
-      <aside className="sidebar" id="gp2-navigation" aria-label="Portal navigation">
+      <aside ref={sidebar} className="sidebar" id="gp2-navigation" aria-label="Portal navigation" role={mobile ? 'dialog' : undefined} aria-modal={mobile || undefined}>
         <div className="sidebar-brand">
-          <button className="mobile-nav-close" type="button" aria-label="Close menu" onClick={() => setMobile(false)}><span className="menu-mark" aria-hidden="true"><i /><i /><i /></span></button>
+          <button ref={mobileClose} className="mobile-nav-close" type="button" aria-label="Close menu" onClick={() => setMobile(false)}><span className="menu-mark" aria-hidden="true"><i /><i /><i /></span></button>
           <Link to={`/portal/${portal}`} className="brand-expanded" aria-label={`Wethaq ${PORTAL_NAME[portal]} home`}><img src="/brand/wethaq-logo-light.png" alt="Wethaq" /></Link>
           <Link to={`/portal/${portal}`} className="brand-collapsed" aria-label={`Wethaq ${PORTAL_NAME[portal]} home`}><img src="/brand/wethaq-icon-light.png" alt="Wethaq" /></Link>
         </div>
@@ -309,17 +341,17 @@ function PortalShell({ children, notices, markRead }: { children: React.ReactNod
           {groups.map(g => (
             <div key={g.label} className="gp2-nav-group">
               <div className="nav-section-label">{g.label.toUpperCase()}</div>
-              {g.items.map(i => <NavLink key={i.to} to={i.to} end={i.end} title={i.label} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><i.icon size={19} strokeWidth={1.85} aria-hidden={true} /><span>{i.label}</span></NavLink>)}
+              {g.items.map(i => <NavLink key={i.to} to={i.to} end={i.end && !(current === i && i.to !== `/portal/${portal}`)} title={i.label} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><i.icon size={19} strokeWidth={1.85} aria-hidden={true} /><span>{i.label}</span></NavLink>)}
             </div>
           ))}
         </nav>
         <div className="sidebar-bottom gp2-sidebar-bottom"><div className="sidebar-year">WETHAQ © 2026 · ACADEMIC PROTOTYPE</div></div>
       </aside>
       <div className="mobile-overlay" aria-hidden="true" onClick={() => setMobile(false)} />
-      <div className="main-area">
+      <div className="main-area" ref={mainArea}>
         <header className="topbar gp2-topbar">
           <div className="header-location">
-            <button className="icon-btn mobile-menu" type="button" aria-label="Open menu" aria-controls="gp2-navigation" aria-expanded={mobile} onClick={() => setMobile(true)}><span className="menu-mark" aria-hidden="true"><i /><i /><i /></span></button>
+            <button ref={mobileTrigger} className="icon-btn mobile-menu" type="button" aria-label="Open menu" aria-controls="gp2-navigation" aria-expanded={mobile} onClick={() => setMobile(true)}><span className="menu-mark" aria-hidden="true"><i /><i /><i /></span></button>
             <div><div className="breadcrumbs">{PORTAL_NAME[portal]} portal <ChevronRight size={13} aria-hidden="true" /> {current?.label ?? 'Overview'}</div><div className="header-page">{current?.label ?? 'Overview'}</div></div>
           </div>
           <div className="gp2-user">
