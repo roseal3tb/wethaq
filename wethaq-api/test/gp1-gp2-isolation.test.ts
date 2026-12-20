@@ -324,4 +324,22 @@ describe('GP2-only accounts: temporary password and password change workflow', (
     expect((await request(app).get('/api/v1/delivery/assignments').set(bearer(p.body.token))).status).toBe(200);
     expect(await submittedGp1Request(env.db)).toBe(id);
   });
+
+  it('an expired temporary password opens neither GP1 nor a portal, and ends a temporary session already open', async () => {
+    const admin = (await gp2Login(app, 'admin@wethaq.demo', 'ops')).body.token;
+    const reset = await request(app).post('/api/v1/ops/admin/users/USR-SUP-2/reset-password').set(bearer(admin)).set('Idempotency-Key', 'reset-sup-2');
+    expect(reset.status).toBe(200);
+    const temp = reset.body.temporaryPassword as string;
+    const open = (await request(app).post('/api/auth/login').send({ email: 'supplier2@wethaq.demo', password: temp })).body.token as string;
+    expect(open).toBeTruthy();
+    await env.db.query("UPDATE users SET password_expires_at = now() - interval '1 minute' WHERE user_id = 'USR-SUP-2'");
+    const gp1 = await request(app).post('/api/auth/login').send({ email: 'supplier2@wethaq.demo', password: temp });
+    expect([gp1.status, gp1.body.token]).toEqual([401, undefined]);
+    expect(gp1.body.error).toMatch(/temporary password has expired/);
+    expect((await request(app).get('/api/auth/me').set(bearer(open))).status).toBe(401);
+    expect((await request(app).post('/api/auth/password').set(bearer(open)).send({ currentPassword: temp, newPassword: 'supplier-new-1' })).status).toBe(401);
+    const portal = await request(app).post('/api/v1/auth/login').send({ email: 'supplier2@wethaq.demo', password: temp, portal: 'supplier' });
+    expect(portal.body.token).toBeUndefined();
+    expect(portal.status).toBeGreaterThanOrEqual(401);
+  });
 });

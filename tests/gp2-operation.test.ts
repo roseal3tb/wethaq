@@ -38,6 +38,12 @@ describe('error texts (UI/UX §4.5, UI-AC-05/06)', () => {
     expect(errorText(403, { code: 'FORBIDDEN_ROLE' }).title).toBe('Your role cannot perform this action.');
     expect(errorText(503, { code: 'LEDGER_UNAVAILABLE' }).title).toBe('Ledger unavailable. Nothing was sent.');
   });
+  it('a temporary password points to the password change, not to a generic failure', () => {
+    const e = errorText(403, { code: 'PASSWORD_CHANGE_REQUIRED', message: 'Change your temporary password before signing in to a portal' });
+    expect(e.title).toBe('Choose your own password first.');
+    expect(e.detail).toContain('Wethaq sign-in page');
+    expect(e.refresh).toBe(false);
+  });
 });
 
 describe('Idempotency-Key policy (FDP-09, UI-AC-03/17)', () => {

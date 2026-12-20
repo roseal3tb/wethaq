@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Role, AppData, Alert, DemoUser, Shipment, Transaction, Operation, CheckResult, Rule, Location } from '../types';
 import { initialData, reconcileShortageAlerts } from '../data/mock';
-import { identities, uid, validateOperation } from '../utils/core';
+import { identities, roles, uid, validateOperation } from '../utils/core';
 import { ApiError, followEvents, LIVE, liveApi, session, type IssuedUser, type LedgerKind, type LedgerResult, type LiveEvent, type LiveUser, type RequestResult, type RequestVerifyResult, type VerifyResult } from '../api/live';
 import type { RequestStatus, SupplyRequest } from '../types';
 import { PARTS, allowanceFor, computeInventory, initialRequests } from '../data/mock';
@@ -262,6 +262,12 @@ export function Provider({ children }: { children: React.ReactNode; }) {
     try {
       const response = await liveApi.changePassword(currentPassword, newPassword);
       session.set(response.token); setUser(response.user);
+      if (!roles.includes(response.user.role)) {
+        // A GP2-only account has no GP1 data: its new GP1 session is ended on the server now; the portal-account
+        // page then moves to the portals and clears the local session.
+        await liveApi.logout().catch(() => undefined); session.clear();
+        return null;
+      }
       await refresh(); notify('Password changed');
       return null;
     } catch (err) {
