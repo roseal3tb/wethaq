@@ -101,7 +101,8 @@ export function LedgerHistoryPanel({ requestId }: { requestId: string }) {
     } catch (err) { setError(err instanceof PortalApiError ? { status: err.status, body: err.body } : { status: 0 }); }
     finally { setBusy(false); }
   };
-  const brief = (v: Record<string, unknown> | null) => v ? ['status', 'qty', 'approvedQty'].filter(k => k in v).map(k => `${k}: ${String(v[k] as string)}`).join(' · ') || '—' : '—';
+  // a short summary of a version: its plain fields only (a request's qty is an object of quantities, shown by Verify)
+  const brief = (v: Record<string, unknown> | null) => v ? ['status', 'qty', 'approvedQty'].filter(k => k in v && ['string', 'number', 'boolean'].includes(typeof v[k])).map(k => `${k}: ${String(v[k])}`).join(' · ') || '—' : '—';
   return (
     <section className="gp2-panel" aria-labelledby="ledger-history-title">
       <h2 id="ledger-history-title">Ledger history</h2>

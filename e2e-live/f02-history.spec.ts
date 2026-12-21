@@ -1,7 +1,7 @@
 // F-02 in the browser: Management and the Auditor read a request's ledger history from the request page; the panel
 // names the ledger that answered (local in CI, Fabric only when the API says fabric). Other Operations roles do not see
-// it. axe in both themes on the opened panel. Set GP2_API and GP2_PASSWORD to run it against a sandbox API.
-import AxeBuilder from '@axe-core/playwright';
+// it. axe for the panel is in e2e-gp2/ledger-history.spec.ts (axe is not installed in the CI live job). Set GP2_API
+// and GP2_PASSWORD to run it against a sandbox API.
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
 const API = (process.env.GP2_API || 'http://127.0.0.1:4000').replace(/\/+$/, '');
@@ -76,9 +76,4 @@ test('F-02: Management reads the ledger history; it names the ledger that answer
   await expect(versions.getByRole('row').filter({ hasText: 'ApproveRequest' }).first()).toBeVisible();
   const ops = page.getByTestId('ledger-operations');
   await expect(ops.getByRole('row').filter({ hasText: 'SubmitRequest' }).filter({ hasText: 'Committed' })).toHaveCount(1);
-  for (const theme of ['light', 'dark']) {
-    await page.evaluate(t => { localStorage.setItem('wethaq.theme', t); document.documentElement.dataset.theme = t; }, theme);
-    const result = await new AxeBuilder({ page }).include('[aria-labelledby="ledger-history-title"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-    expect(result.violations.map(v => ({ id: v.id, target: v.nodes[0]?.target })), theme).toEqual([]);
-  }
 });
