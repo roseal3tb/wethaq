@@ -31,7 +31,19 @@
 | `RECONCILE_ALERT_MINUTES` (افتراضي 15) | متغير بيئة للخادم | لا | العمليات التي لا تجيب عنها السلسلة تصير `needs_reconciliation` بعده |
 
 **الحد الأدنى للمبرر في النماذج:**
-- النماذج تأخذ القيمة من الجلسة (`/auth/me`)، وتحدّثها من أي رد 422 `REASON_TOO_SHORT` يحمل `min`، وعند عودة الصفحة إلى الواجهة، وفور حفظ Management للقيمة.
+- النماذج تأخذ القيمة من الجلسة (`GET /api/v1/auth/me` ← `rules.minReasonChars`)، ثم تحدّثها بلا تسجيل دخول جديد في أربع حالات (`startRulesRefresh` في `src/gp2/reasonRule.ts`):
+  1. كل 30 ثانية (`RULES_REFRESH_MS`)، والصفحة ظاهرة.
+  2. عند عودة الصفحة إلى الواجهة (`visibilitychange`).
+  3. من أي رد 422 `REASON_TOO_SHORT` أو `REPEAT_WARNING_NOT_ACKNOWLEDGED` يحمل `min` (الخادم يضع `min` في الردين).
+  4. فور حفظ Management للقيمة في M-07.
+- الاتجاهان: رفع القيمة (15 ← 20) يجعل النموذج المفتوح يرفض النص القصير قبل الإرسال؛ وخفضها (20 ← 15) يرفع المنع عن نص صار صالحًا. أقصى مدة يبقى فيها نموذج مفتوح على قيمة قديمة: 30 ثانية، أو أقل عند عودة الصفحة أو أول رد مرفوض.
+- فشل التحديث أو رد بلا قيمة لا يغيّر القيمة الأخيرة المعروفة.
 - إذا لم تُعرف القيمة، يرفض النموذج النص الفارغ فقط ويكتب "the server checks the length". لا قيمة مفترضة.
 - الخادم يتحقق من الطول دائمًا.
-- الاختبارات: `tests/gp2-reason-rule.test.ts`، `wethaq-api/test/pr3-audit-findings.test.ts`، `e2e-live/pr3-audit-findings.spec.ts` (جلسة مفتوحة قبل التغيير تُصحح بعد رد واحد مرفوض).
+- الاختبارات: `tests/gp2-reason-rule.test.ts` (مؤقتات ثابتة: 15 ← 20 ← 15، الصفحة المخفية، الإيقاف، الأخطاء)، `wethaq-api/test/pr3-audit-findings.test.ts` (الاتجاهان على جلسات مفتوحة، و`min` في رد التحذير المتكرر)، `e2e-live/pr3-audit-findings.spec.ts` (نموذج مفتوح قبل التغيير في الاتجاهين).
+
+## مصدر Verify (F-02)
+
+- `POST /api/v1/ops/requests/{id}/verify` يعيد `ledgerKind` من الكائن الذي أجاب فعلًا (`c.ledger.kind`: `local` أو `fabric`)، و`/auth/me` يعيده كذلك.
+- الواجهة تكتب المصدر من هذه القيمة فقط: "Hyperledger Fabric" عند `fabric`، و"the local development ledger (not Hyperledger Fabric)" عند `local`، ونصًا محايدًا إن لم يُعرف. لا تذكر Fabric مسبقًا.
+- مع `LEDGER_MODE=local` لا تُعرض نتيجة السلسلة المحلية على أنها دليل Fabric.
