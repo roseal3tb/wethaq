@@ -3,6 +3,7 @@
  * Forecast shortage alerts (W-07). API Design V1.1 forecast and alert routes (FDP-10, CR-16, CR-17).
  * A forecast never approves or orders anything (BR-14): converting an alert raises a purchase need that Management decides.
  */
+import { ofAtLeast, tooShort, type MinChars } from './reasonRule';
 import { call } from './api';
 
 export type ForecastStatus = 'valid' | 'stale' | 'none';
@@ -51,6 +52,6 @@ export function convertBlocked(a: Pick<ForecastAlert, 'status' | 'conversion' | 
   return null;
 }
 
-export function convertProblems({ qty, reason, minChars }: { qty: number; reason: string; minChars: number }): string[] {
-  return [!(Number.isInteger(qty) && qty >= 1) && 'Enter a whole quantity of at least 1.', reason.trim().length < minChars && `Give a reason of at least ${minChars} characters.`].filter(Boolean) as string[];
+export function convertProblems({ qty, reason, minChars }: { qty: number; reason: string; minChars: MinChars }): string[] {
+  return [!(Number.isInteger(qty) && qty >= 1) && 'Enter a whole quantity of at least 1.', tooShort(reason, minChars) && `Give a reason ${ofAtLeast(minChars)}.`].filter(Boolean) as string[];
 }

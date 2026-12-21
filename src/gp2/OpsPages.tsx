@@ -3,12 +3,13 @@
  * RepeatWarningPanel), M-03 Cancellation decisions, M-06 Policies & quotas, M-07 Settings & reason codes,
  * W-01 Inventory (opening stock), and the request detail for Operations roles. W-02..W-04: FulfilmentPages.tsx.
  */
+import { MIN_REASON_EVENT, tooShort } from './reasonRule';
 import React, { useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
 import { PortalApiError } from './api';
 import { ErrorBanner, NotAvailable, OperationStatusCard, useListToolbar, TableRegion } from './components';
-import { hasRole, usePortal } from './context';
+import { hasRole, useMinChars, usePortal } from './context';
 import { OPEN_STATES, type ApiErrorBody } from './operation';
 import { RequestDetailView, RequestFacts, RequestsTable } from './RequestPages';
 import { SettlePanel } from './DeliveryPages';
@@ -18,7 +19,6 @@ import {
 } from './requests';
 import { useOperation, type OperationRun } from './useOperation';
 
-const MIN_CHARS = 15;
 const resetOn = (run: OperationRun) => (a: string) => { if (a === 'edit-new' || a === 'try-again-new' || a === 'submit-new') run.startNew(); };
 const isOpen = (run: OperationRun) => !!run.operation && OPEN_STATES.includes(run.operation.state);
 const Loading = () => <p className="gp2-muted" role="status">Loading…</p>;
@@ -113,6 +113,7 @@ export function ReviewDecide() {
 }
 
 function DecisionPanel({ review, onStarted }: { review: Review; onStarted(): void }) {
+  const minChars = useMinChars();
   const { events } = usePortal();
   const r = review.request;
   const approve = useOperation('ops', events);
@@ -121,7 +122,7 @@ function DecisionPanel({ review, onStarted }: { review: Review; onStarted(): voi
   const [ack, setAck] = useState(false); const [warningReason, setWarningReason] = useState(''); const [rejectReason, setRejectReason] = useState('');
   const [shown, setShown] = useState(false);
   const n = Number(approvedQty);
-  const problems = approvalProblems({ requestedQty: r.requestedQty, approvedQty: n, reductionReason, warningRequired: review.repeatWarning.required, acknowledged: ack, warningReason, minChars: MIN_CHARS });
+  const problems = approvalProblems({ requestedQty: r.requestedQty, approvedQty: n, reductionReason, warningRequired: review.repeatWarning.required, acknowledged: ack, warningReason, minChars });
   const busy = approve.sending || reject.sending || isOpen(approve) || isOpen(reject) || approve.operation?.state === 'committed' || reject.operation?.state === 'committed';
   const changed = () => { if (approve.operation || approve.error) approve.inputsChanged(); };
   const doApprove = (e: React.FormEvent) => {
@@ -151,8 +152,8 @@ function DecisionPanel({ review, onStarted }: { review: Review; onStarted(): voi
         </form>
         <form className="gp2-form" onSubmit={doReject} aria-label="Reject">
           <label htmlFor="rj-reason">Reason for rejection</label>
-          <textarea id="rj-reason" rows={3} required minLength={MIN_CHARS} value={rejectReason} onChange={e => { setRejectReason(e.target.value); if (reject.operation || reject.error) reject.inputsChanged(); }} />
-          <div className="gp2-actions"><button type="submit" className="gp2-btn gp2-btn-danger" disabled={busy || rejectReason.trim().length < MIN_CHARS}>{reject.sending ? 'Submitting…' : 'Reject'}</button></div>
+          <textarea id="rj-reason" rows={3} required minLength={minChars ?? 1} value={rejectReason} onChange={e => { setRejectReason(e.target.value); if (reject.operation || reject.error) reject.inputsChanged(); }} />
+          <div className="gp2-actions"><button type="submit" className="gp2-btn gp2-btn-danger" disabled={busy || tooShort(rejectReason, minChars)}>{reject.sending ? 'Submitting…' : 'Reject'}</button></div>
         </form>
       </div>
       {approve.error && !approve.operation && <ErrorBanner status={approve.error.status} body={approve.error.body} />}
@@ -187,11 +188,12 @@ export function CancellationDecisions() {
 }
 
 function CancellationDecision({ r, onStarted }: { r: RequestView; onStarted(): void }) {
+  const minChars = useMinChars();
   const { events } = usePortal();
   const run = useOperation('ops', events);
   const [reason, setReason] = useState('');
   const decide = (approve: boolean) => { onStarted(); void run.submit(`/ops/requests/${encodeURIComponent(r.requestId)}/cancellation-decision`, { approve, reason }); };
-  const disabled = run.sending || isOpen(run) || run.operation?.state === 'committed' || reason.trim().length < MIN_CHARS;
+  const disabled = run.sending || isOpen(run) || run.operation?.state === 'committed' || tooShort(reason, minChars);
   return (
     <section className="gp2-panel" aria-labelledby={`cx-${r.requestId}`} data-testid="cancellation-item">
       <h2 id={`cx-${r.requestId}`}><Link to={`/portal/ops/requests/${r.requestId}`}>{r.requestId}</Link> · {r.unitId} · {r.partId}</h2>
@@ -289,8 +291,9 @@ function PolicyForm({ initial, onClose }: { initial: Partial<Policy>; onClose():
 // ---- M-07 Settings & reason codes -----------------------------------------------------------------------------------------
 
 const SETTING_LABEL: Record<string, string> = {
-  repeat_warning_days: 'Repeat warning window (days)', min_reason_chars: 'Minimum reason length (characters)', mvcc_retries: 'Automatic retries after a concurrent update',
-  hold_alert_minutes: 'Alert after an operation is held (minutes)', quota_timezone: 'Quota month time zone (read-only)'
+  repeat_warning_days: 'Repeat warning window (days)', min_reason_chars: 'Minimum reason length (characters)', quota_timezone: 'Quota month time zone',
+  forecast_max_age_days: 'Forecast results usable for (days)', default_lead_days: 'Default supplier lead time (days)',
+  warm_up_months: 'Forecast warm-up period (months)', warm_up_gamma: 'Forecast warm-up weight (gamma)'
 };
 
 export function Settings() {
@@ -306,7 +309,7 @@ export function Settings() {
         {!settings.data ? <Loading /> : <TableRegion label="System settings table"><table className="gp2-table"><caption className="gp2-sr">System settings</caption>
           <thead><tr><th scope="col">Setting</th><th scope="col">Value</th><th scope="col">Updated</th></tr></thead>
           <tbody>{settings.data.map(s => <tr key={s.key}><th scope="row">{SETTING_LABEL[s.key] ?? s.key}</th>
-            <td>{manage && typeof s.value === 'number' ? <SettingEditor k={s.key} value={s.value} onSaved={() => void settings.reload()} /> : String(s.value)}</td><td>{fmtDate(s.updatedAt)}</td></tr>)}</tbody>
+            <td>{manage && s.editable && typeof s.value === 'number' ? <SettingEditor k={s.key} value={s.value} onSaved={() => void settings.reload()} /> : <>{String(s.value)}{manage && !s.editable && <span className="gp2-hint gp2-muted"> · read-only</span>}</>}</td><td>{fmtDate(s.updatedAt)}</td></tr>)}</tbody>
         </table></TableRegion>}
       </section>
       {manage && <WarehouseSetting />}
@@ -329,7 +332,7 @@ function useDirect() {
 
 function SettingEditor({ k, value, onSaved }: { k: string; value: number; onSaved(): void }) {
   const [v, setV] = useState(String(value)); const d = useDirect();
-  return <form className="gp2-inline-form" onSubmit={e => { e.preventDefault(); void d.run(() => requestsApi.putSetting(k, Number(v)).then(onSaved)); }}>
+  return <form className="gp2-inline-form" onSubmit={e => { e.preventDefault(); void d.run(() => requestsApi.putSetting(k, Number(v)).then(r => { if (k === 'min_reason_chars') window.dispatchEvent(new CustomEvent(MIN_REASON_EVENT, { detail: r.value })); onSaved(); })); }}>
     <label className="gp2-sr" htmlFor={`set-${k}`}>{SETTING_LABEL[k] ?? k}</label>
     <input id={`set-${k}`} type="number" step={1} value={v} onChange={e => setV(e.target.value)} />
     <button type="submit" className="gp2-btn gp2-btn-secondary" disabled={d.busy || v === String(value)}>Save</button>

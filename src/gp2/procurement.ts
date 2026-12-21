@@ -2,14 +2,16 @@
  * Phase 03 data for the portals: purchase needs, purchase orders, inbound shipments, discrepancies and the supplier's
  * own orders (API Design V1.1 §3.2, §3.3), plus the checks the forms show before sending. The chaincode decides.
  */
+import { atLeastNote, tooShort, type MinChars } from './reasonRule';
 import { call, listItems } from './api';
 import type { Portal } from './operation';
 
-export interface NeedRow { lastLedgerPosition: string; needId: string; partId: string; partName: string; locationId: string; qty: number; unordered: number; onOrder: number; delivered: number; closed: number; source: string; requestId: string | null; status: string }
+/** uncovered: the part's uncovered quantity for a shortfall need (null for others); closableAsCovered: CC-16 Covered would be accepted now (F-06). */
+export interface NeedRow { lastLedgerPosition: string; uncovered: number | null; closableAsCovered: boolean; needId: string; partId: string; partName: string; locationId: string; qty: number; unordered: number; onOrder: number; delivered: number; closed: number; source: string; requestId: string | null; status: string }
 export interface Coverage { shortfall: number; onOrder: number; uncovered: number; onHand: number; available: number; ip: number; waitingRequests: number; orderableNow: number }
 export interface NeedDetail {
   needId: string; partId: string; partName: string; locationId: string; source: string; requestId: string | null; reason: string | null; status: string; qty: number;
-  quantities: { unordered: number; onOrder: number; delivered: number; closed: number }; closeReason: string | null; raisedBy: string | null; decidedBy: string | null;
+  quantities: { unordered: number; onOrder: number; delivered: number; closed: number }; closeReason: string | null; raisedBy: string | null; decidedBy: string | null; closableAsCovered: boolean;
   coverage: Coverage; orders: { poId: string; supplierId: string; status: string; qty: number; delivered: number; returned: number }[];
 }
 export interface PoQuantities { unshipped: number; inTransit: number; disputed: number; accepted: number; shortClosed: number; declined: number }
@@ -74,7 +76,7 @@ export function orderProblems(input: { qty: number; unordered: number; orderable
 }
 
 /** Receipt counts against what the shipment still awaits (FDP-06): accepted + damaged + short ≤ awaiting, at least 1. */
-export function receiptProblems(input: { awaiting: number; accepted: number; damaged: number; shortage: number; final: boolean; note: string; minChars: number }) {
+export function receiptProblems(input: { awaiting: number; accepted: number; damaged: number; shortage: number; final: boolean; note: string; minChars: MinChars }) {
   const p: string[] = [];
   const nums = [input.accepted, input.damaged, input.shortage];
   if (nums.some(n => !Number.isInteger(n) || n < 0)) p.push('Quantities must be whole numbers, 0 or more.');
@@ -82,6 +84,6 @@ export function receiptProblems(input: { awaiting: number; accepted: number; dam
   if (counted > input.awaiting) p.push(`Only ${input.awaiting} units are still awaited in this shipment.`);
   if (counted === 0 && !(input.final && input.awaiting > 0)) p.push('Count at least one unit.');
   const short = input.final ? Math.max(0, input.awaiting - input.accepted - input.damaged) : input.shortage;
-  if ((input.damaged > 0 || short > 0) && input.note.trim().length < input.minChars) p.push(`Describe the damage or shortage (at least ${input.minChars} characters).`);
+  if ((input.damaged > 0 || short > 0) && tooShort(input.note, input.minChars)) p.push(`Describe the damage or shortage ${atLeastNote(input.minChars)}.`);
   return p;
 }

@@ -3,17 +3,17 @@
  * parameters, sha256 checked again from the stored values) and W-07 Forecast alerts (IP against the expected demand
  * in the lead time, convert once to a purchase need). A forecast never approves or orders anything (BR-14).
  */
+import { counterText } from './reasonRule';
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { PortalApiError } from './api';
 import { ErrorBanner, NotAvailable, OperationStatusCard, TableRegion } from './components';
-import { hasRole, usePortal } from './context';
+import { hasRole, useMinChars, usePortal } from './context';
 import { OPEN_STATES, type ApiErrorBody } from './operation';
 import { fmtDate, useLoad } from './requests';
 import { REGIME_TEXT, STATUS_TEXT, convertBlocked, convertProblems, forecastApi, type ForecastAlert, type ForecastStatus } from './forecasting';
 import { useOperation, type OperationRun } from './useOperation';
 
-const MIN_CHARS = 15;
 const Loading = () => <p className="gp2-muted" role="status">Loading…</p>;
 const TONE: Record<ForecastStatus, string> = { valid: 'success', stale: 'warning', none: 'neutral' };
 const resetOn = (run: OperationRun) => (a: string) => { if (a === 'edit-new' || a === 'try-again-new' || a === 'submit-new') run.startNew(); };
@@ -190,12 +190,13 @@ export function ForecastAlertPage() {
 }
 
 function ConvertAlert({ alert, onDone }: { alert: ForecastAlert; onDone(): void }) {
+  const minChars = useMinChars();
   const { events } = usePortal();
   const run = useOperation('ops', events);
   const [qty, setQty] = useState(String(alert.forecast?.recommendedQty ?? ''));
   const [reason, setReason] = useState(''); const [tried, setTried] = useState(false);
   const blocked = convertBlocked(alert);
-  const problems = convertProblems({ qty: Number(qty), reason, minChars: MIN_CHARS });
+  const problems = convertProblems({ qty: Number(qty), reason, minChars });
   const open = !!run.operation && OPEN_STATES.includes(run.operation.state);
   const committed = run.operation?.state === 'committed' && run.operation.projectionStatus === 'applied';
   useEffect(() => { if (committed) onDone(); }, [committed, onDone]);
@@ -210,7 +211,7 @@ function ConvertAlert({ alert, onDone }: { alert: ForecastAlert; onDone(): void 
         <span id="ca-qty-hint" className="gp2-hint gp2-muted">Recommended: {alert.forecast?.recommendedQty ?? '—'}</span>
         <label htmlFor="ca-reason">Reason</label>
         <textarea id="ca-reason" rows={2} value={reason} disabled={!!blocked} aria-describedby="ca-reason-n" onChange={ev => { setReason(ev.target.value); changed(); }} />
-        <span id="ca-reason-n" className="gp2-hint gp2-muted">{reason.trim().length} characters, at least {MIN_CHARS}</span>
+        <span id="ca-reason-n" className="gp2-hint gp2-muted">{counterText(reason.trim().length, minChars)}</span>
         {tried && problems.length > 0 && <ul className="gp2-problems" role="alert">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
         <div className="gp2-actions"><button type="submit" className="gp2-btn gp2-btn-primary" disabled={!!blocked || run.sending || open}>Convert to purchase need</button></div>
       </form>

@@ -2,6 +2,7 @@
  * GP2 portal API client (/api/v1). One token per portal in sessionStorage. Events come from GET /{portal}/events
  * read with fetch, so the token travels in the Authorization header and never in a URL.
  */
+import { MIN_REASON_EVENT, minFromError } from './reasonRule';
 import { clearNotices } from './notices';
 import type { ApiErrorBody, OperationView, Portal } from './operation';
 
@@ -46,6 +47,8 @@ export async function call<T>(portal: Portal | null, path: string, init: { metho
   const json = text ? JSON.parse(text) : undefined;
   if (res.status >= 400) {
     if (res.status === 401 && portal) portalSession.clear(portal);
+    const min = minFromError(json?.error);
+    if (min !== null && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(MIN_REASON_EVENT, { detail: min }));
     throw new PortalApiError(res.status, json?.error);
   }
   return { status: res.status, body: json as T, replayed: res.headers.get('Idempotent-Replayed') === 'true', location: res.headers.get('Location') };
@@ -58,7 +61,10 @@ export const portalApi = {
     return r.body.user;
   },
   profile: (portal: Portal) => call<PartyProfile>(portal, `/${portal}/profile`).then(r => r.body),
-  me: (portal: Portal) => call<{ user: PortalUser }>(portal, '/auth/me').then(r => r.body.user),
+  me: (portal: Portal) => call<{ user: PortalUser; rules?: { minReasonChars?: unknown } }>(portal, '/auth/me').then(r => ({
+    user: r.body.user,
+    minReasonChars: typeof r.body.rules?.minReasonChars === 'number' && r.body.rules.minReasonChars > 0 ? r.body.rules.minReasonChars : null
+  })),
   async logout(portal: Portal) { try { await call(portal, '/auth/logout', { method: 'POST' }); } finally { portalSession.clear(portal); } },
   operations: (portal: Portal, state = 'open') => call<{ items: OperationView[] }>(portal, `/${portal}/operations?mine=true&state=${encodeURIComponent(state)}`).then(r => r.body.items),
   operation: (portal: Portal, id: string) => call<OperationView>(portal, `/${portal}/operations/${encodeURIComponent(id)}`).then(r => r.body),

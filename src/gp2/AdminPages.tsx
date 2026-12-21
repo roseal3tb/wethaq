@@ -156,17 +156,17 @@ export function AuditPage() {
   const { user, events } = usePortal();
   const auditor = user.roles.includes('Auditor');
   const [tab, setTab] = useState<'changes' | 'log' | 'records' | 'findings'>(auditor ? 'changes' : 'records');
-  const tabs = auditor ? [['changes', 'Permission changes'], ['log', 'Audit log'], ['records', 'Ledger records'], ['findings', 'Integrity findings']] as const : [['records', 'Ledger records'], ['findings', 'Integrity findings']] as const;
+  const tabs = auditor ? [['changes', 'Permission changes'], ['log', 'Audit log'], ['records', 'Operation records'], ['findings', 'Integrity findings']] as const : [['records', 'Operation records'], ['findings', 'Integrity findings']] as const;
   return (
     <>
-      <div className="gp2-title"><h1>Audit</h1><p className="gp2-muted">Read only. Who changed accounts and roles, the application log, and every committed or rejected ledger operation.</p></div>
+      <div className="gp2-title"><h1>Audit</h1><p className="gp2-muted">Read only. Who changed accounts and roles, the application log, the recorded outcome of every ledger operation, and integrity findings.</p></div>
       <div className="gp2-filters" role="group" aria-label="Audit view">
         <div role="group" aria-label="Views">{tabs.map(([k, label]) =>
           <button key={k} type="button" className={`gp2-btn ${tab === k ? 'gp2-btn-primary' : 'gp2-btn-secondary'}`} aria-pressed={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
       </div>
       {tab === 'changes' && <PermissionChanges events={events} />}
       {tab === 'log' && <AuditLog events={events} />}
-      {tab === 'records' && <LedgerRecords events={events} />}
+      {tab === 'records' && <OperationRecords events={events} />}
       {tab === 'findings' && <IntegrityFindings events={events} />}
     </>
   );
@@ -207,17 +207,22 @@ function AuditLog({ events }: { events: ReturnType<typeof usePortal>['events'] }
   </section>;
 }
 
-function LedgerRecords({ events }: { events: ReturnType<typeof usePortal>['events'] }) {
+/**
+ * F-02: the outcome of each ledger operation as the Wethaq database recorded it (table operations), not a read from
+ * Fabric. Fabric is read directly only by Verify (current state of one request); the ledger history (CC-R4) is not built.
+ */
+function OperationRecords({ events }: { events: ReturnType<typeof usePortal>['events'] }) {
   const [outcome, setOutcome] = useState<'' | 'committed' | 'rejected'>('');
   const list = useLoad(() => adminApi.records(outcome || undefined), events, [outcome]);
-  return <section className="gp2-panel" aria-labelledby="lr-title"><h2 id="lr-title">Ledger records</h2>
+  return <section className="gp2-panel" aria-labelledby="lr-title"><h2 id="lr-title">Operation records</h2>
+    <p className="gp2-muted" data-testid="records-source">Source: the Wethaq database (PostgreSQL), which records the outcome the ledger returned for each operation. This list is not read from the ledger. Verify on a request reads its current state from the ledger; the ledger's history of an object is not available in this version.</p>
     <fieldset className="gp2-radios"><legend>Outcome</legend>
       {([['', 'All'], ['committed', 'Committed'], ['rejected', 'Rejected']] as const).map(([v, l]) =>
         <label key={v} className="gp2-check"><input type="radio" name="lr-outcome" checked={outcome === v} onChange={() => setOutcome(v)} /> {l}</label>)}
     </fieldset>
     {list.error && <ErrorBanner status={list.error.status} body={list.error.body} />}
-    {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No records.</p> : <TableRegion label="Ledger records table"><table className="gp2-table">
-      <caption className="gp2-sr">Committed and rejected ledger operations, newest first</caption>
+    {!list.data ? <Loading /> : list.data.length === 0 ? <p className="gp2-empty">No records.</p> : <TableRegion label="Operation records table"><table className="gp2-table">
+      <caption className="gp2-sr">Recorded outcomes of ledger operations (committed and rejected), from the Wethaq database, newest first</caption>
       <thead><tr><th scope="col">When</th><th scope="col">Operation</th><th scope="col">Object</th><th scope="col">By</th><th scope="col">Outcome</th><th scope="col">Rule</th></tr></thead>
       <tbody>{list.data.map(r => <tr key={r.operationId}><td>{fmtDate(r.createdAt)}</td><td>{r.kind}</td><td>{r.refType} <code>{r.refId}</code></td>
         <td>{r.actorName ?? r.actorId}</td><td>{r.outcome === 'rejected' ? 'Rejected' : 'Committed'}</td><td>{r.rule ?? '—'}</td></tr>)}</tbody>

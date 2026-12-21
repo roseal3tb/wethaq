@@ -120,20 +120,31 @@ export async function loadRequest(q: Queryable, id: string): Promise<RequestRow 
   return (await q.query<RequestRow>(`${REQUEST_SELECT} AND r.request_id = $1`, [id])).rows[0];
 }
 
-/** Repeat warning (FR-RQ-05): another request of the same unit for the same part within repeat_warning_days. */
-async function repeatWarning(q: Queryable, r: { request_id: string; location_id: string; part_id: string; requested_at: string }) {
+/** F-06: the chaincode's conditions for CC-16 "Covered" (phase03.ts), as the projection shows them now; the ledger checks again. */
+export function closableAsCovered(source: string, status: string, unordered: number, uncovered: number | null): boolean {
+  return source === 'shortfall' && ['Approved', 'Partially Ordered'].includes(status) && unordered > 0 && uncovered === 0;
+}
+
+/**
+ * Repeat warning (FR-RQ-05, BR-04, CR-12). Calculated here, in the API, and nowhere else: the chaincode only receives the
+ * result (repeatWarningRequired) and enforces that a required warning carries an acknowledgement and a reason hash.
+ * Counted: another request of the same unit for the same part, not Rejected or Cancelled, requested no later than this
+ * request and no earlier than asOf minus repeat_warning_days (inclusive). asOf is the database's now() at the moment of
+ * the call (review screen, and again at approval); tests pass a fixed time.
+ */
+export async function repeatWarning(q: Queryable, r: { request_id: string; location_id: string; part_id: string; requested_at: string }, asOf: Date | null = null) {
   const days = Number(await setting(q, 'repeat_warning_days', 30));
   const prior = (await q.query<{ request_id: string; requested_at: string; status: string; requested_qty: number }>(
     `SELECT request_id, requested_at, status, requested_qty FROM supply_requests WHERE ledger_kind = 'supply' AND location_id = $1 AND part_id = $2 AND request_id <> $3
-       AND status NOT IN ('Rejected', 'Cancelled') AND requested_at >= now() - ($4 || ' days')::interval AND requested_at <= $5 ORDER BY requested_at DESC`,
-    [r.location_id, r.part_id, r.request_id, String(days), r.requested_at])).rows;
+       AND status NOT IN ('Rejected', 'Cancelled') AND requested_at >= COALESCE($6::timestamptz, now()) - ($4 || ' days')::interval AND requested_at <= $5 ORDER BY requested_at DESC`,
+    [r.location_id, r.part_id, r.request_id, String(days), r.requested_at, asOf ? asOf.toISOString() : null])).rows;
   return { required: prior.length > 0, days, prior: prior.map(p => ({ requestId: p.request_id, requestedAt: new Date(p.requested_at).toISOString(), status: p.status, requestedQty: p.requested_qty })) };
 }
 
 /** Text whose SHA-256 goes on the ledger; the text itself is written in TX1 (gp2_content). */
 export function text(body: Record<string, unknown>, field: string, { min, max = 2000, optional = false }: { min: number; max?: number; optional?: boolean }, fail: Phase01Context['fail']): string | undefined {
   const v = body[field];
-  if (v === undefined || v === null || v === '') { if (optional) return undefined; fail(422, 'REASON_TOO_SHORT', `${field} is required (at least ${min} characters)`, { field }); }
+  if (v === undefined || v === null || v === '') { if (optional) return undefined; fail(422, 'REASON_TOO_SHORT', `${field} is required (at least ${min} characters)`, { field, min }); }
   if (typeof v !== 'string') fail(400, 'VALIDATION_FAILED', `${field} must be text`, { field });
   const t = (v as string).trim();
   if (t.length < min) fail(422, 'REASON_TOO_SHORT', `${field} must have at least ${min} characters`, { field, min });
@@ -410,12 +421,16 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     });
   }));
 
+  // M-07 (FR-RQ-13). Only settings the running system reads are listed, and only those in SETTING_RANGE can be changed.
+  // F-11: mvcc_retries and hold_alert_minutes are kept in app_settings but nothing reads them (retries come from the
+  // server's MVCC_RETRIES and the reconciliation alert from RECONCILE_ALERT_MINUTES), so they are neither shown nor editable.
+  const SETTING_RANGE: Record<string, [number, number]> = { repeat_warning_days: [1, 365], min_reason_chars: [5, 200] };
+  const UNUSED_SETTINGS = ['mvcc_retries', 'hold_alert_minutes'];
   router.get('/ops/settings', roles('Management', 'Auditor'), wrap(async (_req, res) => {
-    const rows = (await db.query<{ key: string; value: unknown; updated_at: string }>('SELECT key, value, updated_at FROM app_settings ORDER BY key')).rows;
-    res.json({ items: rows.map(r => ({ key: r.key, value: r.value, updatedAt: new Date(r.updated_at).toISOString() })) });
+    const rows = (await db.query<{ key: string; value: unknown; updated_at: string }>('SELECT key, value, updated_at FROM app_settings WHERE NOT (key = ANY($1::text[])) ORDER BY key', [UNUSED_SETTINGS])).rows;
+    res.json({ items: rows.map(r => ({ key: r.key, value: r.value, editable: r.key in SETTING_RANGE, updatedAt: new Date(r.updated_at).toISOString() })) });
   }));
 
-  const SETTING_RANGE: Record<string, [number, number]> = { repeat_warning_days: [1, 365], min_reason_chars: [5, 200], mvcc_retries: [0, 5], hold_alert_minutes: [1, 1440] };
   router.put('/ops/settings/:key', roles('Management'), wrap(async (req, res) => {
     const k = String(req.params.key); const v = (req.body ?? {}).value;
     const range = SETTING_RANGE[k];
@@ -484,12 +499,19 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     });
   }));
 
+  // F-06: each shortfall need carries the part's uncovered quantity (CR-01: max(0, shortfall - onOrder), the same
+  // inventory_position row the detail screen reads, in this one query) and whether it can be closed as covered now
+  // (the chaincode's CC-16 conditions). Display only: the status stays as the ledger set it, and CC-16 checks again.
   router.get('/ops/purchase-needs', roles('Warehouse', 'Management', 'Procurement', 'Auditor'), wrap(async (req, res) => {
-    const rows = (await db.query<{ need_id: string; part_id: string; name: string; location_id: string; qty: number; unordered_qty: number; on_order_qty: number; delivered_qty: number; closed_qty: number; source: string; request_id: string | null; status: string; raised_by: string | null; ledger_block: string; ledger_tx_index: number }>(
-      `SELECT n.need_id, n.part_id, p.name, n.location_id, n.qty, n.unordered_qty, n.on_order_qty, n.delivered_qty, n.closed_qty, n.source, n.request_id, n.status, n.raised_by, n.ledger_block, n.ledger_tx_index
-         FROM purchase_needs n JOIN parts p ON p.part_id = n.part_id WHERE ($1::text IS NULL OR n.status = $1) ORDER BY n.need_id DESC LIMIT 500`, [typeof req.query.status === 'string' ? req.query.status : null])).rows;
+    const rows = (await db.query<{ need_id: string; part_id: string; name: string; location_id: string; qty: number; unordered_qty: number; on_order_qty: number; delivered_qty: number; closed_qty: number; source: string; request_id: string | null; status: string; raised_by: string | null; ledger_block: string; ledger_tx_index: number; uncovered: number | null }>(
+      `SELECT n.need_id, n.part_id, p.name, n.location_id, n.qty, n.unordered_qty, n.on_order_qty, n.delivered_qty, n.closed_qty, n.source, n.request_id, n.status, n.raised_by, n.ledger_block, n.ledger_tx_index,
+              CASE WHEN n.source = 'shortfall' THEN GREATEST(0, COALESCE(ip.shortfall, 0) - COALESCE(ip.on_order, 0)) END AS uncovered
+         FROM purchase_needs n JOIN parts p ON p.part_id = n.part_id LEFT JOIN inventory_position ip ON ip.part_id = n.part_id AND ip.location_id = n.location_id
+        WHERE ($1::text IS NULL OR n.status = $1) ORDER BY n.need_id DESC LIMIT 500`, [typeof req.query.status === 'string' ? req.query.status : null])).rows;
     res.json({ items: rows.map(r => ({ needId: r.need_id, partId: r.part_id, partName: r.name, locationId: r.location_id, qty: r.qty, unordered: r.unordered_qty, onOrder: r.on_order_qty,
-      delivered: r.delivered_qty, closed: r.closed_qty, source: r.source, requestId: r.request_id, status: r.status, lastLedgerPosition: String(r.ledger_block).padStart(20, '0') + ':' + String(r.ledger_tx_index).padStart(10, '0') })), truncated: rows.length === 500 });
+      delivered: r.delivered_qty, closed: r.closed_qty, source: r.source, requestId: r.request_id, status: r.status,
+      uncovered: r.uncovered === null ? null : Number(r.uncovered), closableAsCovered: closableAsCovered(r.source, r.status, r.unordered_qty, r.uncovered === null ? null : Number(r.uncovered)),
+      lastLedgerPosition: String(r.ledger_block).padStart(20, '0') + ':' + String(r.ledger_tx_index).padStart(10, '0') })), truncated: rows.length === 500 });
   }));
 
   // ---- Verify (P1-12) -----------------------------------------------------------------------------------------

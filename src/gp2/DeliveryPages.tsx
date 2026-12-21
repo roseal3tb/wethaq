@@ -4,18 +4,18 @@
  * discrepancies, and the delivery portal D-01 assignments and D-02 respond / transport. A carrier never sees the
  * request, serial numbers or reasons. Every write is an operation recorded on the ledger.
  */
+import { atLeastNote, counterText, ofAtLeast, tooShort } from './reasonRule';
 import React, { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorBanner, NotAvailable, OperationStatusCard, useListToolbar, TableRegion } from './components';
 import { openClosed, shipmentClosed, discrepancyClosed, assignmentClosed } from './listFilters';
-import { hasRole, usePortal } from './context';
+import { hasRole, useMinChars, usePortal } from './context';
 import { OPEN_STATES } from './operation';
 import { fmtDate, useLoad } from './requests';
 import { ReceiveForm } from './ProcurementPages';
 import { TRANSPORT_LABEL, canAssign, deliveryApi, settleProblems, type Assignment, type TransportEvent } from './delivery';
 import { useOperation, type OperationRun } from './useOperation';
 
-const MIN_CHARS = 15;
 const Loading = () => <p className="gp2-muted" role="status">Loading…</p>;
 const resetOn = (run: OperationRun) => (a: string) => { if (a === 'edit-new' || a === 'try-again-new' || a === 'submit-new') run.startNew(); };
 const busy = (run: OperationRun) => run.sending || (!!run.operation && OPEN_STATES.includes(run.operation.state));
@@ -33,11 +33,12 @@ function Outcome({ run, title }: { run: OperationRun; title: string }) {
   );
 }
 function Reason({ id, label, value, onChange, optional }: { id: string; label: string; value: string; onChange(v: string): void; optional?: boolean }) {
+  const minChars = useMinChars();
   return (
     <>
       <label htmlFor={id}>{label}{optional ? ' (optional)' : ''}</label>
       <textarea id={id} rows={2} value={value} onChange={e => onChange(e.target.value)} aria-describedby={`${id}-n`} />
-      <span id={`${id}-n`} className="gp2-hint gp2-muted">{value.trim().length} characters{optional ? '' : `, at least ${MIN_CHARS}`}</span>
+      <span id={`${id}-n`} className="gp2-hint gp2-muted">{counterText(value.trim().length, minChars, optional)}</span>
     </>
   );
 }
@@ -89,11 +90,12 @@ function AssignCarrier({ shipmentId, current }: { shipmentId: string; current: s
 // ---- M-08 Settle (on the operations request page) ----------------------------------------------------------------
 
 export function SettlePanel({ requestId, unallocated }: { requestId: string; unallocated: number }) {
+  const minChars = useMinChars();
   const { events } = usePortal();
   const run = useOperation('ops', events);
   const [qty, setQty] = useState(''); const [reason, setReason] = useState(''); const [tried, setTried] = useState(false);
   const n = qty === '' ? unallocated : Number(qty);
-  const problems = settleProblems({ qty: n, unallocated, reason, minChars: MIN_CHARS });
+  const problems = settleProblems({ qty: n, unallocated, reason, minChars });
   const changed = () => { if (run.operation || run.error) run.inputsChanged(); };
   return (
     <section className="gp2-panel" aria-labelledby="st-title"><h2 id="st-title">Settle</h2>
@@ -233,10 +235,11 @@ export function AssignmentDetail() {
 }
 
 function RespondAssignment({ a }: { a: Assignment }) {
+  const minChars = useMinChars();
   const { events } = usePortal();
   const run = useOperation('delivery', events);
   const [accept, setAccept] = useState<boolean | null>(null); const [reason, setReason] = useState(''); const [tried, setTried] = useState(false);
-  const problems = [accept === null && 'Choose accept or decline.', accept === false && reason.trim().length < MIN_CHARS && `Give a reason of at least ${MIN_CHARS} characters.`].filter(Boolean) as string[];
+  const problems = [accept === null && 'Choose accept or decline.', accept === false && tooShort(reason, minChars) && `Give a reason ${ofAtLeast(minChars)}.`].filter(Boolean) as string[];
   const changed = () => { if (run.operation || run.error) run.inputsChanged(); };
   return (
     <section className="gp2-panel" aria-labelledby="rp-title"><h2 id="rp-title">Accept or decline</h2>
@@ -255,11 +258,12 @@ function RespondAssignment({ a }: { a: Assignment }) {
 }
 
 function RecordTransport({ a }: { a: Assignment }) {
+  const minChars = useMinChars();
   const { events } = usePortal();
   const run = useOperation('delivery', events);
   const [issue, setIssue] = useState(false); const [note, setNote] = useState(''); const [tried, setTried] = useState(false);
   const step = a.next && a.next !== 'Respond' ? a.next : null;
-  const problems = issue && note.trim().length < MIN_CHARS ? [`Describe the issue in at least ${MIN_CHARS} characters.`] : [];
+  const problems = issue && tooShort(note, minChars) ? [`Describe the issue ${atLeastNote(minChars)}.`] : [];
   const send = (event: string) => { setTried(true); if (event === 'Issue' && problems.length) return; void run.submit(`/delivery/assignments/${a.shipmentId}/transport`, { event, ...(event === 'Issue' ? { note: note.trim() } : {}) }); };
   return (
     <section className="gp2-panel" aria-labelledby="tr-title"><h2 id="tr-title">Record transport</h2>

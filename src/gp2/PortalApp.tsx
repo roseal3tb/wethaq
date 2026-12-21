@@ -4,6 +4,7 @@
  * /portal/ops/admin/users (Admin, FR-SC-03) and /portal/ops/audit (Auditor; Management sees ledger records, FR-AU-01).
  * The GP1 dashboard routes are unchanged. English UI, as GP1.
  */
+import { MIN_REASON_EVENT, type MinChars } from './reasonRule';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { type LucideIcon, ArrowRight, Bell, Boxes, ChartLine, ChevronRight, CircleX, ClipboardCheck, ClipboardList, FilePlus2, LayoutGrid, ListTodo, LogOut, PackageCheck, PackageOpen, Radio, Scale, ScrollText, Settings2, ShieldCheck, ShoppingCart, TriangleAlert, Truck, Users } from 'lucide-react';
@@ -140,14 +141,16 @@ function PortalSession() {
   const listeners = useRef(new Set<(e: PortalEvent) => void>());
   const events = useMemo(() => ({ subscribe(fn: (e: PortalEvent) => void) { listeners.current.add(fn); return () => { listeners.current.delete(fn); }; } }), []);
   const [notices, setNotices] = useState<NoticeState | null>(null);
+  const [minReasonChars, setMinReasonChars] = useState<MinChars>(null);
   const noticesRef = useRef<NoticeState | null>(null);
   const active = useRef(true);
   useEffect(() => {
     if (!isPortal(portal) || !portalSession.get(portal)) { if (isPortal(portal)) clearNotices(sessionStorage, portal); setFailed(true); return; }
     let cancelled = false;
     active.current = true;
-    portalApi.me(portal).then(u => {
+    portalApi.me(portal).then(({ user: u, minReasonChars: min }) => {
       if (cancelled) return;
+      setMinReasonChars(min);
       const state = loadNotices(sessionStorage, u);
       noticesRef.current = state; setNotices(state); setUser(u);
     }).catch(() => { if (!cancelled) { clearNotices(sessionStorage, portal); setFailed(true); } });
@@ -161,6 +164,15 @@ function PortalSession() {
       noticesRef.current = next; saveNotices(sessionStorage, user, next); setNotices(next);
       listeners.current.forEach(fn => fn(e));
     }, setConnected, noticesRef.current?.lastId ?? null);
+  }, [portal, user]);
+  // F-11: keep the minimum reason length current in an open session: a refused send carries it, and the session is
+  // asked again when the page comes back into view.
+  useEffect(() => {
+    if (!isPortal(portal) || !user) return;
+    const fromError = (e: Event) => { const v = (e as CustomEvent<number>).detail; if (typeof v === 'number') setMinReasonChars(v); };
+    const onVisible = () => { if (document.visibilityState === 'visible') portalApi.me(portal).then(r => { if (active.current) setMinReasonChars(r.minReasonChars); }).catch(() => undefined); };
+    window.addEventListener(MIN_REASON_EVENT, fromError); document.addEventListener('visibilitychange', onVisible);
+    return () => { window.removeEventListener(MIN_REASON_EVENT, fromError); document.removeEventListener('visibilitychange', onVisible); };
   }, [portal, user]);
   const markRead = () => {
     if (!user || !noticesRef.current) return;
@@ -178,7 +190,7 @@ function PortalSession() {
   if (failed) return <Navigate to={`/portal/${portal}/login`} replace />;
   if (!user || !notices) return <main className="gp2-center"><p className="gp2-muted" role="status">Loading…</p></main>;
   return (
-    <Ctx.Provider value={{ portal, user, events, connected, signOut }}>
+    <Ctx.Provider value={{ portal, user, events, connected, signOut, minReasonChars }}>
       <PortalShell notices={notices} markRead={markRead}>
         <Routes>
           <Route index element={<PortalOverview />} />

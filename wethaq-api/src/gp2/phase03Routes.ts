@@ -21,7 +21,7 @@ import type { Queryable } from '../db.js';
 import { sidListHash } from '../../../chaincode/shipment/src/supply/phase02.js';
 import { runOperation, type Portal } from './operations.js';
 import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
-import { ID, content, qty, serialId, setting, text, type Phase01Context, type Req } from './phase01Routes.js';
+import { ID, content, qty, serialId, setting, text, type Phase01Context, type Req, closableAsCovered } from './phase01Routes.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SERIAL = /^[A-Za-z0-9._/-]{1,64}$/;
@@ -219,6 +219,7 @@ export function phase03Routes(router: Router, c: Phase01Context) {
         waitingRequests: stock?.waiting_requests ?? 0,
         // what IssuePurchaseOrder will accept now (the chaincode decides at submit, CR-01)
         orderableNow: n!.source === 'shortfall' ? Math.min(n!.unordered_qty, Math.max(0, shortfall - onOrder)) : n!.unordered_qty },
+      closableAsCovered: closableAsCovered(n!.source, n!.status, n!.unordered_qty, n!.source === 'shortfall' ? Math.max(0, shortfall - onOrder) : null),
       orders: orders.map(o => ({ poId: o.po_id, supplierId: o.supplier_id, status: o.status, qty: o.qty, delivered: o.delivered_qty, returned: o.returned_qty })),
       ledger: { block: Number(n!.ledger_block), txIndex: n!.ledger_tx_index }
     });
