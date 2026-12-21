@@ -18,6 +18,7 @@ the team's review" until the team has checked the logs.
 | `docs/gp2/handover/E06_ACCESSIBILITY_CHECKLIST.md` | manual keyboard and screen-reader check of every Must screen, data 51..54 |
 | `docs/gp2/handover/CLOSURE_READINESS_REPORT.md` | FR/NFR status, gates G0..G5, every evidence log and what remains |
 | `docs/gp2/handover/RULES_AND_SETTINGS.md` | where the repeat warning is calculated and enforced; which settings the system reads and which are editable (PR 3) |
+| `docs/gp2/handover/F03_LEGACY_NEEDS.sql` | read-only query for open shortfall needs raised before the DBC-33 chaincode upgrade (F-03); their completion path is in RULES_AND_SETTINGS |
 
 The handover files are markdown copies (16 Dec) of the living Claude Docs; if the two differ, the repository copy is
 what the frozen version was checked against.
