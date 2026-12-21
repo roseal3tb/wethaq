@@ -11,11 +11,11 @@
 import { WqError } from './errors';
 import { allocateFifo } from './fifo';
 import {
-  deriveNeedStatus, derivePOStatus, emptyStock, keys, poOpen,
+  deriveNeedStatus, derivePOStatus, emptyStock, keys, poOpen, SHORTFALL_SOURCES, SYSTEM_ACTOR,
   type DiscrepancyRecord, type NeedRecord, type PoLinkRecord, type PurchaseOrderRecord, type ReceiptRecord,
   type SerialRecord, type ShipmentRecord, type StockRecord
 } from './model';
-import type { OpContext, WriteSpec } from './operation';
+import { opKey, type OperationRecord, type OpContext, type WriteSpec } from './operation';
 import { sidListHash } from './phase02';
 import { resolveOutbound } from './outbound';
 import type { TxState } from './txstate';
@@ -70,6 +70,17 @@ async function returnToLinks(tx: TxState, po: PurchaseOrderRecord, q: number) {
   if (rest > 0) throw new WqError('INVARIANT_VIOLATION', `order ${po.poId}: ${rest} returned units have no open link`);
 }
 
+/**
+ * DBC-33 eligibility, from the ledger only: the need is a shortfall need the chaincode attributed to the system, it
+ * names who raised it and the operation that did, and that operation is on op~ as a committed ApproveRequest or
+ * ResolveDiscrepancy by that same actor. Nothing the caller sends, and no timestamp, takes part.
+ */
+async function systemAttributionValid(tx: TxState, need: NeedRecord): Promise<boolean> {
+  if (need.source !== 'shortfall' || !need.triggeredBy || !need.sourceOperationId) return false;
+  const src = await tx.get<OperationRecord>(opKey(tx, need.sourceOperationId));
+  return !!src && src.outcome === 'Committed' && (SHORTFALL_SOURCES as readonly string[]).includes(src.opType) && src.actorId === need.triggeredBy;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // CC-13 RaisePurchaseNeed
 
@@ -120,7 +131,11 @@ export const DECIDE_PURCHASE_NEED: WriteSpec<DecideNeedInput> = {
     const need = await tx.get<NeedRecord>(nk);
     if (!need) return OUT_OF_SCOPE;
     if (need.status !== 'Raised') return { reject: 'InvalidState', detail: { status: need.status } };
-    if (need.raisedBy === i.actorId) return { reject: 'SOD_VIOLATION' };                                     // CT-14-1 (SelfApproval)
+    if (need.raisedBy === SYSTEM_ACTOR) {
+      // DBC-33: an automatic shortfall need. Eligible only if its attribution is the chaincode's own and checks out
+      // against the committed operation that raised it; then the same Management actor may decide it.
+      if (!(await systemAttributionValid(tx, need))) return { reject: 'INVALID_ATTRIBUTION', detail: { needId: need.needId } };
+    } else if (need.raisedBy === i.actorId) return { reject: 'SOD_VIOLATION' };                              // CT-14-1 (SelfApproval)
     need.decidedBy = i.actorId;
     if (i.approve) need.status = deriveNeedStatus(need);
     else { need.closed += need.unordered; need.unordered = 0; need.closeReason = 'PurchaseRejected'; need.status = 'Rejected'; }
@@ -156,6 +171,10 @@ export const ISSUE_PURCHASE_ORDER: WriteSpec<IssuePOInput> = {
       if (!rec || !['Approved', 'Partially Ordered'].includes(rec.status)) return { reject: 'NeedNotApproved', detail: { needId: n.needId, status: rec?.status ?? null } };   // BR-09, CT-15-1
       if (rec.partId !== i.partId || (needs[0] && rec.loc !== needs[0].rec.loc)) return { reject: 'PartMismatch', detail: { needId: n.needId } };
       if (n.qty > rec.unordered) return { reject: 'QtyExceedsUnordered', detail: { needId: n.needId, unordered: rec.unordered } };   // CT-PN-3
+      // FDP-08 (CC-15): who approved the need does not approve its purchase, for every need, legacy ones included.
+      // Any violation rejects the whole order (the rejection writes nothing but op~ and rej~).
+      if (!rec.decidedBy) return { reject: 'INVALID_ATTRIBUTION', detail: { needId: n.needId } };
+      if (rec.decidedBy === i.actorId) return { reject: 'SOD_VIOLATION', detail: { needId: n.needId } };
       needs.push({ key, rec, qty: n.qty });
     }
     const loc = needs[0].rec.loc;
@@ -428,7 +447,7 @@ export const RESOLVE_DISCREPANCY: WriteSpec<ResolveInput> = {
       tx.put(dk, d);
     };
     if (d.direction === 'outbound') {                                                                        // Phase 04
-      const out = await resolveOutbound(tx, d, { resolution: i.resolution, qty: i.qty, sids: i.sids, needId: i.needId, actorId: i.actorId });
+      const out = await resolveOutbound(tx, d, { resolution: i.resolution, qty: i.qty, sids: i.sids, needId: i.needId, actorId: i.actorId, operationId: op.operationId });
       if (!('done' in out)) return out;
       record();
       return { result: { discrepancyId: d.discrepancyId, status: d.status, open: d.qty - d.resolvedQty, ...out.done } };

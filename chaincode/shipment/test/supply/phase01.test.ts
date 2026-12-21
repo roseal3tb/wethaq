@@ -180,7 +180,7 @@ describe('CC-06 ApproveRequest (P1-07)', () => {
     expect(out.result).toMatchObject({ status: 'Partially Reserved', reserved: 6, unallocated: 4, approvalSeq: 1, needId: 'PN-R1', allocationPending: false });
     expect(req('R1')).toMatchObject({ approvedQty: 10, decidedBy: 'u-mgmt-1', quotaMonth: '2026-12', approvalSeq: 1, qty: { ...zeroQuantities(), reserved: 6, unallocated: 4 } });
     expect(stock()).toMatchObject({ onHand: 6, reserved: 6, shortfall: 4 });
-    expect(read(key('pn', 'PN-R1'))).toMatchObject({ qty: 4, unordered: 4, onOrder: 0, delivered: 0, closed: 0, source: 'shortfall', requestId: 'R1', status: 'Raised', raisedBy: 'u-mgmt-1' });
+    expect(read(key('pn', 'PN-R1'))).toMatchObject({ qty: 4, unordered: 4, onOrder: 0, delivered: 0, closed: 0, source: 'shortfall', requestId: 'R1', status: 'Raised', raisedBy: 'system', triggeredBy: 'u-mgmt-1', sourceOperationId: out.operationId });   // DBC-33
     expect(read(key('wait', 'SP-001', 'LOC-CW', '000000000001', 'R1'))).toEqual({});
     expect(read(key('quota', 'LOC-DS', 'SP-001', '2026-12'))).toEqual({ approved: 10, released: 0 });
     expect(read(key('appseq', 'SP-001', 'LOC-CW'))).toEqual({ next: 2 });

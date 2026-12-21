@@ -11,11 +11,11 @@
  */
 import { WqError } from './errors';
 import { allocateFifo } from './fifo';
-import { deriveRequestStatus, emptyStock, keys, type DiscrepancyRecord, type NeedRecord, type RequestRecord, type SerialRecord, type StockRecord } from './model';
+import { deriveRequestStatus, emptyStock, keys, type DiscrepancyRecord, type NeedRecord, type RequestRecord, type SerialRecord, type StockRecord, SYSTEM_ACTOR } from './model';
 import type { Decision } from './operation';
 import type { TxState } from './txstate';
 
-export interface OutboundResolution { resolution: string; qty: number; sids?: string[]; needId?: string; actorId: string }
+export interface OutboundResolution { resolution: string; qty: number; sids?: string[]; needId?: string; actorId: string; operationId: string }
 
 export async function resolveOutbound(tx: TxState, d: DiscrepancyRecord, i: OutboundResolution): Promise<Decision | { done: Record<string, unknown> }> {
   if (!['Found', 'Reissue', 'Settle'].includes(i.resolution)) return { reject: 'ResolutionNotAllowed', detail: { direction: d.direction } };
@@ -60,7 +60,8 @@ export async function resolveOutbound(tx: TxState, d: DiscrepancyRecord, i: Outb
       needId = i.needId!;
       tx.put(keys.pn(tx, needId), {
         needId, partId: req.partId, loc: req.warehouseId, qty: left, unordered: left, onOrder: 0, delivered: 0, closed: 0,
-        source: 'shortfall', requestId: req.requestId, status: 'Raised', raisedBy: i.actorId
+        source: 'shortfall', requestId: req.requestId, status: 'Raised',
+        raisedBy: SYSTEM_ACTOR, triggeredBy: i.actorId, sourceOperationId: i.operationId                     // DBC-33
       } satisfies NeedRecord);
       req.shortfallNeedIds = [...(req.shortfallNeedIds ?? []), needId];
     }

@@ -11,7 +11,7 @@ export interface NeedRow { lastLedgerPosition: string; uncovered: number | null;
 export interface Coverage { shortfall: number; onOrder: number; uncovered: number; onHand: number; available: number; ip: number; waitingRequests: number; orderableNow: number }
 export interface NeedDetail {
   needId: string; partId: string; partName: string; locationId: string; source: string; requestId: string | null; reason: string | null; status: string; qty: number;
-  quantities: { unordered: number; onOrder: number; delivered: number; closed: number }; closeReason: string | null; raisedBy: string | null; decidedBy: string | null; closableAsCovered: boolean;
+  quantities: { unordered: number; onOrder: number; delivered: number; closed: number }; closeReason: string | null; raisedBy: string | null; decidedBy: string | null; triggeredBy?: string | null; sourceOperationId?: string | null; closableAsCovered: boolean;
   coverage: Coverage; orders: { poId: string; supplierId: string; status: string; qty: number; delivered: number; returned: number }[];
 }
 export interface PoQuantities { unshipped: number; inTransit: number; disputed: number; accepted: number; shortClosed: number; declined: number }

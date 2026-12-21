@@ -21,6 +21,9 @@ import { parseEnvelope, type Schema } from './schema';
 import { DEFAULT_MAX_CLOCK_SKEW_S, parseInstant, txTimeMs } from './time';
 import { TxState, type LedgerChange } from './txstate';
 
+/** DBC-33: the attribution of an automatic shortfall need. No caller may act under this id (runWrite). */
+export const SYSTEM_ACTOR = 'system';
+
 export type Outcome = 'Committed' | 'Rejected' | 'Voided';
 
 /** op~operationId: the one business outcome of an operation (DBC-07: the source of truth for the gateway). */
@@ -90,6 +93,8 @@ export async function runWrite<I>(ctx: SupplyCtx, spec: WriteSpec<I>, envelope: 
   const scope = callerScope(ctx);
   authorize(scope, spec.grants, spec.fn);
   const { operationId, actorId } = input;
+  // DBC-33: 'system' marks needs the chaincode raised itself; no caller may act under it (any letter case).
+  if (actorId.toLowerCase() === SYSTEM_ACTOR) throw new WqError('INVALID_INPUT', 'actorId may not be the system actor');
   const { operationId: _omit, ...rest } = input as Record<string, unknown>;
   const payloadHash = sha256(stableStringify({ opType: spec.fn, input: rest }));
   const txId = ctx.stub.getTxID(); const now = txTimeMs(ctx);

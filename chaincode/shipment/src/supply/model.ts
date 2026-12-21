@@ -64,7 +64,13 @@ export interface NeedRecord {
   unordered: number; onOrder: number; delivered: number; closed: number; closeReason?: 'Covered' | 'PurchaseRejected';
   source: NeedSource; requestId?: string; alertId?: string; forecastHash?: string;
   status: string; raisedBy: string; decidedBy?: string;
+  /** DBC-33: set only by the chaincode on a shortfall need raised by CC-06 or CC-24 Reissue (raisedBy = SYSTEM_ACTOR):
+   *  the employee whose operation raised it, and that operation. Absent on needs raised before this rule (legacy). */
+  triggeredBy?: string; sourceOperationId?: string;
 }
+export { SYSTEM_ACTOR } from './operation';
+/** The operations that may raise an automatic shortfall need (FDP-03). */
+export const SHORTFALL_SOURCES = ['ApproveRequest', 'ResolveDiscrepancy'] as const;
 
 /** shp~shipmentId (CC-11, later CC-18..24). awaiting = shipped - accepted - rejected - shortDeclared (CR-03, INV-8). */
 export type ShipmentStatus = 'Created' | 'Assigned' | 'Picked Up' | 'In Transit' | 'Delivered' | 'Partially Received' | 'Received';

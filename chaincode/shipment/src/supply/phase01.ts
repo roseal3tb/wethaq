@@ -7,7 +7,7 @@
 import { WqError } from './errors';
 import { allocateFifo } from './fifo';
 import {
-  deriveRequestStatus, emptyStock, keys, openQty, zeroQuantities,
+  deriveRequestStatus, emptyStock, keys, openQty, zeroQuantities, SYSTEM_ACTOR,
   type NeedRecord, type PolicyRecord, type QuotaRecord, type RequestRecord, type SerialRecord, type StockRecord
 } from './model';
 import type { OpContext, WriteSpec } from './operation';
@@ -204,7 +204,8 @@ export const APPROVE_REQUEST: WriteSpec<ApproveInput> = {
       // FR-IN-03, FDP-03: the shortfall raises a purchase need; Management decides it (CC-14) like any other need.
       tx.put(keys.pn(tx, i.shortfallNeedId!), {
         needId: i.shortfallNeedId!, partId: req.partId, loc, qty: unallocated, unordered: unallocated, onOrder: 0, delivered: 0, closed: 0,
-        source: 'shortfall', requestId: req.requestId, status: 'Raised', raisedBy: i.actorId
+        source: 'shortfall', requestId: req.requestId, status: 'Raised',
+        raisedBy: SYSTEM_ACTOR, triggeredBy: i.actorId, sourceOperationId: op.operationId                    // DBC-33
       } satisfies NeedRecord);
       req.shortfallNeedIds = [...(req.shortfallNeedIds ?? []), i.shortfallNeedId!];
     }
