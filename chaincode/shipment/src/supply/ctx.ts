@@ -8,12 +8,21 @@ export interface StateIterator {
   close(): Promise<void>;
 }
 
+/** One committed version of a key (Fabric's history database, via getHistoryForKey). */
+export interface KeyModification { txId: string; value: Uint8Array; isDelete: boolean; timestamp: { seconds: unknown; nanos: number } }
+export interface HistoryIterator {
+  next(): Promise<{ done?: boolean; value?: KeyModification }>;
+  close(): Promise<void>;
+}
+
 export interface SupplyStub {
   getState(key: string): Promise<Uint8Array>;
   putState(key: string, value: Uint8Array): Promise<void>;
   deleteState(key: string): Promise<void>;
   createCompositeKey(objectType: string, attributes: string[]): string;
   getStateByPartialCompositeKey(objectType: string, attributes: string[]): Promise<StateIterator>;
+  /** Read-only functions only (CC-R4): never used in a write, so it adds nothing to a write's read set. */
+  getHistoryForKey(key: string): Promise<HistoryIterator>;
   getTxID(): string;
   getTxTimestamp(): { seconds: unknown; nanos: number };
   setEvent(name: string, payload: Uint8Array): void;

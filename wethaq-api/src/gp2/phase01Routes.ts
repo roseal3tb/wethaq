@@ -11,6 +11,7 @@
  *   GET  /unit/requests/{id}/verify                    the ledger's request against the projection and the reason text
  * Operations portal
  *   Management: GET /ops/requests, /ops/requests/{id}, /ops/requests/{id}/review, /ops/requests/{id}/verify;
+ *   Management, Auditor: GET /ops/audit/objects/req/{id}/history (F-02, from the ledger only);
  *               POST /ops/requests/{id}/approval (CC-06), /rejection (CC-07), /cancellation-decision (CC-10);
  *               GET /ops/policies, PUT /ops/policies/{unitId}/{partId} (CC-01); PUT /ops/ledger-config/{key} (CC-02);
  *               GET/PUT /ops/settings[/{key}]; GET/POST/PATCH /ops/reason-codes[/{code}] (OFF + audit)
@@ -26,6 +27,8 @@ import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
 import { riyadhMonth } from '../../../chaincode/shipment/src/supply/time.js';
 import type { RoleIdentity, SupplyLedger } from './ledger.js';
 import { runOperation, view, type Deps, type Portal } from './operations.js';
+import { decodeCursor, HISTORY_MAX_LIMIT, HistoryCursorError, requestHistory } from './ledgerHistory.js';
+import { EndorseError, LedgerUnavailable } from './ledger.js';
 
 export type Role = 'Requester' | 'Receiver' | 'Management' | 'Warehouse' | 'Procurement' | 'Admin' | 'Auditor' | 'Supplier' | 'Delivery';
 export interface User { id: string; name: string; portal: Portal; roles: Role[]; scope: { unit?: string } }
@@ -527,6 +530,28 @@ export function phase01Routes(router: Router, c: Phase01Context) {
   };
   router.get('/unit/requests/:id/verify', roles('Requester', 'Receiver'), wrap(async (req, res) => { const r = await ownRequest(req); res.json(await verify(r, `wq-requester-${r.location_id}`)); }));
   router.get('/ops/requests/:id/verify', roles('Management', 'Auditor'), wrap(async (req, res) => res.json(await verify(await anyRequest(req), 'wq-auditor'))));
+
+  // ---- F-02: ledger history (CC-R4 key history and CC-R5 business operations), from the ledger only -------------
+  // Management and Auditor, read with the read-only auditor identity (DBC-34). ?limit=1..100 (default 50),
+  // ?versionsCursor= and ?operationsCursor= as returned. The request id is checked by the ledger, not PostgreSQL.
+  router.get('/ops/audit/objects/req/:id/history', roles('Management', 'Auditor'), wrap(async (req, res) => {
+    if (!c.ledger) fail(503, 'LEDGER_UNAVAILABLE', 'The supply ledger is not available in this process');
+    const id = String(req.params.id);
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) fail(404, 'NOT_FOUND', 'Not found');
+    const rawLimit = req.query.limit === undefined ? 50 : Number(req.query.limit);
+    if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > HISTORY_MAX_LIMIT) fail(400, 'INVALID_INPUT', `limit must be an integer from 1 to ${HISTORY_MAX_LIMIT}`);
+    let versionsAfter: string[] | null = null; let operationsAfter: string[] | null = null;
+    try { versionsAfter = decodeCursor(req.query.versionsCursor); operationsAfter = decodeCursor(req.query.operationsCursor); }
+    catch (e) { if (e instanceof HistoryCursorError) fail(400, 'INVALID_CURSOR', 'The cursor is not valid'); throw e; }
+    try {
+      res.json(await requestHistory(c.ledger!, identity('wq-auditor'), id, { limit: rawLimit, versionsAfter, operationsAfter }));
+    } catch (e) {
+      if (e instanceof EndorseError && e.code === 'NOT_FOUND_OR_OUT_OF_SCOPE') fail(404, 'NOT_FOUND', 'Not found');
+      if (e instanceof LedgerUnavailable) fail(503, 'LEDGER_UNAVAILABLE', 'The supply ledger is not available');
+      if (e instanceof EndorseError) fail(502, 'LEDGER_READ_FAILED', 'The ledger could not be read');
+      throw e;
+    }
+  }));
 }
 
 /**

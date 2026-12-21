@@ -3,13 +3,15 @@
 // only the last setEvent of a transaction is kept. commit() applies the writes, as a valid transaction would.
 export class FabricLikeStub {
   committed = new Map<string, Buffer>();
+  /** Key history as a peer's history database keeps it: every committed write, with its transaction. */
+  history = new Map<string, { txId: string; value: Buffer; isDelete: boolean; seconds: number }[]>();
   private writes = new Map<string, Buffer | null>();
   event: { name: string; payload: string } | null = null;
   events: { name: string; payload: string }[] = [];
   txId = ''; time = Date.UTC(2026, 11, 15, 9) / 1000; private n = 0;
 
   begin(timeS?: number) { this.writes = new Map(); this.event = null; this.n += 1; this.txId = this.n.toString(16).padStart(64, '0'); this.time = timeS ?? this.time + 1; }
-  commit() { for (const [k, v] of this.writes) { if (v === null) this.committed.delete(k); else this.committed.set(k, v); } if (this.event) this.events.push(this.event); this.writes = new Map(); }
+  commit() { for (const [k, v] of this.writes) { if (v === null) this.committed.delete(k); else this.committed.set(k, v); const h = this.history.get(k) ?? []; h.push({ txId: this.txId, value: v ?? Buffer.alloc(0), isDelete: v === null, seconds: this.time }); this.history.set(k, h); } if (this.event) this.events.push(this.event); this.writes = new Map(); }
   /** Keys written in the current transaction, in write order (each key once per Fabric write set). */
   writeSet() { return [...this.writes.entries()].map(([key, v]) => ({ key, deleted: v === null, value: v?.toString() })); }
 
@@ -25,6 +27,12 @@ export class FabricLikeStub {
     const items = [...this.committed.entries()].filter(([k]) => k.startsWith(prefix)).sort(([a], [b]) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
     let i = 0;
     return { next: async () => i < items.length ? { done: false, value: { key: items[i][0], value: items[i++][1] } } : { done: true, value: undefined }, close: async () => undefined } as never;
+  }
+  /** Like Fabric 2.x: newest first. */
+  async getHistoryForKey(key: string) {
+    const items = [...(this.history.get(key) ?? [])].reverse();
+    let i = 0;
+    return { next: async () => i < items.length ? { done: false, value: { txId: items[i].txId, value: items[i].value, isDelete: items[i].isDelete, timestamp: { seconds: { toNumber: () => items[i++].seconds }, nanos: 0 } } } : { done: true, value: undefined }, close: async () => undefined } as never;
   }
   setEvent(name: string, payload: Buffer) { this.event = { name, payload: payload.toString() }; }
 }
