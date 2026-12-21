@@ -417,24 +417,24 @@ type LedgerChange =
 - **التتبع:** FR-PR-01، FR-AI-04، FR-AI-05، BR-14.
 
 #### CC-14 DecidePurchaseNeed
-- **الدور:** Org1 / Management، و`actor ≠ raisedBy` (والدور يمنع Warehouse).
+- **الدور:** Org1 / Management، و`actor ≠ raisedBy` (والدور يمنع Warehouse). **F-03 (DBC-33):** احتياج العجز الآلي المنشأ بعد الترقية يحمل `raisedBy = system` و`triggeredBy` و`sourceOperationId` يكتبها الـ chaincode وحده في CC-06 وCC-24 Reissue؛ ويكتب في نفس المعاملة `pnorig~operationId = {needId, requestId, fn, txId}`. لا مقارنة مع الرافع، بشرط أن تثبت النسبة: `op~sourceOperationId` ملتزمة من نوع المصدر بنفس المنفذ، و`pnorig~` يسمي هذا الاحتياج وطلبه ومعاملتها، و`tx~` المعاملة عن نفس الطلب، و`req~.shortfallNeedIds` يذكره؛ وإلا `INVALID_ATTRIBUTION`. الاحتياج اليدوي والمتنبأ به والعجز القديم: القاعدة كما هي.
 - **المدخلات:** `needId`، `approve`، `decisionHash`.
 - **الشروط:** الحالة Raised.
 - **المفاتيح:** R `op`، `pn` · W `pn`.
 - **الانتقال:** Raised ← Approved أو Rejected.
-- **الحدث والرفض:** `PurchaseNeedDecided` · `OperationRejected` (`SelfApproval`، `InvalidState`).
+- **الحدث والرفض:** `PurchaseNeedDecided` · `OperationRejected` (`SelfApproval`، `InvalidState`، `INVALID_ATTRIBUTION`).
 - **اختبارات:** CT-14-1 نفس الحساب يرفع ويعتمد ← رفض مسجل · CT-14-2 Warehouse يعتمد ← throw.
 - **التتبع:** FR-PR-02، FR-PR-03، Baseline 5.1.
 
 #### CC-15 IssuePurchaseOrder
-- **الدور:** Org1 / Procurement (هذا هو **اعتماد الشراء**، FR-PR-03).
+- **الدور:** Org1 / Procurement (هذا هو **اعتماد الشراء**، FR-PR-03). **F-03 (FDP-08):** `actor ≠ pn.decidedBy` لكل احتياج مرتبط، قديمًا كان أو جديدًا؛ احتياج واحد مخالف يرفض الأمر كله (`SOD_VIOLATION` مع `needId`)، و`decidedBy` غائب أو بغير صيغة المعرّف أو `system` ← `INVALID_ATTRIBUTION`.
 - **المدخلات:** `poId`، `supplierId`، `partId`، `needs[] = {needId, qty}`، `expectedDate`.
 - **الشروط:** كل احتياج Approved ولنفس الصنف وغير مرتبط بأمر آخر (BR-09) · `qty ≤ pn.qty − pn.orderedQty − pn.closedQty` · `ordered = Σ qty` · **إعادة التقييم (CR-01):** لمجموع الاحتياجات التي مصدرها `shortfall`: `Σ qty ≤ max(0, stock.shortfall − stock.onOrder)`؛ وإلا رفض `NeedNoLongerRequired` بالتغطية المتاحة. احتياجات `forecast` و`manual` غير مقيدة بالعجز.
 - **المفاتيح:** R `op`، `po`، `pn` لكل احتياج، `stock~part~WH` · W `po` (Issued)، `pn` (Ordered، `orderedQty`، poId)، `stock.onOrder += ordered`.
 - **أمر صادر لا يُلغى تلقائيًا** إن زال العجز لاحقًا: يبقى التزام توريد، وما يُستلم منه يذهب إلى Available.
 - **الثوابت:** INV-7 (ordered > 0، shipped = received = 0).
 - **منع التكرار:** + `poId` فريد، والاحتياج في أمر واحد فقط.
-- **الحدث والرفض:** `PurchaseOrderIssued` · `OperationRejected` (`NeedNotApproved`، `NeedAlreadyOrdered`، `PartMismatch`، `NeedNoLongerRequired`).
+- **الحدث والرفض:** `PurchaseOrderIssued` · `OperationRejected` (`NeedNotApproved`، `NeedAlreadyOrdered`، `PartMismatch`، `NeedNoLongerRequired`، `SOD_VIOLATION`، `INVALID_ATTRIBUTION`).
 - **التزامن:** `pn` لكل احتياج، و`stock~part~WH` (يتعارض مع الاعتماد والاستلام لنفس الصنف؛ الإصدار نادر).
 - **اختبارات:** CT-15-1 احتياج Raised غير معتمد ← رفض `NeedNotApproved` · CT-15-2 نفس الاحتياج في أمرين ← الثاني رفض · CT-15-3 عجز 40 واحتياج 40، ثم غُطي العجز بإلغاء، ثم الإصدار ← رفض `NeedNoLongerRequired` بلا تغيير · CT-15-4 احتياجان بـ 40 لنفس عجز 40 ← الأول يمر، الثاني يُرفض · CT-15-5 أمر صادر ثم زال العجز ← الأمر Issued و`onOrder` كما هو.
 - **التتبع:** FR-PR-02..04، BR-09.

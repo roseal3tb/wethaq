@@ -11,11 +11,13 @@
 import { WqError } from './errors';
 import { allocateFifo } from './fifo';
 import {
-  deriveNeedStatus, derivePOStatus, emptyStock, keys, poOpen,
-  type DiscrepancyRecord, type NeedRecord, type PoLinkRecord, type PurchaseOrderRecord, type ReceiptRecord,
+  deriveNeedStatus, derivePOStatus, emptyStock, keys, poOpen, SHORTFALL_SOURCES, SYSTEM_ACTOR,
+  type DiscrepancyRecord, type NeedOriginRecord, type NeedRecord, type RequestRecord, type PoLinkRecord, type PurchaseOrderRecord, type ReceiptRecord,
   type SerialRecord, type ShipmentRecord, type StockRecord
 } from './model';
-import type { OpContext, WriteSpec } from './operation';
+import { isEmployeeActorId, opKey, type OperationRecord, type OpContext, type WriteSpec } from './operation';
+import { sha256 } from './canonical';
+import { isIdentifier } from './schema';
 import { sidListHash } from './phase02';
 import { resolveOutbound } from './outbound';
 import type { TxState } from './txstate';
@@ -70,6 +72,28 @@ async function returnToLinks(tx: TxState, po: PurchaseOrderRecord, q: number) {
   if (rest > 0) throw new WqError('INVARIANT_VIOLATION', `order ${po.poId}: ${rest} returned units have no open link`);
 }
 
+/**
+ * DBC-33 eligibility, from the ledger only: the need is a shortfall need the chaincode attributed to the system, it
+ * names who raised it and the operation that did, and that operation is on op~ as a committed ApproveRequest or
+ * ResolveDiscrepancy by that same actor. Nothing the caller sends, and no timestamp, takes part.
+ */
+async function systemAttributionValid(tx: TxState, need: NeedRecord): Promise<boolean> {
+  if (need.source !== 'shortfall' || !isEmployeeActorId(need.triggeredBy) || !isIdentifier(need.sourceOperationId) || !isIdentifier(need.requestId)) return false;
+  // 1. the source operation: committed, of a kind that raises shortfall needs, by the actor the need names
+  const src = await tx.get<OperationRecord>(opKey(tx, need.sourceOperationId));
+  if (!src || src.outcome !== 'Committed' || !(SHORTFALL_SOURCES as readonly string[]).includes(src.opType) || src.actorId !== need.triggeredBy) return false;
+  // 2. that operation's own record names exactly this need and request, in that operation's transaction
+  const origin = await tx.get<NeedOriginRecord>(keys.pnorig(tx, need.sourceOperationId));
+  if (!origin || origin.needId !== need.needId || origin.requestId !== need.requestId || origin.fn !== src.opType || origin.txId !== src.txId) return false;
+  // 3. the transaction was about this request: ApproveRequest on it, or a ResolveDiscrepancy of one of its outbound discrepancies
+  const txRec = await tx.get<{ ref: string; fn: string }>(tx.key('tx', [src.txId]));
+  if (!txRec || txRec.fn !== src.opType || sha256(txRec.ref) !== src.refHash) return false;
+  if (src.opType === 'ApproveRequest' ? txRec.ref !== need.requestId
+    : (await tx.get<DiscrepancyRecord>(keys.dsc(tx, txRec.ref)))?.requestId !== need.requestId) return false;
+  // 4. the request lists the need among its shortfall needs
+  return ((await tx.get<RequestRecord>(keys.req(tx, need.requestId)))?.shortfallNeedIds ?? []).includes(need.needId);
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // CC-13 RaisePurchaseNeed
 
@@ -120,7 +144,11 @@ export const DECIDE_PURCHASE_NEED: WriteSpec<DecideNeedInput> = {
     const need = await tx.get<NeedRecord>(nk);
     if (!need) return OUT_OF_SCOPE;
     if (need.status !== 'Raised') return { reject: 'InvalidState', detail: { status: need.status } };
-    if (need.raisedBy === i.actorId) return { reject: 'SOD_VIOLATION' };                                     // CT-14-1 (SelfApproval)
+    if (need.raisedBy === SYSTEM_ACTOR) {
+      // DBC-33: an automatic shortfall need. Eligible only if its attribution is the chaincode's own and checks out
+      // against the committed operation that raised it; then the same Management actor may decide it.
+      if (!(await systemAttributionValid(tx, need))) return { reject: 'INVALID_ATTRIBUTION', detail: { needId: need.needId } };
+    } else if (need.raisedBy === i.actorId) return { reject: 'SOD_VIOLATION' };                              // CT-14-1 (SelfApproval)
     need.decidedBy = i.actorId;
     if (i.approve) need.status = deriveNeedStatus(need);
     else { need.closed += need.unordered; need.unordered = 0; need.closeReason = 'PurchaseRejected'; need.status = 'Rejected'; }
@@ -156,6 +184,10 @@ export const ISSUE_PURCHASE_ORDER: WriteSpec<IssuePOInput> = {
       if (!rec || !['Approved', 'Partially Ordered'].includes(rec.status)) return { reject: 'NeedNotApproved', detail: { needId: n.needId, status: rec?.status ?? null } };   // BR-09, CT-15-1
       if (rec.partId !== i.partId || (needs[0] && rec.loc !== needs[0].rec.loc)) return { reject: 'PartMismatch', detail: { needId: n.needId } };
       if (n.qty > rec.unordered) return { reject: 'QtyExceedsUnordered', detail: { needId: n.needId, unordered: rec.unordered } };   // CT-PN-3
+      // FDP-08 (CC-15): who approved the need does not approve its purchase, for every need, legacy ones included.
+      // Any violation rejects the whole order (the rejection writes nothing but op~ and rej~).
+      if (!isEmployeeActorId(rec.decidedBy)) return { reject: 'INVALID_ATTRIBUTION', detail: { needId: n.needId } };   // missing, malformed or system
+      if (rec.decidedBy === i.actorId) return { reject: 'SOD_VIOLATION', detail: { needId: n.needId } };
       needs.push({ key, rec, qty: n.qty });
     }
     const loc = needs[0].rec.loc;
@@ -428,7 +460,7 @@ export const RESOLVE_DISCREPANCY: WriteSpec<ResolveInput> = {
       tx.put(dk, d);
     };
     if (d.direction === 'outbound') {                                                                        // Phase 04
-      const out = await resolveOutbound(tx, d, { resolution: i.resolution, qty: i.qty, sids: i.sids, needId: i.needId, actorId: i.actorId });
+      const out = await resolveOutbound(tx, d, { resolution: i.resolution, qty: i.qty, sids: i.sids, needId: i.needId, actorId: i.actorId, operationId: op.operationId, txId: op.txId });
       if (!('done' in out)) return out;
       record();
       return { result: { discrepancyId: d.discrepancyId, status: d.status, open: d.qty - d.resolvedQty, ...out.done } };

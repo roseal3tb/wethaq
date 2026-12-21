@@ -64,7 +64,16 @@ export interface NeedRecord {
   unordered: number; onOrder: number; delivered: number; closed: number; closeReason?: 'Covered' | 'PurchaseRejected';
   source: NeedSource; requestId?: string; alertId?: string; forecastHash?: string;
   status: string; raisedBy: string; decidedBy?: string;
+  /** DBC-33: set only by the chaincode on a shortfall need raised by CC-06 or CC-24 Reissue (raisedBy = SYSTEM_ACTOR):
+   *  the employee whose operation raised it, and that operation. Absent on needs raised before this rule (legacy). */
+  triggeredBy?: string; sourceOperationId?: string;
 }
+/** pnorig~operationId: written by CC-06 / CC-24 Reissue in the transaction that raises a system shortfall need, keyed
+ *  by that operation, so the operation provably names the exact need it created (F-03 review). */
+export interface NeedOriginRecord { needId: string; requestId: string; fn: 'ApproveRequest' | 'ResolveDiscrepancy'; txId: string }
+export { SYSTEM_ACTOR } from './operation';
+/** The operations that may raise an automatic shortfall need (FDP-03). */
+export const SHORTFALL_SOURCES = ['ApproveRequest', 'ResolveDiscrepancy'] as const;
 
 /** shp~shipmentId (CC-11, later CC-18..24). awaiting = shipped - accepted - rejected - shortDeclared (CR-03, INV-8). */
 export type ShipmentStatus = 'Created' | 'Assigned' | 'Picked Up' | 'In Transit' | 'Delivered' | 'Partially Received' | 'Received';
@@ -134,6 +143,7 @@ export const keys = {
   ser: (tx: TxState, part: string, sid: string) => tx.key('ser', [part, sid]),
   shp: (tx: TxState, id: string) => tx.key('shp', [id]),
   pnsrc: (tx: TxState, alertId: string) => tx.key('pnsrc', [alertId]),
+  pnorig: (tx: TxState, operationId: string) => tx.key('pnorig', [operationId]),
   po: (tx: TxState, id: string) => tx.key('po', [id]),
   pol: (tx: TxState, poId: string, needId: string) => tx.key('pol', [poId, needId]),
   rcv: (tx: TxState, shipmentId: string, receiptNo: number) => tx.key('rcv', [shipmentId, String(receiptNo).padStart(6, '0')]),

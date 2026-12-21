@@ -134,7 +134,7 @@ export function NeedDetailPage() {
       <section className="gp2-panel" aria-labelledby="nq-title"><h2 id="nq-title">This need</h2>
         <dl className="gp2-facts"><dt>Quantity</dt><dd>{d.qty}</dd><dt>Unordered</dt><dd>{d.quantities.unordered}</dd><dt>On order</dt><dd>{d.quantities.onOrder}</dd>
           <dt>Delivered</dt><dd>{d.quantities.delivered}</dd><dt>Closed</dt><dd>{d.quantities.closed}{d.closeReason ? ` (${d.closeReason})` : ''}</dd>
-          <dt>Raised by</dt><dd>{d.raisedBy ?? '—'}</dd><dt>Decided by</dt><dd>{d.decidedBy ?? '—'}</dd>{d.reason && <><dt>Reason</dt><dd>{d.reason}</dd></>}</dl>
+          <dt>Raised by</dt><dd>{d.raisedBy ?? '—'}{d.triggeredBy ? `, from the decision of ${d.triggeredBy}` : ''}</dd><dt>Decided by</dt><dd>{d.decidedBy ?? '—'}</dd>{d.reason && <><dt>Reason</dt><dd>{d.reason}</dd></>}</dl>
         {d.orders.length > 0 && <TableRegion label="Orders for this need"><table className="gp2-table"><caption>Orders for this need</caption><thead><tr><th scope="col">Order</th><th scope="col">Supplier</th><th scope="col">Linked</th><th scope="col">Delivered</th><th scope="col">Returned</th><th scope="col">Order status</th></tr></thead>
           <tbody>{d.orders.map(o => <tr key={o.poId}><td><Link to={`/portal/ops/purchase-orders/${o.poId}`}>{o.poId}</Link></td><td>{o.supplierId}</td><td>{o.qty}</td><td>{o.delivered}</td><td>{o.returned}</td><td>{o.status}</td></tr>)}</tbody></table></TableRegion>}
       </section>
@@ -155,7 +155,7 @@ function DecideNeed({ id }: { id: string }) {
   const send = (approve: boolean) => { setTried(true); if (!tooShort(reason, minChars)) void run.submit(`/ops/purchase-needs/${id}/decision`, { approve, reason: reason.trim() }); };
   return (
     <section className="gp2-panel" aria-labelledby="dn-title"><h2 id="dn-title">Decide this need</h2>
-      <p className="gp2-muted">The account that raised a need cannot decide it.</p>
+      <p className="gp2-muted">The account that raised a need cannot decide it. A shortfall need raised by the system can be decided by the manager whose decision raised it (DBC-33).</p>
       <div className="gp2-form gp2-form-grid">
         <ReasonField id="dn-reason" label="Decision note" value={reason} onChange={v => { setReason(v); if (run.operation || run.error) run.inputsChanged(); }} />
         {tried && tooShort(reason, minChars) && <ul className="gp2-problems" role="alert"><li>Write a note {ofAtLeast(minChars)}.</li></ul>}

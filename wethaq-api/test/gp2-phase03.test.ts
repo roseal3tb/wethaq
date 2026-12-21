@@ -89,16 +89,15 @@ afterAll(async () => { projector?.stop(); await supply?.close(); await app?.sync
 describe('E2E-P3 through the API: shortfall -> need -> order -> supplier -> receipt -> FIFO -> Replace -> Closed', () => {
   let requestId = ''; let needId = ''; let poId = ''; let firstShipment = ''; let damagedId = '';
 
-  it('approval leaves a shortfall of 6 with a need; the approver cannot decide it (SoD); a second manager approves', async () => {
+  it('approval leaves a shortfall of 6 with a system need; the same manager approves it (DBC-33, F-03)', async () => {
     const s = await ok('unit', '/unit/requests', { partId: 'SP-001', quantity: 10, priority: 'Routine', reasonCode: 'SCHEDULED_MAINTENANCE', reason: 'Planned maintenance of two vehicles this week' }, 201);
     requestId = s.result.requestId;
     await ok('mgt', `/ops/requests/${requestId}/approval`, { approvedQty: 10 });
     const needs = (await get('proc', '/ops/purchase-needs')).body.items;
     needId = needs.find((x: { requestId: string }) => x.requestId === requestId).needId;
     expect(await need(needId)).toMatchObject({ qty: 6, status: 'Raised', source: 'shortfall', coverage: { shortfall: 6, onOrder: 0, uncovered: 6 } });
-    const self = await post('mgt', `/ops/purchase-needs/${needId}/decision`, { approve: true, reason: NOTE });
-    expect(self.status).toBe(403); expect(self.body.error.code).toBe('SOD_VIOLATION');
-    await ok('mgt2', `/ops/purchase-needs/${needId}/decision`, { approve: true, reason: NOTE });
+    expect(await need(needId)).toMatchObject({ raisedBy: 'System', triggeredBy: expect.any(String) });
+    await ok('mgt', `/ops/purchase-needs/${needId}/decision`, { approve: true, reason: NOTE });   // was SOD_VIOLATION before DBC-33
     expect(await need(needId)).toMatchObject({ status: 'Approved', coverage: { orderableNow: 6 } });
   });
 

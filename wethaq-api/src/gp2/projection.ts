@@ -53,13 +53,14 @@ export async function applyTyped(q: Queryable, type: string, attrs: string[], va
     case 'pn': {
       if (!value) return;
       await q.query(`INSERT INTO purchase_needs (need_id, part_id, location_id, qty, unordered_qty, on_order_qty, delivered_qty, closed_qty, close_reason, source, request_id,
-          source_alert_id, forecast_hash, status, raised_by, decided_by, ledger_block, ledger_tx_index)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+          source_alert_id, forecast_hash, status, raised_by, decided_by, ledger_block, ledger_tx_index, triggered_by, source_operation_id)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
         ON CONFLICT (need_id) DO UPDATE SET qty = EXCLUDED.qty, unordered_qty = EXCLUDED.unordered_qty, on_order_qty = EXCLUDED.on_order_qty, delivered_qty = EXCLUDED.delivered_qty,
           closed_qty = EXCLUDED.closed_qty, close_reason = EXCLUDED.close_reason, status = EXCLUDED.status, decided_by = EXCLUDED.decided_by,
           ledger_block = EXCLUDED.ledger_block, ledger_tx_index = EXCLUDED.ledger_tx_index`,
       [value.needId, value.partId, value.loc, value.qty, value.unordered, value.onOrder, value.delivered, value.closed, value.closeReason ?? null, value.source,
-        value.requestId ?? null, value.alertId ?? null, value.forecastHash ?? null, value.status, value.raisedBy ?? null, value.decidedBy ?? null, ...pos]);
+        value.requestId ?? null, value.alertId ?? null, value.forecastHash ?? null, value.status, value.raisedBy ?? null, value.decidedBy ?? null, ...pos,
+        value.triggeredBy ?? null, value.sourceOperationId ?? null]);   // F-03 DBC-33; set once when the need is raised
       return;
     }
     case 'ser': {
@@ -224,7 +225,10 @@ export async function verifyTypedProjection(q: Queryable): Promise<TypedDifferen
       LEFT JOIN purchase_needs n ON n.need_id = s.attributes[1]
       WHERE s.object_type = 'pn' AND (n.need_id IS NULL OR n.unordered_qty <> (s.value->>'unordered')::int OR n.status <> s.value->>'status'
         OR n.qty <> (s.value->>'qty')::int OR n.on_order_qty <> (s.value->>'onOrder')::int OR n.delivered_qty <> (s.value->>'delivered')::int
-        OR n.closed_qty <> (s.value->>'closed')::int OR n.part_id <> s.value->>'partId' OR n.location_id <> s.value->>'loc')
+        OR n.closed_qty <> (s.value->>'closed')::int OR n.part_id <> s.value->>'partId' OR n.location_id <> s.value->>'loc'
+        -- F-03: who raised and decided the need, and the DBC-33 attribution, as on the ledger
+        OR n.raised_by IS DISTINCT FROM s.value->>'raisedBy' OR n.decided_by IS DISTINCT FROM s.value->>'decidedBy'
+        OR n.triggered_by IS DISTINCT FROM s.value->>'triggeredBy' OR n.source_operation_id IS DISTINCT FROM s.value->>'sourceOperationId')
     UNION ALL SELECT 'req', s.attributes[1], 'request differs or is missing' FROM s
       LEFT JOIN supply_requests r ON r.request_id = s.attributes[1] AND r.ledger_kind = 'supply'
       WHERE s.object_type = 'req' AND (r.request_id IS NULL OR r.status <> s.value->>'status'

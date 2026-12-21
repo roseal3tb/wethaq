@@ -262,6 +262,32 @@ describe('CC-24 ResolveDiscrepancy outbound (P4-03)', () => {
     expect(waiting()).toEqual([]);
   });
 
+  it('F-03 DBC-33: the manager who resolved by Reissue approves the system need it raised (CT-14-R)', async () => {
+    await setup(10); await inTransit('R1', 10, 'SH-1', { delivered: true });
+    await ok(ids.receiverDS, 'ConfirmReceipt', receipt('SH-1', { a: 8, s: 2, final: true }));
+    const out = await ok(ids.management, 'ResolveDiscrepancy', { ...mg, discrepancyId: 'DS-1', resolution: 'Reissue', qty: 2, needId: 'PN-RE-1', decisionHash: H('d') });
+    expect(pn('PN-RE-1')).toMatchObject({ raisedBy: 'system', triggeredBy: 'u-mgmt-2', sourceOperationId: out.operationId });
+    await ok(ids.management, 'DecidePurchaseNeed', { ...mg, needId: 'PN-RE-1', approve: true, decisionHash: H('ok') });
+    expect(pn('PN-RE-1')).toMatchObject({ status: 'Approved', decidedBy: 'u-mgmt-2' });
+  });
+
+  it('F-03 review: a different committed ResolveDiscrepancy by the same manager (Found, no need) is not the origin of the Reissue need', async () => {
+    await setup(10); await inTransit('R1', 10, 'SH-1', { delivered: true });
+    await ok(ids.receiverDS, 'ConfirmReceipt', receipt('SH-1', { a: 8, s: 2, final: true }));
+    const found = await ok(ids.management, 'ResolveDiscrepancy', { ...mg, discrepancyId: 'DS-1', resolution: 'Found', qty: 1, decisionHash: H('f') });
+    const reissue = await ok(ids.management, 'ResolveDiscrepancy', { ...mg, discrepancyId: 'DS-1', resolution: 'Reissue', qty: 1, needId: 'PN-RE-1', decisionHash: H('d') });
+    expect(read(key('pnorig', reissue.operationId))).toMatchObject({ needId: 'PN-RE-1', requestId: 'R1', fn: 'ResolveDiscrepancy' });
+    expect(read(key('pnorig', found.operationId))).toBeNull();                           // Found raised no need
+    const good = pn('PN-RE-1');
+    stub.committed.set(key('pn', 'PN-RE-1'), Buffer.from(JSON.stringify({ ...good, sourceOperationId: found.operationId })));
+    const before = state();
+    const out = await call(ids.management, 'DecidePurchaseNeed', { ...mg, needId: 'PN-RE-1', approve: true, decisionHash: H('ok') });
+    expect(out).toMatchObject({ outcome: 'Rejected', rule: 'INVALID_ATTRIBUTION' });
+    expect([...state().keys()].filter(k => before.get(k) !== state().get(k)).map(k => k.split('\u0000')[1]).sort()).toEqual(['op', 'rej']);
+    stub.committed.set(key('pn', 'PN-RE-1'), Buffer.from(JSON.stringify(good)));
+    expect((await ok(ids.management, 'DecidePurchaseNeed', { ...mg, needId: 'PN-RE-1', approve: true, decisionHash: H('ok') })).outcome).toBe('Committed');
+  });
+
   it('Reissue without stock raises a shortfall need for the rest (CT-24-7, FDP-07)', async () => {
     await setup(10); await inTransit('R1', 10, 'SH-1', { delivered: true });
     await ok(ids.receiverDS, 'ConfirmReceipt', receipt('SH-1', { a: 8, s: 2, final: true }));
@@ -269,7 +295,7 @@ describe('CC-24 ResolveDiscrepancy outbound (P4-03)', () => {
     expect(out.result.needId).toBe('PN-RE-1');
     expect(req('R1').qty).toMatchObject({ disputed: 0, unallocated: 2 });
     expect(req('R1').shortfallNeedIds).toContain('PN-RE-1');
-    expect(pn('PN-RE-1')).toMatchObject({ qty: 2, unordered: 2, source: 'shortfall', requestId: 'R1', status: 'Raised', raisedBy: 'u-mgmt-2' });
+    expect(pn('PN-RE-1')).toMatchObject({ qty: 2, unordered: 2, source: 'shortfall', requestId: 'R1', status: 'Raised', raisedBy: 'system', triggeredBy: 'u-mgmt-2', sourceOperationId: out.operationId });   // DBC-33
     expect(stock()).toMatchObject({ shortfall: 2 });
     expect(waiting().length).toBe(1);
     expect((await rejected(ids.management, 'ResolveDiscrepancy', { ...mg, discrepancyId: 'DS-1', resolution: 'Found', qty: 1, decisionHash: H('d') })).rule).toBe('InvalidState');   // resolved

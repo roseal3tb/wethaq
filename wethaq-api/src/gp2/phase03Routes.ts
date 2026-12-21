@@ -196,9 +196,9 @@ export function phase03Routes(router: Router, c: Phase01Context) {
 
   const loadNeed = async (id: string) => (await db.query<{ need_id: string; part_id: string; part_name: string; location_id: string; qty: number; unordered_qty: number; on_order_qty: number;
     delivered_qty: number; closed_qty: number; close_reason: string | null; source: string; request_id: string | null; status: string; raised_by: string | null; raised_by_name: string | null;
-    decided_by_name: string | null; ledger_block: string; ledger_tx_index: number }>(
-    `SELECT n.*, p.name AS part_name, u.name AS raised_by_name, d.name AS decided_by_name FROM purchase_needs n JOIN parts p ON p.part_id = n.part_id
-       LEFT JOIN users u ON u.user_id = n.raised_by LEFT JOIN users d ON d.user_id = n.decided_by WHERE n.need_id = $1`, [id])).rows[0];
+    decided_by_name: string | null; triggered_by: string | null; triggered_by_name: string | null; source_operation_id: string | null; ledger_block: string; ledger_tx_index: number }>(
+    `SELECT n.*, p.name AS part_name, u.name AS raised_by_name, d.name AS decided_by_name, t.name AS triggered_by_name FROM purchase_needs n JOIN parts p ON p.part_id = n.part_id
+       LEFT JOIN users u ON u.user_id = n.raised_by LEFT JOIN users d ON d.user_id = n.decided_by LEFT JOIN users t ON t.user_id = n.triggered_by WHERE n.need_id = $1`, [id])).rows[0];
 
   /** P-01..P-03 CoveragePanel: the need, its orders, and the part's current shortfall, onOrder, uncovered and IP (CR-01). */
   router.get('/ops/purchase-needs/:id', roles('Warehouse', 'Management', 'Procurement', 'Auditor'), wrap(async (req, res) => {
@@ -214,7 +214,9 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     res.json({
       needId: n!.need_id, partId: n!.part_id, partName: n!.part_name, locationId: n!.location_id, source: n!.source, requestId: n!.request_id, reason, status: n!.status,
       qty: n!.qty, quantities: { unordered: n!.unordered_qty, onOrder: n!.on_order_qty, delivered: n!.delivered_qty, closed: n!.closed_qty }, closeReason: n!.close_reason,
-      raisedBy: n!.raised_by_name, decidedBy: n!.decided_by_name,
+      // F-03 DBC-33: an automatic shortfall need is raised by the system, on the operation of triggeredBy
+      raisedBy: n!.raised_by === 'system' ? 'System' : n!.raised_by_name, decidedBy: n!.decided_by_name,
+      triggeredBy: n!.raised_by === 'system' ? (n!.triggered_by_name ?? n!.triggered_by) : null, sourceOperationId: n!.source_operation_id,
       coverage: { shortfall, onOrder, uncovered: Math.max(0, shortfall - onOrder), onHand: stock?.on_hand ?? 0, available: stock?.available ?? 0, ip: stock?.ip ?? 0,
         waitingRequests: stock?.waiting_requests ?? 0,
         // what IssuePurchaseOrder will accept now (the chaincode decides at submit, CR-01)
