@@ -6008,6 +6008,79 @@
         ]
       }
     },
+    "/v1/ops/audit/objects/req/{id}/history": {
+      "get": {
+        "summary": "F-02: a request's history read from the ledger only (Management, Auditor): keyVersions (raw key history of the request, its outbound shipments and shortfall needs) and operations (committed, and business rejections recorded on the ledger), each ordered and paged; source fabric or local",
+        "tags": [
+          "GP2 requests"
+        ],
+        "responses": {
+          "200": {
+            "description": "{requestId, source, readAt, complete, linked: {shipments, needs}, keyVersions: {total, items, nextCursor}, operations: {total, items, nextCursor}, notes}"
+          },
+          "400": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "502": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "503": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "versionsCursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "operationsCursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/v1/ops/requests/{id}/approval": {
       "post": {
         "summary": "CC-06 ApproveRequest: quota, reservation, shortfall and purchase need; approvedAt and quotaMonth fixed by the server; the repeat warning is evaluated now (Management)",

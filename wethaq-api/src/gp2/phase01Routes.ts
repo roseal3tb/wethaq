@@ -11,6 +11,7 @@
  *   GET  /unit/requests/{id}/verify                    the ledger's request against the projection and the reason text
  * Operations portal
  *   Management: GET /ops/requests, /ops/requests/{id}, /ops/requests/{id}/review, /ops/requests/{id}/verify;
+ *   Management, Auditor: GET /ops/audit/objects/req/{id}/history (F-02, from the ledger only);
  *               POST /ops/requests/{id}/approval (CC-06), /rejection (CC-07), /cancellation-decision (CC-10);
  *               GET /ops/policies, PUT /ops/policies/{unitId}/{partId} (CC-01); PUT /ops/ledger-config/{key} (CC-02);
  *               GET/PUT /ops/settings[/{key}]; GET/POST/PATCH /ops/reason-codes[/{code}] (OFF + audit)
