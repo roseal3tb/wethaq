@@ -28,6 +28,18 @@ export class FabricLikeStub {
     let i = 0;
     return { next: async () => i < items.length ? { done: false, value: { key: items[i][0], value: items[i++][1] } } : { done: true, value: undefined }, close: async () => undefined } as never;
   }
+  /** LevelDB range pagination: next key is the inclusive start of the following page. */
+  async getStateByPartialCompositeKeyWithPagination(type: string, attrs: string[], size: number, bookmark: string) {
+    const prefix = this.createCompositeKey(type, attrs);
+    const items = [...this.committed.entries()].filter(([k]) => k.startsWith(prefix) && (!bookmark || k >= bookmark)).sort(([a], [b]) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
+    const page = items.slice(0, size);
+    let i = 0;
+    return {
+      iterator: { next: async () => i < page.length ? { done: false, value: { key: page[i][0], value: page[i++][1] } } : { done: true }, close: async () => undefined },
+      // Real Fabric 2.5.12 / shim 2.5.8 can omit metadata entirely for an empty native range.
+      ...(page.length ? { metadata: { bookmark: items[size]?.[0] ?? '', fetchedRecordsCount: page.length } } : {})
+    };
+  }
   /** Like Fabric 2.x: newest first. */
   async getHistoryForKey(key: string) {
     const items = [...(this.history.get(key) ?? [])].reverse();

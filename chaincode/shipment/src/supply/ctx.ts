@@ -21,6 +21,8 @@ export interface SupplyStub {
   deleteState(key: string): Promise<void>;
   createCompositeKey(objectType: string, attributes: string[]): string;
   getStateByPartialCompositeKey(objectType: string, attributes: string[]): Promise<StateIterator>;
+  /** Fabric's native range pagination, read-only CC-R5. The shim can omit metadata for an empty range. */
+  getStateByPartialCompositeKeyWithPagination(objectType: string, attributes: string[], pageSize: number, bookmark: string): Promise<{ iterator: StateIterator; metadata?: { bookmark: string; fetchedRecordsCount: number } }>;
   /** Read-only functions only (CC-R4): never used in a write, so it adds nothing to a write's read set. */
   getHistoryForKey(key: string): Promise<HistoryIterator>;
   getTxID(): string;

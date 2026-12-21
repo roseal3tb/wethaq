@@ -1,6 +1,6 @@
 # ترقية F-03 على شبكة الفريق: إجراء صيانة منسق
 
-هذا الإجراء لا يُنفذ إلا بقرار صريح من الفريق، وبعد دمج PR #49 ونجاح CI على commit الدمج. الخطوات بالترتيب. إذا فشلت خطوة فلا تكملي، وانتقلي إلى قسم "التراجع".
+هذا الإجراء لا يُنفذ إلا بقرار صريح من الفريق، وبعد دمج F-03 وF-02 وPR 4 ونجاح CI على الرأس المطابق لشجرة الدمج النهائي، وتثبيت SHA التقييم. الخطوات بالترتيب. إذا فشلت خطوة فلا تكملي، وانتقلي إلى قسم "التراجع".
 
 وتسري خلال الإجراء كله هذه القواعد:
 - لا تُنسخ كلمات مرور ولا مفاتيح إلى السجل أو الشاشة.
@@ -10,7 +10,7 @@
 
 | البند | المطلوب |
 | --- | --- |
-| الكود | SHA دمج PR #49 على main، وCI 14/14 عليه |
+| الكود | SHA main النهائي المعتمد للتقييم؛ توثيق رأس PR الذي اجتاز CI وشجرة SHA الدمج المطابقة له |
 | الوقت | نافذة صيانة معلنة، ولا أحد يعمل على النظام خلالها |
 | المنفذ | شخص واحد ينفذ، وآخر يراجع كل خطوة ويسجلها |
 | السجل | ملف نصي يُكتب فيه وقت كل خطوة ومخرجها |
@@ -59,7 +59,7 @@ npx tsx src/cli/blockcheck.ts            # المطلوب: 0 violations
 npx tsx src/cli/rebuild.ts               # المطلوب: 0 differences
 psql "$DATABASE_URL" -At -f ../docs/gp2/handover/F03_LEGACY_NEEDS.sql > legacy-needs-before.txt
 ../fabric/verify-network.sh              # سجلي version وsequence الحاليين
-git rev-parse HEAD                       # يجب أن يكون SHA دمج PR #49
+git rev-parse HEAD                       # يجب أن يكون SHA main النهائي المعتمد للتقييم
 ```
 
 ## 5. نسخة احتياطية متزامنة
@@ -67,6 +67,7 @@ git rev-parse HEAD                       # يجب أن يكون SHA دمج PR #4
 القاعدة والسجل يجب أن يكونا من نفس اللحظة (RUNBOOK §8). الـ API والخدمة موقوفان منذ الخطوة 3، فلا كتابة بين النسختين.
 
 ```bash
+cd "$(git rev-parse --show-toplevel)"
 WETHAQ_BACKUP_PASSPHRASE=... WETHAQ_BACKUP_KEEP_STOPPED=1 ./fabric/backup.sh     # الشبكة تبقى موقوفة
 pg_dump -Fc "$DATABASE_URL" -f wethaq-before-f03.dump
 sha256sum fabric/backups/<الأرشيف> wethaq-before-f03.dump >> upgrade-log.txt
@@ -78,7 +79,7 @@ sha256sum fabric/backups/<الأرشيف> wethaq-before-f03.dump >> upgrade-log.
 ## 6. ترحيل القاعدة
 
 ```bash
-cd wethaq-api && npm run migrate          # المتوقع: Applied: 018_need_attribution.sql
+(cd wethaq-api && npm run migrate)        # migration 018 إن لم يطبّق سابقًا
 ```
 
 - العمودان الجديدان اختياريان، ولا يتغير أي سجل قائم.
@@ -102,9 +103,9 @@ cd wethaq-api && npm run migrate          # المتوقع: Applied: 018_need_at
 | `blockcheck.ts` و`rebuild.ts` | 0 violations و0 differences |
 | `F03_LEGACY_NEEDS.sql` | نفس مخرج الخطوة 4 (diff فارغ) |
 | `verify-network.sh` | الـ chaincode الجديد بالـ sequence الجديد على الـ peers |
-| مسار A–Z بمدير واحد (اختياري) | الطلب، ثم احتياجه الآلي بنفس المدير، ثم أمر شراء من Procurement آخر، ثم رفض أمر من صاحب قرار الاحتياج بـ `SOD_VIOLATION` |
+| مسار A–Z بمدير واحد (بموافقة الفريق؛ لازم لإثبات F-03) | الطلب، ثم احتياجه الآلي بنفس المدير، ثم أمر شراء من Procurement آخر، ثم رفض أمر من صاحب قرار الاحتياج بـ `SOD_VIOLATION` |
 
-مسار A–Z يكتب سجلات دائمة على السلسلة. لا يُشغَّل إلا بموافقة الفريق، وعلى بيانات موسومة بأنها اختبار (صنف ووحدة متفق عليهما).
+تحققي أيضًا من F-02 وقراءة الصفحات الأصلية وفق `F02_FABRIC_HISTORY.md` قبل الاستئناف؛ اختبارات F-02 وF-03 السلوكية شرط لإغلاق المتطلبات. مسار A–Z يكتب سجلات دائمة على السلسلة. لا يُشغَّل إلا بموافقة الفريق، وعلى بيانات موسومة بأنها اختبار (صنف ووحدة متفق عليهما).
 
 ## 9. الاستئناف
 

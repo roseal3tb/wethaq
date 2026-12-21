@@ -18,6 +18,10 @@ async function setTheme(page: Page, target: 'light' | 'dark') {
     await page.getByRole('button', { name: `Switch to ${target} mode` }).click();
   }
   await expect(page.locator('html')).toHaveAttribute('data-theme', target);
+  // The dataset changes before CSS transitions have painted. Wait for the actual canvas, not a fixed sleep.
+  await expect(page.locator('body')).toHaveCSS('background-color', target === 'light' ? 'rgb(248, 248, 241)' : 'rgb(36, 39, 31)');
+  const topbar = page.locator('.topbar');
+  if (await topbar.count()) await expect(topbar).toHaveCSS('background-color', target === 'light' ? 'rgba(255, 255, 255, 0.97)' : 'rgba(29, 32, 25, 0.96)');
 }
 
 /** Rendered colour of a few pixels just inside the corners of an element, read back from a screenshot. */

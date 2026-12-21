@@ -76,4 +76,28 @@ test('F-02: Management reads the ledger history; it names the ledger that answer
   await expect(versions.getByRole('row').filter({ hasText: 'ApproveRequest' }).first()).toBeVisible();
   const ops = page.getByTestId('ledger-operations');
   await expect(ops.getByRole('row').filter({ hasText: 'SubmitRequest' }).filter({ hasText: 'Committed' })).toHaveCount(1);
+  // UI-only controlled partial response. The actual history above was read from the configured ledger.
+  // Simulate a capped second page to assert the warning survives pagination and is cleared by Read again.
+  let calls = 0;
+  await page.route('**/api/v1/ops/audit/objects/req/**/history*', async route => {
+    const response = await route.fetch({ url: route.request().url().split('?')[0] });
+    const body = await response.json();
+    calls += 1;
+    if (calls === 1) {
+      body.keyVersions = { ...body.keyVersions, items: body.keyVersions.items.slice(0, 1), nextCursor: 'dGVzdA' };
+    } else if (calls === 2) {
+      body.complete = false;
+      body.notes.push('The history reached the 80-ledger-read limit (including empty pages and linked records).');
+      body.keyVersions = { ...body.keyVersions, items: body.keyVersions.items.slice(1), nextCursor: null };
+    }
+    await route.fulfill({ response, json: body });
+  });
+  await page.getByRole('button', { name: 'Read again' }).click();
+  await page.getByRole('button', { name: 'More versions' }).click();
+  const incomplete = page.getByTestId('ledger-history-incomplete');
+  await expect(incomplete).toContainText('Incomplete history');
+  await expect(incomplete).toContainText('80-ledger-read limit');
+  await page.getByRole('button', { name: 'Read again' }).click();
+  await expect(incomplete).toHaveCount(0);
+
 });

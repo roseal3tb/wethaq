@@ -164,6 +164,19 @@ describe('F-02 CC-R4 GetHistory: raw key history', () => {
     for (const size of ['0', '101', 'x', '1.5']) expect(await history(ids.auditor, 'req', ['R1'], size), size).toMatch(/INVALID_INPUT/);
   });
 
+  it('accepts 1000 historical versions and explicitly rejects version 1001', async () => {
+    const k = key('req', 'R-LIMIT');
+    const value = Buffer.from(JSON.stringify({ requestId: 'R-LIMIT', unitId: 'LOC-DS' }));
+    const entries = Array.from({ length: 1001 }, (_, i) => ({
+      txId: i.toString(16).padStart(64, '0'), value, isDelete: false, seconds: T0 + i
+    }));
+    stub.committed.set(k, value);
+    stub.history.set(k, entries.slice(0, 1000));
+    expect(await history(ids.auditor, 'req', ['R-LIMIT'], '100')).toMatchObject({ total: 1000, versions: expect.any(Array), bookmark: expect.any(String) });
+    stub.history.set(k, entries);
+    expect(await history(ids.auditor, 'req', ['R-LIMIT'], '100')).toMatch(/INVALID_INPUT.*more than 1000 versions/);
+  });
+
   it('is read-only: nothing is written', async () => {
     await submit('R1', 4);
     const before = state();
@@ -217,5 +230,73 @@ describe('F-02 CC-R5 QueryRecords: business operations', () => {
     expect(await records(ids.auditor, 'R 1', 'committed')).toMatch(/INVALID_INPUT/);
     expect(await records(ids.auditor, 'R1', 'committed', '50', 'a~b')).toMatch(/INVALID_INPUT/);
     expect(await records(ids.auditor, 'R1', 'committed', '500')).toMatch(/INVALID_INPUT/);
+  });
+});
+
+describe('F-02 bounded peer pages', () => {
+  it('empty committed prefix: Fabric may omit metadata; return an empty terminal page', async () => {
+    const raw = await stub.getStateByPartialCompositeKeyWithPagination('rec', ['NO-RECORDS'], 1, '');
+    expect(raw).not.toHaveProperty('metadata');
+    expect(await records(ids.auditor, 'NO-RECORDS', 'committed', '1')).toMatchObject({
+      kind: 'operations', items: [], scanned: 0, bookmark: null
+    });
+  });
+
+  it('empty rejection range on a ledger with no rejections is a normal terminal page', async () => {
+    await submit('R1', 1);
+    const raw = await stub.getStateByPartialCompositeKeyWithPagination('rej', [], 100, '');
+    expect(raw).not.toHaveProperty('metadata');
+    expect(await records(ids.auditor, 'R1', 'rejected', '100')).toMatchObject({
+      kind: 'operations', items: [], scanned: 0, bookmark: null
+    });
+  });
+
+  it('a valid same-prefix bookmark beyond the last raw row can return no metadata', async () => {
+    await submit('R1', 1);
+    const beyond = Buffer.from(key('rec', 'R1', 'z'.repeat(64))).toString('base64url');
+    expect(await records(ids.auditor, 'R1', 'committed', '1', beyond)).toMatchObject({
+      items: [], scanned: 0, bookmark: null
+    });
+  });
+
+  it('missing metadata with raw rows is an invariant failure, not silent truncation', async () => {
+    await submit('R1', 1);
+    const native = stub.getStateByPartialCompositeKeyWithPagination.bind(stub);
+    stub.getStateByPartialCompositeKeyWithPagination = async (...args) => {
+      const { iterator } = await native(...args);
+      return { iterator };
+    };
+    expect(await records(ids.auditor, 'R1', 'committed', '1')).toMatch(/INVARIANT_VIOLATION/);
+  });
+
+
+  it('continues across an entire sparse page without rescanning it and never exceeds the page size', async () => {
+    const opScope = { msp: 'Org1MSP', role: 'management' };
+    for (let i = 0; i < 250; i++) {
+      const opId = `scan-${String(i).padStart(3, '0')}`;
+      put(key('rej', opId), { fn: 'ApproveRequest', rule: 'InvalidState', scope: opScope, refHash: H(i === 249 ? 'MATCH' : 'OTHER'), txId: 'a'.repeat(64) });
+    }
+    const seeks: string[] = [];
+    const native = stub.getStateByPartialCompositeKeyWithPagination.bind(stub);
+    stub.getStateByPartialCompositeKeyWithPagination = (...args) => { seeks.push(args[3]); return native(...args); };
+    const first = await records(ids.auditor, 'MATCH', 'rejected', '100');
+    expect(first).toMatchObject({ items: [], scanned: 100 });
+    expect(first.bookmark).toBeTruthy();
+    const second = await records(ids.auditor, 'MATCH', 'rejected', '100', first.bookmark);
+    expect(second).toMatchObject({ items: [], scanned: 100 });
+    const third = await records(ids.auditor, 'MATCH', 'rejected', '100', second.bookmark);
+    expect(third).toMatchObject({ scanned: 50, bookmark: null, items: [expect.objectContaining({ operationId: 'scan-249' })] });
+    expect(seeks).toEqual(['', key('rej', 'scan-100'), key('rej', 'scan-200')]);
+    const forged = Buffer.from(key('rec', 'MATCH', 'a'.repeat(64))).toString('base64url');
+    expect(await records(ids.auditor, 'MATCH', 'rejected', '100', forged)).toMatch(/INVALID_INPUT/);
+    const own = await records(ids.requesterDS, 'MATCH', 'rejected', '100', second.bookmark);
+    expect(own.items).toEqual([]); // cursor from a wider role cannot widen the unit's scope
+  });
+
+  it('a committed record bookmark cannot escape the requested ref', async () => {
+    await submit('R1', 1); await approve('R1', 1);
+    const first = await records(ids.auditor, 'R1', 'committed', '1');
+    expect(first.bookmark).toBeTruthy();
+    expect(await records(ids.auditor, 'R2', 'committed', '1', first.bookmark)).toMatch(/INVALID_INPUT/);
   });
 });

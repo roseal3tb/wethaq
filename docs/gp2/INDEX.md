@@ -1,9 +1,10 @@
 # Wethaq GP2: index of documents, scripts and evidence
 
-**Frozen version for the team's evaluation:** `main` at `5e2a49d` (PR #33), code tree `8b45fe7`. Any later commit
-that changes only `docs/` (such as the evidence commit c44acdd, merged as PR #34 -> e83c376, and this index) keeps the same code. Check after a
-clone: `git diff --stat 5e2a49d HEAD -- . ':!docs'` prints nothing. Record the commit you used in every E-04 and
-E-06 form.
+**Evaluation version [OPEN] (21 Dec 2026):** the historical freeze was `5e2a49d` (PR #33).
+Main has changed since then; the received archive at `bcd3abe4999cdcbf9cd47859462dd487b01f3a0a` includes
+F-03 and F-02. Do not use the old freeze for new sessions or treat its evidence as results on new code.
+After PR 4 is merged and its checks and the Fabric validation pass, record the exact main SHA and
+tree as a new freeze; do not change code during E-04/E-06. See [PR 4 final validation](handover/PR4_FINAL_VALIDATION.md).
 
 Status (16 Dec 2026): GF open. G1 open on the five-steps condition until E-04 results. NFR-03 not fully met (known
 limit). D-01 an open research question. No claim of full WCAG 2.2 AA conformance. Results below are "run, awaiting

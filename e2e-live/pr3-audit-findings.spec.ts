@@ -1,7 +1,7 @@
 // PR 3 audit findings in the browser (F-02, F-06, F-11). Runs after live.spec.ts (file order) and creates its own data
 // through the API: warehouse, a policy, opening stock, a request with a shortfall, and two accounts made by Admin
 // (Procurement, a second Management for the need decision). Set GP2_API and GP2_PASSWORD to run it against a sandbox API.
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page, type Locator } from '@playwright/test';
 
 const API = (process.env.GP2_API || 'http://127.0.0.1:4000').replace(/\/+$/, '');
 const PASSWORD = process.env.GP2_PASSWORD || 'demo';
@@ -54,6 +54,43 @@ async function portalSignIn(page: Page, portal: string, email: string, password 
   }
   throw new Error('portal sign-in stayed rate limited');
 }
+// PR 4: text links need both an underline (not colour alone) and a 4.5:1 contrast ratio.
+async function checkNoticeLink(link: Locator) {
+  await expect(link).toBeVisible();
+  await expect(link).toHaveCSS('text-decoration-line', 'underline');
+  const ratio = await link.evaluate(el => {
+    const rgba = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number);
+    const luminosity = (rgb: number[]) => rgb.slice(0, 3).map(c => {
+      const s = c / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    }).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+    const fg = rgba(getComputedStyle(el).color);
+    let parent: Element | null = el; let bg: number[] = [];
+    while (parent) {
+      bg = rgba(getComputedStyle(parent).backgroundColor);
+      if (bg.length === 3 || bg[3] === 1) break;
+      parent = parent.parentElement;
+    }
+    if (!parent) throw new Error('No opaque background found for notice link');
+    const a = luminosity(fg), b = luminosity(bg);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+}
+
+async function checkBothThemes(page: Page, link: Locator) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of [1440, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const theme of ['light', 'dark'] as const) {
+      // Exercise the actual CSS of a signed-in portal, without using a responsive drawer to change theme.
+      await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
+      await checkNoticeLink(link);
+    }
+  }
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+  await page.setViewportSize({ width: 1440, height: 900 });
+}
+
 const setMin = (request: APIRequestContext, value: number) => request.put(`${API}/api/v1/ops/settings/min_reason_chars`, { headers: bearer(tokens.mgt), data: { value } });
 
 let requestId = ''; let needId = ''; let procurement = { email: '', token: '' };
@@ -109,6 +146,7 @@ test('F-06: Management sees nothing uncovered and the need waiting for Procureme
   await page.goto('/portal/ops/purchase-needs');
   const prow = page.getByRole('row').filter({ has: page.getByRole('link', { name: needId }) });
   await expect(prow).toContainText('Approved');
+  await checkBothThemes(page, prow.getByRole('link', { name: 'close as covered' }));
   await prow.getByRole('link', { name: 'close as covered' }).click();
   await expect(page).toHaveURL(new RegExp(`/portal/ops/purchase-needs/${needId}$`));
   await expect(page.getByTestId('coverage-panel').getByTestId('no-uncovered')).toContainText('you can close the unordered quantity as covered below');
@@ -123,6 +161,10 @@ test('F-06: Management sees nothing uncovered and the need waiting for Procureme
 test('F-02: the audit tab says where its records come from, and Verify says it reads the current state from the ledger', async ({ page }) => {
   test.setTimeout(300_000);
   await portalSignIn(page, 'ops', 'management@wethaq.demo');
+  await page.goto('/portal/ops/purchase-orders?supplierId=SUP-1');
+  await checkBothThemes(page, page.getByRole('link', { name: 'Clear supplier filter' }));
+  await page.goto('/portal/ops/shipments?carrierId=CAR-1');
+  await checkBothThemes(page, page.getByRole('link', { name: 'Clear carrier filter' }));
   await page.goto('/portal/ops/audit');
   await expect(page.getByRole('button', { name: 'Ledger records' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Operation records' })).toBeVisible();

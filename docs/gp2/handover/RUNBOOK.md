@@ -59,7 +59,7 @@ pip install -r forecast-service/requirements.txt -r analysis/requirements.txt
 ```bash
 cd wethaq-api
 npm run db:up                            # PostgreSQL في Docker (ينتظر حتى تجهز القاعدة)
-npm run migrate                          # الترحيلات 001..017
+npm run migrate                          # الترحيلات 001..018
 npm run seed                             # بيانات GP1 التجريبية وإعادة تشغيل تاريخها على السجل
 docker exec -i wethaq-api-db psql -v ON_ERROR_STOP=1 -U wethaq -d wethaq < ../evaluation/demo/gp2-demo-reference.sql   # الموردون والناقلون وحسابات GP2
 docker exec -i wethaq-api-db psql -v ON_ERROR_STOP=1 -U wethaq -d wethaq < ../evaluation/gf/gf-demo.sql                 # unita (Requester + Receiver) و auditor1
@@ -138,7 +138,7 @@ npm run dev:live                         # الواجهة: GP2 على /portal، 
 
 ## 10. النسخة المستقرة للفريق
 
-1. النسخة النهائية: main بعد دمج PR #38 (إصلاحات التثبيت الجديد والواجهة، فوق التجميد `5e2a49d` وإصلاح macOS في PR #37). استخدمي main عند ذلك الدمج أو أي commit بعده لا يغيّر إلا `docs/` و`evaluation/phases/`. تحققي بعد الـ clone: `git diff --stat <commit الدمج> HEAD -- . ':!docs' ':!evaluation/phases'` يجب أن يطبع لا شيء. سجّلي رقم الـ commit في نماذج E-04 وE-06.
+1. [OPEN] النسخة القديمة (`5e2a49d` ثم PR #38) لا تطابق الكود الآن. main المستلم بعد F-02/F-03 هو `bcd3abe4999cdcbf9cd47859462dd487b01f3a0a`. لا تبدئي E-04/E-06 على نسخة متحركة: بعد دمج PR 4 ونجاح التحقق على Fabric وفق `PR4_FINAL_VALIDATION.md` ثبّتي SHA واحدًا وسجّلي `git rev-parse HEAD` و`git rev-parse HEAD^{tree}` في ملف التقييم. نتائج النسخ السابقة تبقى منفصلة؛ البروتوكولات الأصلية لا تتغير. إذا اخترتم شبكة قائمة بدل التثبيت الجديد فأضيفي إجراءات الترقية المنسقة في `F03_UPGRADE_PROCEDURE.md` بموافقة الفريق، ولا تشغّلي `up.sh` فوق شبكة تريدون الاحتفاظ بسجلها.
 2. ثبّتي النظام من جديد بالأقسام 1 إلى 5، مع `DEMO_ROLE_SWITCH=false`.
 3. جهزي بيانات الاختبار من wethaq-api (مع API وPASS وDATABASE\_URL كما في أول سطور السكربت): `node ../evaluation/gf/e04-prep.mjs <n>` للأرقام 03..10 (E-04) و51..54 (E-06). كل رقم ينشئ أصنافه الخاصة ويطبع بطاقة المهام. اتركي دقيقة بين كل رقم واللي بعده (حد تسجيل الدخول 10 في الدقيقة).
 4. خذي نسخة PostgreSQL ونسخة Fabric معًا بعد التجهيز وقبل أول جلسة (القسم 8)، ولا تغيّري الكود حتى تنتهي الجلسات.

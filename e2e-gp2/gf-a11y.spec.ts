@@ -78,6 +78,16 @@ for (const [portal, email] of ROLES) {
         await axe(page, l, problems); await manual(page, l, problems);
       }
     }
+    // PR 4: the filter notes only appear with a link from the suppliers/carriers lists. The regular list routes
+    // above do not exercise that state, so render each filter explicitly (no write, and no fixture dependent rows).
+    if (email === 'management@wethaq.demo') {
+      for (const [path, name] of [['purchase-orders?supplierId=SUP-1', 'Clear supplier filter'], ['shipments?carrierId=CAR-1', 'Clear carrier filter']]) {
+        await page.goto(`/portal/ops/${path}`); await settle(page);
+        await expect(page.getByRole('link', { name })).toBeVisible();
+        seen.push(`/portal/ops/${path}`);
+        await axe(page, path, problems); await manual(page, path, problems);
+      }
+    }
     console.log(`${email}: ${seen.length} screens checked: ${seen.join(', ')}`);
     if (problems.length) console.log(problems.join('\n'));
     expect(problems).toEqual([]);
