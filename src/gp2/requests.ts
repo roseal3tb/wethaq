@@ -45,7 +45,8 @@ export interface StockRow {
   partId: string; name: string; locationId: string; serialized: boolean; onHand: number; reserved: number; available: number; quarantined: number; shortfall: number; onOrder: number;
   inTransit: number; ip: number; waitingRequests: number; allocationPending: boolean; openingBalance: { qty: number; synthetic: boolean } | null;
 }
-export interface VerifyResult { requestId: string; verified: boolean; ledger: { block: number; txIndex: number }; checks: { field: string; ledger: unknown; projection: unknown; ok: boolean }[]; reason: { status: string } }
+/** ledgerKind: which ledger answered this read (F-02); 'local' is the development ledger, never Fabric evidence. */
+export interface VerifyResult { requestId: string; verified: boolean; ledgerKind?: 'local' | 'fabric'; ledger: { block: number; txIndex: number }; checks: { field: string; ledger: unknown; projection: unknown; ok: boolean }[]; reason: { status: string } }
 
 const q = (o: Record<string, string | undefined>) => {
   const s = Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v!)}`).join('&');

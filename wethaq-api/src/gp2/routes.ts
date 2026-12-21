@@ -153,7 +153,7 @@ export function gp2Router(o: Gp2Options) {
   };
 
   // rules: values every portal form needs (F-11). The server checks them again on every write.
-  router.get('/auth/me', authed(null), wrap(async (req, res) => res.json({ user: req.gp2, rules: { minReasonChars: Number(await setting(db, 'min_reason_chars', 15)) } })));
+  router.get('/auth/me', authed(null), wrap(async (req, res) => res.json({ user: req.gp2, rules: { minReasonChars: Number(await setting(db, 'min_reason_chars', 15)) }, ledgerKind: o.ledger?.kind ?? null })));
   router.post('/auth/logout', authed(null), wrap(async (req, res) => {
     if (req.jti) await db.query('INSERT INTO revoked_tokens (jti, user_id, expires_at) VALUES ($1, $2, $3) ON CONFLICT (jti) DO NOTHING', [req.jti, req.gp2!.id, new Date((req.exp ?? Date.now() / 1000 + 86_400) * 1000)]);
     await audit(db, { action: 'auth.logout', outcome: 'ok', userId: req.gp2!.id, requestId: requestId(req), detail: { portal: req.gp2!.portal } });

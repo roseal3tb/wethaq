@@ -4,7 +4,7 @@
  * /portal/ops/admin/users (Admin, FR-SC-03) and /portal/ops/audit (Auditor; Management sees ledger records, FR-AU-01).
  * The GP1 dashboard routes are unchanged. English UI, as GP1.
  */
-import { MIN_REASON_EVENT, type MinChars } from './reasonRule';
+import { startRulesRefresh, type MinChars } from './reasonRule';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { type LucideIcon, ArrowRight, Bell, Boxes, ChartLine, ChevronRight, CircleX, ClipboardCheck, ClipboardList, FilePlus2, LayoutGrid, ListTodo, LogOut, PackageCheck, PackageOpen, Radio, Scale, ScrollText, Settings2, ShieldCheck, ShoppingCart, TriangleAlert, Truck, Users } from 'lucide-react';
@@ -165,14 +165,11 @@ function PortalSession() {
       listeners.current.forEach(fn => fn(e));
     }, setConnected, noticesRef.current?.lastId ?? null);
   }, [portal, user]);
-  // F-11: keep the minimum reason length current in an open session: a refused send carries it, and the session is
-  // asked again when the page comes back into view.
+  // F-11: keep the minimum reason length current in an open session, raised or lowered, without a new sign-in.
   useEffect(() => {
     if (!isPortal(portal) || !user) return;
-    const fromError = (e: Event) => { const v = (e as CustomEvent<number>).detail; if (typeof v === 'number') setMinReasonChars(v); };
-    const onVisible = () => { if (document.visibilityState === 'visible') portalApi.me(portal).then(r => { if (active.current) setMinReasonChars(r.minReasonChars); }).catch(() => undefined); };
-    window.addEventListener(MIN_REASON_EVENT, fromError); document.addEventListener('visibilitychange', onVisible);
-    return () => { window.removeEventListener(MIN_REASON_EVENT, fromError); document.removeEventListener('visibilitychange', onVisible); };
+    return startRulesRefresh(() => portalApi.me(portal).then(r => r.minReasonChars), v => { if (active.current) setMinReasonChars(v); },
+      { setInterval: window.setInterval.bind(window), clearInterval: window.clearInterval.bind(window), doc: document, win: window });
   }, [portal, user]);
   const markRead = () => {
     if (!user || !noticesRef.current) return;

@@ -129,8 +129,13 @@ test('F-02: the audit tab says where its records come from, and Verify says it r
   await expect(page.getByTestId('records-source')).toContainText('the Wethaq database (PostgreSQL)');
   await expect(page.getByTestId('records-source')).toContainText('not read from the ledger');
   await page.goto(`/portal/ops/requests/${requestId}`);
-  await expect(page.getByTestId('verify-source')).toContainText('current state directly from the ledger (Fabric)');
+  await expect(page.getByTestId('verify-source')).toContainText('current state from the ledger this system is connected to');
   await expect(page.getByTestId('verify-source')).toContainText('does not read the ledger\'s history');
+  await expect(page.getByTestId('verify-source')).not.toContainText('Fabric');
+  // The answer names the ledger that answered, as the API reports it (local in CI and in the sandbox; Fabric only on the team's network).
+  const kind = (await (await page.request.get(`${API}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${tokens.mgt}` } })).json()).ledgerKind;
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await expect(page.getByTestId('verify-ledger')).toHaveText(kind === 'fabric' ? 'Read from: Hyperledger Fabric.' : 'Read from: the local development ledger (not Hyperledger Fabric).');
   await expect(page.getByTestId('timeline-source')).toHaveText('Operation outcomes recorded in the Wethaq database, not read from the ledger.');
 });
 
@@ -167,6 +172,16 @@ test('F-11: settings show only what the system uses, and every form follows min_
     await expect(wh.getByTestId('error-banner')).toContainText('at least 20 characters');                       // the server's answer
     await expect(wh.locator('ul.gp2-problems[role=alert]')).toContainText('Give a reason of at least 20 characters.');   // the form, corrected
     await expect(wh.getByText('16 characters, at least 20')).toBeVisible();
+
+    // 20 -> 15 with the same form open: no refused answer will come, the session asks again (here: the page comes
+    // back into view; otherwise every 30 s), and the same 16 characters are accepted without a new sign-in.
+    expect((await setMin(request, 15)).status()).toBe(200);
+    await wh.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(wh.getByText('16 characters, at least 15')).toBeVisible();
+    const raised = wh.waitForResponse(r => r.url().endsWith('/api/v1/ops/purchase-needs') && r.request().method() === 'POST');
+    await wh.getByRole('button', { name: /Raise need/ }).click();
+    expect([200, 201, 202]).toContain((await raised).status());
+    expect((await setMin(request, 20)).status()).toBe(200);
 
     // The unit's request form, in a new session.
     const unitContext = await browser.newContext(); const unit = await unitContext.newPage();

@@ -55,7 +55,11 @@ export function Timeline({ items }: { items: TimelineEntry[] }) {
   );
 }
 
-/** Verify (CC-R1 GetObject): reads the request's current state from the ledger (Fabric) and compares the view and the stored texts with it. Not the ledger history (F-02). */
+/** Verify (CC-R1 GetObject): reads the request's current state from the ledger the API is connected to, and compares the view and the stored texts with it. The answer says which ledger (F-02). Not the ledger history. */
+/** F-02: the ledger that answered, as the server reported it. */
+export const ledgerName = (kind: VerifyResult['ledgerKind']) =>
+  kind === 'fabric' ? 'Read from: Hyperledger Fabric.' : kind === 'local' ? 'Read from: the local development ledger (not Hyperledger Fabric).' : 'Read from: the ledger (the server did not say which).';
+
 export function VerifyPanel({ portal, requestId }: { portal: Portal; requestId: string }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<VerifyResult | null>(null);
@@ -69,11 +73,12 @@ export function VerifyPanel({ portal, requestId }: { portal: Portal; requestId: 
   return (
     <section className="gp2-panel" aria-labelledby="verify-title">
       <h2 id="verify-title">Verify on ledger</h2>
-      <p className="gp2-muted" data-testid="verify-source">Reads the request's current state directly from the ledger (Fabric) and checks the view and the stored reasons against it. It does not read the ledger's history of the request.</p>
+      <p className="gp2-muted" data-testid="verify-source">Reads the request's current state from the ledger this system is connected to and checks the view and the stored reasons against it. It does not read the ledger's history of the request.</p>
       <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void run()} disabled={busy}><ShieldCheck size={15} aria-hidden="true" /> {busy ? 'Verifying…' : 'Verify'}</button>
       {error && <ErrorBanner status={error.status} body={error.body} />}
       {result && <div className={`gp2-card gp2-tone-${result.verified ? 'success' : 'danger'}`} role="status" data-testid="verify-result">
         <p className="gp2-card-title">{result.verified ? 'Verified: the view and the reason match the ledger.' : 'Differences found. They are recorded for the auditor.'}</p>
+        <p className="gp2-muted" data-testid="verify-ledger">{ledgerName(result.ledgerKind)}</p>
         <ul className="gp2-checks">
           {result.checks.map(c => <li key={c.field}>{c.ok ? '✓' : '✗'} {c.field}{c.ok ? '' : `: ledger ${String(c.ledger)}, view ${String(c.projection)}`}</li>)}
           <li>{result.reason.status === 'Verified' ? '✓' : '✗'} Reason text: {result.reason.status}</li>

@@ -338,7 +338,7 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     // API Design §3.2: a required warning needs acknowledgement and a reason of min_reason_chars, else 422 with nothing sent.
     const given = typeof b.repeatWarningReason === 'string' ? b.repeatWarningReason.trim() : '';
     if (warning.required && !(ack && given.length >= min)) {
-      fail(422, 'REPEAT_WARNING_NOT_ACKNOWLEDGED', `This unit requested ${r.part_id} in the last ${warning.days} days. Acknowledge the warning and give a reason of at least ${min} characters.`, { repeatWarning: warning });
+      fail(422, 'REPEAT_WARNING_NOT_ACKNOWLEDGED', `This unit requested ${r.part_id} in the last ${warning.days} days. Acknowledge the warning and give a reason of at least ${min} characters.`, { repeatWarning: warning, min });
     }
     const warningReason = warning.required ? text(b, 'repeatWarningReason', { min }, fail) : undefined;
     const n = (await db.query<{ n: string }>("SELECT nextval('gp2_need_seq') AS n")).rows[0].n;
@@ -522,7 +522,8 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     try { onChain = (JSON.parse(await c.ledger!.evaluate(identity(reader), 'GetObject', ['req', JSON.stringify([r.request_id])])) as { value: Record<string, unknown> }).value; } catch {
       return fail(502, 'LEDGER_READ_FAILED', 'The ledger could not be read');
     }
-    return verifyRequest(db, r, onChain);
+    // F-02: say which ledger answered (the object that made the read), so a local development read is never shown as Fabric.
+    return { ...(await verifyRequest(db, r, onChain)), ledgerKind: c.ledger!.kind };
   };
   router.get('/unit/requests/:id/verify', roles('Requester', 'Receiver'), wrap(async (req, res) => { const r = await ownRequest(req); res.json(await verify(r, `wq-requester-${r.location_id}`)); }));
   router.get('/ops/requests/:id/verify', roles('Management', 'Auditor'), wrap(async (req, res) => res.json(await verify(await anyRequest(req), 'wq-auditor'))));

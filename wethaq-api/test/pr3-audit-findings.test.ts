@@ -203,6 +203,7 @@ describe('F-08 repeat warning: calculated in the API, enforced by the API, check
     ] as const) {
       const r = await post('mgt', `/ops/requests/${newer}/approval`, body);
       expect([r.status, r.body.error?.code], JSON.stringify(body)).toEqual([422, expected]);
+      expect(r.body.error?.min, 'the answer carries the current minimum (F-11)').toBe(15);
     }
     expect(await opsFor(newer)).toBe(0);                                                                          // nothing reached the ledger
     await ok('mgt', `/ops/requests/${newer}/approval`, { approvedQty: 1, acknowledgeRepeatWarning: true, repeatWarningReason: 'Second batch for the same maintenance job' });
@@ -256,6 +257,29 @@ describe('F-11 settings integrity', () => {
     } finally {
       expect((await put('mgt', '/ops/settings/min_reason_chars', { value: 15 })).status).toBe(200);
     }
-    expect((await get('car', '/auth/me')).body.rules).toEqual({ minReasonChars: 15 });
+    // 20 -> 15: the same sessions get the lower value, and 16 characters are accepted again.
+    for (const who of all) expect((await get(who, '/auth/me')).body.rules, who).toEqual({ minReasonChars: 15 });
+    await ok('unit', '/unit/requests', { partId: 'SP-002', quantity: 1, priority: 'Routine', reasonCode: 'SCHEDULED_MAINTENANCE', reason: 'Sixteen chars ok' }, 201);
+  });
+});
+
+describe('F-02 the ledger that answers is named by the server', () => {
+  it('local mode: the session and Verify say local, never Fabric', async () => {
+    expect((await get('unit', '/auth/me')).body.ledgerKind).toBe('local');
+    const id = (await db.query<{ request_id: string }>("SELECT request_id FROM supply_requests WHERE ledger_kind = 'supply' ORDER BY request_id LIMIT 1")).rows[0].request_id;
+    const v = await get('mgt', `/ops/requests/${id}/verify`);
+    expect(v.status).toBe(200);
+    expect(v.body).toMatchObject({ ledgerKind: 'local', ledger: { block: expect.any(Number) } });   // ledger position kept
+  });
+
+  it('a ledger object that reports fabric is named fabric (stand-in object over the local ledger: NOT Fabric evidence)', async () => {
+    const standIn = Object.create(supply, { kind: { value: 'fabric' } }) as LocalSupplyLedger;
+    const other = createApp({ db, ledger: localLedger(db), config: { jwtSecret: 'test-secret', jwtTtl: '1h', demoRoleSwitch: false },
+      gp2: { ledger: standIn as never, identities, portals: PORTALS, settings: { commitWaitMs: 1000, processId: 'pr3-standin' }, ssePollMs: 20, loginLimit: 1000, serialPepper: 'test-pepper' } }) as typeof app;
+    try {
+      expect((await request(other).get('/api/v1/auth/me').set(as('aud'))).body.ledgerKind).toBe('fabric');
+      const id = (await db.query<{ request_id: string }>("SELECT request_id FROM supply_requests WHERE ledger_kind = 'supply' ORDER BY request_id LIMIT 1")).rows[0].request_id;
+      expect((await request(other).get(`/api/v1/ops/requests/${id}/verify`).set(as('aud'))).body.ledgerKind).toBe('fabric');
+    } finally { await other.sync.stop(); }
   });
 });
