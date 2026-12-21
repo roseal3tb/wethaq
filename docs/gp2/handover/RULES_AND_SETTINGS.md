@@ -52,13 +52,13 @@
 
 | الاحتياج | من يعتمده (CC-14) | من يصدر أمر شرائه (CC-15) |
 | --- | --- | --- |
-| عجز آلي بعد الترقية (`raisedBy = system`) | أي مدير Management، **بما فيه** من اعتمد الطلب أو قرر الـ Reissue (DBC-33)، بشرط أن تتحقق النسبة: `triggeredBy` و`sourceOperationId` موجودان، والعملية المصدر ApproveRequest أو ResolveDiscrepancy ملتزمة بنفس المنفذ؛ وإلا `INVALID_ATTRIBUTION` | Procurement، وليس `decidedBy` |
+| عجز آلي بعد الترقية (`raisedBy = system`) | أي مدير Management، **بما فيه** من اعتمد الطلب أو قرر الـ Reissue (DBC-33)، بشرط أن تثبت النسبة من السجل: العملية المصدر ApproveRequest أو ResolveDiscrepancy ملتزمة بنفس المنفذ، وسجلها `pnorig~operationId` (يكتبه الـ chaincode في معاملة إنشاء الاحتياج) يسمي هذا الاحتياج وطلبه ومعاملتها، والمعاملة عن نفس الطلب، والطلب يذكر الاحتياج؛ وإلا `INVALID_ATTRIBUTION` | Procurement، وليس `decidedBy` |
 | عجز قديم (قبل الترقية، `raisedBy` = شخص) | مدير غير `raisedBy` (القاعدة القديمة) | Procurement، وليس `decidedBy` |
 | يدوي أو متنبأ به | مدير غير `raisedBy` | Procurement، وليس `decidedBy` |
 
 - الفحص في الـ chaincode، فيشمل الاستدعاء المباشر وتغيير الدور: من اعتمد الاحتياج ثم صار Procurement لا يصدر أمره (403 `SOD_VIOLATION`، رفض مسجل على السلسلة).
 - احتياج واحد مخالف في الأمر يرفض الأمر كله، ولا يتغير أي احتياج.
-- احتياج معتمد بلا `decidedBy` مسجل ← `INVALID_ATTRIBUTION`، لا يُعامل كأنه شخص مختلف.
+- `decidedBy` غائب أو فارغ أو بغير صيغة معرّف الموظف أو يساوي `system` ← `INVALID_ATTRIBUTION`، لا يُعامل كأنه شخص مختلف. معرّف موظف تاريخي صحيح يُقبل حتى لو لم يعد الحساب نشطًا.
 - `actorId` = `system` (بأي حالة أحرف) مرفوض في كل دالة قبل أي قراءة.
 - الاحتياجات القديمة المفتوحة: الاستعلام `F03_LEGACY_NEEDS.sql` (قراءة فقط). Raised ← مدير آخر يعتمده أو يرفضه؛ إن لم يوجد مدير ثانٍ، يرفضه المدير نفسه برفض مسجل ثم يُرفع احتياج يدوي بديل يعتمده مدير آخر. Approved وPartially Ordered ← Procurement غير `decided_by`. لا يُعدّل أي سجل قديم.
 - يسري هذا على Fabric فقط بعد ترقية الـ chaincode على شبكة الفريق، وهي خطوة منفصلة تحتاج موافقة.

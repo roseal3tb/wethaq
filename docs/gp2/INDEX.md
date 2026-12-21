@@ -19,6 +19,7 @@ the team's review" until the team has checked the logs.
 | `docs/gp2/handover/CLOSURE_READINESS_REPORT.md` | FR/NFR status, gates G0..G5, every evidence log and what remains |
 | `docs/gp2/handover/RULES_AND_SETTINGS.md` | where the repeat warning is calculated and enforced; which settings the system reads and which are editable (PR 3) |
 | `docs/gp2/handover/F03_LEGACY_NEEDS.sql` | read-only query for open shortfall needs raised before the DBC-33 chaincode upgrade (F-03); their completion path is in RULES_AND_SETTINGS |
+| `docs/gp2/handover/F03_UPGRADE_PROCEDURE.md` | coordinated maintenance procedure for the F-03 upgrade on the team network: stop writes and background work, synchronized backups, migration, chaincode, verification, resume, rollback (not executed) |
 
 The handover files are markdown copies (16 Dec) of the living Claude Docs; if the two differ, the repository copy is
 what the frozen version was checked against.

@@ -417,7 +417,7 @@ type LedgerChange =
 - **التتبع:** FR-PR-01، FR-AI-04، FR-AI-05، BR-14.
 
 #### CC-14 DecidePurchaseNeed
-- **الدور:** Org1 / Management، و`actor ≠ raisedBy` (والدور يمنع Warehouse). **F-03 (DBC-33):** احتياج العجز الآلي المنشأ بعد الترقية يحمل `raisedBy = system` و`triggeredBy` و`sourceOperationId` يكتبها الـ chaincode وحده في CC-06 وCC-24 Reissue؛ لا مقارنة مع الرافع، بشرط تحقق النسبة من `op~sourceOperationId` (ApproveRequest أو ResolveDiscrepancy ملتزمة بنفس المنفذ)، وإلا `INVALID_ATTRIBUTION`. الاحتياج اليدوي والمتنبأ به والعجز القديم: القاعدة كما هي.
+- **الدور:** Org1 / Management، و`actor ≠ raisedBy` (والدور يمنع Warehouse). **F-03 (DBC-33):** احتياج العجز الآلي المنشأ بعد الترقية يحمل `raisedBy = system` و`triggeredBy` و`sourceOperationId` يكتبها الـ chaincode وحده في CC-06 وCC-24 Reissue؛ ويكتب في نفس المعاملة `pnorig~operationId = {needId, requestId, fn, txId}`. لا مقارنة مع الرافع، بشرط أن تثبت النسبة: `op~sourceOperationId` ملتزمة من نوع المصدر بنفس المنفذ، و`pnorig~` يسمي هذا الاحتياج وطلبه ومعاملتها، و`tx~` المعاملة عن نفس الطلب، و`req~.shortfallNeedIds` يذكره؛ وإلا `INVALID_ATTRIBUTION`. الاحتياج اليدوي والمتنبأ به والعجز القديم: القاعدة كما هي.
 - **المدخلات:** `needId`، `approve`، `decisionHash`.
 - **الشروط:** الحالة Raised.
 - **المفاتيح:** R `op`، `pn` · W `pn`.
@@ -427,7 +427,7 @@ type LedgerChange =
 - **التتبع:** FR-PR-02، FR-PR-03، Baseline 5.1.
 
 #### CC-15 IssuePurchaseOrder
-- **الدور:** Org1 / Procurement (هذا هو **اعتماد الشراء**، FR-PR-03). **F-03 (FDP-08):** `actor ≠ pn.decidedBy` لكل احتياج مرتبط، قديمًا كان أو جديدًا؛ احتياج واحد مخالف يرفض الأمر كله (`SOD_VIOLATION` مع `needId`)، واحتياج معتمد بلا `decidedBy` ← `INVALID_ATTRIBUTION`.
+- **الدور:** Org1 / Procurement (هذا هو **اعتماد الشراء**، FR-PR-03). **F-03 (FDP-08):** `actor ≠ pn.decidedBy` لكل احتياج مرتبط، قديمًا كان أو جديدًا؛ احتياج واحد مخالف يرفض الأمر كله (`SOD_VIOLATION` مع `needId`)، و`decidedBy` غائب أو بغير صيغة المعرّف أو `system` ← `INVALID_ATTRIBUTION`.
 - **المدخلات:** `poId`، `supplierId`، `partId`، `needs[] = {needId, qty}`، `expectedDate`.
 - **الشروط:** كل احتياج Approved ولنفس الصنف وغير مرتبط بأمر آخر (BR-09) · `qty ≤ pn.qty − pn.orderedQty − pn.closedQty` · `ordered = Σ qty` · **إعادة التقييم (CR-01):** لمجموع الاحتياجات التي مصدرها `shortfall`: `Σ qty ≤ max(0, stock.shortfall − stock.onOrder)`؛ وإلا رفض `NeedNoLongerRequired` بالتغطية المتاحة. احتياجات `forecast` و`manual` غير مقيدة بالعجز.
 - **المفاتيح:** R `op`، `po`، `pn` لكل احتياج، `stock~part~WH` · W `po` (Issued)، `pn` (Ordered، `orderedQty`، poId)، `stock.onOrder += ordered`.
