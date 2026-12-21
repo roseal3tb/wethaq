@@ -99,11 +99,11 @@ Dec 16, 2026 · كود الإغلاق مدموج في main (PR #32 ثم #33، ش
 | FR-SC-01، 04 | M | منفذ ومختبر | cl-08 (204 رفض)، cl-17 (581 استدعاء 403) | b7ca01d |
 | FR-SC-02 | M | **جزئي**: تعارض CC-15 (FDP-08) غير مفروض في الـ chaincode | cl-08؛ cc15-gap-characterization.log | b7ca01d |
 | **FR-SC-03** | M | **منفذ ومختبر** (كان جزئيًا) | gp2-admin.test.ts 15/15، cl-01 16/16، admin.spec، a11y | a1cf54a، 7930d9c، d6ccc24 \[مدموج في main\] |
-| FR-BC-01 | M | **جزئي**: الانتقالات على Fabric مختبرة؛ "Verify يعرض السلسلة الكاملة" غير محقق (F-02) | A–Z cl-07، blockcheck cl-13 | b7ca01d |
+| FR-BC-01 | M | **جزئي**: الانتقالات على Fabric مختبرة؛ "Verify يعرض السلسلة الكاملة" غير محقق على شبكة الفريق. F-02 (PR منفصل، بانتظار المراجعة) ينفذ CC-R4/CC-R5 وقسم Ledger history، ومختبر على السلسلة المحلية وعلى شبكة Fabric 2.5.12 مؤقتة، لا على شبكة الفريق (`F02_FABRIC_HISTORY.md`) | A–Z cl-07، blockcheck cl-13 | b7ca01d |
 | FR-BC-02 | M | **جزئي**: قاعدة CC-15 لـ FDP-08 لا تُفرض في الـ chaincode | A–Z cl-07؛ cc15-gap-characterization.log | b7ca01d |
 | FR-BC-03 | M | منفذ ومختبر | A–Z cl-07، blockcheck cl-13، GP1 Fabric cl-02 | b7ca01d |
 | FR-BC-04 | M | منفذ ومختبر؛ شاشة AU-03 أضيفت الآن | E-03 cl-12، AU-03 | dc23207، 527f56f \[مدموج في main\] |
-| **FR-AU-01** | S | **جزئي** (تصحيح 21 ديسمبر): سجل الصلاحيات وAudit log وOperation records (PostgreSQL) وIntegrity findings منفذة؛ AU-02 وCC-R4/R5 غير منفذة | gp2-admin.test.ts، admin.spec | a1cf54a، 527f56f |
+| **FR-AU-01** | S | **جزئي** (تصحيح 21 ديسمبر): سجل الصلاحيات وAudit log وOperation records (PostgreSQL) وIntegrity findings منفذة؛ AU-02 وCC-R4/R5 في PR F-02 (بانتظار المراجعة والتحقق على شبكة الفريق) | gp2-admin.test.ts، admin.spec | a1cf54a، 527f56f |
 | FR-AU-02 | C | مؤجل (Future Work) | — | — |
 
 ## NFR

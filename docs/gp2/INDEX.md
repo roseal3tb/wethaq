@@ -20,6 +20,7 @@ the team's review" until the team has checked the logs.
 | `docs/gp2/handover/RULES_AND_SETTINGS.md` | where the repeat warning is calculated and enforced; which settings the system reads and which are editable (PR 3) |
 | `docs/gp2/handover/F03_LEGACY_NEEDS.sql` | read-only query for open shortfall needs raised before the DBC-33 chaincode upgrade (F-03); their completion path is in RULES_AND_SETTINGS |
 | `docs/gp2/handover/F03_UPGRADE_PROCEDURE.md` | coordinated maintenance procedure for the F-03 upgrade on the team network: stop writes and background work, synchronized backups, migration, chaincode, verification, resume, rollback (not executed) |
+| `docs/gp2/handover/F02_FABRIC_HISTORY.md` | F-02 ledger history: CC-R4 GetHistory, CC-R5 QueryRecords, the history route and panel, access, ordering, paging, evidence and the team-network commands |
 
 The handover files are markdown copies (16 Dec) of the living Claude Docs; if the two differ, the repository copy is
 what the frozen version was checked against.
