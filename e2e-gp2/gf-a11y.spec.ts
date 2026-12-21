@@ -70,7 +70,7 @@ for (const [portal, email] of ROLES) {
       }
       // The Audit screen holds its views behind tabs (AU-01..AU-03): check each one, not only the first.
       if (s === 'audit') await page.goto(`/portal/${portal}/audit`).then(() => settle(page));
-      if (s === 'audit') for (const view of ['Audit log', 'Ledger records', 'Integrity findings']) {
+      if (s === 'audit') for (const view of ['Audit log', 'Operation records', 'Integrity findings']) {
         const b = page.getByRole('button', { name: view, exact: true });
         if (!(await b.count())) continue;
         await b.click(); await settle(page);

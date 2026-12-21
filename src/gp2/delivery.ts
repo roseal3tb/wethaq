@@ -3,6 +3,7 @@
  * (U-05..U-07), the carrier's assignments (D-01, D-02) and settlement (M-08). API Design V1.1 §3.1, §3.2, §3.4.
  * The chaincode decides; these helpers only say what the forms may offer now.
  */
+import { ofAtLeast, tooShort, type MinChars } from './reasonRule';
 import { call, listItems } from './api';
 import type { Portal } from './operation';
 import type { DiscrepancyRow, SerialTrace } from './procurement';
@@ -41,10 +42,10 @@ export const canAssign = (s: { status: string; carrierAccepted?: boolean; direct
   s.direction !== 'inbound' && (s.status === 'Created' || (s.status === 'Assigned' && !s.carrierAccepted));
 
 /** M-08: what Management may settle now (CC-25): only what is still waiting for stock. */
-export function settleProblems(input: { qty: number; unallocated: number; reason: string; minChars: number }) {
+export function settleProblems(input: { qty: number; unallocated: number; reason: string; minChars: MinChars }) {
   const p: string[] = [];
   if (!Number.isInteger(input.qty) || input.qty < 1) p.push('Enter a whole quantity of at least 1.');
   else if (input.qty > input.unallocated) p.push(`Only ${input.unallocated} is still waiting for stock on this request.`);
-  if (input.reason.trim().length < input.minChars) p.push(`Write a reason of at least ${input.minChars} characters.`);
+  if (tooShort(input.reason, input.minChars)) p.push(`Write a reason ${ofAtLeast(input.minChars)}.`);
   return p;
 }

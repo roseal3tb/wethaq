@@ -58,8 +58,8 @@ test('Admin manages an account; Auditor reads the change', async ({ page }) => {
   await expect(changes.filter({ hasText: 'Account created' })).toHaveCount(1);
   await expect(changes.filter({ hasText: 'Access changed' })).toHaveCount(2);
   await expect(changes.filter({ hasText: 'Receiver + Requester' }).last()).toContainText('Procurement');   // newest first: the last is the role change
-  await page.getByRole('button', { name: 'Ledger records' }).click();
-  await expect(page.getByRole('heading', { name: 'Ledger records' })).toBeVisible();
+  await page.getByRole('button', { name: 'Operation records' }).click();
+  await expect(page.getByRole('heading', { name: 'Operation records' })).toBeVisible();
   await page.getByRole('button', { name: 'Integrity findings' }).click();
   await expect(page.getByRole('heading', { name: 'Integrity findings' })).toBeVisible();
   await page.getByRole('radio', { name: 'All' }).check();

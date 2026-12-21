@@ -4,18 +4,18 @@
  * W-05 / W-09 Inbound shipments and Receive, M-05 Discrepancies (inbound resolution); supplier portal S-01..S-04
  * (orders, respond, ship with serials, own shipments). Every write is an operation recorded on the ledger.
  */
+import { atLeastNote, counterText, ofAtLeast, tooShort } from './reasonRule';
 import React, { useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ErrorBanner, NotAvailable, OperationStatusCard, useListToolbar, TableRegion } from './components';
 import { openClosed, needClosed, orderClosed, shipmentClosed, discrepancyClosed } from './listFilters';
-import { hasRole, usePortal } from './context';
+import { hasRole, useMinChars, usePortal } from './context';
 import { OPEN_STATES } from './operation';
 import { fmtDate, parseSerials, useLoad } from './requests';
 import { PO_BUCKETS, orderProblems, procurementApi, receiptProblems, type PoDetail, type PoView } from './procurement';
 import { SerialEntry } from './FulfilmentPages';
 import { useOperation, type OperationRun } from './useOperation';
 
-const MIN_CHARS = 15;
 const resetOn = (run: OperationRun) => (a: string) => { if (a === 'edit-new' || a === 'try-again-new' || a === 'submit-new') run.startNew(); };
 const isOpen = (run: OperationRun) => !!run.operation && OPEN_STATES.includes(run.operation.state);
 const busy = (run: OperationRun) => run.sending || isOpen(run);
@@ -38,16 +38,29 @@ function Outcome({ run, title }: { run: OperationRun; title: string }) {
 }
 
 function ReasonField({ id, label, value, onChange, optional }: { id: string; label: string; value: string; onChange(v: string): void; optional?: boolean }) {
+  const minChars = useMinChars();
   return (
     <>
       <label htmlFor={id}>{label}{optional ? ' (optional)' : ''}</label>
       <textarea id={id} rows={2} value={value} onChange={e => onChange(e.target.value)} aria-describedby={`${id}-n`} />
-      <span id={`${id}-n`} className="gp2-hint gp2-muted">{value.trim().length} characters{optional ? '' : `, at least ${MIN_CHARS}`}</span>
+      <span id={`${id}-n`} className="gp2-hint gp2-muted">{counterText(value.trim().length, minChars, optional)}</span>
     </>
   );
 }
 
 // ---- M-04 / W-06 Purchase needs -------------------------------------------------------------------------------------
+
+/**
+ * F-06: a shortfall need whose part has nothing uncovered now. The need stays open (Approved or Partially Ordered) until
+ * Procurement closes it as covered (CC-16), which the ledger checks again; nothing is closed automatically.
+ */
+function NoUncoveredNote({ needId, procurement, detail = false }: { needId: string; procurement: boolean; detail?: boolean }) {
+  return <div className="gp2-hint gp2-tone-warning" data-testid="no-uncovered">
+    {procurement
+      ? (detail ? 'Nothing is uncovered now: you can close the unordered quantity as covered below.' : <>Nothing uncovered now · <Link to={`/portal/ops/purchase-needs/${needId}`}>close as covered</Link></>)
+      : 'Nothing uncovered now · still open until Procurement closes it as covered'}
+  </div>;
+}
 
 export function PurchaseNeeds() {
   const { user, events } = usePortal();
@@ -64,7 +77,7 @@ export function PurchaseNeeds() {
             <thead><tr><th scope="col">Need</th><th scope="col">Part</th><th scope="col">Source</th><th scope="col">Qty</th><th scope="col">Unordered</th><th scope="col">On order</th><th scope="col">Delivered</th><th scope="col">Closed</th><th scope="col">Status</th></tr></thead>
             <tbody>{controls.rows.map(n => <tr key={n.needId}><td><Link to={`/portal/ops/purchase-needs/${n.needId}`}>{n.needId}</Link></td><td>{n.partId}</td>
               <td>{n.source}{n.requestId ? <> · <Link to={`/portal/ops/requests/${n.requestId}`}>{n.requestId}</Link></> : ''}</td>
-              <td>{n.qty}</td><td>{n.unordered}</td><td>{n.onOrder}</td><td>{n.delivered}</td><td>{n.closed}</td><td>{n.status}</td></tr>)}</tbody>
+              <td>{n.qty}</td><td>{n.unordered}</td><td>{n.onOrder}</td><td>{n.delivered}</td><td>{n.closed}</td><td>{n.status}{n.closableAsCovered && <NoUncoveredNote needId={n.needId} procurement={hasRole(user, 'Procurement')} />}</td></tr>)}</tbody>
           </table></TableRegion>
         )}
       </section>
@@ -73,11 +86,12 @@ export function PurchaseNeeds() {
 }
 
 function RaiseNeed() {
+  const minChars = useMinChars();
   const { events } = usePortal();
   const run = useOperation('ops', events);
   const [partId, setPart] = useState(''); const [qty, setQty] = useState(''); const [reason, setReason] = useState(''); const [tried, setTried] = useState(false);
   const problems = [!/^[A-Za-z0-9_-]{1,64}$/.test(partId) && 'Enter the part number.', !(Number(qty) >= 1 && Number.isInteger(Number(qty))) && 'Enter a whole quantity of at least 1.',
-    reason.trim().length < MIN_CHARS && `Give a reason of at least ${MIN_CHARS} characters.`].filter(Boolean) as string[];
+    tooShort(reason, minChars) && `Give a reason ${ofAtLeast(minChars)}.`].filter(Boolean) as string[];
   const changed = () => { if (run.operation || run.error) run.inputsChanged(); };
   const needId = run.operation?.state === 'committed' ? run.operation.result?.needId as string | undefined : undefined;
   return (
@@ -115,6 +129,7 @@ export function NeedDetailPage() {
           <dt>On hand / available</dt><dd>{c.onHand} / {c.available}</dd><dt>Inventory position</dt><dd>{c.ip}</dd><dt>Requests waiting</dt><dd>{c.waitingRequests}</dd>
           <dt>Can be ordered now</dt><dd><strong>{c.orderableNow}</strong></dd></dl>
         <p className="gp2-muted">The ledger checks the coverage again when the order is sent.</p>
+        {d.closableAsCovered && <NoUncoveredNote needId={d.needId} procurement={hasRole(user, 'Procurement')} detail />}
       </section>
       <section className="gp2-panel" aria-labelledby="nq-title"><h2 id="nq-title">This need</h2>
         <dl className="gp2-facts"><dt>Quantity</dt><dd>{d.qty}</dd><dt>Unordered</dt><dd>{d.quantities.unordered}</dd><dt>On order</dt><dd>{d.quantities.onOrder}</dd>
@@ -133,16 +148,17 @@ export function NeedDetailPage() {
 }
 
 function DecideNeed({ id }: { id: string }) {
+  const minChars = useMinChars();
   const { events } = usePortal();
   const run = useOperation('ops', events);
   const [reason, setReason] = useState(''); const [tried, setTried] = useState(false);
-  const send = (approve: boolean) => { setTried(true); if (reason.trim().length >= MIN_CHARS) void run.submit(`/ops/purchase-needs/${id}/decision`, { approve, reason: reason.trim() }); };
+  const send = (approve: boolean) => { setTried(true); if (!tooShort(reason, minChars)) void run.submit(`/ops/purchase-needs/${id}/decision`, { approve, reason: reason.trim() }); };
   return (
     <section className="gp2-panel" aria-labelledby="dn-title"><h2 id="dn-title">Decide this need</h2>
       <p className="gp2-muted">The account that raised a need cannot decide it.</p>
       <div className="gp2-form gp2-form-grid">
         <ReasonField id="dn-reason" label="Decision note" value={reason} onChange={v => { setReason(v); if (run.operation || run.error) run.inputsChanged(); }} />
-        {tried && reason.trim().length < MIN_CHARS && <ul className="gp2-problems" role="alert"><li>Write a note of at least {MIN_CHARS} characters.</li></ul>}
+        {tried && tooShort(reason, minChars) && <ul className="gp2-problems" role="alert"><li>Write a note {ofAtLeast(minChars)}.</li></ul>}
         <div className="gp2-actions">
           <button type="button" className="gp2-btn gp2-btn-primary" disabled={busy(run)} onClick={() => send(true)}>Approve need</button>
           <button type="button" className="gp2-btn gp2-btn-secondary" disabled={busy(run)} onClick={() => send(false)}>Reject need</button>
@@ -181,16 +197,17 @@ function IssueOrder({ need }: { need: { needId: string; partId: string; quantiti
 }
 
 function PurchaseRejection({ id, covered }: { id: string; covered: boolean }) {
+  const minChars = useMinChars();
   const { events } = usePortal();
   const run = useOperation('ops', events);
   const [note, setNote] = useState(''); const [tried, setTried] = useState(false);
-  const send = (reason: 'Rejected' | 'Covered') => { setTried(true); if (note.trim().length >= MIN_CHARS) void run.submit(`/ops/purchase-needs/${id}/purchase-rejection`, { reason, note: note.trim() }); };
+  const send = (reason: 'Rejected' | 'Covered') => { setTried(true); if (!tooShort(note, minChars)) void run.submit(`/ops/purchase-needs/${id}/purchase-rejection`, { reason, note: note.trim() }); };
   return (
     <section className="gp2-panel" aria-labelledby="pr-title"><h2 id="pr-title">Close without ordering</h2>
       <p className="gp2-muted">Closes the unordered quantity. Covered is for a shortfall need when nothing is uncovered any more.</p>
       <div className="gp2-form gp2-form-grid">
         <ReasonField id="pr-note" label="Note" value={note} onChange={v => { setNote(v); if (run.operation || run.error) run.inputsChanged(); }} />
-        {tried && note.trim().length < MIN_CHARS && <ul className="gp2-problems" role="alert"><li>Write a note of at least {MIN_CHARS} characters.</li></ul>}
+        {tried && tooShort(note, minChars) && <ul className="gp2-problems" role="alert"><li>Write a note {ofAtLeast(minChars)}.</li></ul>}
         <div className="gp2-actions">
           {covered && <button type="button" className="gp2-btn gp2-btn-secondary" disabled={busy(run)} onClick={() => send('Covered')}>Close as covered</button>}
           <button type="button" className="gp2-btn gp2-btn-secondary" disabled={busy(run)} onClick={() => send('Rejected')}>Reject purchase</button>
@@ -276,6 +293,7 @@ export function PurchaseOrderDetail({ supplier = false }: { supplier?: boolean }
 }
 
 function RespondOrder({ poId }: { poId: string }) {
+  const minChars = useMinChars();
   const { events } = usePortal();
   const run = useOperation('supplier', events);
   const [reason, setReason] = useState(''); const [tried, setTried] = useState(false);
@@ -283,10 +301,10 @@ function RespondOrder({ poId }: { poId: string }) {
     <section className="gp2-panel" aria-labelledby="ro-title"><h2 id="ro-title">Respond to this order</h2>
       <div className="gp2-form gp2-form-grid">
         <ReasonField id="ro-reason" label="Reason, needed to decline" value={reason} onChange={v => { setReason(v); if (run.operation || run.error) run.inputsChanged(); }} />
-        {tried && reason.trim().length < MIN_CHARS && <ul className="gp2-problems" role="alert"><li>A decline needs a reason of at least {MIN_CHARS} characters.</li></ul>}
+        {tried && tooShort(reason, minChars) && <ul className="gp2-problems" role="alert"><li>A decline needs a reason {ofAtLeast(minChars)}.</li></ul>}
         <div className="gp2-actions">
           <button type="button" className="gp2-btn gp2-btn-primary" disabled={busy(run)} onClick={() => void run.submit(`/supplier/purchase-orders/${poId}/response`, { accept: true })}>Accept order</button>
-          <button type="button" className="gp2-btn gp2-btn-secondary" disabled={busy(run)} onClick={() => { setTried(true); if (reason.trim().length >= MIN_CHARS) void run.submit(`/supplier/purchase-orders/${poId}/response`, { accept: false, reason: reason.trim() }); }}>Decline whole order</button>
+          <button type="button" className="gp2-btn gp2-btn-secondary" disabled={busy(run)} onClick={() => { setTried(true); if (!tooShort(reason, minChars)) void run.submit(`/supplier/purchase-orders/${poId}/response`, { accept: false, reason: reason.trim() }); }}>Decline whole order</button>
         </div>
       </div>
       <Outcome run={run} title="Order response" />
@@ -384,13 +402,14 @@ export function InboundDetailPage() {
 
 /** W-09 and U-07 (FDP-06): the same receipt form for an inbound shipment at the warehouse and an outbound one at a unit. */
 export function ReceiveForm({ d, portal = 'ops', path, intro }: { d: { shipmentId: string; awaiting: number; serialized: boolean }; portal?: 'ops' | 'unit'; path?: string; intro?: string }) {
+  const minChars = useMinChars();
   const { events } = usePortal();
   const run = useOperation(portal, events);
   const [f, setF] = useState({ accepted: '', damaged: '0', shortage: '0', note: '', acc: '', dam: '', missing: '', unknown: '' });
   const [final, setFinal] = useState(false); const [tried, setTried] = useState(false);
   const num = (v: string) => (v === '' ? 0 : Number(v));
   const accepted = f.accepted === '' ? d.awaiting : num(f.accepted);
-  const counts = { awaiting: d.awaiting, accepted, damaged: num(f.damaged), shortage: num(f.shortage), final, note: f.note, minChars: MIN_CHARS };
+  const counts = { awaiting: d.awaiting, accepted, damaged: num(f.damaged), shortage: num(f.shortage), final, note: f.note, minChars };
   const lines = (t: string) => t.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
   const problems = receiptProblems(counts);
   if (d.serialized) {
@@ -487,6 +506,7 @@ export function DiscrepancyDetailPage() {
 }
 
 function ResolveForm({ d }: { d: { discrepancyId: string; direction: string; type: string; open: number; serialized: boolean; allowedResolutions: string[]; expectedSerials: { serialNo: string | null; resolved: boolean }[] } }) {
+  const minChars = useMinChars();
   const { events } = usePortal();
   const run = useOperation('ops', events);
   const [resolution, setResolution] = useState(''); const [qty, setQty] = useState(''); const [serials, setSerials] = useState<string[]>([]);
@@ -494,8 +514,8 @@ function ResolveForm({ d }: { d: { discrepancyId: string; direction: string; typ
   const n = d.serialized ? serials.length : qty === '' ? d.open : Number(qty);
   const needsDisposition = d.type === 'Damaged' && resolution !== '' && resolution !== 'Found';
   const problems = [!resolution && 'Choose a resolution.', !(Number.isInteger(n) && n >= 1) && (d.serialized ? 'Tick the serial numbers this resolution covers.' : 'Enter a whole quantity of at least 1.'),
-    n > d.open && `Only ${d.open} is still open.`, decision.trim().length < MIN_CHARS && `Write a decision note of at least ${MIN_CHARS} characters.`,
-    needsDisposition && disposition.trim().length < MIN_CHARS && `Damaged units leave quarantine only with a disposition note (at least ${MIN_CHARS} characters).`].filter(Boolean) as string[];
+    n > d.open && `Only ${d.open} is still open.`, tooShort(decision, minChars) && `Write a decision note ${ofAtLeast(minChars)}.`,
+    needsDisposition && tooShort(disposition, minChars) && `Damaged units leave quarantine only with a disposition note ${atLeastNote(minChars)}.`].filter(Boolean) as string[];
   const changed = () => { if (run.operation || run.error) run.inputsChanged(); };
   const open = d.expectedSerials.filter(s => !s.resolved && s.serialNo);
   return (

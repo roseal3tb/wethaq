@@ -7,10 +7,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import { PortalApiError } from './api';
 import { ErrorBanner, NotAvailable, OperationStatusCard, useListToolbar, TableRegion } from './components';
-import { hasRole, usePortal } from './context';
+import { hasRole, useMinChars, usePortal } from './context';
+import { tooShort } from './reasonRule';
 import { OPEN_STATES, statusView, type ApiErrorBody, type Portal } from './operation';
 import {
-  cancelOptions, fmtDate, pendingLabel, progress, requestsApi, sevenStateSegments, statusLabel, useLoad,
+  cancelOptions, fmtDate, ledgerName, pendingLabel, progress, requestsApi, sevenStateSegments, statusLabel, useLoad,
   type RequestDetail, type RequestView, type TimelineEntry, type VerifyResult
 } from './requests';
 import { useOperation } from './useOperation';
@@ -54,7 +55,8 @@ export function Timeline({ items }: { items: TimelineEntry[] }) {
   );
 }
 
-/** Verify (FR-IN-03): compares the view with the ledger and the stored texts with their hashes. */
+/** Verify (CC-R1 GetObject): reads the request's current state from the ledger the API is connected to, and compares the view and the stored texts with it. The answer says which ledger (F-02). Not the ledger history. */
+
 export function VerifyPanel({ portal, requestId }: { portal: Portal; requestId: string }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<VerifyResult | null>(null);
@@ -68,11 +70,12 @@ export function VerifyPanel({ portal, requestId }: { portal: Portal; requestId: 
   return (
     <section className="gp2-panel" aria-labelledby="verify-title">
       <h2 id="verify-title">Verify on ledger</h2>
-      <p className="gp2-muted">Reads the request from the ledger and checks the view and the stored reasons against it.</p>
+      <p className="gp2-muted" data-testid="verify-source">Reads the request's current state from the ledger this system is connected to and checks the view and the stored reasons against it. It does not read the ledger's history of the request.</p>
       <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void run()} disabled={busy}><ShieldCheck size={15} aria-hidden="true" /> {busy ? 'Verifying…' : 'Verify'}</button>
       {error && <ErrorBanner status={error.status} body={error.body} />}
       {result && <div className={`gp2-card gp2-tone-${result.verified ? 'success' : 'danger'}`} role="status" data-testid="verify-result">
         <p className="gp2-card-title">{result.verified ? 'Verified: the view and the reason match the ledger.' : 'Differences found. They are recorded for the auditor.'}</p>
+        <p className="gp2-muted" data-testid="verify-ledger">{ledgerName(result.ledgerKind)}</p>
         <ul className="gp2-checks">
           {result.checks.map(c => <li key={c.field}>{c.ok ? '✓' : '✗'} {c.field}{c.ok ? '' : `: ledger ${String(c.ledger)}, view ${String(c.projection)}`}</li>)}
           <li>{result.reason.status === 'Verified' ? '✓' : '✗'} Reason text: {result.reason.status}</li>
@@ -112,7 +115,9 @@ export function NewRequest() {
   const [partId, setPartId] = useState(''); const [quantity, setQuantity] = useState('1');
   const [priority, setPriority] = useState<'Routine' | 'Urgent'>('Routine'); const [reasonCode, setReasonCode] = useState(''); const [reason, setReason] = useState('');
   const part = catalog.data?.items.find(i => i.partId === partId);
-  const min = codes.data?.minReasonChars ?? 15;
+  const sessionMin = useMinChars();
+  // F-11: the session's value is kept current (refused sends, page focus); the reason-code list's copy only fills a gap.
+  const min = sessionMin ?? codes.data?.minReasonChars ?? null;
   const n = Number(quantity);
   const overQuota = part && Number.isInteger(n) && n > part.remainingThisMonth;
   const changed = () => { if (run.operation || run.error) run.inputsChanged(); };
@@ -145,10 +150,10 @@ export function NewRequest() {
             {codes.data?.items.map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
           </select>
           <label htmlFor="rq-reason">Details</label>
-          <textarea id="rq-reason" rows={3} required minLength={min} maxLength={2000} value={reason} onChange={e => { setReason(e.target.value); changed(); }} aria-describedby="rq-reason-count" />
-          <p id="rq-reason-count" className={reason.trim().length < min ? 'gp2-hint gp2-muted' : 'gp2-hint gp2-tone-success'}>{reason.trim().length} / at least {min} characters</p>
+          <textarea id="rq-reason" rows={3} required minLength={min ?? 1} maxLength={2000} value={reason} onChange={e => { setReason(e.target.value); changed(); }} aria-describedby="rq-reason-count" />
+          <p id="rq-reason-count" className={tooShort(reason, min) ? 'gp2-hint gp2-muted' : 'gp2-hint gp2-tone-success'}>{min === null ? `${reason.trim().length} characters, minimum checked by the server` : `${reason.trim().length} / at least ${min} characters`}</p>
           <div className="gp2-actions">
-            <button type="submit" className="gp2-btn gp2-btn-primary" disabled={run.sending || open || done || reason.trim().length < min}>{run.sending ? 'Submitting…' : 'Submit request'}</button>
+            <button type="submit" className="gp2-btn gp2-btn-primary" disabled={run.sending || open || done || tooShort(reason, min)}>{run.sending ? 'Submitting…' : 'Submit request'}</button>
             <Link to="/portal/unit/requests" className="gp2-btn gp2-btn-secondary">Back to my requests</Link>
           </div>
         </form>
@@ -213,7 +218,7 @@ export function RequestDetailView({ portal, r, children }: { portal: Portal; r: 
       </section>
       <section className="gp2-panel" aria-labelledby="facts-title"><h2 id="facts-title">Request</h2><RequestFacts r={r} /></section>
       {children}
-      <section className="gp2-panel" aria-labelledby="tl-title"><h2 id="tl-title">Timeline</h2><Timeline items={r.timeline} />
+      <section className="gp2-panel" aria-labelledby="tl-title"><h2 id="tl-title">Timeline</h2><p className="gp2-muted" data-testid="timeline-source">Operation outcomes recorded in the Wethaq database, not read from the ledger.</p><Timeline items={r.timeline} />
         {portal === 'unit' && (r.quantities?.unallocated ?? 0) > 0 && <div className="gp2-linked-orders"><h3>Linked purchase orders</h3>{r.purchaseOrders?.length ? <ul className="gp2-list">{r.purchaseOrders.map(o => <li key={o.poId}><strong>{o.poId}</strong> · {o.status} · {o.expectedDate ? `Expected: ${o.expectedDate}` : 'No date yet'}</li>)}</ul> : <p>No purchase order yet</p>}</div>}
       </section>
       <section className="gp2-panel" aria-labelledby="ship-title"><h2 id="ship-title">Shipments</h2><RequestShipments items={r.shipments} portal={portal === 'unit' ? 'unit' : 'ops'} /></section>
@@ -237,7 +242,7 @@ function CancelPanel({ r }: { r: RequestView }) {
   const run = useOperation('unit', events);
   const [reason, setReason] = useState(''); const [quantity, setQuantity] = useState('');
   const opt = cancelOptions(r);
-  const min = 15;
+  const min = useMinChars();   // F-11: the server's min_reason_chars, not a fixed 15
   if (opt.mode === 'none' && !run.operation) return null;
   const open = !!run.operation && OPEN_STATES.includes(run.operation.state);
   const n = Number(quantity);
@@ -258,8 +263,8 @@ function CancelPanel({ r }: { r: RequestView }) {
           <input id="cx-qty" type="number" min={1} max={opt.max} step={1} required value={quantity} onChange={e => { setQuantity(e.target.value); changed(); }} />
         </>}
         <label htmlFor="cx-reason">Reason</label>
-        <textarea id="cx-reason" rows={2} required minLength={min} value={reason} onChange={e => { setReason(e.target.value); changed(); }} />
-        <div className="gp2-actions"><button type="submit" className="gp2-btn gp2-btn-danger" disabled={run.sending || open || run.operation?.state === 'committed' || reason.trim().length < min}>{run.sending ? 'Submitting…' : title}</button></div>
+        <textarea id="cx-reason" rows={2} required minLength={min ?? 1} value={reason} onChange={e => { setReason(e.target.value); changed(); }} />
+        <div className="gp2-actions"><button type="submit" className="gp2-btn gp2-btn-danger" disabled={run.sending || open || run.operation?.state === 'committed' || tooShort(reason, min)}>{run.sending ? 'Submitting…' : title}</button></div>
       </form>
       {run.error && !run.operation && <ErrorBanner status={run.error.status} body={run.error.body} />}
       {(run.sending || run.operation) && <OperationStatusCard title={title} operation={run.operation} sending={run.sending} onAction={a => { if (a !== 'check' && a !== 'open') run.startNew(); }} />}

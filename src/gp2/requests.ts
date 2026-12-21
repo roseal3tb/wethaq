@@ -3,6 +3,7 @@
  * screens use (seven-state bar, what can be cancelled, the review checklist). Pure parts are tested in
  * tests/gp2-requests.test.ts without a browser.
  */
+import { atLeastNote, tooShort, type MinChars } from './reasonRule';
 import { useCallback, useEffect, useState } from 'react';
 import { PortalApiError, call, listItems } from './api';
 import type { ApiErrorBody, OperationView, Portal } from './operation';
@@ -38,12 +39,14 @@ export interface Review {
   repeatWarning: RepeatWarning; history: RequestView[]; rules: RuleResult[];
 }
 export interface Policy { unitId: string; unitName: string; partId: string; partName: string; authorized: boolean; monthlyQuota: number; validFrom: string; validTo: string | null }
-export interface Setting { key: string; value: unknown; updatedAt: string }
+/** editable: the server accepts a change (F-11); every other setting is shown read-only. */
+export interface Setting { key: string; value: unknown; editable: boolean; updatedAt: string }
 export interface StockRow {
   partId: string; name: string; locationId: string; serialized: boolean; onHand: number; reserved: number; available: number; quarantined: number; shortfall: number; onOrder: number;
   inTransit: number; ip: number; waitingRequests: number; allocationPending: boolean; openingBalance: { qty: number; synthetic: boolean } | null;
 }
-export interface VerifyResult { requestId: string; verified: boolean; ledger: { block: number; txIndex: number }; checks: { field: string; ledger: unknown; projection: unknown; ok: boolean }[]; reason: { status: string } }
+/** ledgerKind: which ledger answered this read (F-02); 'local' is the development ledger, never Fabric evidence. */
+export interface VerifyResult { requestId: string; verified: boolean; ledgerKind?: 'local' | 'fabric'; ledger: { block: number; txIndex: number }; checks: { field: string; ledger: unknown; projection: unknown; ok: boolean }[]; reason: { status: string } }
 
 const q = (o: Record<string, string | undefined>) => {
   const s = Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v!)}`).join('&');
@@ -120,13 +123,13 @@ export function cancelOptions(r: Pick<RequestView, 'status' | 'pendingAction' | 
 }
 
 /** The approval form (M-02): a reduction needs a reason; a repeat warning needs acknowledgement and a reason. */
-export function approvalProblems(input: { requestedQty: number; approvedQty: number; reductionReason: string; warningRequired: boolean; acknowledged: boolean; warningReason: string; minChars: number }) {
+export function approvalProblems(input: { requestedQty: number; approvedQty: number; reductionReason: string; warningRequired: boolean; acknowledged: boolean; warningReason: string; minChars: MinChars }) {
   const p: string[] = [];
   if (!Number.isInteger(input.approvedQty) || input.approvedQty < 1) p.push('Approved quantity must be a whole number of at least 1.');
   else if (input.approvedQty > input.requestedQty) p.push(`Approved quantity must be at most the requested ${input.requestedQty}.`);
-  else if (input.approvedQty < input.requestedQty && input.reductionReason.trim().length < input.minChars) p.push(`Give the reason for the reduction (at least ${input.minChars} characters).`);
+  else if (input.approvedQty < input.requestedQty && tooShort(input.reductionReason, input.minChars)) p.push(`Give the reason for the reduction ${atLeastNote(input.minChars)}.`);
   if (input.warningRequired && !input.acknowledged) p.push('Acknowledge the repeat warning.');
-  if (input.warningRequired && input.warningReason.trim().length < input.minChars) p.push(`Give the reason for approving despite the warning (at least ${input.minChars} characters).`);
+  if (input.warningRequired && tooShort(input.warningReason, input.minChars)) p.push(`Give the reason for approving despite the warning ${atLeastNote(input.minChars)}.`);
   return p;
 }
 
@@ -156,3 +159,7 @@ export function dispatchProblems(input: { qty: number; dispatchable: number; ser
   if (input.serialized) p.push(...parseSerials(input.serialsText, input.qty).problems);
   return p;
 }
+
+/** The ledger that answered Verify, named from the server's ledgerKind only (F-02). */
+export const ledgerName = (kind: VerifyResult['ledgerKind']) =>
+  kind === 'fabric' ? 'Read from: Hyperledger Fabric.' : kind === 'local' ? 'Read from: the local development ledger (not Hyperledger Fabric).' : 'Read from: the ledger (the server did not say which).';

@@ -17,6 +17,7 @@ the team's review" until the team has checked the logs.
 | `docs/gp2/handover/E04_SESSION_KIT.md` | usability sessions with 8 volunteers (03..10): script, task cards, form, scoring |
 | `docs/gp2/handover/E06_ACCESSIBILITY_CHECKLIST.md` | manual keyboard and screen-reader check of every Must screen, data 51..54 |
 | `docs/gp2/handover/CLOSURE_READINESS_REPORT.md` | FR/NFR status, gates G0..G5, every evidence log and what remains |
+| `docs/gp2/handover/RULES_AND_SETTINGS.md` | where the repeat warning is calculated and enforced; which settings the system reads and which are editable (PR 3) |
 
 The handover files are markdown copies (16 Dec) of the living Claude Docs; if the two differ, the repository copy is
 what the frozen version was checked against.
