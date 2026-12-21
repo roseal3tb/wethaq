@@ -61,6 +61,15 @@ export const requestsApi = {
   mine: () => get<{ items: RequestView[]; truncated?: boolean }>('unit', '/unit/requests').then(listItems),
   unitDetail: (id: string) => get<RequestDetail>('unit', `/unit/requests/${encodeURIComponent(id)}`),
   verify: (portal: Portal, id: string) => get<VerifyResult>(portal, `/${portal}/requests/${encodeURIComponent(id)}/verify`),
+  /** F-02: the request's history read from the ledger (Management and Auditor). */
+  history: (id: string, q: { limit?: number; versionsCursor?: string | null; operationsCursor?: string | null } = {}) => {
+    const p = new URLSearchParams();
+    if (q.limit) p.set('limit', String(q.limit));
+    if (q.versionsCursor) p.set('versionsCursor', q.versionsCursor);
+    if (q.operationsCursor) p.set('operationsCursor', q.operationsCursor);
+    const qs = p.toString();
+    return get<LedgerHistory>('ops', `/ops/audit/objects/req/${encodeURIComponent(id)}/history${qs ? `?${qs}` : ''}`);
+  },
   opsList: (f: { status?: string; unitId?: string; partId?: string; pendingAction?: string } = {}) => get<{ items: RequestView[]; truncated?: boolean }>('ops', `/ops/requests${q(f)}`).then(listItems),
   opsDetail: (id: string) => get<RequestDetail>('ops', `/ops/requests/${encodeURIComponent(id)}`),
   review: (id: string) => get<Review>('ops', `/ops/requests/${encodeURIComponent(id)}/review`),
@@ -163,3 +172,15 @@ export function dispatchProblems(input: { qty: number; dispatchable: number; ser
 /** The ledger that answered Verify, named from the server's ledgerKind only (F-02). */
 export const ledgerName = (kind: VerifyResult['ledgerKind']) =>
   kind === 'fabric' ? 'Read from: Hyperledger Fabric.' : kind === 'local' ? 'Read from: the local development ledger (not Hyperledger Fabric).' : 'Read from: the ledger (the server did not say which).';
+
+/** F-02: one committed version of an object's key (raw ledger key history). */
+export interface LedgerKeyVersion { object: string; objectType: string; objectId: string; txId: string; timestamp: string; fn: string | null; ref: string | null; isDelete: boolean; withheld: boolean; value: Record<string, unknown> | null }
+/** F-02: one business operation recorded on the ledger (committed, or a business rejection). */
+export interface LedgerOperationRecord { object: string; ref: string; operationId: string; fn: string; actorId: string | null; outcome: 'Committed' | 'Rejected'; rule: string | null; txId: string; timestamp: string | null }
+export interface LedgerHistory {
+  requestId: string; source: 'fabric' | 'local'; readAt: string; complete: boolean;
+  linked: { shipments: string[]; needs: string[] };
+  keyVersions: { total: number; items: LedgerKeyVersion[]; nextCursor: string | null };
+  operations: { total: number; items: LedgerOperationRecord[]; nextCursor: string | null };
+  notes: string[];
+}

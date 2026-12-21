@@ -12,7 +12,7 @@ import { tooShort } from './reasonRule';
 import { OPEN_STATES, statusView, type ApiErrorBody, type Portal } from './operation';
 import {
   cancelOptions, fmtDate, ledgerName, pendingLabel, progress, requestsApi, sevenStateSegments, statusLabel, useLoad,
-  type RequestDetail, type RequestView, type TimelineEntry, type VerifyResult
+  type LedgerHistory, type RequestDetail, type RequestView, type TimelineEntry, type VerifyResult
 } from './requests';
 import { useOperation } from './useOperation';
 import { requestFilters } from './listFilters';
@@ -80,6 +80,57 @@ export function VerifyPanel({ portal, requestId }: { portal: Portal; requestId: 
           {result.checks.map(c => <li key={c.field}>{c.ok ? '✓' : '✗'} {c.field}{c.ok ? '' : `: ledger ${String(c.ledger)}, view ${String(c.projection)}`}</li>)}
           <li>{result.reason.status === 'Verified' ? '✓' : '✗'} Reason text: {result.reason.status}</li>
         </ul>
+      </div>}
+    </section>
+  );
+}
+
+/** F-02 (AU-02): the request's history as the ledger records it, for Management and Auditor. Two lists that are never mixed: object versions (raw key history) and business operations recorded on the ledger. */
+export function LedgerHistoryPanel({ requestId }: { requestId: string }) {
+  const [busy, setBusy] = useState(false);
+  const [h, setH] = useState<LedgerHistory | null>(null);
+  const [error, setError] = useState<{ status: number; body?: ApiErrorBody } | null>(null);
+  const load = async (more?: 'versions' | 'operations') => {
+    setBusy(true); setError(null);
+    try {
+      if (!more || !h) { setH(await requestsApi.history(requestId)); return; }
+      const next = await requestsApi.history(requestId, more === 'versions' ? { versionsCursor: h.keyVersions.nextCursor } : { operationsCursor: h.operations.nextCursor });
+      setH(more === 'versions'
+        ? { ...h, keyVersions: { ...next.keyVersions, items: [...h.keyVersions.items, ...next.keyVersions.items] } }
+        : { ...h, operations: { ...next.operations, items: [...h.operations.items, ...next.operations.items] } });
+    } catch (err) { setError(err instanceof PortalApiError ? { status: err.status, body: err.body } : { status: 0 }); }
+    finally { setBusy(false); }
+  };
+  const brief = (v: Record<string, unknown> | null) => v ? ['status', 'qty', 'approvedQty'].filter(k => k in v).map(k => `${k}: ${String(v[k] as string)}`).join(' · ') || '—' : '—';
+  return (
+    <section className="gp2-panel" aria-labelledby="ledger-history-title">
+      <h2 id="ledger-history-title">Ledger history</h2>
+      <p className="gp2-muted" data-testid="ledger-history-about">Read from the ledger only: every committed version of the request, its outbound shipments and its shortfall needs, and the business operations recorded about them. Requests refused before submission are not ledger records and are not shown.</p>
+      <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void load()} disabled={busy}><ShieldCheck size={15} aria-hidden="true" /> {busy ? 'Reading…' : h ? 'Read again' : 'Read ledger history'}</button>
+      {error && <ErrorBanner status={error.status} body={error.body} />}
+      {h && <div data-testid="ledger-history">
+        <p className="gp2-muted" data-testid="ledger-history-source">{ledgerName(h.source)} Read at {fmtDate(h.readAt)}.{h.complete ? '' : ' Incomplete: the history is longer than one read allows.'}</p>
+        <p className="gp2-muted">Linked: shipments {h.linked.shipments.join(', ') || 'none'} · shortfall needs {h.linked.needs.join(', ') || 'none'}</p>
+        <h3>Object versions (ledger key history)</h3>
+        <TableRegion label="Object versions table"><table className="gp2-table" data-testid="ledger-versions">
+          <thead><tr><th scope="col">Time</th><th scope="col">Object</th><th scope="col">Transaction</th><th scope="col">Function</th><th scope="col">Value</th></tr></thead>
+          <tbody>{h.keyVersions.items.map(v => <tr key={`${v.object}:${v.txId}`}>
+            <td>{fmtDate(v.timestamp)}</td><td>{v.object}</td><td><code title={v.txId}>{v.txId.slice(0, 12)}…</code></td><td>{v.fn ?? '—'}</td>
+            <td>{v.withheld ? <em>Withheld for this role</em> : v.isDelete ? <em>Deleted</em> : brief(v.value)}</td>
+          </tr>)}</tbody>
+        </table></TableRegion>
+        <p className="gp2-muted">{h.keyVersions.items.length} of {h.keyVersions.total}</p>
+        {h.keyVersions.nextCursor && <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void load('versions')} disabled={busy}>More versions</button>}
+        <h3>Operations recorded on the ledger</h3>
+        <TableRegion label="Ledger operations table"><table className="gp2-table" data-testid="ledger-operations">
+          <thead><tr><th scope="col">Time</th><th scope="col">Object</th><th scope="col">Function</th><th scope="col">Actor</th><th scope="col">Outcome</th><th scope="col">Transaction</th></tr></thead>
+          <tbody>{h.operations.items.map(o => <tr key={o.operationId}>
+            <td>{o.timestamp ? fmtDate(o.timestamp) : '—'}</td><td>{o.object}</td><td>{o.fn}</td><td>{o.actorId ?? '—'}</td>
+            <td>{o.outcome === 'Rejected' ? `Rejected: ${o.rule ?? ''}` : 'Committed'}</td><td><code title={o.txId}>{o.txId.slice(0, 12)}…</code></td>
+          </tr>)}</tbody>
+        </table></TableRegion>
+        <p className="gp2-muted">{h.operations.items.length} of {h.operations.total}</p>
+        {h.operations.nextCursor && <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void load('operations')} disabled={busy}>More operations</button>}
       </div>}
     </section>
   );
@@ -223,8 +274,15 @@ export function RequestDetailView({ portal, r, children }: { portal: Portal; r: 
       </section>
       <section className="gp2-panel" aria-labelledby="ship-title"><h2 id="ship-title">Shipments</h2><RequestShipments items={r.shipments} portal={portal === 'unit' ? 'unit' : 'ops'} /></section>
       <VerifyPanel portal={portal} requestId={r.requestId} />
+      {portal === 'ops' && <HistoryForRoles requestId={r.requestId} />}
     </>
   );
+}
+
+/** The history read is for Management and Auditor (the route refuses others). */
+function HistoryForRoles({ requestId }: { requestId: string }) {
+  const { user } = usePortal();
+  return hasRole(user, 'Management', 'Auditor') ? <LedgerHistoryPanel requestId={requestId} /> : null;
 }
 
 export function UnitRequestDetail() {

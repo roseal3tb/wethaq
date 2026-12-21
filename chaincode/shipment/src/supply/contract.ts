@@ -14,6 +14,7 @@ import { PHASE03_FUNCTIONS as P3 } from './phase03';
 import { PHASE04_FUNCTIONS as P4 } from './phase04';
 import { runWrite } from './operation';
 import { getObject, getOperation } from './reads';
+import { getHistory, queryRecords } from './history';
 
 export { VOID_OPERATION, type VoidInput } from './functions';
 
@@ -130,4 +131,12 @@ export class SupplyContract extends Contract {
   @Transaction(false)
   @Returns('string')
   public async GetOperation(ctx: Context, operationId: string): Promise<string> { return getOperation(ctx as never, operationId); }
+
+  /** CC-R4 (F-02). Raw key history of one readable object, from the peer's history database: versions oldest first, pageSize 1-100, bookmark "" then as returned. */
+  @Transaction(false) @Returns('string')
+  public async GetHistory(ctx: Context, objectType: string, attributes: string, pageSize: string, bookmark: string): Promise<string> { return getHistory(ctx as never, objectType, attributes, pageSize, bookmark); }
+
+  /** CC-R5 (F-02). Business operations about one ref: outcome "committed" (rec~) or "rejected" (rej~), filtered by the caller's scope. */
+  @Transaction(false) @Returns('string')
+  public async QueryRecords(ctx: Context, ref: string, outcome: string, pageSize: string, bookmark: string): Promise<string> { return queryRecords(ctx as never, ref, outcome, pageSize, bookmark); }
 }

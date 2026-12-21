@@ -3,7 +3,8 @@ import { canReadObject, canReadOperation, READABLE_TYPES, redactFor } from './ac
 import { stableStringify } from './canonical';
 import type { SupplyCtx } from './ctx';
 import { WqError } from './errors';
-import { callerScope } from './identity';
+import { callerScope, type Scope } from './identity';
+import { getHistory, queryRecords } from './history';
 import { opKey, type OperationRecord } from './operation';
 import { TxState } from './txstate';
 
@@ -31,14 +32,29 @@ export async function getObject(ctx: SupplyCtx, objectType: string, attributes: 
   const caller = callerScope(ctx);
   const tx = new TxState(ctx.stub);
   const value = await tx.get<Record<string, unknown>>(tx.key(objectType, attrs as string[]));
-  if (!value) throw new WqError('NOT_FOUND_OR_OUT_OF_SCOPE');
-  let allowed = canReadObject(caller, objectType, attrs as string[], value);
-  if (!allowed && objectType === 'rcv' && caller.msp === 'Org2MSP' && caller.unit) {          // a unit reads the receipts of shipments sent to it
-    const shp = await tx.get<Record<string, unknown>>(tx.key('shp', [String(value.shipmentId)]));
-    allowed = !!shp && shp.direction === 'outbound' && shp.to === caller.unit;
-  }
-  if (!allowed) throw new WqError('NOT_FOUND_OR_OUT_OF_SCOPE');
+  if (!value || !(await mayReadObject(tx, caller, objectType, attrs as string[], value))) throw new WqError('NOT_FOUND_OR_OUT_OF_SCOPE');
   return stableStringify({ objectType, attributes: attrs, value: redactFor(caller, objectType, value) });
 }
 
-export const READ_FUNCTIONS: Record<string, (ctx: SupplyCtx, ...args: string[]) => Promise<string>> = { GetOperation: getOperation, GetObject: getObject };
+/** canReadObject, plus a unit reading the receipts of the shipments sent to it (CC-R1, and CC-R4 per version). */
+export async function mayReadObject(tx: TxState, caller: Scope, objectType: string, attrs: string[], value: Record<string, unknown>): Promise<boolean> {
+  if (canReadObject(caller, objectType, attrs, value)) return true;
+  if (objectType === 'rcv' && caller.msp === 'Org2MSP' && caller.unit) {
+    const shp = await tx.get<Record<string, unknown>>(tx.key('shp', [String(value.shipmentId)]));
+    return !!shp && shp.direction === 'outbound' && shp.to === caller.unit;
+  }
+  return false;
+}
+
+/** CC-R1's validation of objectType and attributes, shared with CC-R4. */
+export function parseObjectRef(objectType: string, attributes: string): string[] {
+  if (!READABLE_TYPES.includes(objectType)) throw new WqError('INVALID_INPUT', `objectType must be one of ${READABLE_TYPES.join(', ')}`);
+  let attrs: unknown;
+  try { attrs = JSON.parse(attributes); } catch { throw new WqError('INVALID_INPUT', 'attributes must be a JSON array'); }
+  if (!Array.isArray(attrs) || attrs.length < 1 || attrs.length > 4 || !attrs.every(a => typeof a === 'string' && OPERATION_ID.test(a))) throw new WqError('INVALID_INPUT', 'attributes must be 1-4 identifiers');
+  return attrs as string[];
+}
+
+export const READ_FUNCTIONS: Record<string, (ctx: SupplyCtx, ...args: string[]) => Promise<string>> = {
+  GetOperation: getOperation, GetObject: getObject, GetHistory: getHistory, QueryRecords: queryRecords
+};

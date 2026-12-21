@@ -77,6 +77,23 @@ export async function localSupplyLedger(opts: { identities: Map<string, RoleIden
         let i = 0;
         return { next: async () => i < items.length ? { done: false, value: { key: items[i][0], value: new Uint8Array(items[i++][1].value) } } : { done: true }, close: async () => undefined };
       },
+      async getHistoryForKey(key) {
+        // The local development ledger's equivalent of a peer's history database: the VALID writes of the key in block
+        // order. A transaction's time is the txTimestamp its own op~ record carries (local blocks keep no timestamp).
+        const items: { txId: string; value: Uint8Array; isDelete: boolean; timestamp: { seconds: number; nanos: number } }[] = [];
+        for (const b of blocks) for (const t of b.txs) {
+          if (t.code !== 'VALID') continue;
+          const w = t.writes.find(x => x.key === key);
+          if (!w) continue;
+          const op = t.writes.find(x => x.key.startsWith('\u0000op\u0000') && x.value !== null);
+          const ms = op ? Date.parse(String((JSON.parse(op.value!) as { txTimestamp?: string }).txTimestamp)) : NaN;
+          const at = Number.isFinite(ms) ? ms : 0;
+          items.push({ txId: t.txId, value: w.value === null ? new Uint8Array(0) : new Uint8Array(Buffer.from(w.value)), isDelete: w.value === null, timestamp: { seconds: Math.floor(at / 1000), nanos: (at % 1000) * 1e6 } });
+        }
+        items.reverse();                                                                    // newest first, as Fabric 2.x
+        let i = 0;
+        return { next: async () => i < items.length ? { done: false, value: items[i++] } : { done: true }, close: async () => undefined };
+      },
       getTxID: () => txId,
       getTxTimestamp: () => ({ seconds: Math.floor(ms / 1000), nanos: (ms % 1000) * 1e6 }),
       setEvent(name, payload) { if (record) record.event = { name, payload: Buffer.from(payload).toString('utf8') }; }
