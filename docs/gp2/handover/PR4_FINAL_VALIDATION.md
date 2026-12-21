@@ -29,6 +29,21 @@ The local executor uses Node 24.24.0, not the team's documented Node 22; depende
 
 These are checks on a local candidate; evidence awaits team review. Native range pagination is based on the documented inclusive Fabric range bookmark and tested via emulations, not on an actual peer in this round. Browser/axe results for the changes must be obtained before approval. Existing evidence from temporary Fabric ANY is not D3 network evidence.
 
+## PR #52 verification and empty-range correction — 21 Dec 2026
+
+The independently supplied verification archive (`Wethaq_PR4_verification_logs.zip`, SHA-256 `6269c6d50bd9197ab42bbee143d56debb372f8635d45426a407865c575065e53`) records the exact prior PR head `cb2c09a040de2bfd2d6beddd727b3beae2a984bf`, tree `8eede4e0b6ef4c0897f9b36cf0896c287e428623`. It is **historical evidence on that head only**.
+
+| Check | Prior head |
+|---|---|
+| GitHub checks | 14/14 success in supplied log |
+| UI / sage sidebar / live | 60 passed, 8 skipped / 5 passed, 5 skipped / 19 passed, 2 skipped |
+| GP2 access checks | 9/9 gf-a11y, 1/1 ledger-history, 1/1 table-accessibility, with fixtures |
+| Disposable real Fabric 2.5.12 D3 (LevelDB, history enabled) | **75/76**; empty committed range failed: shim returned no metadata |
+
+Root cause: the actual Node fabric-shim handler only attaches query response metadata when the peer sends it; `QueryRecords` dereferenced `metadata.bookmark` unconditionally. The corrected interface allows omitted metadata. An empty **raw** range now ends normally with `items: [], scanned: 0, bookmark: null`. If raw rows exist but metadata is absent, the query fails explicitly (INVARIANT_VIOLATION) instead of silently claiming a complete history. Filtered empty pages with a real continuation are unaffected. The test stub and local ledger now emulate the missing-metadata response. No write path, schema, UI, or authorization change is introduced by this correction.
+
+PR #52 remains OPEN until the **new exact head** passes all CI checks and the real D3 regression. Rerun the previous pagination checks on a fresh disposable D3 channel, and additionally check: no global rejection keys before any rejected operation; successful API history on such a channel; same-prefix cursor beyond the last raw row; normal continuation through filtered empty pages. This is not authorization to write to the team database or upgrade its network.
+
 ## Merge gate
 
 1. Apply the reviewed patch only to the exact base tree above. Open a separate PR; no direct main changes.

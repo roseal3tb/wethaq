@@ -148,7 +148,10 @@ export async function queryRecords(ctx: SupplyCtx, ref: string, outcome: string,
     }
   } finally { await it.close(); }
   // A continuation must advance inside the same range. Fail explicitly rather than silently truncating on an invalid peer response.
-  const next = metadata.bookmark;
+  // Fabric 2.5.12 with shim 2.5.8 omits metadata when the native range is empty.
+  // A raw page containing rows without metadata is unexpected: never report it as complete.
+  if (!metadata && scanned !== 0) throw new WqError('INVARIANT_VIOLATION', 'peer omitted metadata for a nonempty record page');
+  const next = metadata?.bookmark ?? '';
   if (next && (next <= (last || start) || !next.startsWith(prefix) || next !== prefix + splitLast(next) + '\u0000' || !isIdentifier(splitLast(next)))) {
     throw new WqError('INVARIANT_VIOLATION', 'peer returned an invalid record continuation');
   }

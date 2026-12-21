@@ -36,7 +36,8 @@ export class FabricLikeStub {
     let i = 0;
     return {
       iterator: { next: async () => i < page.length ? { done: false, value: { key: page[i][0], value: page[i++][1] } } : { done: true }, close: async () => undefined },
-      metadata: { bookmark: items[size]?.[0] ?? '', fetchedRecordsCount: page.length }
+      // Real Fabric 2.5.12 / shim 2.5.8 can omit metadata entirely for an empty native range.
+      ...(page.length ? { metadata: { bookmark: items[size]?.[0] ?? '', fetchedRecordsCount: page.length } } : {})
     };
   }
   /** Like Fabric 2.x: newest first. */

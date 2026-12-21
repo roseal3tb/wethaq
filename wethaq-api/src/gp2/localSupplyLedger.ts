@@ -86,7 +86,8 @@ export async function localSupplyLedger(opts: { identities: Map<string, RoleIden
         let i = 0;
         return {
           iterator: { next: async () => i < page.length ? { done: false, value: { key: page[i][0], value: new Uint8Array(page[i++][1].value) } } : { done: true }, close: async () => undefined },
-          metadata: { bookmark: items[size]?.[0] ?? '', fetchedRecordsCount: page.length }
+          // Match the Fabric shim: no pagination metadata on an empty raw range.
+          ...(page.length ? { metadata: { bookmark: items[size]?.[0] ?? '', fetchedRecordsCount: page.length } } : {})
         };
       },
       async getHistoryForKey(key) {

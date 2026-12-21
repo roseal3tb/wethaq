@@ -234,6 +234,42 @@ describe('F-02 CC-R5 QueryRecords: business operations', () => {
 });
 
 describe('F-02 bounded peer pages', () => {
+  it('empty committed prefix: Fabric may omit metadata; return an empty terminal page', async () => {
+    const raw = await stub.getStateByPartialCompositeKeyWithPagination('rec', ['NO-RECORDS'], 1, '');
+    expect(raw).not.toHaveProperty('metadata');
+    expect(await records(ids.auditor, 'NO-RECORDS', 'committed', '1')).toMatchObject({
+      kind: 'operations', items: [], scanned: 0, bookmark: null
+    });
+  });
+
+  it('empty rejection range on a ledger with no rejections is a normal terminal page', async () => {
+    await submit('R1', 1);
+    const raw = await stub.getStateByPartialCompositeKeyWithPagination('rej', [], 100, '');
+    expect(raw).not.toHaveProperty('metadata');
+    expect(await records(ids.auditor, 'R1', 'rejected', '100')).toMatchObject({
+      kind: 'operations', items: [], scanned: 0, bookmark: null
+    });
+  });
+
+  it('a valid same-prefix bookmark beyond the last raw row can return no metadata', async () => {
+    await submit('R1', 1);
+    const beyond = Buffer.from(key('rec', 'R1', 'z'.repeat(64))).toString('base64url');
+    expect(await records(ids.auditor, 'R1', 'committed', '1', beyond)).toMatchObject({
+      items: [], scanned: 0, bookmark: null
+    });
+  });
+
+  it('missing metadata with raw rows is an invariant failure, not silent truncation', async () => {
+    await submit('R1', 1);
+    const native = stub.getStateByPartialCompositeKeyWithPagination.bind(stub);
+    stub.getStateByPartialCompositeKeyWithPagination = async (...args) => {
+      const { iterator } = await native(...args);
+      return { iterator };
+    };
+    expect(await records(ids.auditor, 'R1', 'committed', '1')).toMatch(/INVARIANT_VIOLATION/);
+  });
+
+
   it('continues across an entire sparse page without rescanning it and never exceeds the page size', async () => {
     const opScope = { msp: 'Org1MSP', role: 'management' };
     for (let i = 0; i < 250; i++) {

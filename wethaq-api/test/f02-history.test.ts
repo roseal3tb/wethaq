@@ -101,6 +101,7 @@ afterAll(async () => { projector?.stop(); await supply?.close(); await app?.sync
 
 const H = (id: string, q = '') => get('aud', `/ops/audit/objects/req/${id}/history${q}`);
 let requestId = ''; let needId = ''; let shipmentId = ''; let ledgerRejection = ''; let poId = '';
+let beforeAnyRejection: Awaited<ReturnType<typeof H>>;
 
 describe('F-02 history of a request read from the ledger', () => {
   beforeAll(async () => {
@@ -109,6 +110,8 @@ describe('F-02 history of a request read from the ledger', () => {
     requestId = await shortRequest(3);
     needId = await needOf(requestId);
     await ok('mgt', `/ops/purchase-needs/${needId}/decision`, { approve: true, reason: NOTE });
+    // Read the history before creating the first rejection: the native rej~ range has no rows/metadata.
+    beforeAnyRejection = await H(requestId, '?limit=100');
     // a business rejection recorded on the ledger (CC-16 NotCovered: nothing is covered yet) ...
     const covered = await post('proc', `/ops/purchase-needs/${needId}/purchase-rejection`, { reason: 'Covered', note: 'Stock arrived from another source this week' });
     expect(covered.body.error, JSON.stringify(covered.body)).toMatchObject({ recordedOnLedger: true });
@@ -127,6 +130,18 @@ describe('F-02 history of a request read from the ledger', () => {
     for (const event of ['PickedUp', 'InTransit', 'Delivered']) await ok('car1', `/delivery/assignments/${shipmentId}/transport`, { event });
     await ok('rcv', `/unit/shipments/${shipmentId}/receipts`, { acceptedQty: 3, final: true }, 201);
   }, 120_000);
+
+  it('reads a complete request history before any business rejection exists on the local ledger', () => {
+    expect(beforeAnyRejection.status, JSON.stringify(beforeAnyRejection.body)).toBe(200);
+    expect(beforeAnyRejection.body).toMatchObject({
+      requestId, source: 'local', complete: true, operations: { nextCursor: null }
+    });
+    expect(beforeAnyRejection.body.operations.items).toEqual(expect.arrayContaining([
+      expect.objectContaining({ fn: 'SubmitRequest', outcome: 'Committed' }),
+      expect.objectContaining({ fn: 'ApproveRequest', outcome: 'Committed' })
+    ]));
+    expect(beforeAnyRejection.body.operations.items.every((o: { outcome: string }) => o.outcome === 'Committed')).toBe(true);
+  });
 
   it('says it is the local development ledger, never Fabric, and lists the linked shipment and need from the ledger', async () => {
     const r = await H(requestId);
