@@ -34,6 +34,9 @@ html[data-theme="dark"] .gp2-root{--g-ink:#ECECDB;--g-muted:#B6BCA5;--g-bg:#1D20
 .gp2-error{display:flex;gap:10px;align-items:flex-start;color:var(--t-danger-fg);background:var(--t-danger-bg);border:1px solid currentColor;border-radius:10px;padding:12px 14px;margin:10px 0}
 .gp2-error p{margin:2px 0 0}.gp2-error button{margin-left:auto}.gp2-inline-error{color:var(--t-danger-fg)}
 .gp2-note{color:var(--t-waiting-fg);background:var(--t-waiting-bg);padding:8px 10px;border-radius:8px}
+/* Links in status-tone text inherit its tested foreground (not the general surface link colour).
+   Underlines remain visible without relying on a colour difference, including F-06 in dark mode. */
+.gp2-root .gp2-note a,.gp2-root .gp2-hint.gp2-tone-warning a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .gp2-oplist{list-style:none;padding:0;margin:0;display:grid;gap:8px}.gp2-oplist li{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px;border-radius:8px}
 .gp2-oplist-kind{font-weight:700}.gp2-oplist-state{flex:1}
 .gp2-table{width:100%;border-collapse:collapse}.gp2-root .gp2-table th{color:var(--g-ink);background:var(--g-surface);font-size:12px;font-weight:700;letter-spacing:normal;text-transform:none}.gp2-root .gp2-table td{color:var(--g-ink);background:var(--g-surface)}.gp2-table th,.gp2-table td{text-align:left;padding:8px;border-bottom:1px solid var(--g-line);vertical-align:top}

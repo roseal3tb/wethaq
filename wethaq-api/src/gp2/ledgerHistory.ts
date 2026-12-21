@@ -16,12 +16,14 @@
  * list (every page is read again under the caller's role, so a changed cursor can move the position, never widen
  * what is returned).
  */
-import type { SupplyLedger } from './ledger.js';
+import { EndorseError, type SupplyLedger } from './ledger.js';
 
 export const HISTORY_MAX_LIMIT = 100;
 /** The most entries gathered for one request; beyond it the answer says complete: false. */
 export const HISTORY_MAX_ENTRIES = 2000;
-const CHAINCODE_PAGE = '100';
+/** Also bound work on sparse or even empty pages; matched-entry limits alone do not do that. */
+export const HISTORY_MAX_LEDGER_READS = 80;
+const CHAINCODE_PAGE = 100;
 const SHIPMENT_FUNCTIONS = new Set(['DispatchShipment', 'ConfirmReceipt']);
 
 export interface KeyVersion {
@@ -66,19 +68,35 @@ function page<T>(all: T[], keyOf: (t: T) => string[], after: string[] | null, li
 /** Reads the whole history of one request from the ledger (bounded), then returns the requested pages of both lists. */
 export async function requestHistory(ledger: SupplyLedger, identity: string, requestId: string,
   opts: { limit: number; versionsAfter: string[] | null; operationsAfter: string[] | null; now?: () => Date }): Promise<RequestHistory> {
-  let budget = HISTORY_MAX_ENTRIES; let complete = true;
-  const read = async (fn: string, args: string[]) => JSON.parse(await ledger.evaluate(identity, fn, args)) as Record<string, unknown>;
+  let budget = HISTORY_MAX_ENTRIES;
+  let readings = 0;
+  const incomplete = new Set<string>();
+  const canReadMore = () => {
+    if (budget <= 0) { incomplete.add(`The history reached the ${HISTORY_MAX_ENTRIES}-entry limit.`); return false; }
+    if (readings >= HISTORY_MAX_LEDGER_READS) { incomplete.add(`The history reached the ${HISTORY_MAX_LEDGER_READS}-ledger-read limit (including empty pages and linked records).`); return false; }
+    return true;
+  };
+  const read = async (fn: string, args: string[]) => {
+    readings += 1;
+    return JSON.parse(await ledger.evaluate(identity, fn, args)) as Record<string, unknown>;
+  };
+  const size = () => String(Math.min(CHAINCODE_PAGE, budget));
+  const nextBookmark = (previous: string, next: string | null) => {
+    if (next && next === previous) throw new EndorseError('INVARIANT_VIOLATION', 'The ledger did not advance the history bookmark');
+    return next ?? '';
+  };
 
   async function versionsOf(objectType: string, id: string): Promise<KeyVersion[]> {
     const out: KeyVersion[] = []; let bm = '';
     do {
-      if (budget <= 0) { complete = false; break; }
-      const r = await read('GetHistory', [objectType, JSON.stringify([id]), CHAINCODE_PAGE, bm]) as { versions: Raw[]; bookmark: string | null };
+      if (!canReadMore()) break;
+      const r = await read('GetHistory', [objectType, JSON.stringify([id]), size(), bm]) as { versions: Raw[]; bookmark: string | null };
+      if (!Array.isArray(r.versions) || r.versions.length > Math.min(CHAINCODE_PAGE, budget)) throw new EndorseError('INVARIANT_VIOLATION', 'The ledger returned an oversized history page');
       for (const v of r.versions) {
         out.push({ object: `${objectType}~${id}`, objectType, objectId: id, txId: v.txId, timestamp: v.timestamp, fn: v.fn, ref: v.ref ?? null,
           isDelete: v.isDelete, withheld: v.withheld === true, value: v.withheld ? null : (v.value ?? null) });
       }
-      budget -= r.versions.length; bm = r.bookmark ?? '';
+      budget -= r.versions.length; bm = nextBookmark(bm, r.bookmark);
     } while (bm);
     return out;
   }
@@ -87,13 +105,14 @@ export async function requestHistory(ledger: SupplyLedger, identity: string, req
     for (const outcome of ['committed', 'rejected']) {
       let bm = '';
       do {
-        if (budget <= 0) { complete = false; break; }
+        if (!canReadMore()) break;
         type Item = Omit<LedgerOperation, 'object' | 'ref' | 'timestamp'> & { txTimestamp: string | null };
-        const r = await read('QueryRecords', [ref, outcome, CHAINCODE_PAGE, bm]) as { items: Item[]; bookmark: string | null };
+        const r = await read('QueryRecords', [ref, outcome, size(), bm]) as { items: Item[]; bookmark: string | null };
+        if (!Array.isArray(r.items) || r.items.length > Math.min(CHAINCODE_PAGE, budget)) throw new EndorseError('INVARIANT_VIOLATION', 'The ledger returned an oversized operation page');
         for (const o of r.items) {
           out.push({ object, ref, operationId: o.operationId, fn: o.fn, actorId: o.actorId, outcome: o.outcome, rule: o.rule, txId: o.txId, timestamp: o.txTimestamp });
         }
-        budget -= r.items.length; bm = r.bookmark ?? '';
+        budget -= r.items.length; bm = nextBookmark(bm, r.bookmark);
       } while (bm);
     }
     return out;
@@ -105,17 +124,30 @@ export async function requestHistory(ledger: SupplyLedger, identity: string, req
   const needs = [...new Set(reqVersions.flatMap(v => Array.isArray(v.value?.shortfallNeedIds) ? v.value!.shortfallNeedIds as string[] : []))].sort();
   const candidates = [...new Set(reqVersions.filter(v => v.fn && SHIPMENT_FUNCTIONS.has(v.fn) && v.ref && v.ref !== requestId).map(v => v.ref!))].sort();
   const shipments: string[] = [];
-  for (const sid of candidates) {
-    try {
-      const shp = (await read('GetObject', ['shp', JSON.stringify([sid])])).value as Record<string, unknown>;
-      if (shp.direction === 'outbound' && shp.requestId === requestId) shipments.push(sid);
-    } catch { /* not readable: not listed */ }
-  }
-
   const keyVersions = [...reqVersions];
   const operations = await operationsOf(`req~${requestId}`, requestId);
-  for (const sid of shipments) { keyVersions.push(...await versionsOf('shp', sid)); operations.push(...await operationsOf(`shp~${sid}`, sid)); }
-  for (const nid of needs) { keyVersions.push(...await versionsOf('pn', nid)); operations.push(...await operationsOf(`pn~${nid}`, nid)); }
+  for (const sid of candidates) {
+    if (!canReadMore()) break;
+    try {
+      const shp = (await read('GetObject', ['shp', JSON.stringify([sid])])).value as Record<string, unknown>;
+      if (shp.direction !== 'outbound' || shp.requestId !== requestId) {
+        incomplete.add('A shipment referenced by the request history could not be confirmed as linked.');
+        continue;
+      }
+      shipments.push(sid);
+    } catch (err) {
+      if (!(err instanceof EndorseError) || err.code !== 'NOT_FOUND_OR_OUT_OF_SCOPE') throw err;
+      incomplete.add('A shipment referenced by the request history was not readable.');
+      continue;
+    }
+    keyVersions.push(...await versionsOf('shp', sid));
+    operations.push(...await operationsOf(`shp~${sid}`, sid));
+  }
+  for (const nid of needs) {
+    if (!canReadMore()) break;
+    keyVersions.push(...await versionsOf('pn', nid));
+    operations.push(...await operationsOf(`pn~${nid}`, nid));
+  }
 
   const vKey = (v: KeyVersion) => sortKey(v.timestamp, v.txId, v.object);
   const oKey = (o: LedgerOperation) => sortKey(o.timestamp, o.txId, o.object, o.operationId);
@@ -128,7 +160,8 @@ export async function requestHistory(ledger: SupplyLedger, identity: string, req
     'Only operations recorded on the ledger are listed. Requests refused before submission (sign-in, role or input checks in the API) are not ledger records.',
     'Times are the transaction timestamps set when each transaction was proposed; the txId locates its block.'
   ];
-  if (!complete) notes.push(`The history has more than ${HISTORY_MAX_ENTRIES} entries; only the first ${HISTORY_MAX_ENTRIES} were read.`);
+  const complete = incomplete.size === 0;
+  if (!complete) notes.push(...incomplete, 'Incomplete result: more records may exist. Totals count only the records retrieved, not the full ledger history.');
   return {
     requestId, source: ledger.kind, readAt: (opts.now ?? (() => new Date()))().toISOString(), complete,
     linked: { shipments, needs },

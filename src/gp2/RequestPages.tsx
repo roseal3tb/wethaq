@@ -95,9 +95,13 @@ export function LedgerHistoryPanel({ requestId }: { requestId: string }) {
     try {
       if (!more || !h) { setH(await requestsApi.history(requestId)); return; }
       const next = await requestsApi.history(requestId, more === 'versions' ? { versionsCursor: h.keyVersions.nextCursor } : { operationsCursor: h.operations.nextCursor });
+      // Each read is live, not an atomic snapshot. Never mix sources or claim completeness after a partial page.
+      if (next.source !== h.source || next.requestId !== h.requestId) { setH(null); setError({ status: 0 }); return; }
+      const merged = { ...h, readAt: next.readAt, complete: h.complete && next.complete,
+        linked: next.linked, notes: [...new Set([...h.notes, ...next.notes])] };
       setH(more === 'versions'
-        ? { ...h, keyVersions: { ...next.keyVersions, items: [...h.keyVersions.items, ...next.keyVersions.items] } }
-        : { ...h, operations: { ...next.operations, items: [...h.operations.items, ...next.operations.items] } });
+        ? { ...merged, keyVersions: { ...next.keyVersions, items: [...new Map([...h.keyVersions.items, ...next.keyVersions.items].map(v => [`${v.object}:${v.txId}`, v])).values()] } }
+        : { ...merged, operations: { ...next.operations, items: [...new Map([...h.operations.items, ...next.operations.items].map(o => [o.operationId, o])).values()] } });
     } catch (err) { setError(err instanceof PortalApiError ? { status: err.status, body: err.body } : { status: 0 }); }
     finally { setBusy(false); }
   };
@@ -106,11 +110,17 @@ export function LedgerHistoryPanel({ requestId }: { requestId: string }) {
   return (
     <section className="gp2-panel" aria-labelledby="ledger-history-title">
       <h2 id="ledger-history-title">Ledger history</h2>
-      <p className="gp2-muted" data-testid="ledger-history-about">Read from the ledger only: every committed version of the request, its outbound shipments and its shortfall needs, and the business operations recorded about them. Requests refused before submission are not ledger records and are not shown.</p>
+      <p className="gp2-muted" data-testid="ledger-history-about">Read from the ledger only: committed versions of the request, its outbound shipments and its shortfall needs, and the business operations recorded about them. Requests refused before submission are not ledger records and are not shown.</p>
       <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void load()} disabled={busy}><ShieldCheck size={15} aria-hidden="true" /> {busy ? 'Reading…' : h ? 'Read again' : 'Read ledger history'}</button>
       {error && <ErrorBanner status={error.status} body={error.body} />}
       {h && <div data-testid="ledger-history">
-        <p className="gp2-muted" data-testid="ledger-history-source">{ledgerName(h.source)} Read at {fmtDate(h.readAt)}.{h.complete ? '' : ' Incomplete: the history is longer than one read allows.'}</p>
+        <p className="gp2-muted" data-testid="ledger-history-source">{ledgerName(h.source)} Read at {fmtDate(h.readAt)}.</p>
+        {!h.complete && <div className="gp2-note" role="status" data-testid="ledger-history-incomplete">
+          <strong>Incomplete history — additional records may exist.</strong>
+          <ul>{h.notes.filter(n => n.startsWith('The history reached') || n.startsWith('A shipment')).map(n => <li key={n}>{n}</li>)}</ul>
+          Counts below cover retrieved records only. Read again to refresh.
+        </div>}
+        <p className="gp2-muted">Pages are separate live reads; new ledger records can appear between reads.</p>
         <p className="gp2-muted">Linked: shipments {h.linked.shipments.join(', ') || 'none'} · shortfall needs {h.linked.needs.join(', ') || 'none'}</p>
         <h3>Object versions (ledger key history)</h3>
         <TableRegion label="Object versions table"><table className="gp2-table" data-testid="ledger-versions">
@@ -120,7 +130,7 @@ export function LedgerHistoryPanel({ requestId }: { requestId: string }) {
             <td>{v.withheld ? <em>Withheld for this role</em> : v.isDelete ? <em>Deleted</em> : brief(v.value)}</td>
           </tr>)}</tbody>
         </table></TableRegion>
-        <p className="gp2-muted">{h.keyVersions.items.length} of {h.keyVersions.total}</p>
+        <p className="gp2-muted">{h.keyVersions.items.length} displayed · {h.keyVersions.total} retrieved in the latest versions read</p>
         {h.keyVersions.nextCursor && <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void load('versions')} disabled={busy}>More versions</button>}
         <h3>Operations recorded on the ledger</h3>
         <TableRegion label="Ledger operations table"><table className="gp2-table" data-testid="ledger-operations">
@@ -130,7 +140,7 @@ export function LedgerHistoryPanel({ requestId }: { requestId: string }) {
             <td>{o.outcome === 'Rejected' ? `Rejected: ${o.rule ?? ''}` : 'Committed'}</td><td><code title={o.txId}>{o.txId.slice(0, 12)}…</code></td>
           </tr>)}</tbody>
         </table></TableRegion>
-        <p className="gp2-muted">{h.operations.items.length} of {h.operations.total}</p>
+        <p className="gp2-muted">{h.operations.items.length} displayed · {h.operations.total} retrieved in the latest operations read</p>
         {h.operations.nextCursor && <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void load('operations')} disabled={busy}>More operations</button>}
       </div>}
     </section>
@@ -283,7 +293,7 @@ export function RequestDetailView({ portal, r, children }: { portal: Portal; r: 
 /** The history read is for Management and Auditor (the route refuses others). */
 function HistoryForRoles({ requestId }: { requestId: string }) {
   const { user } = usePortal();
-  return hasRole(user, 'Management', 'Auditor') ? <LedgerHistoryPanel requestId={requestId} /> : null;
+  return hasRole(user, 'Management', 'Auditor') ? <LedgerHistoryPanel key={requestId} requestId={requestId} /> : null;
 }
 
 export function UnitRequestDetail() {

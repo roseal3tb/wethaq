@@ -77,6 +77,18 @@ export async function localSupplyLedger(opts: { identities: Map<string, RoleIden
         let i = 0;
         return { next: async () => i < items.length ? { done: false, value: { key: items[i][0], value: new Uint8Array(items[i++][1].value) } } : { done: true }, close: async () => undefined };
       },
+      async getStateByPartialCompositeKeyWithPagination(type, attrs, size, bookmark) {
+        // Only CC-R5 uses this read-only query. Emulate the team's LevelDB continuation (inclusive next key).
+        if (record) throw new Error('paginated reads are not permitted in write transactions');
+        const prefix = compositeKey(type, attrs);
+        const items = [...state.entries()].filter(([k]) => k.startsWith(prefix) && (!bookmark || byKey(k, bookmark) >= 0)).sort(([a], [b]) => byKey(a, b));
+        const page = items.slice(0, size);
+        let i = 0;
+        return {
+          iterator: { next: async () => i < page.length ? { done: false, value: { key: page[i][0], value: new Uint8Array(page[i++][1].value) } } : { done: true }, close: async () => undefined },
+          metadata: { bookmark: items[size]?.[0] ?? '', fetchedRecordsCount: page.length }
+        };
+      },
       async getHistoryForKey(key) {
         // The local development ledger's equivalent of a peer's history database: the VALID writes of the key in block
         // order. A transaction's time is the txTimestamp its own op~ record carries (local blocks keep no timestamp).

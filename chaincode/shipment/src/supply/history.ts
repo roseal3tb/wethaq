@@ -26,8 +26,8 @@ import { TxState } from './txstate';
 export const MAX_PAGE = 100;
 /** The most versions one key may have for CC-R4 to answer (beyond it: INVALID_INPUT, never a silent cut). */
 export const MAX_KEY_VERSIONS = 1000;
-/** The most rej~ keys one CC-R5 call examines; the bookmark continues the scan. */
-export const REJECTION_SCAN_LIMIT = 500;
+/** At most one native peer page per CC-R5 call, including nonmatching or inaccessible rows. */
+export const RECORD_SCAN_LIMIT = MAX_PAGE;
 
 function pageSizeOf(raw: string): number {
   const n = Number(raw);
@@ -97,52 +97,62 @@ export async function getHistory(ctx: SupplyCtx, objectType: string, attributes:
 }
 
 /**
- * CC-R5. QueryRecords("REQ-1", "committed" | "rejected", "50", "") -> the business operations whose ref is REQ-1.
- * committed: rec~REQ-1~txId in key order; bookmark = the last txId examined.
- * rejected: rej~ scanned (it carries refHash, not ref) at most REJECTION_SCAN_LIMIT keys per call; bookmark = the
- * last operationId examined. Pages may hold fewer items than pageSize; null bookmark = done.
+ * CC-R5. Native read-only composite-key pagination, not an iterator that starts over at every bookmark.
+ * A page may be sparse or empty after scope/ref filtering; its continuation is still the peer's bookmark.
+ * The peer's range bookmarks (LevelDB on the team network) are full composite keys, encoded for transport.
+ * They must stay inside the queried prefix; scope/ref checks apply on every row, regardless of cursor.
  */
+function decodeRecordBookmark(token: string, prefix: string): string {
+  if (token === '') return '';
+  if (token.length > 512 || !/^[A-Za-z0-9_-]+$/.test(token)) throw new WqError('INVALID_INPUT', 'invalid record bookmark');
+  const key = Buffer.from(token, 'base64url').toString('utf8');
+  if (Buffer.from(key, 'utf8').toString('base64url') !== token || !key.startsWith(prefix) || !isIdentifier(splitLast(key)) || key !== prefix + splitLast(key) + '\u0000') {
+    throw new WqError('INVALID_INPUT', 'bookmark is outside the record range');
+  }
+  return key;
+}
+
 export async function queryRecords(ctx: SupplyCtx, ref: string, outcome: string, pageSize: string, bookmark: string): Promise<string> {
   if (!isIdentifier(ref)) throw new WqError('INVALID_INPUT', 'ref must be an identifier');
   if (outcome !== 'committed' && outcome !== 'rejected') throw new WqError('INVALID_INPUT', 'outcome must be committed or rejected');
-  if (bookmark !== '' && !isIdentifier(bookmark)) throw new WqError('INVALID_INPUT', 'bookmark must be empty or an identifier');
-  const size = pageSizeOf(pageSize);
+  const size = Math.min(pageSizeOf(pageSize), RECORD_SCAN_LIMIT);
   const caller = callerScope(ctx);
   const tx = new TxState(ctx.stub);
   const items: Record<string, unknown>[] = [];
-  let last: string | null = null; let more = false;
-
-  if (outcome === 'committed') {
-    const it = await ctx.stub.getStateByPartialCompositeKey('rec', [ref]);
-    try {
-      for (let r = await it.next(); !r.done && r.value; r = await it.next()) {
-        const txId = splitLast(r.value.key);
-        if (bookmark !== '' && txId <= bookmark) continue;
-        if (items.length >= size) { more = true; break; }
-        last = txId;
+  const committed = outcome === 'committed';
+  const type = committed ? 'rec' : 'rej';
+  const attrs = committed ? [ref] : [];
+  const prefix = ctx.stub.createCompositeKey(type, attrs);
+  const start = decodeRecordBookmark(bookmark, prefix);
+  const refHash = sha256(ref);
+  const { iterator: it, metadata } = await ctx.stub.getStateByPartialCompositeKeyWithPagination(type, attrs, size, start);
+  let scanned = 0; let last = '';
+  try {
+    for (let r = await it.next(); !r.done && r.value; r = await it.next()) {
+      if (++scanned > size || !r.value.key.startsWith(prefix) ||
+          r.value.key !== prefix + splitLast(r.value.key) + '\u0000' ||
+          (start && r.value.key < start)) throw new WqError('INVARIANT_VIOLATION', 'peer returned records outside the requested page');
+      if (last && r.value.key <= last) throw new WqError('INVARIANT_VIOLATION', 'peer returned unordered records');
+      last = r.value.key;
+      const id = splitLast(r.value.key);
+      if (committed) {
         const rec = parse(r.value.value) as { fn: string; operationId: string; actorId?: string; scope: OperationRecord['scope']; txTimestamp?: string } | null;
         if (!rec || !canReadOperation(caller, { scope: rec.scope } as OperationRecord)) continue;
-        items.push({ operationId: rec.operationId, fn: rec.fn, actorId: rec.actorId ?? null, outcome: 'Committed', rule: null, txId, txTimestamp: rec.txTimestamp ?? null });
-      }
-    } finally { await it.close(); }
-  } else {
-    const refHash = sha256(ref);
-    let scanned = 0;
-    const it = await ctx.stub.getStateByPartialCompositeKey('rej', []);
-    try {
-      for (let r = await it.next(); !r.done && r.value; r = await it.next()) {
-        const operationId = splitLast(r.value.key);
-        if (bookmark !== '' && operationId <= bookmark) continue;
-        if (scanned >= REJECTION_SCAN_LIMIT || items.length >= size) { more = true; break; }
-        scanned += 1; last = operationId;
+        items.push({ operationId: rec.operationId, fn: rec.fn, actorId: rec.actorId ?? null, outcome: 'Committed', rule: null, txId: id, txTimestamp: rec.txTimestamp ?? null });
+      } else {
         const rej = parse(r.value.value) as { fn: string; rule: string; refHash: string; actorId?: string; scope: OperationRecord['scope']; txId: string } | null;
         if (!rej || rej.refHash !== refHash || !canReadOperation(caller, { scope: rej.scope } as OperationRecord)) continue;
-        const op = await tx.get<OperationRecord>(opKey(tx, operationId));
-        items.push({ operationId, fn: rej.fn, actorId: rej.actorId ?? null, outcome: 'Rejected', rule: rej.rule, txId: rej.txId, txTimestamp: op?.txTimestamp ?? null });
+        const op = await tx.get<OperationRecord>(opKey(tx, id));
+        items.push({ operationId: id, fn: rej.fn, actorId: rej.actorId ?? null, outcome: 'Rejected', rule: rej.rule, txId: rej.txId, txTimestamp: op?.txTimestamp ?? null });
       }
-    } finally { await it.close(); }
+    }
+  } finally { await it.close(); }
+  // A continuation must advance inside the same range. Fail explicitly rather than silently truncating on an invalid peer response.
+  const next = metadata.bookmark;
+  if (next && (next <= (last || start) || !next.startsWith(prefix) || next !== prefix + splitLast(next) + '\u0000' || !isIdentifier(splitLast(next)))) {
+    throw new WqError('INVARIANT_VIOLATION', 'peer returned an invalid record continuation');
   }
-  return stableStringify({ kind: 'operations', ref, outcome, items, bookmark: more ? last : null });
+  return stableStringify({ kind: 'operations', ref, outcome, items, scanned, bookmark: next ? Buffer.from(next, 'utf8').toString('base64url') : null });
 }
 
 /** The last attribute of a composite key (\u0000type\u0000a\u0000b\u0000 -> b). */
