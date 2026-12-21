@@ -159,3 +159,7 @@ export function dispatchProblems(input: { qty: number; dispatchable: number; ser
   if (input.serialized) p.push(...parseSerials(input.serialsText, input.qty).problems);
   return p;
 }
+
+/** The ledger that answered Verify, named from the server's ledgerKind only (F-02). */
+export const ledgerName = (kind: VerifyResult['ledgerKind']) =>
+  kind === 'fabric' ? 'Read from: Hyperledger Fabric.' : kind === 'local' ? 'Read from: the local development ledger (not Hyperledger Fabric).' : 'Read from: the ledger (the server did not say which).';

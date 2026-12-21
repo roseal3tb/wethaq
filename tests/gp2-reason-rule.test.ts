@@ -5,7 +5,7 @@ import { settleProblems } from '../src/gp2/delivery';
 import { convertProblems } from '../src/gp2/forecasting';
 import { receiptProblems } from '../src/gp2/procurement';
 import { approvalProblems } from '../src/gp2/requests';
-import { ledgerName } from '../src/gp2/RequestPages';
+import { ledgerName } from '../src/gp2/requests';
 import { MIN_REASON_EVENT, RULES_REFRESH_MS, atLeastNote, counterText, minFromError, ofAtLeast, startRulesRefresh, tooShort } from '../src/gp2/reasonRule';
 
 describe('the shared rule', () => {

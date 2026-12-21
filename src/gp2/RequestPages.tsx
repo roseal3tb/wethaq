@@ -11,7 +11,7 @@ import { hasRole, useMinChars, usePortal } from './context';
 import { tooShort } from './reasonRule';
 import { OPEN_STATES, statusView, type ApiErrorBody, type Portal } from './operation';
 import {
-  cancelOptions, fmtDate, pendingLabel, progress, requestsApi, sevenStateSegments, statusLabel, useLoad,
+  cancelOptions, fmtDate, ledgerName, pendingLabel, progress, requestsApi, sevenStateSegments, statusLabel, useLoad,
   type RequestDetail, type RequestView, type TimelineEntry, type VerifyResult
 } from './requests';
 import { useOperation } from './useOperation';
@@ -56,9 +56,6 @@ export function Timeline({ items }: { items: TimelineEntry[] }) {
 }
 
 /** Verify (CC-R1 GetObject): reads the request's current state from the ledger the API is connected to, and compares the view and the stored texts with it. The answer says which ledger (F-02). Not the ledger history. */
-/** F-02: the ledger that answered, as the server reported it. */
-export const ledgerName = (kind: VerifyResult['ledgerKind']) =>
-  kind === 'fabric' ? 'Read from: Hyperledger Fabric.' : kind === 'local' ? 'Read from: the local development ledger (not Hyperledger Fabric).' : 'Read from: the ledger (the server did not say which).';
 
 export function VerifyPanel({ portal, requestId }: { portal: Portal; requestId: string }) {
   const [busy, setBusy] = useState(false);
