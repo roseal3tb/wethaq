@@ -17,12 +17,15 @@ import type { SupplyCtx } from './ctx';
 import { sha256, stableStringify } from './canonical';
 import { WqError } from './errors';
 import { authorize, callerScope, sameScope, type Grant, type Scope } from './identity';
-import { parseEnvelope, type Schema } from './schema';
+import { isIdentifier, parseEnvelope, type Schema } from './schema';
 import { DEFAULT_MAX_CLOCK_SKEW_S, parseInstant, txTimeMs } from './time';
 import { TxState, type LedgerChange } from './txstate';
 
 /** DBC-33: the attribution of an automatic shortfall need. No caller may act under this id (runWrite). */
 export const SYSTEM_ACTOR = 'system';
+const isSystemActor = (v: string) => v.toLowerCase() === SYSTEM_ACTOR;
+/** A recorded employee actor id: the actorId format, and never the system actor (any case). Accounts may since have left. */
+export const isEmployeeActorId = (v: unknown): v is string => isIdentifier(v) && !isSystemActor(v);
 
 export type Outcome = 'Committed' | 'Rejected' | 'Voided';
 
@@ -94,7 +97,7 @@ export async function runWrite<I>(ctx: SupplyCtx, spec: WriteSpec<I>, envelope: 
   authorize(scope, spec.grants, spec.fn);
   const { operationId, actorId } = input;
   // DBC-33: 'system' marks needs the chaincode raised itself; no caller may act under it (any letter case).
-  if (actorId.toLowerCase() === SYSTEM_ACTOR) throw new WqError('INVALID_INPUT', 'actorId may not be the system actor');
+  if (isSystemActor(actorId)) throw new WqError('INVALID_INPUT', 'actorId may not be the system actor');
   const { operationId: _omit, ...rest } = input as Record<string, unknown>;
   const payloadHash = sha256(stableStringify({ opType: spec.fn, input: rest }));
   const txId = ctx.stub.getTxID(); const now = txTimeMs(ctx);

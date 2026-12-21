@@ -16,7 +16,7 @@ export const CHECKPOINT = 'gp2-projector';
 const LOCK_ID = 7_141_201;   // pg advisory lock: one projector at a time (DBC-17)
 
 /** WethaqSupply key types. GP1's keys in the same namespace (plain shipment ids, record~, reqrecord~) are skipped. */
-const GP2_TYPES = new Set(['op', 'rej', 'rec', 'cfg', 'policy', 'quota', 'req', 'appseq', 'wait', 'stock', 'pn', 'pnsrc', 'po', 'pol', 'shp', 'rcv', 'dsc', 'ser']);
+const GP2_TYPES = new Set(['op', 'rej', 'rec', 'cfg', 'policy', 'quota', 'req', 'appseq', 'wait', 'stock', 'pn', 'pnsrc', 'pnorig', 'po', 'pol', 'shp', 'rcv', 'dsc', 'ser']);
 
 export function splitKey(key: string): { type: string; attributes: string[] } | null {
   if (!key.startsWith('\u0000') || !key.endsWith('\u0000')) return null;

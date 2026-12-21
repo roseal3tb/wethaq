@@ -271,6 +271,23 @@ describe('CC-24 ResolveDiscrepancy outbound (P4-03)', () => {
     expect(pn('PN-RE-1')).toMatchObject({ status: 'Approved', decidedBy: 'u-mgmt-2' });
   });
 
+  it('F-03 review: a different committed ResolveDiscrepancy by the same manager (Found, no need) is not the origin of the Reissue need', async () => {
+    await setup(10); await inTransit('R1', 10, 'SH-1', { delivered: true });
+    await ok(ids.receiverDS, 'ConfirmReceipt', receipt('SH-1', { a: 8, s: 2, final: true }));
+    const found = await ok(ids.management, 'ResolveDiscrepancy', { ...mg, discrepancyId: 'DS-1', resolution: 'Found', qty: 1, decisionHash: H('f') });
+    const reissue = await ok(ids.management, 'ResolveDiscrepancy', { ...mg, discrepancyId: 'DS-1', resolution: 'Reissue', qty: 1, needId: 'PN-RE-1', decisionHash: H('d') });
+    expect(read(key('pnorig', reissue.operationId))).toMatchObject({ needId: 'PN-RE-1', requestId: 'R1', fn: 'ResolveDiscrepancy' });
+    expect(read(key('pnorig', found.operationId))).toBeNull();                           // Found raised no need
+    const good = pn('PN-RE-1');
+    stub.committed.set(key('pn', 'PN-RE-1'), Buffer.from(JSON.stringify({ ...good, sourceOperationId: found.operationId })));
+    const before = state();
+    const out = await call(ids.management, 'DecidePurchaseNeed', { ...mg, needId: 'PN-RE-1', approve: true, decisionHash: H('ok') });
+    expect(out).toMatchObject({ outcome: 'Rejected', rule: 'INVALID_ATTRIBUTION' });
+    expect([...state().keys()].filter(k => before.get(k) !== state().get(k)).map(k => k.split('\u0000')[1]).sort()).toEqual(['op', 'rej']);
+    stub.committed.set(key('pn', 'PN-RE-1'), Buffer.from(JSON.stringify(good)));
+    expect((await ok(ids.management, 'DecidePurchaseNeed', { ...mg, needId: 'PN-RE-1', approve: true, decisionHash: H('ok') })).outcome).toBe('Committed');
+  });
+
   it('Reissue without stock raises a shortfall need for the rest (CT-24-7, FDP-07)', async () => {
     await setup(10); await inTransit('R1', 10, 'SH-1', { delivered: true });
     await ok(ids.receiverDS, 'ConfirmReceipt', receipt('SH-1', { a: 8, s: 2, final: true }));

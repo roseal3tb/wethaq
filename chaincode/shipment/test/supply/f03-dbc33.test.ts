@@ -151,6 +151,39 @@ describe('F-03 DBC-33: automatic shortfall needs', () => {
     expect(approved.outcome).toBe('Committed');
   });
 
+  it('review: the source operation must be the one that created this exact need (pnorig~ keyed by the operation)', async () => {
+    const r1 = await approveShortfall('R1', 2);
+    const r2 = await approveShortfall('R2', 3);                                               // same actor, another committed ApproveRequest
+    expect(read(key('pnorig', r1.operationId))).toEqual({ needId: 'PN-R1', requestId: 'R1', fn: 'ApproveRequest', txId: r1.txId });
+    await ok(ids.warehouse, 'RegisterOpeningStock', { ...wh, partId: 'SP-002', locationId: 'LOC-CW', onHand: 5, sourceHash: H('o2') });
+    await ok(ids.management, 'SetPolicy', { actorId: 'u-mgmt-1', unitId: 'LOC-DS', partId: 'SP-002', authorized: true, monthlyQuota: 1000, validFrom: '2026-01-01' });
+    await ok(ids.requesterDS, 'SubmitRequest', { actorId: 'u-req-1', requestId: 'R3', unitId: 'LOC-DS', partId: 'SP-002', requestedQty: 2, priority: 'Routine', reasonCode: 'RC', reasonHash: H('R3') });
+    const t = clock + 1;
+    const r3 = await ok(ids.management, 'ApproveRequest', { actorId: 'u-mgmt-1', requestId: 'R3', approvedQty: 2, approvedAt: iso(t), quotaMonth: month(t), repeatWarningRequired: false, repeatWarningAcknowledged: false, shortfallNeedId: 'PN-R3' });
+    expect(r3.result.unallocated).toBe(0); expect(read(key('pnorig', r3.operationId))).toBeNull();   // committed, created no need
+    const good = pn('PN-R1');
+    const reqR1 = req('R1');
+    const decideR1 = () => rejected(ids.management, 'DecidePurchaseNeed', { actorId: 'u-mgmt-1', needId: 'PN-R1', approve: true, decisionHash: H('ok') });
+    const cases: [string, () => void][] = [
+      ['a different committed ApproveRequest by the same actor', () => put(key('pn', 'PN-R1'), { ...good, sourceOperationId: r2.operationId })],
+      ['a committed source operation that created no shortage need', () => put(key('pn', 'PN-R1'), { ...good, sourceOperationId: r3.operationId })],
+      ['the need names another request', () => put(key('pn', 'PN-R1'), { ...good, requestId: 'R2' })],
+      ['the request does not list the need', () => put(key('req', 'R1'), { ...reqR1, shortfallNeedIds: [] })],
+      ['the origin record names another transaction', () => put(key('pnorig', r1.operationId), { needId: 'PN-R1', requestId: 'R1', fn: 'ApproveRequest', txId: r2.txId })],
+      ['the origin record names another need', () => put(key('pnorig', r1.operationId), { needId: 'PN-R2', requestId: 'R1', fn: 'ApproveRequest', txId: r1.txId })],
+      ['triggeredBy is the reserved system actor', () => put(key('pn', 'PN-R1'), { ...good, triggeredBy: 'System' })],
+      ['sourceOperationId is malformed', () => put(key('pn', 'PN-R1'), { ...good, sourceOperationId: 'op 1!' })]
+    ];
+    const origin = read(key('pnorig', r1.operationId));
+    for (const [label, apply] of cases) {
+      apply();
+      expect((await decideR1()).rule, label).toBe('INVALID_ATTRIBUTION');
+      put(key('pn', 'PN-R1'), good); put(key('req', 'R1'), reqR1); put(key('pnorig', r1.operationId), origin);   // restore
+    }
+    expect((await decide('PN-R1', 'u-mgmt-1')).outcome).toBe('Committed');
+    expect((await decide('PN-R2', 'u-mgmt-1')).outcome).toBe('Committed');                     // R2's own need is fine
+  });
+
   it('8. no caller can send raisedBy or triggeredBy (CC-06, CC-13, CC-24): INVALID_INPUT, nothing written', async () => {
     await ok(ids.requesterDS, 'SubmitRequest', { actorId: 'u-req-1', requestId: 'R1', unitId: 'LOC-DS', partId: 'SP-001', requestedQty: 2, priority: 'Routine', reasonCode: 'RC', reasonHash: H('R1') });
     const t = clock + 1;
@@ -257,6 +290,21 @@ describe('F-03 CC-15: who approved a need does not issue its purchase order (FDP
   it('an approved need with no recorded decider is refused as INVALID_ATTRIBUTION (missing attribution is never treated as different)', async () => {
     legacyNeed('PN-OLD', 'Approved');
     expect((await rejected(ids.procurement, 'IssuePurchaseOrder', { actorId: 'u-proc-1', poId: 'PO-1', supplierId: 'SUP-1', partId: 'SP-001', needs: [{ needId: 'PN-OLD', qty: 2 }], expectedDate: '2026-12-30' })).rule).toBe('INVALID_ATTRIBUTION');
+  });
+
+  it('review: decidedBy that is missing, empty, malformed or the system actor rejects the whole order; a historical user id is accepted', async () => {
+    await approveShortfall('R1', 2); await decide('PN-R1', 'u-mgmt-1');                       // a valid need in the same order
+    for (const bad of [undefined, '', 'system', 'System', 'SYSTEM', 'bad id!', 42, 'x'.repeat(65), { id: 'u-mgmt-1' }]) {
+      legacyNeed('PN-OLD', 'Approved');
+      const rec = pn('PN-OLD'); put(key('pn', 'PN-OLD'), bad === undefined ? rec : { ...rec, decidedBy: bad });
+      const before = [pn('PN-R1'), pn('PN-OLD'), stock()];
+      const out = await rejected(ids.procurement, 'IssuePurchaseOrder', { actorId: 'u-proc-1', poId: `PO-${String(bad).slice(0, 8).replace(/[^A-Za-z0-9]/g, '_')}`, supplierId: 'SUP-1', partId: 'SP-001',
+        needs: [{ needId: 'PN-R1', qty: 2 }, { needId: 'PN-OLD', qty: 2 }], expectedDate: '2026-12-30' });
+      expect(out, JSON.stringify(bad)).toMatchObject({ rule: 'INVALID_ATTRIBUTION', detail: { needId: 'PN-OLD' } });
+      expect([pn('PN-R1'), pn('PN-OLD'), stock()]).toEqual(before);
+    }
+    legacyNeed('PN-OLD', 'Approved', 'u-mgmt-1', 'u-retired-2019');                            // an account that may no longer exist
+    expect((await issueAs('u-proc-1', 'PO-OK', [{ needId: 'PN-R1', qty: 2 }, { needId: 'PN-OLD', qty: 2 }])).outcome).toBe('Committed');
   });
 
   it('replay of a rejected order returns the recorded rejection; the same order by another actor id is ACCESS_DENIED', async () => {

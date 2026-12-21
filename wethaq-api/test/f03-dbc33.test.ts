@@ -122,6 +122,9 @@ describe('F-03 13. A–Z with one Management account and a separate Procurement 
     expect(row).toMatchObject({ raised_by: 'system', triggered_by: mgtId, decided_by: mgtId });
     const approval = (await db.query<{ operation_id: string }>(`SELECT operation_id FROM operations WHERE kind = 'ApproveRequest' AND ref_id = $1 AND state = 'committed'`, [requestId])).rows[0];
     expect(row.source_operation_id).toBe(approval.operation_id);
+    // F-03 review: the approval's own origin record names this exact need (kept in ledger_state, so rebuild compares it)
+    const origin = (await db.query<{ value: { needId: string; requestId: string; fn: string } }>(`SELECT value FROM ledger_state WHERE object_type = 'pnorig' AND attributes = ARRAY[$1]`, [approval.operation_id])).rows[0];
+    expect(origin.value).toMatchObject({ needId, requestId, fn: 'ApproveRequest' });
   });
 });
 

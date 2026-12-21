@@ -68,6 +68,9 @@ export interface NeedRecord {
    *  the employee whose operation raised it, and that operation. Absent on needs raised before this rule (legacy). */
   triggeredBy?: string; sourceOperationId?: string;
 }
+/** pnorig~operationId: written by CC-06 / CC-24 Reissue in the transaction that raises a system shortfall need, keyed
+ *  by that operation, so the operation provably names the exact need it created (F-03 review). */
+export interface NeedOriginRecord { needId: string; requestId: string; fn: 'ApproveRequest' | 'ResolveDiscrepancy'; txId: string }
 export { SYSTEM_ACTOR } from './operation';
 /** The operations that may raise an automatic shortfall need (FDP-03). */
 export const SHORTFALL_SOURCES = ['ApproveRequest', 'ResolveDiscrepancy'] as const;
@@ -140,6 +143,7 @@ export const keys = {
   ser: (tx: TxState, part: string, sid: string) => tx.key('ser', [part, sid]),
   shp: (tx: TxState, id: string) => tx.key('shp', [id]),
   pnsrc: (tx: TxState, alertId: string) => tx.key('pnsrc', [alertId]),
+  pnorig: (tx: TxState, operationId: string) => tx.key('pnorig', [operationId]),
   po: (tx: TxState, id: string) => tx.key('po', [id]),
   pol: (tx: TxState, poId: string, needId: string) => tx.key('pol', [poId, needId]),
   rcv: (tx: TxState, shipmentId: string, receiptNo: number) => tx.key('rcv', [shipmentId, String(receiptNo).padStart(6, '0')]),

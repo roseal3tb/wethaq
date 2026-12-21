@@ -19,6 +19,8 @@ export type Field =
 export type Schema = Record<string, Field>;
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
+/** True for a well-formed identifier (the format every actorId, operationId and object id has). */
+export const isIdentifier = (v: unknown): v is string => typeof v === 'string' && ID.test(v);
 const HASH = /^[0-9a-f]{64}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** A real calendar date (rejects 2026-02-30 and 2026-13-01). */
