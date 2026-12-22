@@ -6,9 +6,18 @@ Fabric identity. A forecast never approves or orders anything; the Alert Evaluat
 
 Each pass:
   1. If no monthly run exists for the last complete month (Asia/Riyadh), queue one (FR-AI-01, monthly).
-  2. Claim the oldest queued run (FOR UPDATE SKIP LOCKED), mark it running.
-  3. Read the inputs, run the model, insert forecast_values, mark the run succeeded with its sha256 (NFR-05),
-     or failed with the error.
+  2. Recover runs whose worker ended (see below).
+  3. Claim the oldest queued run (FOR UPDATE SKIP LOCKED), take its ownership lock, mark it running.
+  4. Read the inputs, run the model, insert forecast_values, mark the run succeeded with its sha256 (NFR-05),
+     or failed with the error; then release the ownership lock.
+
+Ownership and recovery (no timeout). The worker that claims a run holds a session-level PostgreSQL advisory lock
+on it for as long as it works on it. PostgreSQL releases that lock when the worker's connection ends, including when
+the process is killed. A run that is 'running' and whose lock can be taken therefore has no live worker: recovery
+marks it failed (the error says so, with the recovering worker), which frees the single active-run slot; the
+monthly run is queued again on the next pass, and a manual run can be requested again. A run whose worker is alive,
+however slow, keeps its lock and is never touched. The values and the final state are written in one transaction,
+so a recovered run never has partial values. Needs a direct (session) connection, not a transaction-pooling proxy.
 
 Cutoff (the last month of demand used): a monthly run uses the last complete month; a manual run (POST
 /ops/forecasts/runs) uses the current month to date, so a run asked for today reflects today's approvals.
@@ -26,6 +35,7 @@ import json
 import logging
 import os
 import signal
+import socket
 import sys
 import time
 from zoneinfo import ZoneInfo
@@ -36,6 +46,47 @@ from .model import MODEL_VERSION, Params, digest, forecast, month_add
 
 RIYADH = ZoneInfo("Asia/Riyadh")
 log = logging.getLogger("wethaq-forecast")
+LOCK_NS = 0x57514652                     # advisory-lock namespace for forecast runs ('WQFR')
+RECOVERED = "recovered: the worker that claimed this run ended before finishing"
+
+
+def worker_id(conn) -> str:
+    with conn.cursor() as cur:
+        cur.execute("SELECT pg_backend_pid()")
+        pid = cur.fetchone()[0]
+    return f"{socket.gethostname()}:{os.getpid()}:pg{pid}"[:120]
+
+
+def _try_lock(cur, run_id: str) -> bool:
+    cur.execute("SELECT pg_try_advisory_lock(%s, hashtext(%s))", (LOCK_NS, run_id))
+    return bool(cur.fetchone()[0])
+
+
+def _unlock(conn, run_id: str) -> None:
+    with conn.cursor() as cur:
+        cur.execute("SELECT pg_advisory_unlock(%s, hashtext(%s))", (LOCK_NS, run_id))
+    conn.commit()
+
+
+def recover_stale(conn) -> list[str]:
+    """Marks failed every running run that no live worker owns (its advisory lock is free). Returns their ids."""
+    recovered = []
+    me = worker_id(conn)
+    with conn.cursor() as cur:
+        cur.execute("SELECT run_id FROM forecast_runs WHERE state = 'running' ORDER BY run_id FOR UPDATE SKIP LOCKED")
+        for (run_id,) in cur.fetchall():
+            if not _try_lock(cur, run_id):
+                continue                                     # a live worker holds it: leave it alone
+            try:
+                cur.execute("""UPDATE forecast_runs SET state = 'failed', finished_at = now(), error = %s
+                               WHERE run_id = %s AND state = 'running'""", (f"{RECOVERED} (recovered by {me})", run_id))
+                recovered.append(run_id)
+            finally:
+                cur.execute("SELECT pg_advisory_unlock(%s, hashtext(%s))", (LOCK_NS, run_id))
+    conn.commit()
+    for run_id in recovered:
+        log.warning("run %s %s", run_id, RECOVERED)
+    return recovered
 
 
 def current_month(now: dt.datetime | None = None) -> str:
@@ -83,14 +134,22 @@ def ensure_monthly(conn, now: dt.datetime | None = None) -> str | None:
 
 
 def claim(conn) -> tuple[str, str, str | None] | None:
+    """Claims the oldest queued run. The ownership lock is taken before 'running' is committed, so no other worker
+    can ever see this run running without its owner's lock."""
+    me = worker_id(conn)
     with conn.cursor() as cur:
         cur.execute("""SELECT run_id, trigger, data_cutoff FROM forecast_runs WHERE state = 'queued'
                         ORDER BY requested_at, run_id LIMIT 1 FOR UPDATE SKIP LOCKED""")
         row = cur.fetchone()
         if not row:
             conn.rollback(); return None
-        cur.execute("UPDATE forecast_runs SET state = 'running', started_at = now() WHERE run_id = %s", (row[0],))
-    conn.commit()
+        if not _try_lock(cur, row[0]):                      # held by a session that has not let go: skip this pass
+            conn.rollback(); return None
+        cur.execute("UPDATE forecast_runs SET state = 'running', started_at = now(), claimed_by = %s WHERE run_id = %s", (me, row[0]))
+    try:
+        conn.commit()
+    except Exception:
+        conn.rollback(); _unlock(conn, row[0]); raise
     return row[0], row[1], row[2]
 
 
@@ -117,22 +176,27 @@ def execute(conn, run_id: str, trigger: str, cutoff: str | None, now: dt.datetim
                             [(run_id, r["part_id"], r["month"], r["method"], r["regime"], f'{r["value"]:.4f}', f'{r["lower"]:.4f}',
                               f'{r["upper"]:.4f}', r["history_months"], None if r["alpha"] is None else f'{r["alpha"]:.4f}') for r in rows])
             cur.execute("""UPDATE forecast_runs SET state = 'succeeded', finished_at = now(), data_cutoff = %s, code_version = %s,
-                                  params = %s, sha256 = %s, error = NULL WHERE run_id = %s""",
+                                  params = %s, sha256 = %s, error = NULL WHERE run_id = %s AND state = 'running'""",
                         (cutoff, MODEL_VERSION, json.dumps(params.as_dict(), sort_keys=True), sha, run_id))
+            if cur.rowcount != 1:
+                raise RuntimeError(f"run {run_id} is no longer running; its values were not kept")
         conn.commit()
         log.info("run %s succeeded: cutoff %s, %d parts, %d rows, sha256 %s", run_id, cutoff, len({r['part_id'] for r in rows}), len(rows), sha)
         return "succeeded"
     except Exception as e:                                   # a failed run is recorded, never left running
         conn.rollback()
         with conn.cursor() as cur:
-            cur.execute("UPDATE forecast_runs SET state = 'failed', finished_at = now(), error = %s WHERE run_id = %s", (str(e)[:500], run_id))
+            cur.execute("UPDATE forecast_runs SET state = 'failed', finished_at = now(), error = %s WHERE run_id = %s AND state = 'running'", (str(e)[:500], run_id))
         conn.commit()
         log.error("run %s failed: %s", run_id, e)
         return "failed"
+    finally:
+        _unlock(conn, run_id)
 
 
 def run_pass(conn, monthly: bool = True) -> list[tuple[str, str]]:
     done = []
+    recover_stale(conn)
     if monthly:
         ensure_monthly(conn)
     while (job := claim(conn)) is not None:

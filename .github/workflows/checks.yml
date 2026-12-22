@@ -133,6 +133,13 @@ jobs:
           grep -q "004_integrity.sql" migrate1.txt
           npm run migrate | tee migrate2.txt
           grep -q "up to date" migrate2.txt
+      - name: Forecast service ownership and crash recovery on PostgreSQL 16 (claim, kill, recover)
+        working-directory: forecast-service
+        env:
+          WETHAQ_FORECAST_TEST_DATABASE_URL: postgres://wethaq:wethaq@127.0.0.1:5432/wethaq
+        run: |
+          python3 -m pip install --quiet -r requirements.txt
+          python3 -m unittest tests.test_recovery -v
       - name: Seed through the local development ledger
         working-directory: wethaq-api
         run: npm run seed
