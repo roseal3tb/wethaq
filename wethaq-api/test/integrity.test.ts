@@ -43,7 +43,7 @@ describe('migrations', () => {
   it('records every migration once', async () => {
     const names = (await db.query<{ name: string }>('SELECT name FROM schema_migrations ORDER BY name')).rows.map(r => r.name);
     expect(names).toEqual(['001_init.sql', '002_password_policy.sql', '003_ledger_sync.sql', '004_integrity.sql', '005_sessions.sql', '006_cancel_partial_return.sql', '007_supply_requests.sql', '008_unit_authorizations.sql',
-      '009_portals_roles.sql', '010_operations_sync.sql', '011_db_roles.sql', '012_requests_policy_stock.sql', '013_fulfilment_shipments.sql', '014_procurement_supplier.sql', '015_delivery_receipt.sql', '016_forecasting.sql', '017_admin_users.sql', '018_need_attribution.sql', '019_forecast_run_owner.sql']);
+      '009_portals_roles.sql', '010_operations_sync.sql', '011_db_roles.sql', '012_requests_policy_stock.sql', '013_fulfilment_shipments.sql', '014_procurement_supplier.sql', '015_delivery_receipt.sql', '016_forecasting.sql', '017_admin_users.sql', '018_need_attribution.sql', '019_forecast_run_owner.sql', '020_manual_estimates.sql']);
   });
 });
 

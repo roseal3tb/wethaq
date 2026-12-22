@@ -26,7 +26,7 @@ from dataclasses import dataclass
 SMOOTHING = 0.1          # SES / SBA constant, the same as the evaluated baselines (analysis/scripts/forecast.py)
 ADI_CUTOFF = 1.32        # Syntetos-Boylan: intermittent or lumpy at or above this average inter-demand interval
 Z90 = 1.645              # two-sided 90 % band
-MODEL_VERSION = "wethaq-forecast 1.1"
+MODEL_VERSION = "wethaq-forecast 1.2"
 
 
 @dataclass(frozen=True)
@@ -113,8 +113,11 @@ def r4(x: float) -> float:
     return float(f"{x:.4f}")
 
 
-def forecast(demand: dict[str, dict[str, int]], parts: dict[str, str], cutoff: str, params: Params = Params()) -> list[dict]:
-    """demand: part -> {month: approved qty} (months <= cutoff are used); parts: part -> group key, the parts to forecast."""
+def forecast(demand: dict[str, dict[str, int]], parts: dict[str, str], cutoff: str, params: Params = Params(),
+             manual: dict[str, tuple[float, float, float]] | None = None) -> list[dict]:
+    """demand: part -> {month: approved qty} (months <= cutoff are used); parts: part -> group key, the parts to forecast.
+    manual: part -> (monthly value, lower, upper), the latest documented manual estimate (FR-AI-08). It is used only
+    for a part with no own history and no group to borrow from; a part with neither and no estimate gets no forecast."""
     # Every series starts at the first month with any approved demand (the start of the data), so months before a part's
     # first demand count as zeros, as in the evaluated baselines (analysis/scripts/forecast.py). k, the part's own
     # history, counts from its first demand and decides the regime.
@@ -153,8 +156,14 @@ def forecast(demand: dict[str, dict[str, int]], parts: dict[str, str], cutoff: s
             method = f"{m_own}+group" if grp else m_own; regime = "warm_up"
         elif grp:
             f, sd = grp; method = "group_mean"; regime = "cold_start"
+        elif manual and part in manual:
+            f, lo, up = (float(x) for x in manual[part])  # the stated range is kept as given, not recomputed
+            for h in range(1, params.horizon + 1):
+                rows.append({"part_id": part, "month": month_add(cutoff, h), "method": "manual_estimate", "regime": "cold_start", "value": r4(f),
+                             "lower": r4(min(lo, f)), "upper": r4(max(up, f)), "history_months": 0, "alpha": None})
+            continue
         else:
-            continue                                   # no forecast, never a zero (CR-17)
+            continue                                   # no forecast, never a zero (CR-17); a manual estimate is needed
         f = max(0.0, f)
         lower, upper = max(0.0, f - Z90 * sd), f + Z90 * sd
         for h in range(1, params.horizon + 1):

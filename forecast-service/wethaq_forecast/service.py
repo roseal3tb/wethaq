@@ -1,7 +1,7 @@
 """The Wethaq forecast service (Implementation Plan P5-01..P5-03; FDP-10; Database Design V1.2 §5.7 and §10.2).
 
 One loop, one connection, database role wq_forecast (BR-14): it may read approved_demand_monthly, part_lead_days,
-parts and app_settings, and write forecast_runs and forecast_values. Nothing else: no purchase table, no alert, no
+parts, app_settings and forecast_manual_estimates, and write forecast_runs and forecast_values. Nothing else: no purchase table, no alert, no
 Fabric identity. A forecast never approves or orders anything; the Alert Evaluator (API) and a person do the rest.
 
 Each pass:
@@ -160,7 +160,11 @@ def load_inputs(cur, cutoff: str):
     demand: dict[str, dict[str, int]] = {}
     for p, m, q in cur.fetchall():
         demand.setdefault(p, {})[m] = int(q)
-    return demand, parts
+    # FR-AI-08: the latest documented manual estimate of each part, for parts with no history and no group
+    cur.execute("""SELECT DISTINCT ON (part_id) part_id, monthly_qty, lower_qty, upper_qty FROM forecast_manual_estimates
+                   ORDER BY part_id, entered_at DESC, estimate_id DESC""")
+    manual = {p: (float(v), float(lo), float(up)) for p, v, lo, up in cur.fetchall() if p in parts}
+    return demand, parts, manual
 
 
 def execute(conn, run_id: str, trigger: str, cutoff: str | None, now: dt.datetime | None = None) -> str:
@@ -168,8 +172,8 @@ def execute(conn, run_id: str, trigger: str, cutoff: str | None, now: dt.datetim
     try:
         with conn.cursor() as cur:
             params = Params(warm_up_months=int(setting(cur, "warm_up_months", 6)), gamma=float(setting(cur, "warm_up_gamma", 1)))
-            demand, parts = load_inputs(cur, cutoff)
-            rows = forecast(demand, parts, cutoff, params)
+            demand, parts, manual = load_inputs(cur, cutoff)
+            rows = forecast(demand, parts, cutoff, params, manual)
             sha = digest(cutoff, params, rows)
             cur.executemany("""INSERT INTO forecast_values (run_id, part_id, month, method, regime, value, lower, upper, history_months, alpha)
                                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",

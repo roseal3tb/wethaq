@@ -57,7 +57,7 @@ const flat = (part: string, value: number, cutoff = '2026-12'): Row[] => Array.f
   const t = Number(cutoff.slice(0, 4)) * 12 + Number(cutoff.slice(5, 7)) + i; const month = `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`;
   return { part_id: part, month, method: 'SES', regime: 'established', value, lower: Math.max(0, value - 2), upper: value + 2, history_months: 8, alpha: null };
 });
-const sha = (cutoff: string, rows: Row[]) => createHash('sha256').update(canonicalRun({ data_cutoff: cutoff, code_version: 'wethaq-forecast 1.1', params: PARAMS },
+const sha = (cutoff: string, rows: Row[]) => createHash('sha256').update(canonicalRun({ data_cutoff: cutoff, code_version: 'wethaq-forecast 1.2', params: PARAMS },
   rows.map(r => ({ ...r, run_id: '', value: String(r.value), lower: String(r.lower), upper: String(r.upper), alpha: r.alpha === null ? null : String(r.alpha) })))).digest('hex');
 
 /** What forecast-service does with a claimed run (wethaq_forecast/service.py execute()). */
@@ -65,7 +65,7 @@ async function completeRun(runId: string, rows: Row[], cutoff = '2026-12') {
   await db.query("UPDATE forecast_runs SET state = 'running', started_at = now() WHERE run_id = $1", [runId]);
   for (const r of rows) await db.query(`INSERT INTO forecast_values (run_id, part_id, month, method, regime, value, lower, upper, history_months, alpha) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
     [runId, r.part_id, r.month, r.method, r.regime, r.value.toFixed(4), r.lower.toFixed(4), r.upper.toFixed(4), r.history_months, r.alpha === null ? null : r.alpha.toFixed(4)]);
-  await db.query(`UPDATE forecast_runs SET state = 'succeeded', finished_at = now(), data_cutoff = $2, code_version = 'wethaq-forecast 1.1', params = $3, sha256 = $4 WHERE run_id = $1`,
+  await db.query(`UPDATE forecast_runs SET state = 'succeeded', finished_at = now(), data_cutoff = $2, code_version = 'wethaq-forecast 1.2', params = $3, sha256 = $4 WHERE run_id = $1`,
     [runId, cutoff, JSON.stringify(PARAMS), sha(cutoff, rows)]);
 }
 async function newRun(rows: Row[]) {
@@ -105,7 +105,7 @@ describe('Forecast runs (FR-AI-01, API-AC-16) and the shared canonical form (NFR
     const rows: Row[] = [
       { part_id: 'SP-002', month: '2027-01', method: 'SES+group', regime: 'warm_up', value: 4, lower: 0, upper: 9.1234, history_months: 3, alpha: 0.5 },
       { part_id: 'SP-001', month: '2027-01', method: 'SES', regime: 'established', value: 12.5, lower: 3.25, upper: 21.75, history_months: 8, alpha: null }];
-    expect(sha('2026-12', rows)).toBe('4521e4420f332c15418ecc0e7c09d680c63801f13d17e53229412a435904bbc3');
+    expect(sha('2026-12', rows)).toBe('3f880fed10d0326013cb9e4f8d5ba48c6254235720735957bba94e1737db4586');
   });
 
   it('only Warehouse and Procurement queue a run; a second while one is active is 409 FORECAST_RUN_ACTIVE', async () => {
@@ -232,6 +232,8 @@ describe('BR-14 / P5-09: the forecast path cannot approve or order', () => {
     expect(await priv('forecast_runs', 'UPDATE')).toBe(true);
     expect(await priv('forecast_values', 'UPDATE')).toBe(false);
     expect(await priv('approved_demand_monthly', 'SELECT')).toBe(true);
+    expect(await priv('forecast_manual_estimates', 'SELECT')).toBe(true);
+    for (const p of ['INSERT', 'UPDATE', 'DELETE']) expect(await priv('forecast_manual_estimates', p), `${p} forecast_manual_estimates`).toBe(false);
   });
 
   it('no route under forecasts or alerts approves a need or issues an order', () => {
@@ -239,6 +241,56 @@ describe('BR-14 / P5-09: the forecast path cannot approve or order', () => {
     const walk = (stack: Layer[]): string[] => stack.flatMap(l => l.route ? Object.keys(l.route.methods).map(m => `${m.toUpperCase()} ${l.route!.path}`) : l.handle?.stack ? walk(l.handle.stack) : []);
     const routes = walk(((app as unknown as { _router?: { stack: Layer[] }; router?: { stack: Layer[] } })._router ?? (app as unknown as { router: { stack: Layer[] } }).router).stack);
     const forecast = routes.filter(r => /forecast|\/ops\/alerts/.test(r) && r.startsWith('POST'));
-    expect(forecast.sort()).toEqual(['POST /ops/alerts/:id/purchase-need', 'POST /ops/forecasts/runs']);
+    expect(forecast.sort()).toEqual(['POST /ops/alerts/:id/purchase-need', 'POST /ops/forecasts/manual-estimates', 'POST /ops/forecasts/runs']);
+  });
+});
+
+describe('FR-AI-08: a documented manual estimate for a part with no history and no group', () => {
+  const PART = 'SP-013';
+  const body = (over: object = {}) => ({ partId: PART, monthlyQty: 3, lower: 1, upper: 6, basis: 'Two new aircraft enter service; the fleet engineer expects about three a month', ...over });
+
+  it('the forecast list flags the part after a run without it, and only Warehouse or Procurement record an estimate', async () => {
+    expect((await put('mgt', `/ops/policies/LOC-DS/${PART}`, { authorized: true, monthlyQuota: 50, validFrom: '2026-01-01' })).status).toBe(200);
+    const run = await post('wh', '/ops/forecasts/runs', {});
+    expect(run.status).toBe(202);
+    await completeRun(run.body.runId, flat('SP-001', 4));
+    const item = (await get('proc', '/ops/forecasts')).body.items.find((i: { partId: string }) => i.partId === PART);
+    expect(item).toMatchObject({ forecastStatus: 'none', manualEstimateNeeded: true, manualEstimate: null, values: [] });   // never a zero (CR-17)
+    expect((await post('mgt', '/ops/forecasts/manual-estimates', body())).status).toBe(403);
+    expect((await post('aud', '/ops/forecasts/manual-estimates', body())).status).toBe(403);
+    expect((await post('unit', '/ops/forecasts/manual-estimates', body())).status).toBe(403);
+  });
+
+  it('refuses an estimate outside its range, without a documented basis, or for an unknown part', async () => {
+    const code = async (over: object) => { const r = await post('wh', '/ops/forecasts/manual-estimates', body(over)); return [r.status, r.body.error?.code]; };
+    expect(await code({ lower: 4 })).toEqual([400, 'VALIDATION_FAILED']);
+    expect(await code({ upper: 2 })).toEqual([400, 'VALIDATION_FAILED']);
+    expect(await code({ monthlyQty: -1 })).toEqual([400, 'VALIDATION_FAILED']);
+    expect(await code({ monthlyQty: '3' })).toEqual([400, 'VALIDATION_FAILED']);
+    expect(await code({ basis: 'a guess' })).toEqual([422, 'REASON_TOO_SHORT']);
+    expect(await code({ partId: 'SP-NONE' })).toEqual([404, 'NOT_FOUND']);
+  });
+
+  it('records the estimate append-only, audits it, shows the latest one and keeps the history', async () => {
+    const first = await post('wh', '/ops/forecasts/manual-estimates', body());
+    expect(first.status).toBe(201);
+    expect(first.body).toMatchObject({ partId: PART, monthlyQty: 3, lower: 1, upper: 6, enteredByName: expect.any(String), appliesFrom: 'the next forecast run' });
+    const second = await post('proc', '/ops/forecasts/manual-estimates', body({ monthlyQty: 4, upper: 8, basis: 'Revised after the maintenance plan: four a month, at most eight' }));
+    expect(second.status).toBe(201);
+    const item = (await get('aud', `/ops/forecasts?partId=${PART}`)).body.items[0];
+    expect(item.manualEstimate).toMatchObject({ estimateId: second.body.estimateId, monthlyQty: 4, upper: 8, enteredByName: 'Procurement One' });
+    const history = (await get('aud', `/ops/forecasts/manual-estimates?partId=${PART}`)).body.items;
+    expect(history.map((h: { estimateId: string }) => h.estimateId)).toEqual([second.body.estimateId, first.body.estimateId]);
+    await expect(db.query('UPDATE forecast_manual_estimates SET monthly_qty = 0')).rejects.toThrow(/append-only/);
+    await expect(db.query('DELETE FROM forecast_manual_estimates')).rejects.toThrow(/append-only/);
+    const logged = (await db.query<{ n: number }>("SELECT count(*)::int AS n FROM audit_log WHERE action = 'gp2.forecast.manual_estimate' AND target = $1", [PART])).rows[0].n;
+    expect(logged).toBe(2);
+  });
+
+  it('a part the model forecasts from its own history does not take a manual estimate (409)', async () => {
+    const withHistory = (await db.query<{ part_id: string }>('SELECT part_id FROM approved_demand_monthly WHERE approved_qty > 0 LIMIT 1')).rows[0]?.part_id;
+    expect(withHistory, 'an earlier test approved demand').toBeTruthy();
+    const r = await post('wh', '/ops/forecasts/manual-estimates', body({ partId: withHistory }));
+    expect(r.status).toBe(409); expect(r.body.error.code).toBe('MANUAL_ESTIMATE_NOT_NEEDED');
   });
 });
