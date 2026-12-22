@@ -33,3 +33,22 @@ touched; there is no timeout. The monthly run is queued again on the next pass; 
 `forecast_runs.claimed_by` (migration 019) records which worker had each run. Run the service on a direct PostgreSQL
 connection (session locks do not survive a transaction-pooling proxy). Before upgrading, stop workers of the previous
 version: their claims hold no lock. Integration tests: `tests/test_recovery.py` (needs WETHAQ_FORECAST_TEST_DATABASE_URL).
+
+## Upgrading (migrations 019 and 020, model 1.2)
+
+1. Stop every forecast worker. Check that no run is `running` (`SELECT run_id, state, claimed_by FROM forecast_runs WHERE state IN ('queued','running')`).
+2. Back up, then `npm run migrate` in `wethaq-api` (applies 019 `claimed_by` and 020 `forecast_manual_estimates`).
+3. Start the new worker. A new worker against a database without 020 fails its run with
+   `relation "forecast_manual_estimates" does not exist` (recorded as failed, nothing left running): migrate first.
+4. Never run old and new workers together: an old worker records no `claimed_by` and holds no lock.
+
+Recovery rules: only runs with a `claimed_by` are recovered automatically. A run left `running` by a pre-019 worker
+(no `claimed_by`) is logged and left for an operator, because a free lock proves nothing for it. After confirming no
+old worker is running:
+`UPDATE forecast_runs SET state = 'failed', finished_at = now(), error = 'operator: worker of an older version stopped' WHERE run_id = '<id>' AND state = 'running' AND claimed_by IS NULL;`
+
+Fencing: a worker finishes a run (succeeded or failed) only while `claimed_by` still names its own session
+(host:pid:backend pid), so a worker whose run was recovered or reassigned cannot write values or a final state.
+Keepalives: the service sets `tcp_keepalives_*` (30 s / 10 s / 3) for its session and `client_connection_check_interval`
+10 s, so PostgreSQL ends the backend of a worker that vanished without closing its connection after about a minute,
+and the run becomes recoverable on the next pass of any worker.

@@ -130,6 +130,45 @@ class RecoveryTest(unittest.TestCase):
         self.assertTrue(self.lock_free("FR-1999-900007"))
         self.assertEqual(svc.recover_stale(self.conn()), [])
 
+    def test_a_run_claimed_by_an_older_worker_is_left_for_an_operator(self):
+        self.queue("FR-1999-900009")
+        self.admin.execute("UPDATE forecast_runs SET state = 'running', started_at = now() WHERE run_id = 'FR-1999-900009'")  # pre-019 claim
+        self.assertEqual(svc.recover_stale(self.conn()), [])
+        self.assertEqual(self.state("FR-1999-900009")[0], "running")
+
+    def test_only_the_claiming_session_can_finish_a_run(self):          # fencing by claimed_by
+        self.queue("FR-1999-900010")
+        worker = self.conn(); job = svc.claim(worker)
+        self.admin.execute("UPDATE forecast_runs SET claimed_by = 'another-host:1:pg1' WHERE run_id = 'FR-1999-900010'")
+        self.assertEqual(svc.execute(worker, *job), "failed")
+        state, error, owner = self.state("FR-1999-900010")
+        self.assertEqual((state, error, owner), ("running", None, "another-host:1:pg1"))   # nothing written by the fenced worker
+        self.assertEqual(self.admin.execute("SELECT count(*) FROM forecast_values WHERE run_id = 'FR-1999-900010'").fetchone()[0], 0)
+
+    def test_two_workers_racing_for_one_queued_run_claim_it_once(self):
+        self.queue("FR-1999-900011")
+        a, b = self.conn(), self.conn()
+        got = []
+        threads = [threading.Thread(target=lambda c=c: got.append(svc.claim(c))) for c in (a, b)]
+        for t in threads: t.start()
+        for t in threads: t.join()
+        self.assertEqual(sorted(str(x and x[0]) for x in got), ["FR-1999-900011", "None"])
+
+    def test_connect_sets_server_side_keepalives(self):
+        c = svc.connect(URL, None); self.conns.append(c)
+        with c.cursor() as cur:
+            vals = {k: cur.execute(f"SHOW {k}").fetchone()[0] for k in svc.KEEPALIVE}
+        self.assertEqual(vals, {"tcp_keepalives_idle": "30", "tcp_keepalives_interval": "10", "tcp_keepalives_count": "3"})
+
+    def test_a_restarted_worker_finishes_the_queue_after_recovery(self):
+        self.queue("FR-1999-900012")
+        dead = self.conn(); svc.claim(dead); dead.close()                  # crash
+        restarted = self.conn()
+        self.assertEqual(svc.run_pass(restarted, monthly=False), [])       # recovers 012; nothing else queued
+        self.assertEqual(self.state("FR-1999-900012")[0], "failed")
+        self.queue("FR-1999-900013")
+        self.assertEqual(svc.run_pass(restarted, monthly=False), [("FR-1999-900013", "succeeded")])
+
     def test_a_recovered_monthly_run_is_queued_again(self):
         cutoff = svc.month_add(svc.current_month(), -1)
         if self.admin.execute("SELECT 1 FROM forecast_runs WHERE trigger = 'monthly' AND data_cutoff = %s AND state <> 'failed'", (cutoff,)).fetchone():

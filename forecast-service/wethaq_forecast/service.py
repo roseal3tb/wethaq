@@ -73,8 +73,13 @@ def recover_stale(conn) -> list[str]:
     recovered = []
     me = worker_id(conn)
     with conn.cursor() as cur:
-        cur.execute("SELECT run_id FROM forecast_runs WHERE state = 'running' ORDER BY run_id FOR UPDATE SKIP LOCKED")
-        for (run_id,) in cur.fetchall():
+        cur.execute("SELECT run_id, claimed_by FROM forecast_runs WHERE state = 'running' ORDER BY run_id FOR UPDATE SKIP LOCKED")
+        for run_id, owner in cur.fetchall():
+            if owner is None:
+                # Claimed by a worker older than migration 019, which holds no lock: a free lock proves nothing, so the
+                # run is left for an operator (forecast-service/README.md, "Upgrading").
+                log.warning("run %s is running without an owner record; not recovered automatically", run_id)
+                continue
             if not _try_lock(cur, run_id):
                 continue                                     # a live worker holds it: leave it alone
             try:
@@ -94,8 +99,20 @@ def current_month(now: dt.datetime | None = None) -> str:
     return f"{n.year:04d}-{n.month:02d}"
 
 
+KEEPALIVE = {"tcp_keepalives_idle": 30, "tcp_keepalives_interval": 10, "tcp_keepalives_count": 3}
+
+
 def connect(url: str, role: str | None) -> psycopg.Connection:
-    conn = psycopg.connect(url, autocommit=False)
+    """One direct session. Keepalives on both ends bound how long a vanished worker can keep its ownership lock: the
+    client side notices a dead server, and the server-side settings (per session, no superuser needed) make PostgreSQL
+    end the backend of a worker that disappeared without closing its socket, about 60 s later, which releases the
+    lock. client_connection_check_interval does the same while a query runs (PostgreSQL 14+)."""
+    conn = psycopg.connect(url, autocommit=False, keepalives=1, keepalives_idle=30, keepalives_interval=10, keepalives_count=3)
+    with conn.cursor() as cur:
+        for k, v in KEEPALIVE.items():
+            cur.execute(psycopg.sql.SQL("SET {} = {}").format(psycopg.sql.Identifier(k), psycopg.sql.Literal(v)))
+        cur.execute("SELECT set_config('client_connection_check_interval', '10s', false) WHERE current_setting('server_version_num')::int >= 140000")
+    conn.commit()
     if role:
         with conn.cursor() as cur:
             cur.execute(psycopg.sql.SQL("SET ROLE {}").format(psycopg.sql.Identifier(role)))
@@ -180,8 +197,8 @@ def execute(conn, run_id: str, trigger: str, cutoff: str | None, now: dt.datetim
                             [(run_id, r["part_id"], r["month"], r["method"], r["regime"], f'{r["value"]:.4f}', f'{r["lower"]:.4f}',
                               f'{r["upper"]:.4f}', r["history_months"], None if r["alpha"] is None else f'{r["alpha"]:.4f}') for r in rows])
             cur.execute("""UPDATE forecast_runs SET state = 'succeeded', finished_at = now(), data_cutoff = %s, code_version = %s,
-                                  params = %s, sha256 = %s, error = NULL WHERE run_id = %s AND state = 'running'""",
-                        (cutoff, MODEL_VERSION, json.dumps(params.as_dict(), sort_keys=True), sha, run_id))
+                                  params = %s, sha256 = %s, error = NULL WHERE run_id = %s AND state = 'running' AND claimed_by = %s""",
+                        (cutoff, MODEL_VERSION, json.dumps(params.as_dict(), sort_keys=True), sha, run_id, worker_id(conn)))
             if cur.rowcount != 1:
                 raise RuntimeError(f"run {run_id} is no longer running; its values were not kept")
         conn.commit()
@@ -190,7 +207,7 @@ def execute(conn, run_id: str, trigger: str, cutoff: str | None, now: dt.datetim
     except Exception as e:                                   # a failed run is recorded, never left running
         conn.rollback()
         with conn.cursor() as cur:
-            cur.execute("UPDATE forecast_runs SET state = 'failed', finished_at = now(), error = %s WHERE run_id = %s AND state = 'running'", (str(e)[:500], run_id))
+            cur.execute("UPDATE forecast_runs SET state = 'failed', finished_at = now(), error = %s WHERE run_id = %s AND state = 'running' AND claimed_by = %s", (str(e)[:500], run_id, worker_id(conn)))
         conn.commit()
         log.error("run %s failed: %s", run_id, e)
         return "failed"
