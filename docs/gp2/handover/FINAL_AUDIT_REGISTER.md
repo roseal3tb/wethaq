@@ -190,3 +190,24 @@ The ten observations in §6 stand. Two more concerns in the transcript are recor
 Distinctions kept: S1–S12 are the supervisor's questions (RE); D3, FIFO by sequence, BatchTimeout are team design
 decisions (DD); forecasting method choice is research evidence (SR); quotas, windows and approval levels are
 unvalidated domain assumptions (DOMAIN_VALIDATION_INSTRUMENT.md).
+
+## 14. Post-merge execution results and readiness verdict
+
+| Run | Result |
+|---|---|
+| `main` 436be86: *Wethaq quality checks* (dispatched) | 11/11 jobs success |
+| `main` 436be86: *Fabric integration (manual)* (dispatched, Docker test network on a GitHub runner) | success |
+| Branch: chaincode / frontend tests / type check / ESLint / build | 179/179 · 84/84 · ok · 0 errors · ok |
+| Branch: API suite | 319 passed, 9 skipped (need a live Fabric network) |
+| Branch: forecast service (PostgreSQL 16) | 25/25 (13 model, 12 recovery) |
+| Branch: browser `forecasting.spec` with fixture | 3/3 (was skipped) |
+| Disposable Fabric, merged chaincode: ledger history harness | 82/82 |
+| Disposable Fabric, merged chaincode: A–Z | 111 PASS, 0 FAIL |
+| Upgrade drill 018 → 020 on a populated copy | counts unchanged, failure/retry, start, sign-in, forecast, restore identical |
+| Remaining skipped tests | 9 API Fabric-integration tests (covered by the Fabric runs above, not by these tests) |
+
+**Verdict: Ready for human evaluation.** The implementation is merged, verified at every automated level and on a
+real (disposable) Fabric network with the merged chaincode, and the upgrade is rehearsed. Not "ready for final
+approval": the team network has not been upgraded (steps 4–8 of TEAM_EXECUTION_RUNBOOK), E-04 and E-06 have no
+results, D-01 is unanswered, the NFR-03 configuration decision is open, the report needs the university template
+and the pending results, and no stakeholder has accepted anything yet.
