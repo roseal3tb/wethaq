@@ -70,6 +70,15 @@ class Regimes(unittest.TestCase):
         self.assertEqual(by[("P1", "2027-01")]["method"], "SES")                  # own history comes first
         self.assertNotIn(("P4", "2027-01"), {(r["part_id"], r["month"]) for r in forecast(demand, GROUPS, "2026-12", Params(horizon=2))})
 
+    def test_manual_estimate_gives_way_when_history_or_a_group_appears(self):   # FR-AI-08 scenarios 7 and 8
+        manual = {"P4": (3.0, 1.0, 6.0)}
+        own = {(r["part_id"]): r for r in forecast({"P4": {"2026-12": 2}}, GROUPS, "2026-12", Params(horizon=1), manual)}
+        self.assertEqual((own["P4"]["regime"], own["P4"]["method"]), ("warm_up", "SES"))     # its own month of demand wins
+        groups = dict(GROUPS, P5="Smooth|Critical")
+        grp = {(r["part_id"]): r for r in forecast({"P5": {f"2026-{m:02d}": 4 for m in range(1, 13)}}, groups, "2026-12", Params(horizon=1), manual)}
+        self.assertEqual((grp["P4"]["regime"], grp["P4"]["method"]), ("cold_start", "group_mean"))   # a peer with history wins
+        self.assertAlmostEqual(grp["P4"]["value"], 4.0)
+
     def test_only_months_up_to_the_cutoff_are_used(self):
         a = forecast({"P1": {"2026-11": 3, "2026-12": 3, "2027-01": 90}}, {"P1": "g"}, "2026-12", Params(horizon=1))
         b = forecast({"P1": {"2026-11": 3, "2026-12": 3}}, {"P1": "g"}, "2026-12", Params(horizon=1))
