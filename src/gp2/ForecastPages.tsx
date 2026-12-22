@@ -66,9 +66,10 @@ export function Forecasts() {
         {startError && <ErrorBanner status={startError.status} body={startError.body} />}
       </section>
       <section className="gp2-panel" aria-labelledby="parts-title"><h2 id="parts-title">By part</h2>
+        <p className="gp2-muted">Ranges are heuristic estimates of uncertainty, not validated 90% prediction intervals.</p>
         {!data.data ? <Loading /> : data.data.items.length === 0 ? <p className="gp2-empty">No part may be requested yet, so there is nothing to forecast.</p> : (
           <TableRegion label="Forecast per part table"><table className="gp2-table" data-testid="forecasts-table"><caption className="gp2-sr">Forecast per part</caption>
-            <thead><tr><th scope="col">Part</th><th scope="col">Status</th><th scope="col">Basis</th><th scope="col">Next month</th><th scope="col">90% range</th><th scope="col">Lead time</th></tr></thead>
+            <thead><tr><th scope="col">Part</th><th scope="col">Status</th><th scope="col">Basis</th><th scope="col">Next month</th><th scope="col">Estimated range</th><th scope="col">Lead time</th></tr></thead>
             <tbody>{data.data.items.map(p => {
               const v = p.values[0];
               return <tr key={p.partId}><td>{p.partId} · {p.name}</td><td><ForecastStatusBadge status={p.forecastStatus} /></td>

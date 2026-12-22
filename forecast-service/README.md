@@ -22,3 +22,8 @@ python3 -m unittest discover -s tests                                   # model 
 
 `FORECAST_DB_ROLE` (default `wq_forecast`) is the role the service switches to after connecting; the login
 role must be a member of it.
+
+## Operational limitations
+
+The range uses a normal-style multiplier of 1.645 on estimated residual or group spread; empirical 90% coverage has not been established.
+A worker interrupted after claiming a run can leave it running and block new runs. Recovery requires confirming that no worker is executing the run before an authorized database operator intervenes. Do not reset an active job blindly. Automated crash recovery remains open.

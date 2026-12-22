@@ -189,7 +189,7 @@ export function NewRequest() {
   const requestId = run.operation?.ref?.id ?? (run.operation?.result?.requestId as string | undefined);
   return (
     <>
-      <div className="gp2-title"><h1>New request</h1><p className="gp2-muted">Only parts authorized for your unit are listed. Every rule is checked again on the ledger.</p></div>
+      <div className="gp2-title"><h1>New request</h1><p className="gp2-muted">Only parts authorized for your unit are listed. The smart contract checks the authorization again when you submit, and the monthly quota when the request is approved.</p></div>
       {(catalog.error || codes.error) && <ErrorBanner status={(catalog.error ?? codes.error)!.status} body={(catalog.error ?? codes.error)!.body} />}
       <section className="gp2-panel">
         <form className="gp2-form" onSubmit={submit} aria-label="New request">
