@@ -355,3 +355,251 @@ should be taken from the release build after the post-merge changes (Appendix E 
 - **Forecast run ownership.** Advisory-lock ownership with fencing by `claimed_by` and server-side keepalives
   (§5.4); runs claimed by workers older than migration 019 are left for an operator.
 - **Manual estimates are append-only.** Revisions add rows; the latest applies; the history and the author remain.
+
+---
+
+## 7. Testing and Evaluation
+
+### 7.1 Testing strategy
+Testing is layered, and each layer answers a different question. *Unit and property tests* of the chaincode (179
+tests, including seeded random sequences that check every invariant after each step) show that the rules hold in the
+contract code. *API tests* (317 tests, in-process PostgreSQL with the same chaincode run in-process as a local ledger)
+show that routes, roles, scope, idempotency and projections behave. *Forecasting tests* cover the model and, against a
+real PostgreSQL, the ownership and crash-recovery protocol. *Browser tests* (Playwright on three viewports, with
+axe-core accessibility scans in light and dark themes) exercise the portals. *Integration runs on Fabric* (a full
+A-to-Z scenario, the ledger-history checks, performance runs) show that the same behaviour holds when every write is
+endorsed, ordered and validated by a real Fabric network. Passing an inner layer is not evidence for an outer one:
+a local-ledger API test does not show that Fabric validation succeeds, and none of the automated layers replaces
+usability sessions with people.
+
+### 7.2 Functional verification
+| Evidence | Environment | Result |
+|---|---|---|
+| Chaincode tests | Node, source at `main` | 179/179 |
+| API tests | PGlite + local ledger | 317 passed, 9 skipped (the skipped tests need a Fabric network) |
+| Forecast service tests | PostgreSQL 16 | 25 (model 13, recovery 12) |
+| Browser end-to-end (CI) | Chromium, mobile/tablet/desktop | all jobs passed on the merged head |
+| GP2 browser specs with fixtures | scratch install | forecasting 3/3, manual estimate 1/1, accessibility specs passed |
+| Ledger history (F-02) | disposable Fabric 2.5.12, D3, chaincode from `main` | 82/82 checks |
+| A-to-Z scenario on Fabric | disposable Fabric 2.5.12, D3, chaincode from `main` | see §7.3 |
+| Unauthorised calls (historical) | Fabric / API | 204/204 chaincode calls and 581/581 API calls refused |
+| Tampering (historical) | Fabric + PostgreSQL | 7/7 tampering cases detected; 0 violations over 2,349 blocks |
+
+### 7.3 End-to-end scenario on Fabric
+The A-to-Z script (`evaluation/gf/gf-az.mjs`) drives the scenario S0–S15 of the implementation plan through the API on
+a Fabric network and checks every invariant after each step: request, separation of duties (including a direct
+chaincode call with a forged actor, recorded as SOD_VIOLATION), approval with partial reservation, repeat warning,
+dispatch and receipt by serial, need approval, purchase order, supplier shipment with damage and replacement,
+FIFO allocation, discrepancy resolution, settlement, forecasting and alert conversion, and the auditor's ledger read.
+On 23 December 2026 the script ran on a disposable Fabric 2.5.12 network (one orderer, peer0.org1 and peer0.org2,
+LevelDB with history, D3 endorsement) with the chaincode built from `main` after the PR #53 merge: **111 PASS, 0 FAIL**
+(`docs/gp2/evidence/postmerge-2026-12-23/nfr03/az-100ms.log`). An earlier run on the same day failed two checks
+because the script still expected the pre-F-03 rule (a second manager approving a system need); the script was
+updated to accept the DBC-33 outcome, and that failed run is kept as evidence. The team's own network has not yet
+been upgraded to this chaincode **[PENDING]**.
+
+### 7.4 Performance (NFR-03)
+**Target.** Write latency (from the request until the operation is committed on the ledger and applied to the
+projection) p95 ≤ 2,000 ms, measured with at least 100 sequential operations per main write type and with 10
+concurrent operations; read p95 ≤ 500 ms.
+
+**Historical results (team-like environment, Docker test network, BatchTimeout 500 ms).** Sequential writes: p95
+581–688 ms for every type. Ten concurrent SubmitRequest (independent keys): p95 286 ms. Ten concurrent writes on one
+stock key (ApproveRequest, DispatchShipment, ConfirmReceipt, ReceiveSupply): p95 5.16–5.28 s. Reads p95 ≤ 41 ms.
+
+**Cause.** In the ReceiveSupply run, 100 operations needed 550 attempts, of which 450 failed the MVCC check, and the 100
+valid writes landed in 100 different blocks. Every write that changes a part's stock reads and writes the same key;
+when ten such transactions are endorsed against the same version, only the first one in a block can be valid, and the
+others are retried against the next version. The k-th of ten concurrent writes therefore commits on its k-th attempt
+(1 + 2 + … + 10 = 55 attempts per group of ten), and its latency is roughly k block intervals. With a single batch
+timeout of 500 ms, ten intervals are about 5 s, which matches the measured p95.
+
+**Controlled experiment.** To test this explanation and look for a remedy that keeps the design's guarantees, we ran
+the same workload (30 sequential approvals, then 10 rounds of 10 concurrent approvals on one stock key) on a
+disposable Fabric 2.5.12 network with the merged chaincode, the same D3 endorsement policy and a fresh channel for each
+configuration, varying only the orderer's `BatchTimeout` (`evaluation/gf/nfr03-batch-experiment.mjs`;
+two-CPU host, all components on one machine).
+
+| BatchTimeout | Sequential p95 (n = 30) | Concurrent p50 / p95 / max (n = 100) | Throughput (tx/s) | Attempts / MVCC conflicts / blocks | Correct |
+|---|---|---|---|---|---|
+| 1,000 ms | 1,115 | 4,944 / 10,083 / 10,281 | 0.99 | 550 / 450 / 100 | yes |
+| 500 ms (as the team network) | 602 | 2,845 / **5,522** / 5,652 | 1.81 | 550 / 450 / 100 | yes |
+| 200 ms | 305 | 1,714 / 2,820 / 3,164 | 3.52 | 550 / 450 / 100 | yes |
+| 100 ms (run 1) | 214 | 1,176 / **1,942** / 2,234 | 5.23 | 529 / 429 / 100 | yes |
+| 100 ms (runs 2–4, one channel) | 190–196 | 1,006–1,129 / **1,686–1,819** / 1,835–2,046 | 5.49–5.95 | 532–543 / 432–443 / 100 | yes |
+
+"Correct" means that after every run the reserved quantity equalled the approved quantity and never exceeded stock on
+hand: no double allocation under any configuration.
+
+The results confirm the explanation: the conflict pattern (≈ 450 MVCC conflicts and one valid write per block for
+100 operations) does not change with the batch timeout, and latency scales with it. At 500 ms the concurrent p95
+(5.5 s) reproduces the historical failure; at 100 ms it falls to 1.7–1.9 s in four runs, within the 2 s target, while
+sequential writes drop to about 0.2 s and throughput rises about threefold. Nothing in the chaincode, the endorsement
+policy or the consistency rules was changed.
+
+Two limits apply. First, these runs measured one write type (ApproveRequest) on a two-CPU host with all components on
+one machine; the other hot-key types share the same mechanism but were not re-measured at 100 ms. Second, a shorter
+batch timeout creates more, smaller blocks (here one per write) and more orderer and peer work per transaction; at
+higher load or on slower disks the margin below 2 s may disappear. Changing the team network's channel configuration
+is a deployment decision that needs approval and a re-measurement on that network (runbook step 9). Until then NFR-03
+is **met on the disposable network at BatchTimeout 100 ms and not met at the team's 500 ms**.
+
+### 7.5 Blockchain versus a centralized baseline (E-08)
+Baseline C runs the same API and the same rules with the ledger kept as tables in the same PostgreSQL database
+(no Fabric, no endorsement, no orderer). Under the same workload it is much faster (sequential write p95 61–71 ms
+against 581–610 ms; concurrent approval on one key 334 ms against 5,284 ms). Under the insider threat model — an
+administrator of the central database — both designs detect an edit of the projection alone, because both can rebuild
+the projection from their block records. Only the Fabric design detects a *consistent* rewrite of history (blocks,
+state and projection altered together), because the blocks also live on the peers of two organisations and any new
+write needs both organisations' endorsement; in Baseline C the administrator controls every copy. This is the
+benefit the ledger buys, and it holds only while the two organisations' peers are operated and keyed independently —
+which, in this prototype on one host, they are not (§8.2).
+
+### 7.6 Forecasting evaluation (FR-AI-06, NFR-05)
+**Data.** The public RAF dataset of 5,000 aircraft spare-parts demand series (monthly, 1996–2002) [12] is used as a
+proxy for intermittent spare-parts demand; it is not WETHAQ or military demand, and nothing here measures accuracy on
+WETHAQ's own data, which in the prototype has only synthetic history.
+
+**Protocol.** Walk-forward evaluation at forecast origins 60, 66, 72 and 78 months with a six-month horizon; each
+model sees only data up to its origin, smoothing parameters are tuned only on earlier windows, and a leakage check
+confirms that changing any month after an origin does not change that origin's forecast (4/4) while changing an
+earlier month does. Results and scripts are covered by a checksum manifest that CI verifies, and a second run
+reproduces them byte for byte.
+
+**Results (mean over the four windows).**
+
+| Method | MAE | MASE | RMSSE | Bias | Coverage % |
+|---|---|---|---|---|---|
+| Zero (always 0) | 1.244 | 0.637 | 0.504 | −1.244 | 55.2 |
+| SES (α 0.05) | 2.333 | 1.052 | 0.594 | +0.058 | 66.6 |
+| TSB (α 0.05) | 2.365 | 1.059 | 0.595 | +0.103 | 68.1 |
+| Moving average 12 | 2.327 | 1.054 | 0.602 | +0.036 | 64.5 |
+| **WETHAQ service model (SBA on these series)** | 2.754 | 1.200 | 0.620 | +0.579 | 73.0 |
+| Naive | 2.250 | 1.024 | 0.626 | −0.154 | 58.1 |
+| Croston (α 0.3) | 2.836 | 1.230 | 0.627 | +0.674 | 73.9 |
+| Gradient boosting (Poisson) | 2.378 | 1.335 | 0.642 | +0.144 | 78.7 |
+
+Coverage is the share of series whose total forecast over the horizon is at least their total demand.
+
+**Interpretation.** The forecast that always predicts zero has the best error scores, because most RAF months have no
+demand, yet it would never trigger replenishment: it covers demand only where there was none. Error metrics alone
+cannot choose an inventory policy [8], [9]. On these series the deployed method (SBA, because every RAF series is
+intermittent by the ADI ≥ 1.32 rule, with a fixed α of 0.1) is about level with naive on RMSSE, worse than SES and TSB
+with tuned α on every error metric, and biased upwards; its higher coverage is the consequence of that bias. The
+deployed method was chosen for transparency and its standard role for intermittent demand [3], [4], not because it
+scored best; replacing it with tuned SES or TSB is a justified future change that would need the same walk-forward
+evaluation. A separate inventory simulation on a synthetic panel (periodic review, z = 1.645) shows forecast-based
+reorder points (TSB, gradient boosting) at about 99.9% fill rate against 82.6% for the current-practice policy, with
+about 70% more average stock; this illustrates the trade-off, not real savings.
+
+**Cold start.** The group estimate and the documented manual estimate are implemented and tested, but their accuracy
+is not evaluated: every RAF series has its own history at every origin, so there is no empirical cold-start test.
+
+**Ranges.** The interface shows an estimated range (1.645 × spread). Its empirical coverage has not been measured;
+it is not presented as a 90% prediction interval.
+
+### 7.7 Usability and accessibility
+Automated accessibility scans (axe-core, WCAG 2.2 AA rule set) passed on the pages covered by the browser specs, in
+light and dark themes, including the new manual-estimate form; keyboard scrolling of wide tables at 320 px passed.
+These are automated checks only. **[PENDING]** Usability sessions with 5–8 volunteers (E-04, NFR-04: core tasks in
+five steps or fewer) and manual keyboard and screen-reader checks (E-06) have not been carried out; the session kit
+and checklist are in Appendix D. No usability result is reported.
+
+---
+
+## 8. Discussion
+
+### 8.1 What the evaluation shows
+The request loop works end to end on Fabric with every rule enforced by the chaincode and every refusal recorded.
+Separation of duties holds even when the API is bypassed and the actor is forged, because the chaincode checks it.
+The ledger earns its cost under one specific threat — an insider who controls the central database and wants to
+rewrite history consistently — and only to the extent that the endorsing organisations are truly independent.
+Forecasting is useful as a transparent trigger for human decisions, not as an accurate predictor: on real
+intermittent data no method is accurate in absolute terms, the best error scores belong to a forecast that would
+never reorder, and the deployed method trades accuracy for coverage.
+
+### 8.2 Threats to validity and limitations
+- **Organisational independence.** All peers, the orderer and the API run on one host operated by the team, and the
+  API holds every role identity. The design separates organisations; the deployment does not. Independent operation
+  requires separate hosts, administrators and key custody per organisation.
+- **Employee attribution.** Employees do not sign transactions; the gateway's `actorId` is trusted for separation of
+  duties within a role.
+- **Performance.** Measured on one host with synthetic load; NFR-03 under concurrency depends on the batch timeout and
+  has not been re-measured on the team network.
+- **Data.** RAF is a proxy; policies, quotas and approval levels are synthetic and not validated by a domain expert.
+- **Forecast uncertainty.** Ranges are heuristic and uncalibrated; cold-start accuracy is not evaluated.
+- **Human evaluation.** No usability or manual accessibility results yet.
+- **Deferred scope.** Stock adjustments, internal returns and advanced audit reports are not implemented.
+
+### 8.3 Lessons
+Writing the rules into the contract made the application simpler to reason about but moved contention into the
+ledger: a single stock key gives atomic reservations and costs one block per concurrent write. Measuring the cost of
+the ledger against a centralized baseline with the same rules was more informative than arguing for blockchain in
+general. Several defects were found only by running the real stack (an empty history range on Fabric, a forecast run
+stranded by a killed worker, test scripts that encoded an old rule), which supports keeping integration runs on a
+real network in the release gate.
+
+---
+
+## 9. Conclusion and Future Work
+WETHAQ shows that the full request-to-receipt loop of a central supply organisation, including procurement and
+demand anticipation, can be built on a permissioned ledger with the organisation's rules enforced at the point of
+record, while keeping humans responsible for every decision. The evaluation is explicit about its costs and limits:
+contention on shared stock costs block latency, tamper evidence depends on independent organisations, and the
+forecasting method is a transparent baseline rather than a superior model.
+
+Future work: deploy each organisation on its own infrastructure with its own keys and evaluate the trust properties
+there; per-employee signing for non-repudiation; tune or replace the forecasting method (SES or TSB with tuned
+smoothing, calibrated ranges) and evaluate cold start on real new parts; decide the batch-timeout configuration on the
+team network with a load test; implement the deferred requirements; complete usability and accessibility studies and
+domain validation.
+
+---
+
+## References
+[1] E. Androulaki et al., "Hyperledger Fabric: A Distributed Operating System for Permissioned Blockchains," in *Proc.
+13th EuroSys Conf.*, Porto, Portugal, 2018. doi:10.1145/3190508.3190538.
+[2] Joint Task Force, *Security and Privacy Controls for Information Systems and Organizations*, NIST SP 800-53 Rev. 5,
+2020, control AC-5 (Separation of Duties). doi:10.6028/NIST.SP.800-53r5.
+[3] J. D. Croston, "Forecasting and stock control for intermittent demands," *Operational Research Quarterly*,
+vol. 23, no. 3, pp. 289–303, 1972.
+[4] A. A. Syntetos and J. E. Boylan, "The accuracy of intermittent demand estimates," *Int. J. Forecasting*, vol. 21,
+no. 2, pp. 303–314, 2005. doi:10.1016/j.ijforecast.2004.10.001.
+[5] R. H. Teunter, A. A. Syntetos and M. Z. Babai, "Intermittent demand: Linking forecasting to inventory
+obsolescence," *Eur. J. Oper. Res.*, vol. 214, no. 3, pp. 606–615, 2011. doi:10.1016/j.ejor.2011.05.018.
+[6] R. J. Hyndman and A. B. Koehler, "Another look at measures of forecast accuracy," *Int. J. Forecasting*, vol. 22,
+no. 4, pp. 679–688, 2006. doi:10.1016/j.ijforecast.2006.03.001.
+[7] S. Makridakis, E. Spiliotis and V. Assimakopoulos, "M5 accuracy competition: Results, findings, and conclusions,"
+*Int. J. Forecasting*, vol. 38, no. 4, pp. 1346–1364, 2022.
+[8] J. E. Boylan and A. A. Syntetos, "Accuracy and accuracy-implication metrics for intermittent demand," *Foresight:
+Int. J. Applied Forecasting*, no. 4, pp. 39–42, 2006.
+[9] A. A. Syntetos and J. E. Boylan, "On the stock control performance of intermittent demand estimators," *Int. J.
+Production Economics*, vol. 103, no. 1, pp. 36–47, 2006. doi:10.1016/j.ijpe.2005.04.004.
+[10] N. AlRossais, D. Alshaye, N. Alwohaibi, L. Alnahabi, R. AlKhaluqi and S. AlSalamah, "Farm-to-Fork: Blockchain and
+IoT-Based Solution for Enhancing Food Supply Chain Safety and Transparency in Saudi Arabia," KSU, CCIS (paper and
+release document 25, supplied to the team). Publication venue to be confirmed before citation.
+[11] TrustDose project team, "TrustDose release document 29," KSU, CCIS, Spring 2026 (supplied to the team).
+[12] R. H. Teunter and L. Duncan, "Forecasting intermittent demand: a comparative study," *J. Oper. Res. Soc.*, vol. 60,
+no. 3, pp. 321–329, 2009. doi:10.1057/palgrave.jors.2602569 (source of the RAF dataset: 5,000 series, Jan 1996–Dec 2002).
+[13] Hyperledger Fabric documentation, release 2.5, "Peers", "Endorsement policies", "Ordering service" (orderer
+`BatchTimeout`), https://hyperledger-fabric.readthedocs.io/en/release-2.5/.
+
+Before submission: add the supervisor's and any AlRossais publications cited in the requirements baseline only after
+checking each against the publisher's record; do not cite from memory.
+
+---
+
+## Appendices
+**A. Source version.** `main` at `436be86` (merge of PR #53, tree `542201a`) plus the post-merge remediation PR (see
+`docs/gp2/handover/FINAL_AUDIT_REGISTER.md` §10); evidence folders `docs/gp2/evidence/final-2026-12-23` and
+`docs/gp2/evidence/postmerge-2026-12-23`.
+**B. Requirements traceability matrix.** `docs/gp2/handover/RTM_FINAL.md` and `.csv` (64 requirements, acceptance
+criteria, implementation, evidence levels, status).
+**C. Supervisor observations.** `FINAL_AUDIT_REGISTER.md` §6.
+**D. Evaluation instruments.** `E04_SESSION_KIT.md` (consent, tasks, forms, scoring), `E06_ACCESSIBILITY_CHECKLIST.md`,
+`DOMAIN_VALIDATION_INSTRUMENT.md`.
+**E. Diagrams (editable Mermaid sources).** `docs/gp2/report/diagrams/`: 01 context, 02 architecture, 03 Fabric
+topology, 04 business process, 05 use cases, 06 approval sequence, 07 request states, 08 ERD, 09 forecasting
+workflow, 10 deployment. Rendered PNGs are generated from these sources.
+**F. Demonstration and defense.** `docs/gp2/handover/DEFENSE_PACK.md`.
+**G. Team runbook.** `docs/gp2/handover/TEAM_EXECUTION_RUNBOOK.md`.

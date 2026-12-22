@@ -1,0 +1,4 @@
+BT=1000 ms | seq n=30 p50=1094 p95=1115 max=1120 tps=0.91 | conc n=100 mean=5296 p50=4944 p95=10083 max=10281 tps=0.99 attempts=550 mvcc=450 blocks=100 failed=0 | reserved=130/approved=130/onHand=130 ok=True
+BT= 500 ms | seq n=30 p50=590 p95=602 max=611 tps=1.69 | conc n=100 mean=2969 p50=2845 p95=5522 max=5652 tps=1.81 attempts=550 mvcc=450 blocks=100 failed=0 | reserved=130/approved=130/onHand=130 ok=True
+BT= 200 ms | seq n=30 p50=293 p95=305 max=311 tps=3.4 | conc n=100 mean=1627 p50=1714 p95=2820 max=3164 tps=3.52 attempts=550 mvcc=450 blocks=100 failed=0 | reserved=130/approved=130/onHand=130 ok=True
+BT= 100 ms | seq n=30 p50=201 p95=214 max=230 tps=4.96 | conc n=100 mean=1147 p50=1176 p95=1942 max=2234 tps=5.23 attempts=529 mvcc=429 blocks=100 failed=0 | reserved=130/approved=130/onHand=130 ok=True

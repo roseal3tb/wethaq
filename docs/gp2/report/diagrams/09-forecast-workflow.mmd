@@ -6,7 +6,7 @@ flowchart TD
   S3 --> S4[Inputs: approved demand per month,<br/>in-scope parts with group, latest manual estimates]
   S4 --> R{Part regime}
   R -- "own history >= 6 months" --> E1[Established: SES, or SBA if ADI >= 1.32]
-  R -- "1..5 months" --> E2[Warm-up: alpha*own + (1-alpha)*group]
+  R -- "1..5 months" --> E2["Warm-up: alpha*own + (1-alpha)*group"]
   R -- "no history, group exists" --> E3[Cold start: group mean]
   R -- "no history, no group, estimate" --> E4[Cold start: documented manual estimate]
   R -- "nothing" --> E5[No forecast, never zero]

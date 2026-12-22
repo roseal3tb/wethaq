@@ -13,7 +13,7 @@ flowchart TD
   I --> J[Warehouse receives: quantities, serials,<br/>damage -> quarantine + discrepancy]
   J --> K[FIFO allocation to waiting requests<br/>by approval sequence]
   K --> E
-  E --> L[Warehouse dispatches (partial allowed)<br/>and assigns carrier]
+  E --> L["Warehouse dispatches (partial allowed)<br/>and assigns carrier"]
   L --> M[Carrier: accept, picked up, in transit, delivered]
   M --> N[Receiving unit confirms receipt<br/>short / damaged / serial mismatch recorded]
   N --> O{All quantities settled?}
@@ -22,6 +22,6 @@ flowchart TD
   subgraph Proactive
     Q[Monthly or manual forecast run<br/>from approved demand] --> R{IP < expected demand<br/>in lead time?}
     R -- yes --> S[Forecast shortage alert<br/>with recommended qty]
-    S --> T[Warehouse converts once<br/>-> purchase need (Raised)]
-    T --> G
+    S --> T["Warehouse converts once<br/>-> purchase need (Raised)"]
   end
+  T --> G
