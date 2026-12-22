@@ -73,7 +73,9 @@ export function Forecasts() {
             <tbody>{data.data.items.map(p => {
               const v = p.values[0];
               return <tr key={p.partId}><td>{p.partId} · {p.name}</td><td><ForecastStatusBadge status={p.forecastStatus} /></td>
-                <td>{basisText(p)}{!v && p.manualEstimateNeeded && <span className="gp2-muted" data-testid={`needs-estimate-${p.partId}`}> · {p.manualEstimate ? 'Manual estimate recorded; used from the next run' : 'Needs a documented manual estimate'}</span>}</td>
+                <td>{!v && p.manualEstimateNeeded
+                  ? <span className="gp2-muted" data-testid={`needs-estimate-${p.partId}`}>{p.manualEstimate ? 'Manual estimate recorded; used from the next run' : 'Needs a documented manual estimate'}</span>
+                  : basisText(p)}</td>
                 <td>{v ? `${v.value} (${v.month})` : '—'}</td><td>{v ? `${v.lower} – ${v.upper}` : '—'}</td><td>{p.leadDays} days</td></tr>;
             })}</tbody>
           </table></TableRegion>
