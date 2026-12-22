@@ -1,0 +1,21 @@
+%% Fabric organisations, identities and the D3 endorsement policy (fabric/role-identities.conf; fabric/lib.sh, client-orgs.sh).
+flowchart LR
+  subgraph O1["Org1MSP — central organisation (endorsing)"]
+    p1["peer0.org1"]
+    i1["client identities: wq-management, wq-warehouse,<br/>wq-procurement, wq-reconciler, wq-auditor"]
+  end
+  subgraph O2["Org2MSP — units (endorsing)"]
+    p2["peer0.org2"]
+    i2["client identities: wq-requester-LOC-*, wq-receiver-LOC-*<br/>(attribute wq.unit)"]
+  end
+  subgraph O3["Org3MSP — suppliers (client only)"]
+    i3["wq-supplier-SUP-* (wq.supplier)"]
+  end
+  subgraph O4["Org4MSP — carriers (client only)"]
+    i4["wq-delivery-CAR-* (wq.carrier)"]
+  end
+  ord["Orderer org: orderer (etcdraft)"]
+  pol{{"Endorsement and LifecycleEndorsement:<br/>AND('Org1MSP.peer','Org2MSP.peer')  (D3)"}}
+  p1 --- pol --- p2
+  i1 & i2 & i3 & i4 -. "held by the Wethaq API gateway (trust boundary);<br/>employee = actorId from the gateway" .-> GW["API gateway"]
+  GW --> p1 & p2 --> ord

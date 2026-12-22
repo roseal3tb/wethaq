@@ -1,0 +1,26 @@
+%% WETHAQ GP2 — system context (actors and the system boundary). Source of roles: wethaq-api/src/gp2/routes.ts ROLE_PORTAL.
+flowchart LR
+  subgraph Units["Requesting units (Unit portal)"]
+    RQ([Requester])
+    RC([Receiver])
+  end
+  subgraph Ops["Central supply organisation (Operations portal)"]
+    MG([Management])
+    WH([Warehouse])
+    PR([Procurement])
+    AU([Auditor])
+    AD([Admin])
+  end
+  SU([Supplier<br/>Supplier portal])
+  CA([Carrier<br/>Delivery portal])
+  W[["WETHAQ<br/>request-to-receipt platform<br/>(web portals · API · PostgreSQL · Hyperledger Fabric · forecast service)"]]
+  RQ -- "submit request, follow status" --> W
+  RC -- "confirm receipt" --> W
+  MG -- "approve/reject requests and needs, policies" --> W
+  WH -- "stock, receive, dispatch, convert alerts" --> W
+  PR -- "issue purchase orders, manual estimates" --> W
+  AU -- "read-only verification" --> W
+  AD -- "accounts and roles only" --> W
+  SU -- "accept orders, ship" --> W
+  CA -- "accept assignment, transport events" --> W
+  W -- "alerts and recommendations (no approval)" --> WH

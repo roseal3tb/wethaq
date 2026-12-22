@@ -1,0 +1,27 @@
+%% Reactive loop (request to receipt) and proactive loop (forecast to need), as implemented. Dotted = optional branches.
+flowchart TD
+  A[Requester submits request<br/>part, qty, priority, reason code + text] --> B{Authorized part?<br/>policy valid?}
+  B -- no --> Bx[Committed rejection on ledger<br/>ItemNotAuthorized / PolicyExpired]
+  B -- yes --> C[Management review:<br/>quota left, history, repeat warning]
+  C -- reject with reason --> Cx[Rejected]
+  C -- approve full or reduced --> D{Stock available<br/>and no older waiter?}
+  D -- all --> E[Reserved]
+  D -- part/none --> F[Reserve what is available<br/>shortfall -> system purchase need]
+  F --> G[Management decides need]
+  G -- approve --> H[Procurement issues PO to supplier]
+  H --> I[Supplier accepts with date, ships]
+  I --> J[Warehouse receives: quantities, serials,<br/>damage -> quarantine + discrepancy]
+  J --> K[FIFO allocation to waiting requests<br/>by approval sequence]
+  K --> E
+  E --> L[Warehouse dispatches (partial allowed)<br/>and assigns carrier]
+  L --> M[Carrier: accept, picked up, in transit, delivered]
+  M --> N[Receiving unit confirms receipt<br/>short / damaged / serial mismatch recorded]
+  N --> O{All quantities settled?}
+  O -- yes --> P[Closed – Fulfilled / Partially Fulfilled / Settled]
+  O -- no --> L
+  subgraph Proactive
+    Q[Monthly or manual forecast run<br/>from approved demand] --> R{IP < expected demand<br/>in lead time?}
+    R -- yes --> S[Forecast shortage alert<br/>with recommended qty]
+    S --> T[Warehouse converts once<br/>-> purchase need (Raised)]
+    T --> G
+  end

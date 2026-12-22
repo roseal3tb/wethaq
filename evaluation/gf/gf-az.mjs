@@ -163,9 +163,14 @@ await invariants('S5');
 
 step('S6 approve PN-1 and PN-2, issue PO-1 to SUP-1 (PN-1 4 + PN-2 2)');
 for (const id of [PN1, PN2]) {
+  // Since F-03 (DBC-33, PR #49) a system need raised by a request approval may be approved by the manager whose approval
+  // raised it; before F-03 that was SOD_VIOLATION and a second manager decided. Accept either outcome, never both.
   const self = await write('mgt', 'POST', `/ops/purchase-needs/${id}/decision`, { approve: true, reason: NOTE });
-  if (self.rule === 'SOD_VIOLATION') check(true, `${id} was raised by the approving manager: SOD_VIOLATION, decided by the second manager`);
-  must(await write('mgt2', 'POST', `/ops/purchase-needs/${id}/decision`, { approve: true, reason: NOTE }), `approve ${id}`);
+  if (self?.state === 'committed') check(true, `approve ${id}: the manager whose approval raised the system need (DBC-33, F-03)`);
+  else {
+    if (self?.rule === 'SOD_VIOLATION') check(true, `${id} was raised by the approving manager: SOD_VIOLATION (pre-F-03 chaincode), decided by the second manager`);
+    must(await write('mgt2', 'POST', `/ops/purchase-needs/${id}/decision`, { approve: true, reason: NOTE }), `approve ${id}`);
+  }
 }
 const cov = (await http('proc', 'GET', `/ops/purchase-needs/${PN1}`)).body.coverage;
 check(cov && cov.uncovered === 6, 'coverage before the order: uncovered 6', cov);

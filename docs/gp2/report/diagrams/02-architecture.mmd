@@ -1,0 +1,24 @@
+%% Logical architecture as implemented (repo layout in brackets).
+flowchart TB
+  subgraph Browser
+    UI["React portals: ops, unit, supplier, delivery [src/gp2]"]
+  end
+  subgraph Server["Application host"]
+    API["Wethaq API (Express) [wethaq-api]<br/>auth, roles, scope · operations + Resumer · projector · Alert Evaluator"]
+    FS["Forecast service (Python) [forecast-service]<br/>DB role wq_forecast"]
+  end
+  DB[("PostgreSQL 16<br/>projection of ledger state · off-chain content (reasons, serials) · operations/attempts · forecasts · audit_log")]
+  subgraph Fabric["Hyperledger Fabric 2.5 channel 'wethaq'"]
+    CC["Chaincode WethaqSupply [chaincode/shipment]<br/>roles, transitions, SoD, quotas, reservation, FIFO, invariants"]
+    P1["peer0.org1"]
+    P2["peer0.org2"]
+    ORD["orderer (etcdraft)"]
+  end
+  UI -- "HTTPS JSON, SSE" --> API
+  API -- "SQL (wq_app)" --> DB
+  API -- "Gateway: endorse on Org1 + Org2, submit, commit status" --> P1 & P2
+  P1 & P2 --> CC
+  API -- "submit endorsed tx" --> ORD
+  ORD -- "blocks" --> P1 & P2
+  API -- "block events -> projector" --> DB
+  FS -- "read approved demand, write runs/values" --> DB

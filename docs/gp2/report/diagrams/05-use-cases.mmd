@@ -1,0 +1,11 @@
+%% Use cases per role (Mermaid has no UML use-case notation; actors left, use cases as rounded nodes).
+flowchart LR
+  RQ([Requester]) --> U1(Submit request) & U2(Cancel / ask to cancel) & U3(Follow status)
+  RC([Receiver]) --> U4(Confirm receipt)
+  MG([Management]) --> U5(Review and approve/reject) & U6(Decide purchase need) & U7(Policies, reason codes, settings) & U8(Settle / resolve discrepancies)
+  WH([Warehouse]) --> U9(Opening stock) & U10(Receive supply) & U11(Dispatch, assign carrier) & U12(Convert forecast alert) & U13(Run forecast, manual estimate)
+  PR([Procurement]) --> U14(Issue purchase order) & U13
+  SU([Supplier]) --> U15(Accept/decline order) & U16(Ship with serials)
+  CA([Carrier]) --> U17(Accept/decline assignment) & U18(Record transport)
+  AU([Auditor]) --> U19(Verify and ledger history) & U20(Audit log, integrity findings)
+  AD([Admin]) --> U21(Accounts and roles)
