@@ -81,9 +81,10 @@ test('Management sees forecasts and alerts but cannot run a forecast or convert 
   await expect(page.getByRole('heading', { name: 'Forecasts', level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Run forecast now' })).toHaveCount(0);
   await page.goto('/portal/ops/alerts');
-  await page.getByRole('button', { name: 'Closed' }).click();
-  await expect(page.getByTestId('alerts-table')).toBeVisible();
-  await page.getByTestId('alerts-table').getByRole('link', { name: /^FA-/ }).first().click();
+  // The alert of PART from the W-07 test (open, converted): the test needs no closed alert left by another fixture.
+  const row = page.getByTestId('alerts-table').getByRole('row').filter({ hasText: PART });
+  await expect(row).toHaveCount(1, { timeout: 15_000 });
+  await row.getByRole('link', { name: /^FA-/ }).click();
   await expect(page.getByRole('heading', { name: /^Alert FA-/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Convert to a purchase need' })).toHaveCount(0);
 });
