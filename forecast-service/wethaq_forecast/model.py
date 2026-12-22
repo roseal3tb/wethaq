@@ -25,7 +25,7 @@ from dataclasses import dataclass
 
 SMOOTHING = 0.1          # SES / SBA constant, the same as the evaluated baselines (analysis/scripts/forecast.py)
 ADI_CUTOFF = 1.32        # Syntetos-Boylan: intermittent or lumpy at or above this average inter-demand interval
-Z90 = 1.645              # two-sided 90 % band
+Z90 = 1.645              # normal-style multiplier for a nominal two-sided 90 % band; coverage not validated (heuristic range)
 MODEL_VERSION = "wethaq-forecast 1.2"
 
 

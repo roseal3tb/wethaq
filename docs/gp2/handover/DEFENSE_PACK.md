@@ -1,0 +1,175 @@
+# WETHAQ GP2 — Demonstration script and defense preparation
+
+For the team. English is what you say to examiners; **بالعربي** is how to understand it. Every claim here is backed
+by the RTM (`RTM_FINAL.md`) or the audit register (`FINAL_AUDIT_REGISTER.md`). Where something is not proven, the
+answer says so: an honest limitation is safer than a claim an examiner can break.
+
+## 1. The project in one minute
+
+**Problem.** A central supply organisation serves many units. Today a unit asks by phone or paper, the warehouse
+cannot see eligibility or previous requests, nobody can follow the request to delivery, and records can be changed
+by whoever controls the database.
+
+**What Wethaq does.** One traceable loop from a unit's request to its verified receipt: eligibility and monthly
+quota, management approval with reasons, atomic stock reservation, automatic purchase needs for shortages,
+procurement and supplier fulfilment, delivery, and receipt confirmed only by the receiving unit. Every state change
+is a Hyperledger Fabric transaction that two organisations must endorse. A forecast warns before stock runs out; a
+person always decides.
+
+**بالعربي:** وثاق يربط الجهة الطالبة بالمستودع والإدارة والمشتريات والمورد والناقل في حلقة واحدة. كل خطوة مسجلة
+على Fabric بتوقيع منظمتين، فلا أحد يقدر يغيّر التاريخ وحده. والذكاء الاصطناعي ينبّه فقط، ما يعتمد ولا يشتري.
+
+## 2. Demonstration script (fresh install, synthetic data)
+
+Prepare: RUNBOOK.md §4 install, `DEMO_ROLE_SWITCH=false`, forecast service running, two browser profiles. Accounts
+are the seeded demo accounts (password from your local `.env`, never on a slide).
+
+### 2.1 Reactive loop, A to Z (≈ 8 min)
+
+| Step | Who (account) | Action | What to point at | Requirement |
+|---|---|---|---|---|
+| 1 | Requester (`unita@`) | New request: part, quantity, priority, reason code + text | Only authorized parts listed; short reason refused | FR-RQ-01..03 |
+| 2 | Management (`management@`) | Open review | Quota left, unit history, repeat warning, each rule's result | FR-RQ-04,05,07 |
+| 3 | Management | Approve a reduced quantity with a reason | Requested and approved kept apart | FR-RQ-10 |
+| 4 | — | Show the request | Reserved = min(approved, available); shortfall → system purchase need | FR-IN-01,03 |
+| 5 | Management | Approve the purchase need | Same manager allowed for a system need (DBC-33); a manual need raised by someone else | FR-PR-03 |
+| 6 | Procurement (`procurement@`) | Issue the order to SUP-1 | Management cannot issue (403) | FR-PR-02,04 |
+| 7 | Supplier (`supplier1@`) | Accept with a date, ship with serials | Another supplier gets 404 | FR-PR-05,06, FR-SC-04 |
+| 8 | Warehouse (`dispatcher@`) | Receive: one damaged | FIFO gives stock to the oldest approval; damaged quarantined with a discrepancy | FR-PR-07, FR-IN-05 |
+| 9 | Warehouse | Dispatch, assign carrier | Partial dispatch allowed | FR-IN-04, FR-DL-01 |
+| 10 | Carrier (`carrier1@`) | Picked up → in transit → delivered | Carrier never sees the request or serials | FR-DL-02,03 |
+| 11 | Receiver (`receiver.ds@`) | Confirm receipt | "Delivered" by the carrier is not receipt; only the unit confirms | FR-DL-05..08 |
+| 12 | Requester | Request detail | Status at every step, then Closed – Fulfilled | FR-RQ-12, FR-DL-09 |
+| 13 | Auditor (`auditor1@`) | Verify & History | Ledger history with committed and rejected operations | FR-BC-01,03, FR-AU-01 |
+
+**بالعربي:** الحلقة كاملة: الطلب ← الاعتماد ← الحجز ← العجز يولّد احتياج شراء ← الإدارة تعتمد الاحتياج ←
+المشتريات تصدر أمر الشراء ← المورد يشحن ← المستودع يستلم ويوزع بأقدمية الاعتماد ← الصرف ← الناقل ← الجهة تؤكد
+الاستلام بنفسها ← يغلق الطلب. هذا بالضبط "القصة من A إلى Z" اللي طلبتها الدكتورة.
+
+### 2.2 Proactive loop (≈ 3 min)
+
+1. Warehouse: Forecasts → "Run forecast now"; show the run, its data cutoff and SHA-256 check.
+2. Show a part with no history and no similar parts: "No forecast" (never a zero) and the manual-estimate panel
+   (FR-AI-08). Record a documented estimate with its range; explain it applies from the next run.
+3. Alerts → open alert → convert to purchase need (once only; a second conversion is refused).
+4. Show that the need is *Raised*: Management decides, Procurement orders. Nothing was approved by the model.
+
+**بالعربي:** التنبؤ يقترح ويطلق تنبيه، والمستودع يحوله لاحتياج، والإدارة والمشتريات يقررون. الصنف الجديد بلا سجل
+ولا أصناف مشابهة ما ياخذ صفر؛ ياخذ "لا يوجد تنبؤ" ويُطلب له تقدير يدوي موثق بمداه.
+
+### 2.3 Integrity and security (≈ 3 min)
+
+- Try to approve your own request → refused in the API and in the chaincode (SOD_VIOLATION).
+- Call an ops route with the unit token → 403. Another unit's request → 404 (no information leak).
+- Show a committed business rejection (e.g. over quota) in the ledger history with its rule.
+- Explain the E-08 result: an administrator who edits the projection is detected in both designs; an administrator
+  who rewrites history consistently is detected only with Fabric, because blocks live on the peers and need two
+  organisations' endorsement.
+
+### 2.4 Fallbacks
+
+| If… | Do |
+|---|---|
+| Fabric is down | Switch to the recorded run (screenshots/video) and say so; the local ledger runs the same chaincode code but is not Fabric evidence |
+| A write stays "in flight" | It is waiting for commit; the Resumer finishes it. Show the operation record |
+| Forecast run stuck | Since PR #53 a dead worker's run is recovered on the next pass; otherwise show the last succeeded run |
+| Login rate-limited | Wait one minute (10 attempts/min) |
+
+## 3. Presentation structure (aligned with the implementation)
+
+1. Problem and stakeholders (supervisor's questions S1–S10) · 2. Objectives and scope (what is out: payment, IoT,
+real military data, production) · 3. Requirements (59 FR, 5 NFR; 3 deferred Could) · 4. Architecture (portals, API,
+PostgreSQL projection, Fabric D3, forecast service) · 5. Blockchain design and justification (threat model, E-08) ·
+6. Forecasting (method, walk-forward on RAF, cold start, decision support) · 7. Security (roles, SoD, scope) ·
+8. Demo · 9. Evaluation (what met, what did not: NFR-03 concurrent) · 10. Limitations and future work.
+
+## 4. Questions examiners are likely to ask
+
+**Q1. Why blockchain and not a database with an audit log?**
+EN: Under our threat model the risk is an insider with database control rewriting history. With an audit table, the
+same administrator can rewrite the table, the history and the projection consistently; our E-08 test showed that the
+centralized baseline does not detect this. On Fabric the history is on the peers of two organisations and a write
+needs both endorsements, so one administrator cannot do it alone. The cost is latency (sequential p95 ≈ 0.6 s vs
+≈ 0.07 s). We do not claim blockchain is the only option: an independently anchored append-only log is an
+alternative we did not evaluate (D-01, open).
+بالعربي: الخطر اللي نحميه منه: شخص عنده صلاحية القاعدة يعدّل التاريخ. بقاعدة مركزية يقدر يعدّل كل شيء بشكل
+متسق وما ينكشف. على Fabric يحتاج موافقة منظمتين. التكلفة: أبطأ. وما نقول إنه الحل الوحيد.
+
+**Q2. Is the system decentralized?**
+EN: Partly, and we say exactly how. Endorsement requires Org1 and Org2 peers (D3 policy); Org3/Org4 are client
+organisations. But in our deployment one API process holds the role identities and attributes the employee
+(`actorId`) — that gateway is a trust boundary — and all nodes run on one host. So we demonstrate multi-organisation
+endorsement and tamper evidence, not independent operation by separate organisations.
+بالعربي: فيه منظمتين لازم يوقعون، لكن الـ API واحد ويحمل الهويات، والشبكة على جهاز واحد. فما ندّعي لامركزية
+تشغيلية كاملة.
+
+**Q3. What exactly is enforced on-chain and what off-chain?**
+EN: On-chain: role and organisation per function, allowed state transitions, separation of duties (including the
+actor rule for purchase orders), idempotency, quotas, reservations, FIFO allocation, quantity invariants, serial
+matching, committed rejections. Off-chain (API): reason text length, the repeat-request warning computation, rate
+limits, session handling; their content is hashed on chain where it matters.
+بالعربي: القواعد الكمية والصلاحيات وفصل المهام على العقد الذكي؛ طول المبرر وحساب تحذير التكرار في الـ API.
+
+**Q4. Two approvals at the same time for the last 10 units?**
+EN: Both read the same stock key; Fabric's MVCC validation makes only one valid, the other retries on the new state.
+Tested: no double allocation (FR-IN-02). The price is latency under contention (NFR-03 below).
+
+**Q5. Why did NFR-03 fail and why didn't you fix it?**
+EN: Ten concurrent writes on one key commit one per block (we measured 450 MVCC conflicts for 100 writes, 100 blocks),
+so the tenth waits ten block intervals ≈ 5 s. Splitting the key would break atomic reservation; we will not weaken
+consistency to pass a latency target. A shorter batch timeout would reduce it; that is a network configuration
+decision we document rather than make. Sequential writes meet the target.
+بالعربي: عشر عمليات على نفس الصنف بنفس اللحظة تلتزم وحدة في كل بلوك، فالأخيرة تنتظر عشر بلوكات. ما غيرنا الهدف
+ولا أضعفنا الاتساق.
+
+**Q6. Why this forecasting method? Is it the best?**
+EN: Demand for spare parts is intermittent. We compared naive, SES, Croston, SBA, TSB, a 12-month moving average and a
+gradient-boosting model with walk-forward evaluation on the RAF dataset (5,000 series). The deployed method selects
+SES or SBA by demand pattern; it is slightly better than naive on RMSSE (0.620 vs 0.626) and worse on MASE and MAE. An
+all-zero forecast scores best on error metrics because most months are zero — which is why error metrics alone do not
+choose an inventory policy. RAF is proxy data, not Wethaq demand. We claim a transparent, reproducible baseline, not
+the best model.
+بالعربي: ما ندّعي أفضل نموذج. اخترنا طريقة واضحة وقابلة لإعادة الإنتاج، والتقييم على بيانات RAF البديلة.
+
+**Q7. What is the "90% range"?**
+EN: It is a heuristic range (1.645 × residual or group spread), now labelled "Estimated range". We did not measure its
+empirical coverage, so we do not call it a 90% prediction interval.
+
+**Q8. New part with no history?**
+EN: If similar parts (same demand class and criticality) have history, the group mean is used (cold start). If not, no
+forecast is shown (never a zero) and Warehouse or Procurement records a documented manual estimate with a range; the
+next run uses it, labelled as manual. Its accuracy is not evaluated.
+
+**Q9. Can the AI buy something?**
+EN: No. The forecast service's database role cannot touch purchase, request or alert tables, and no forecast route
+approves or orders; both are tested.
+
+**Q10. Who checks the person behind an action?**
+EN: Login and roles in the API; the chaincode checks the Fabric identity's organisation, role attribute and scope and
+compares the gateway-supplied `actorId` for conflicting duties. Individual employees do not hold Fabric keys, so we do
+not claim per-employee non-repudiation.
+
+**Q11. What did you test, and what is not tested?**
+EN: Automated: chaincode 179 tests including property tests, API suites per phase, frontend unit tests, browser E2E on
+three viewports, accessibility scans, database migration/restore, and Fabric runs (A–Z, history 82/82 on a disposable
+network). Not yet: usability with real volunteers, manual screen-reader checks, domain-expert validation, and the
+upgraded team network.
+
+**Q12. What did the supervisor ask and where is it?**
+EN: See FINAL_AUDIT_REGISTER §6: request origin and screens, A–Z story, status visibility, approval, stock and
+procurement, supplier access, AI alerts with procurement approval, the role of blockchain, and a clear Arabic
+explanation.
+
+**Hard follow-ups**
+- "Your peers run on one machine — so one person controls everything?" Yes, in this prototype; the design separates
+  organisations, the deployment does not. Production would need separate hosts and key custody per organisation.
+- "Couldn't the API forge an `actorId`?" Yes, the gateway is trusted for employee attribution (CR-22). The chaincode
+  still enforces organisation, role and scope of the identity that signs.
+- "Is RAF realistic for military parts?" It is a public spare-parts proxy with intermittent demand; it tests the
+  method, not Wethaq's real demand. Domain validation is pending.
+
+## 5. Limitations to state before they are asked
+
+Single-host Fabric; shared gateway identities; NFR-03 concurrent latency; RAF proxy data; heuristic forecast ranges;
+no human usability results yet; synthetic policies; three Could requirements deferred (FR-IN-08, FR-DL-11, FR-AU-02);
+the team network still runs the pre-F-03 chaincode until the approved upgrade.
