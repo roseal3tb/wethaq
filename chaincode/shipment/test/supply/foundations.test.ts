@@ -136,6 +136,13 @@ describe('Prelude: input and identity (P0-07)', () => {
     expect(await fails(ids.carrier1, probe({ operationId: 'op-1' }))).toMatch(/^UNAUTHORIZED_IDENTITY/);
   });
 
+  it('rejects inherited JavaScript property names as MSPs and roles', async () => {
+    for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+      expect(await fails({ msp: name, attrs: { 'wq.role': 'management' } }, probe({ operationId: 'op-1' }))).toMatch(/^UNAUTHORIZED_IDENTITY/);
+      expect(await fails({ msp: 'Org1MSP', attrs: { 'wq.role': name } }, probe({ operationId: 'op-1' }))).toMatch(/^UNAUTHORIZED_IDENTITY/);
+    }
+  });
+
   it('refuses every write to the Auditor identity (DBC-34)', async () => {
     expect(await fails(ids.auditor, voidOf('op-v1', 'op-1'))).toMatch(/^UNAUTHORIZED_IDENTITY: Org1MSP\/auditor may not call VoidOperation/);
     expect(await fails(ids.auditor, probe({ operationId: 'op-1' }))).toMatch(/^UNAUTHORIZED_IDENTITY/);
