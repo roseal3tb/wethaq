@@ -75,6 +75,10 @@ What would change it, and why nothing was changed here:
 | Forecast service unit + PostgreSQL recovery tests | 12 + 7 (19 with model tests at the time of the run) | local, PostgreSQL 16 sandbox |
 | Frontend `npm test`, `check`, ESLint (0 errors), build | 84/84, ok, ok, ok | `evidence/final-2026-12-23/frontend-checks.log` |
 | API Phase 05 + integrity tests | 36/36 | local |
+| API full suite `npx vitest run` (head 1044f9f) | 317 passed, 9 skipped (Fabric integration needs a network) | `api-vitest.log` |
+| Browser, scratch GP2 install: `table-accessibility.spec.ts` | 1 passed | `gp2-forecast-browser.log` |
+| Browser: `forecasting.spec.ts` | 3 **skipped**: needs `GP2_FORECAST_DIR`, `DATABASE_URL` and the e2e-p5 fixture part (SP-075), not present in this install. Not counted as a pass. | `gp2-forecast-browser.log` |
+| Browser: `forecast-manual-estimate.spec.ts` (new) | 1 passed, axe light/dark clean, after fixing a stray dash in the Basis cell (run 1 kept) | `fr08-ui-browser*.log`, `fr08-forecast-page.png` |
 | Stuck-run reproduction on main vs branch | main: run stays `running`, new run refused (`forecast_runs_active_idx`); branch: recovered, slot free | `forecast-recovery-repro.log` |
 | FR-AI-08 on the real service as `wq_forecast` | part without history/group + estimate → 6 rows `manual_estimate`; part without estimate → 0 rows | `fr-ai-08-service-check.log` |
 
