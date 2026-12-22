@@ -14,6 +14,10 @@ the team's review" until the team has checked the logs.
 
 | File | Use |
 |---|---|
+| `docs/gp2/handover/FINAL_AUDIT_REGISTER.md` | final independent audit (PR #53): baseline, defects fixed, NFR-03 root cause, supervisor mapping, external actions, readiness verdict |
+| `docs/gp2/handover/RTM_FINAL.md` (+ `.csv`) | authoritative RTM: all 64 requirements with baseline acceptance criteria, implementation, automated evidence and status |
+| `docs/gp2/handover/DEFENSE_PACK.md` | demo script (reactive, proactive, integrity), examiner questions with English answers and Arabic explanations |
+| `docs/gp2/handover/REPORT_GP2_RECONCILIATION.md` | verified content and figures per report chapter, and corrections of older claims |
 | `docs/gp2/handover/RUNBOOK.md` | install on a new machine, `.env`, data, daily start, checks, restore, PORTAL=all limits, section 10: the team's stable version |
 | `docs/gp2/handover/E04_SESSION_KIT.md` | usability sessions with 8 volunteers (03..10): script, task cards, form, scoring |
 | `docs/gp2/handover/E06_ACCESSIBILITY_CHECKLIST.md` | manual keyboard and screen-reader check of every Must screen, data 51..54 |

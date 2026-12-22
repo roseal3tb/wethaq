@@ -15,6 +15,7 @@ export function PasswordDialog({ open, onClose, required, onSignOut }: { open: b
   const submit = async () => {
     if (!current) { setError('Enter your current password'); return; }
     if (next.length < 8 || !/[A-Za-z]/.test(next) || !/\d/.test(next)) { setError('Use at least 8 characters with at least one letter and one digit'); return; }
+    if (new TextEncoder().encode(next).length > 72) { setError('Use no more than 72 UTF-8 bytes'); return; }
     if (next !== confirm) { setError('The two new passwords do not match'); return; }
     setBusy(true);
     const problem = await changePassword(current, next);

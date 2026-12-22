@@ -11,7 +11,7 @@ import { ErrorBanner, NotAvailable, OperationStatusCard, TableRegion } from './c
 import { hasRole, useMinChars, usePortal } from './context';
 import { OPEN_STATES, type ApiErrorBody } from './operation';
 import { fmtDate, useLoad } from './requests';
-import { REGIME_TEXT, STATUS_TEXT, convertBlocked, convertProblems, forecastApi, type ForecastAlert, type ForecastStatus } from './forecasting';
+import { REGIME_TEXT, STATUS_TEXT, basisText, convertBlocked, convertProblems, forecastApi, manualEstimateProblems, type ForecastAlert, type ForecastStatus, type PartForecast } from './forecasting';
 import { useOperation, type OperationRun } from './useOperation';
 
 const Loading = () => <p className="gp2-muted" role="status">Loading…</p>;
@@ -66,18 +66,24 @@ export function Forecasts() {
         {startError && <ErrorBanner status={startError.status} body={startError.body} />}
       </section>
       <section className="gp2-panel" aria-labelledby="parts-title"><h2 id="parts-title">By part</h2>
+        <p className="gp2-muted">Ranges are heuristic estimates of uncertainty, not validated 90% prediction intervals.</p>
         {!data.data ? <Loading /> : data.data.items.length === 0 ? <p className="gp2-empty">No part may be requested yet, so there is nothing to forecast.</p> : (
           <TableRegion label="Forecast per part table"><table className="gp2-table" data-testid="forecasts-table"><caption className="gp2-sr">Forecast per part</caption>
-            <thead><tr><th scope="col">Part</th><th scope="col">Status</th><th scope="col">Basis</th><th scope="col">Next month</th><th scope="col">90% range</th><th scope="col">Lead time</th></tr></thead>
+            <thead><tr><th scope="col">Part</th><th scope="col">Status</th><th scope="col">Basis</th><th scope="col">Next month</th><th scope="col">Estimated range</th><th scope="col">Lead time</th></tr></thead>
             <tbody>{data.data.items.map(p => {
               const v = p.values[0];
               return <tr key={p.partId}><td>{p.partId} · {p.name}</td><td><ForecastStatusBadge status={p.forecastStatus} /></td>
-                <td>{p.regime ? `${REGIME_TEXT[p.regime] ?? p.regime} · ${p.method}${p.historyMonths ? ` · ${p.historyMonths} months` : ''}` : '—'}</td>
+                <td>{!v && p.manualEstimateNeeded
+                  ? <span className="gp2-muted" data-testid={`needs-estimate-${p.partId}`}>{p.manualEstimate ? 'Manual estimate recorded; used from the next run' : 'Needs a documented manual estimate'}</span>
+                  : basisText(p)}</td>
                 <td>{v ? `${v.value} (${v.month})` : '—'}</td><td>{v ? `${v.lower} – ${v.upper}` : '—'}</td><td>{p.leadDays} days</td></tr>;
             })}</tbody>
           </table></TableRegion>
         )}
       </section>
+      {data.data && data.data.items.some(p => p.manualEstimateNeeded || p.manualEstimate) && (
+        <ManualEstimates items={data.data.items} canEdit={hasRole(user, 'Warehouse', 'Procurement')} onSaved={() => void data.reload()} />
+      )}
       <section className="gp2-panel" aria-labelledby="runs-title"><h2 id="runs-title">Runs</h2>
         {runs.error && <ErrorBanner status={runs.error.status} body={runs.error.body} onRefresh={() => void runs.reload()} />}
         {!runs.data ? <Loading /> : runs.data.length === 0 ? <p className="gp2-empty">No runs.</p> : (
@@ -89,6 +95,63 @@ export function Forecasts() {
         )}
       </section>
     </>
+  );
+}
+
+// ---- FR-AI-08 Manual estimates (cold start without a group) ----------------------------------------------------------
+
+function ManualEstimates({ items, canEdit, onSaved }: { items: PartForecast[]; canEdit: boolean; onSaved: () => void }) {
+  const needed = items.filter(p => p.manualEstimateNeeded);
+  const recorded = items.filter(p => p.manualEstimate);
+  const [f, setF] = useState({ partId: '', monthlyQty: '', lower: '', upper: '', basis: '' });
+  const [shown, setShown] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<{ status: number; body?: ApiErrorBody } | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const set = (k: keyof typeof f) => (ev: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: ev.target.value });
+  const submit = async (ev: React.FormEvent) => {
+    ev.preventDefault(); setSaved(null); setError(null);
+    const problems = manualEstimateProblems(f); setShown(problems);
+    if (problems.length) return;
+    setBusy(true);
+    try {
+      const r = await forecastApi.addManualEstimate({ partId: f.partId, monthlyQty: Number(f.monthlyQty), lower: Number(f.lower), upper: Number(f.upper), basis: f.basis.trim() });
+      setSaved(`Estimate for ${r.partId} recorded. It is used from the next forecast run.`);
+      setF({ partId: '', monthlyQty: '', lower: '', upper: '', basis: '' }); onSaved();
+    } catch (err) { setError(err instanceof PortalApiError ? { status: err.status, body: err.body } : { status: 0 }); }
+    finally { setBusy(false); }
+  };
+  return (
+    <section className="gp2-panel" aria-labelledby="manual-title" data-testid="manual-estimates"><h2 id="manual-title">Manual estimates (new parts)</h2>
+      <p className="gp2-muted">A part with no approved demand and no similar parts to borrow from gets no forecast, never a zero. A documented estimate with its range fills that gap until the part has its own history. It informs alerts only; it approves nothing.</p>
+      {recorded.length > 0 && (
+        <TableRegion label="Recorded manual estimates table"><table className="gp2-table" data-testid="manual-estimates-table"><caption className="gp2-sr">Latest manual estimate per part</caption>
+          <thead><tr><th scope="col">Part</th><th scope="col">Per month</th><th scope="col">Range</th><th scope="col">Basis</th><th scope="col">Entered</th></tr></thead>
+          <tbody>{recorded.map(p => { const m = p.manualEstimate!; return <tr key={p.partId}><td>{p.partId} · {p.name}</td><td>{m.monthlyQty}</td><td>{m.lower} – {m.upper}</td>
+            <td>{m.basis}</td><td>{m.enteredByName ?? m.enteredBy} · {fmtDate(m.enteredAt)}</td></tr>; })}</tbody>
+        </table></TableRegion>
+      )}
+      {canEdit && needed.length > 0 && (
+        <form className="gp2-form gp2-form-grid" onSubmit={e => void submit(e)} aria-label="Record a manual estimate" noValidate>
+          <label htmlFor="me-part">Part</label>
+          <select id="me-part" value={f.partId} onChange={set('partId')}><option value="">Choose a part…</option>
+            {needed.map(p => <option key={p.partId} value={p.partId}>{p.partId} · {p.name}</option>)}</select>
+          <label htmlFor="me-qty">Estimate per month</label>
+          <input id="me-qty" type="number" min={0} step="any" value={f.monthlyQty} onChange={set('monthlyQty')} />
+          <label htmlFor="me-lower">Lowest likely</label>
+          <input id="me-lower" type="number" min={0} step="any" value={f.lower} onChange={set('lower')} />
+          <label htmlFor="me-upper">Highest likely</label>
+          <input id="me-upper" type="number" min={0} step="any" value={f.upper} onChange={set('upper')} />
+          <label htmlFor="me-basis">Basis</label>
+          <textarea id="me-basis" rows={3} value={f.basis} aria-describedby="me-basis-hint" onChange={set('basis')} />
+          <span id="me-basis-hint" className="gp2-hint gp2-muted">Who estimated it and from what (at least 15 characters). {f.basis.trim().length} so far.</span>
+          {shown.length > 0 && <ul className="gp2-problems" role="alert">{shown.map(x => <li key={x}>{x}</li>)}</ul>}
+          {error && <ErrorBanner status={error.status} body={error.body} />}
+          {saved && <p role="status" className="gp2-muted">{saved}</p>}
+          <div className="gp2-actions"><button type="submit" className="gp2-btn gp2-btn-primary" disabled={busy}>Record estimate</button></div>
+        </form>
+      )}
+    </section>
   );
 }
 

@@ -9176,6 +9176,114 @@
         ]
       }
     },
+    "/v1/ops/forecasts/manual-estimates": {
+      "get": {
+        "summary": "Documented manual estimates (FR-AI-08), newest first; ?partId= for one part's history (append-only)",
+        "tags": [
+          "GP2 forecasting and alerts"
+        ],
+        "responses": {
+          "200": {
+            "description": "Read"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Record a documented manual estimate with its range for a part with no approved demand (and no group in the next run); used by the next forecast run, never as an approval (Warehouse, Procurement)",
+        "tags": [
+          "GP2 forecasting and alerts"
+        ],
+        "responses": {
+          "201": {
+            "description": "The estimate, with appliesFrom"
+          },
+          "400": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "409": {
+            "description": "MANUAL_ESTIMATE_NOT_NEEDED: the part has approved demand"
+          },
+          "422": {
+            "description": "REASON_TOO_SHORT: the basis needs at least 15 characters"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "partId": {
+                    "type": "string"
+                  },
+                  "monthlyQty": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "lower": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "upper": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "basis": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "partId",
+                  "monthlyQty",
+                  "lower",
+                  "upper",
+                  "basis"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/ops/alerts": {
       "get": {
         "summary": "Alerts of one type (default Forecast shortage) with IP, expected demand in the lead time, recommendedQty and conversion",

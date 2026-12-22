@@ -59,6 +59,17 @@ class Regimes(unittest.TestCase):
         for r in rows:
             self.assertTrue(0 <= r["lower"] <= r["value"] <= r["upper"])
 
+    def test_manual_estimate_only_when_no_history_and_no_group(self):   # FR-AI-08
+        demand = {"P1": {f"2026-{m:02d}": 5 for m in range(1, 13)}, "P2": {"2026-11": 2, "2026-12": 4}}
+        manual = {"P4": (3.0, 1.0, 6.0), "P3": (99.0, 90.0, 120.0), "P1": (99.0, 90.0, 120.0)}
+        by = {(r["part_id"], r["month"]): r for r in forecast(demand, GROUPS, "2026-12", Params(horizon=2), manual)}
+        p4 = by[("P4", "2027-02")]
+        self.assertEqual((p4["method"], p4["regime"], p4["value"], p4["lower"], p4["upper"], p4["history_months"]),
+                         ("manual_estimate", "cold_start", 3.0, 1.0, 6.0, 0))
+        self.assertEqual(by[("P3", "2027-01")]["method"], "group_mean")           # a group estimate comes first
+        self.assertEqual(by[("P1", "2027-01")]["method"], "SES")                  # own history comes first
+        self.assertNotIn(("P4", "2027-01"), {(r["part_id"], r["month"]) for r in forecast(demand, GROUPS, "2026-12", Params(horizon=2))})
+
     def test_only_months_up_to_the_cutoff_are_used(self):
         a = forecast({"P1": {"2026-11": 3, "2026-12": 3, "2027-01": 90}}, {"P1": "g"}, "2026-12", Params(horizon=1))
         b = forecast({"P1": {"2026-11": 3, "2026-12": 3}}, {"P1": "g"}, "2026-12", Params(horizon=1))
@@ -92,13 +103,13 @@ class Reproducible(unittest.TestCase):
     def test_canonical_text_is_fixed(self):
         rows = [{"part_id": "P1", "month": "2027-01", "method": "SES", "regime": "established", "value": 2.5, "lower": 0.0, "upper": 5.0, "history_months": 7, "alpha": None}]
         self.assertEqual(canonical("2026-12", Params(horizon=1), rows),
-                         '{"cutoff":"2026-12","model":"wethaq-forecast 1.1","params":{"adi_cutoff":"1.3200","gamma":"1.0000","horizon":"1.0000","smoothing":"0.1000","warm_up_months":"6.0000"},'
+                         '{"cutoff":"2026-12","model":"wethaq-forecast 1.2","params":{"adi_cutoff":"1.3200","gamma":"1.0000","horizon":"1.0000","smoothing":"0.1000","warm_up_months":"6.0000"},'
                          '"rows":[{"alpha":null,"history_months":7,"lower":"0.0000","method":"SES","month":"2027-01","part_id":"P1","regime":"established","upper":"5.0000","value":"2.5000"}]}')
 
     def test_shared_fixture_with_the_api(self):             # the API test (gp2-phase05.test.ts) checks canonicalRun gives the same sha256
         rows = [{"part_id": "SP-002", "month": "2027-01", "method": "SES+group", "regime": "warm_up", "value": 4.0, "lower": 0.0, "upper": 9.1234, "history_months": 3, "alpha": 0.5},
                 {"part_id": "SP-001", "month": "2027-01", "method": "SES", "regime": "established", "value": 12.5, "lower": 3.25, "upper": 21.75, "history_months": 8, "alpha": None}]
-        self.assertEqual(digest("2026-12", Params(), rows), "4521e4420f332c15418ecc0e7c09d680c63801f13d17e53229412a435904bbc3")
+        self.assertEqual(digest("2026-12", Params(), rows), "3f880fed10d0326013cb9e4f8d5ba48c6254235720735957bba94e1737db4586")
 
 
 if __name__ == "__main__":

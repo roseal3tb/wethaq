@@ -49,6 +49,8 @@ describe('temporary passwords and password changes', () => {
   it('enforces the password policy and checks the current password', async () => {
     const change = (body: object) => request(app).post('/api/auth/password').set(bearer(token)).send(body);
     expect((await change({ currentPassword: temporary, newPassword: 'short1' })).body.error).toMatch(/8 to 128/);
+    expect((await change({ currentPassword: temporary, newPassword: 'A1' + 'x'.repeat(71) })).body.error).toMatch(/72 UTF-8 bytes/);
+    expect((await change({ currentPassword: temporary, newPassword: 'A1' + 'ش'.repeat(36) })).body.error).toMatch(/72 UTF-8 bytes/);
     expect((await change({ currentPassword: temporary, newPassword: 'onlyletters' })).body.error).toMatch(/letter and one digit/);
     expect((await change({ currentPassword: 'wrong', newPassword: 'NewPass123' })).body.error).toBe('The current password is incorrect');
   });

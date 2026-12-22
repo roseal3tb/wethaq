@@ -6,6 +6,9 @@
  *   Operations roles:      GET /ops/forecasts/runs[/{id}] (a run's sha256 is checked again from its stored values),
  *                          GET /ops/forecasts[?partId=] with forecastStatus valid | stale | none (never a zero as a forecast),
  *                          GET /ops/alerts[?type=&status=]
+ *   Warehouse, Procurement: POST /ops/forecasts/manual-estimates (FR-AI-08): a documented manual estimate with its range
+ *                          for a part with no history (and, in the next run, no group); append-only, latest one used;
+ *                          Operations roles: GET /ops/forecasts/manual-estimates[?partId=] (the history)
  *   Warehouse:             POST /ops/alerts/{id}/purchase-need: CC-13 with source forecast, alertId, forecastRunId and
  *                          forecastHash = the run's sha256 (AI-T6). The ledger allows one conversion per alert (pnsrc).
  * and the Alert Evaluator (evaluateForecastAlerts), which the ops process runs before each Resumer pass.
@@ -20,6 +23,7 @@ import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
 import { runOperation } from './operations.js';
 import { ID, content, qty, setting, text, type Phase01Context, type Req } from './phase01Routes.js';
 import { iso, seqId } from './phase03Routes.js';
+import { audit } from '../services/audit.js';
 
 export const FORECAST_ROLES = ['Warehouse', 'Management', 'Procurement', 'Auditor'] as const;
 const DAY_MS = 86_400_000;
@@ -139,6 +143,12 @@ function runDto(r: RunRow) {
 const valueDto = (v: ValueRow) => ({ month: v.month, value: Number(v.value), lower: Number(v.lower), upper: Number(v.upper), method: v.method, regime: v.regime,
   historyMonths: v.history_months, alpha: v.alpha === null ? null : Number(v.alpha) });
 
+interface EstimateRow { estimate_id: string; part_id: string; monthly_qty: string; lower_qty: string; upper_qty: string; basis: string; entered_by: string; entered_by_name: string | null; entered_at: string }
+const ESTIMATE_COLUMNS = `e.estimate_id, e.part_id, e.monthly_qty, e.lower_qty, e.upper_qty, e.basis, e.entered_by, u.name AS entered_by_name, e.entered_at
+  FROM forecast_manual_estimates e LEFT JOIN users u ON u.user_id = e.entered_by`;
+const estimateDto = (e: EstimateRow) => ({ estimateId: String(e.estimate_id), partId: e.part_id, monthlyQty: Number(e.monthly_qty), lower: Number(e.lower_qty),
+  upper: Number(e.upper_qty), basis: e.basis, enteredBy: e.entered_by, enteredByName: e.entered_by_name, enteredAt: iso(e.entered_at) });
+
 interface AlertRow {
   alert_id: string; type: string; severity: string; title: string; detail: string; part_id: string | null; part_name: string | null; location_id: string | null; status: string | null;
   forecast_run_id: string | null; basis_status: string | null; ip: number | null; expected_demand: string | null; lead_days: number | null; recommended_qty: number | null;
@@ -210,14 +220,54 @@ export function forecastRoutes(router: Router, c: Phase01Context) {
     const values = run ? (await db.query<ValueRow>(`SELECT * FROM forecast_values WHERE run_id = $1 AND ($2::text IS NULL OR part_id = $2) ORDER BY part_id, month`, [run.run_id, partId])).rows : [];
     const byPart = new Map<string, ValueRow[]>();
     for (const v of values) byPart.set(v.part_id, [...(byPart.get(v.part_id) ?? []), v]);
+    const withHistory = new Set((await db.query<{ part_id: string }>(
+      `SELECT DISTINCT part_id FROM approved_demand_monthly WHERE approved_qty > 0 AND ($1::text IS NULL OR month <= $1)`, [run?.data_cutoff ?? null])).rows.map(r => r.part_id));
+    const estimates = new Map((await db.query<EstimateRow>(`SELECT DISTINCT ON (e.part_id) ${ESTIMATE_COLUMNS} ORDER BY e.part_id, e.entered_at DESC, e.estimate_id DESC`)).rows
+      .map(e => [e.part_id, e]));
     const items = parts.map(p => {
       const vs = byPart.get(p.part_id) ?? [];
       const forecastStatus = !run || !vs.length ? 'none' : basis.status;
+      const est = estimates.get(p.part_id);
+      // FR-AI-08: the latest run had neither history nor a group for this part, so only a documented estimate can help
+      const manualEstimateNeeded = !!run && p.in_scope && !vs.length && !withHistory.has(p.part_id);
       return { partId: p.part_id, name: p.name, inScope: p.in_scope, leadDays: p.lead_days, forecastStatus,
-        regime: vs[0]?.regime ?? null, method: vs[0]?.method ?? null, historyMonths: vs[0]?.history_months ?? null, values: forecastStatus === 'none' ? [] : vs.map(valueDto) };
+        regime: vs[0]?.regime ?? null, method: vs[0]?.method ?? null, historyMonths: vs[0]?.history_months ?? null, values: forecastStatus === 'none' ? [] : vs.map(valueDto),
+        manualEstimateNeeded, manualEstimate: est ? estimateDto(est) : null };
     });
     res.json({ run: run ? { runId: run.run_id, finishedAt: iso(run.finished_at), dataCutoff: run.data_cutoff, sha256: run.sha256, status: basis.status, maxAgeDays: basis.maxAgeDays } : null,
       items });
+  }));
+
+  // ---- Manual estimates (FR-AI-08) -------------------------------------------------------------------------------
+  router.post('/ops/forecasts/manual-estimates', roles('Warehouse', 'Procurement'), wrap(async (req, res) => {
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const partId = typeof b.partId === 'string' && ID.test(b.partId) ? b.partId : fail(400, 'VALIDATION_FAILED', 'partId is required', { field: 'partId' }) as never;
+    const num = (field: string) => {
+      const v = b[field];
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1_000_000) fail(400, 'VALIDATION_FAILED', `${field} must be a number from 0 to 1000000`, { field });
+      return Math.round((v as number) * 10_000) / 10_000;
+    };
+    const monthlyQty = num('monthlyQty'), lower = num('lower'), upper = num('upper');
+    if (!(lower <= monthlyQty && monthlyQty <= upper)) fail(400, 'VALIDATION_FAILED', 'The range must contain the estimate: lower ≤ monthlyQty ≤ upper', { field: 'lower' });
+    const basisText = text(b, 'basis', { min: 15, max: 2000 }, fail)!;
+    const part = (await db.query<{ in_scope: boolean }>('SELECT in_scope FROM part_lead_days WHERE part_id = $1', [partId])).rows[0];
+    if (!part || !part.in_scope) fail(404, 'NOT_FOUND', 'No part that units may request has this id');
+    if ((await db.query('SELECT 1 FROM approved_demand_monthly WHERE part_id = $1 AND approved_qty > 0 LIMIT 1', [partId])).rows.length) {
+      fail(409, 'MANUAL_ESTIMATE_NOT_NEEDED', 'This part has approved demand, so the model forecasts it from its own history');
+    }
+    const row = (await db.query<EstimateRow>(`WITH e AS (INSERT INTO forecast_manual_estimates (part_id, monthly_qty, lower_qty, upper_qty, basis, entered_by)
+      VALUES ($1, $2, $3, $4, $5, $6) RETURNING *) SELECT ${ESTIMATE_COLUMNS.replace('forecast_manual_estimates e', 'e')}`,
+      [partId, monthlyQty, lower, upper, basisText, req.gp2!.id])).rows[0];
+    await audit(db, { action: 'gp2.forecast.manual_estimate', outcome: 'ok', userId: req.gp2!.id, target: partId, requestId: (req as Req).requestId,
+      detail: { estimateId: String(row.estimate_id), monthlyQty, lower, upper } });
+    res.status(201).json({ ...estimateDto(row), appliesFrom: 'the next forecast run' });
+  }));
+
+  router.get('/ops/forecasts/manual-estimates', roles(...FORECAST_ROLES), wrap(async (req, res) => {
+    const partId = req.query.partId === undefined ? null : String(req.query.partId);
+    if (partId !== null && !ID.test(partId)) fail(400, 'VALIDATION_FAILED', 'partId is not valid', { field: 'partId' });
+    const rows = (await db.query<EstimateRow>(`SELECT ${ESTIMATE_COLUMNS} WHERE ($1::text IS NULL OR e.part_id = $1) ORDER BY e.entered_at DESC, e.estimate_id DESC LIMIT 100`, [partId])).rows;
+    res.json({ items: rows.map(estimateDto) });
   }));
 
   // ---- Alerts (W-07) ---------------------------------------------------------------------------------------------

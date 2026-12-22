@@ -15,8 +15,11 @@ export interface ForecastRunDetail extends ForecastRun {
   parts: number; regimes: Record<string, number>; alerts: number; verification: { recomputedSha256: string; matches: boolean } | null;
 }
 export interface ForecastValue { month: string; value: number; lower: number; upper: number; method: string; regime: string; historyMonths: number; alpha: number | null }
+/** FR-AI-08: a documented manual estimate for a part with no history and no group (append-only; the latest is used). */
+export interface ManualEstimate { estimateId: string; partId: string; monthlyQty: number; lower: number; upper: number; basis: string; enteredBy: string; enteredByName: string | null; enteredAt: string }
 export interface PartForecast {
   partId: string; name: string; inScope: boolean; leadDays: number; forecastStatus: ForecastStatus; regime: string | null; method: string | null; historyMonths: number | null; values: ForecastValue[];
+  manualEstimateNeeded: boolean; manualEstimate: ManualEstimate | null;
 }
 export interface Forecasts { run: { runId: string; finishedAt: string; dataCutoff: string; sha256: string; status: ForecastStatus; maxAgeDays: number } | null; items: PartForecast[] }
 export interface ForecastAlert {
@@ -34,8 +37,25 @@ export const forecastApi = {
   startRun: () => call<{ runId: string; state: string }>('ops', '/ops/forecasts/runs', { method: 'POST' }).then(r => r.body),
   forecasts: (partId?: string) => get<Forecasts>(`/ops/forecasts${partId ? `?partId=${e(partId)}` : ''}`),
   alerts: (status?: 'Open' | 'Closed') => get<{ items: ForecastAlert[] }>(`/ops/alerts?type=${e('Forecast shortage')}${status ? `&status=${status}` : ''}`).then(r => r.items),
-  alert: (id: string) => get<ForecastAlert>(`/ops/alerts/${e(id)}`)
+  alert: (id: string) => get<ForecastAlert>(`/ops/alerts/${e(id)}`),
+  addManualEstimate: (b: { partId: string; monthlyQty: number; lower: number; upper: number; basis: string }) =>
+    call<ManualEstimate & { appliesFrom: string }>('ops', '/ops/forecasts/manual-estimates', { method: 'POST', body: b }).then(r => r.body)
 };
+
+/** What the Basis column says: a documented manual estimate is named as such, not as a group estimate. */
+export const basisText = (p: Pick<PartForecast, 'regime' | 'method' | 'historyMonths'>) =>
+  !p.regime ? '—' : p.method === 'manual_estimate' ? 'Documented manual estimate (cold start)'
+    : `${REGIME_TEXT[p.regime] ?? p.regime} · ${p.method}${p.historyMonths ? ` · ${p.historyMonths} months` : ''}`;
+
+/** FR-AI-08 form checks: whole or decimal quantities, the estimate inside its range, and a documented basis. */
+export function manualEstimateProblems({ partId, monthlyQty, lower, upper, basis }: { partId: string; monthlyQty: string; lower: string; upper: string; basis: string }): string[] {
+  const n = (v: string) => (v.trim() === '' ? NaN : Number(v));
+  const [q, lo, up] = [n(monthlyQty), n(lower), n(upper)];
+  const ok = (v: number) => Number.isFinite(v) && v >= 0 && v <= 1_000_000;
+  return [!partId && 'Choose a part.', !(ok(q) && ok(lo) && ok(up)) && 'Enter the estimate and its range as numbers from 0.',
+    ok(q) && ok(lo) && ok(up) && !(lo <= q && q <= up) && 'The range must contain the estimate (lowest ≤ estimate ≤ highest).',
+    basis.trim().length < 15 && 'Explain the basis of the estimate in at least 15 characters.'].filter(Boolean) as string[];
+}
 
 export const STATUS_TEXT: Record<ForecastStatus, string> = {
   valid: 'Valid',

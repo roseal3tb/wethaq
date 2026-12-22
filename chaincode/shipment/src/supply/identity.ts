@@ -24,9 +24,9 @@ const SCOPE_VALUE = /^[A-Za-z0-9-]{1,64}$/;
 export function callerScope(ctx: SupplyCtx): Scope {
   const msp = ctx.clientIdentity.getMSPID() as Msp;
   const allowed = ROLES[msp];
-  if (!allowed) throw new WqError('UNAUTHORIZED_IDENTITY', `organization ${msp} has no GP2 role`);
+  if (!Object.prototype.hasOwnProperty.call(ROLES, msp)) throw new WqError('UNAUTHORIZED_IDENTITY', `organization ${msp} has no GP2 role`);
   const role = ctx.clientIdentity.getAttributeValue('wq.role') as Role | null;
-  if (!role || !(role in allowed)) throw new WqError('UNAUTHORIZED_IDENTITY', `role ${role ?? '(none)'} is not a role of ${msp}`);
+  if (!role || !Object.prototype.hasOwnProperty.call(allowed, role)) throw new WqError('UNAUTHORIZED_IDENTITY', `role ${role ?? '(none)'} is not a role of ${msp}`);
   const attr = allowed[role];
   const scope: Scope = { msp, role };
   if (attr) {
