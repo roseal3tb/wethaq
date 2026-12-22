@@ -39,7 +39,10 @@ export interface ApiUser {
 }
 export interface AuthedRequest extends Request { user?: ApiUser; session?: { jti: string | null; expiresAt: Date | null }; }
 
-export const hashPassword = (password: string) => bcrypt.hash(password, 10);
+export const hashPassword = (password: string) => {
+  if (Buffer.byteLength(password, 'utf8') > 72) throw new Error('Password exceeds bcrypt’s 72-byte limit');
+  return bcrypt.hash(password, 10);
+};
 export const checkPassword = (password: string, hash: string) => bcrypt.compare(password, hash);
 
 export const USER_SELECT = `SELECT u.user_id AS id, u.name, u.email, r.name AS role, o.name AS org, o.msp_id AS "mspId", u.active, u.last_seen AS "lastSeen", u.password_hash AS "passwordHash",
@@ -59,9 +62,10 @@ export const publicUser = ({ id, name, email, role, org, active, lastSeen, mustC
 export const temporaryPasswordExpired = (user: Pick<ApiUser, 'mustChangePassword' | 'passwordExpiresAt'>, now = Date.now()) =>
   user.mustChangePassword && !!user.passwordExpiresAt && new Date(user.passwordExpiresAt).getTime() <= now;
 
-/** Password policy for passwords that users choose: 8 to 128 characters with at least one letter and one digit. */
+/** Password policy for passwords that users choose: 8 to 128 characters, at most 72 UTF-8 bytes, with at least one letter and one digit. */
 export function passwordProblem(password: unknown): string | null {
   if (typeof password !== 'string' || password.length < 8 || password.length > 128) return 'The new password must be 8 to 128 characters long';
+  if (Buffer.byteLength(password, 'utf8') > 72) return 'The new password must not exceed 72 UTF-8 bytes';
   if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'The new password must contain at least one letter and one digit';
   return null;
 }
