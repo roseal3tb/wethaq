@@ -185,7 +185,7 @@ Requirements come from (a) the supervisor's review meeting (explicit questions a
 GP1 proposal and its stakeholder analysis, (c) design decisions taken by the team and recorded with their rationale
 (DD), and (d) research evidence for forecasting and security (SR). The team did not have access to a domain
 specialist during GP2; policy values such as quotas, repeat-request windows and approval levels are therefore
-synthetic and are listed as assumptions to validate (Appendix D, domain-validation instrument).
+synthetic and are listed as assumptions to validate (Appendix D, domain-validation instrument). **[PENDING]** Domain-specialist validation (D-01).
 
 ### 4.3 Requirements baseline
 The authoritative baseline (`docs/gp2/design/Proposed_Requirements_Baseline_V1.3.md`) contains 59 functional
@@ -363,7 +363,7 @@ should be taken from the release build after the post-merge changes (Appendix E 
 ### 7.1 Testing strategy
 Testing is layered, and each layer answers a different question. *Unit and property tests* of the chaincode (179
 tests, including seeded random sequences that check every invariant after each step) show that the rules hold in the
-contract code. *API tests* (317 tests, in-process PostgreSQL with the same chaincode run in-process as a local ledger)
+contract code. *API tests* (319 tests, in-process PostgreSQL with the same chaincode run in-process as a local ledger)
 show that routes, roles, scope, idempotency and projections behave. *Forecasting tests* cover the model and, against a
 real PostgreSQL, the ownership and crash-recovery protocol. *Browser tests* (Playwright on three viewports, with
 axe-core accessibility scans in light and dark themes) exercise the portals. *Integration runs on Fabric* (a full
@@ -376,7 +376,7 @@ usability sessions with people.
 | Evidence | Environment | Result |
 |---|---|---|
 | Chaincode tests | Node, source at `main` | 179/179 |
-| API tests | PGlite + local ledger | 317 passed, 9 skipped (the skipped tests need a Fabric network) |
+| API tests | PGlite + local ledger | 319 passed, 9 skipped (the skipped tests need a Fabric network) |
 | Forecast service tests | PostgreSQL 16 | 25 (model 13, recovery 12) |
 | Browser end-to-end (CI) | Chromium, mobile/tablet/desktop | all jobs passed on the merged head |
 | GP2 browser specs with fixtures | scratch install | forecasting 3/3, manual estimate 1/1, accessibility specs passed |
@@ -442,7 +442,7 @@ one machine; the other hot-key types share the same mechanism but were not re-me
 batch timeout creates more, smaller blocks (here one per write) and more orderer and peer work per transaction; at
 higher load or on slower disks the margin below 2 s may disappear. Changing the team network's channel configuration
 is a deployment decision that needs approval and a re-measurement on that network (runbook step 9). Until then NFR-03
-is **met on the disposable network at BatchTimeout 100 ms and not met at the team's 500 ms**.
+is **met on the disposable network at BatchTimeout 100 ms and not met at the team's 500 ms**. **[PENDING]** Approval of a configuration change and re-measurement on the team network.
 
 ### 7.5 Blockchain versus a centralized baseline (E-08)
 Baseline C runs the same API and the same rules with the ledger kept as tables in the same PostgreSQL database
@@ -526,7 +526,7 @@ never reorder, and the deployed method trades accuracy for coverage.
   duties within a role.
 - **Performance.** Measured on one host with synthetic load; NFR-03 under concurrency depends on the batch timeout and
   has not been re-measured on the team network.
-- **Data.** RAF is a proxy; policies, quotas and approval levels are synthetic and not validated by a domain expert.
+- **Data.** RAF is a proxy; policies, quotas and approval levels are synthetic and not validated by a domain expert. **[PENDING]**
 - **Forecast uncertainty.** Ranges are heuristic and uncalibrated; cold-start accuracy is not evaluated.
 - **Human evaluation.** No usability or manual accessibility results yet.
 - **Deferred scope.** Stock adjustments, internal returns and advanced audit reports are not implemented.
