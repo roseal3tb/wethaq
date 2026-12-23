@@ -287,6 +287,28 @@ describe('FR-AI-08: a documented manual estimate for a part with no history and 
     expect(logged).toBe(2);
   });
 
+  it('concurrent estimates are both kept; the latest by entry is the one shown and used', async () => {
+    const [a, b] = await Promise.all([post('wh', '/ops/forecasts/manual-estimates', body({ monthlyQty: 5, upper: 9, basis: 'Concurrent entry A from the warehouse planner' })),
+      post('proc', '/ops/forecasts/manual-estimates', body({ monthlyQty: 6, upper: 9, basis: 'Concurrent entry B from the procurement officer' }))]);
+    expect([a.status, b.status]).toEqual([201, 201]);
+    const latest = (await db.query<{ estimate_id: string }>(`SELECT estimate_id FROM forecast_manual_estimates WHERE part_id = $1 ORDER BY entered_at DESC, estimate_id DESC LIMIT 1`, [PART])).rows[0].estimate_id;
+    expect((await get('aud', `/ops/forecasts?partId=${PART}`)).body.items[0].manualEstimate.estimateId).toBe(String(latest));
+  });
+
+  it('a run that used the manual estimate feeds the alert like any forecast; the alert approves nothing', async () => {
+    const rows = flat(PART, 40).map(r => ({ ...r, method: 'manual_estimate', regime: 'cold_start', history_months: 0, lower: 30, upper: 50 }));
+    await newRun(rows);
+    const item = (await get('wh', `/ops/forecasts?partId=${PART}`)).body.items[0];
+    expect(item).toMatchObject({ forecastStatus: 'valid', method: 'manual_estimate', regime: 'cold_start', manualEstimateNeeded: false });
+    const r = await evaluateForecastAlerts(db);
+    expect(r.basis).toBe('valid');
+    const [alert] = await openAlerts(PART);
+    expect(alert).toMatchObject({ type: 'Forecast shortage', status: 'Open', conversion: null });
+    expect(alert.forecast.recommendedQty).toBeGreaterThan(0);
+    const needs = (await db.query<{ n: number }>("SELECT count(*)::int AS n FROM purchase_needs WHERE part_id = $1 AND source = 'forecast'", [PART])).rows[0].n;
+    expect(needs).toBe(0);                                                            // a person converts it, or nothing happens
+  });
+
   it('a part the model forecasts from its own history does not take a manual estimate (409)', async () => {
     const withHistory = (await db.query<{ part_id: string }>('SELECT part_id FROM approved_demand_monthly WHERE approved_qty > 0 LIMIT 1')).rows[0]?.part_id;
     expect(withHistory, 'an earlier test approved demand').toBeTruthy();

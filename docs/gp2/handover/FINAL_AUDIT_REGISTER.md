@@ -1,7 +1,8 @@
 # WETHAQ GP2 — Final audit and remediation register
 
-Branch `review/final-closure`, based on `main` at `69d1b67` (tree `e86c526`). This file is the persistent progress
-register of the final independent audit: what was checked, what was changed, the evidence, and what is still open.
+Sections 0–9 record the audit on branch `review/final-closure` (based on `69d1b67`), merged as PR #53 at `436be86`
+(tree `542201a`) on 22–23 Dec 2026; they are kept as written then. Sections 10–14 record the post-merge validation on
+`review/post-merge-final-closure`. This file is the persistent progress register of the final independent audit: what was checked, what was changed, the evidence, and what is still open.
 Labels: [PROVEN] directly verified (the evidence says how), [UNMERGED] on this branch only, [ASSUMPTION],
 [PLANNED], [OPEN]. Categories: RE requirements/stakeholders, SR science/research, DD design decisions, IE
 implementation/evaluation.
@@ -117,7 +118,7 @@ quotes used as evaluation results.
 
 | Action | Who | Why | Evidence to return |
 |---|---|---|---|
-| Review and approve merging PR #53 | Team (Rose) | Branch changes migrations 019/020 and the forecast service | Merge SHA and tree |
+| ~~Review and approve merging PR #53~~ done: merged at 436be86 | Team (Rose) | — | Merge SHA 436be86, tree 542201a |
 | Upgrade the team Fabric network to the current chaincode (F03_UPGRADE_PROCEDURE.md), then run A–Z and blockcheck | Team, with approval | FR-PR-02/03, FR-SC-02, FR-BC-01/02, FR-AU-01 remain "not fully verified" until then | Upgrade log, A–Z, blockcheck |
 | Apply migrations 019 and 020 to the team database, restart the forecast service (stop old workers first) | Team | Recovery and FR-AI-08 need them | `npm run migrate` output |
 | E-04 usability sessions (5–8 volunteers), NFR-04 | Team + volunteers | Human evaluation cannot be simulated | Session sheets per E04_SESSION_KIT.md |
@@ -128,6 +129,85 @@ quotes used as evaluation results.
 
 ## 9. Readiness verdict
 
-**Ready for integration validation** (then human evaluation). Not "ready for final approval": PR #53 is unmerged,
+*(As written before the merge; superseded by §14.)* **Ready for integration validation** (then human evaluation). Not "ready for final approval": PR #53 was unmerged at the time,
 the team network runs the pre-F-03 chaincode, E-04/E-06/D-01 have not happened, and NFR-03 is partially met. The
 implementation and automated evidence support a defensible demonstration on a fresh install today.
+
+---
+
+## 10. Post-merge baseline (23 Dec 2026)
+
+| Check | Result | Label |
+|---|---|---|
+| `main` HEAD | `436be86da63443d855cf581141a93447a71d8271`, merge of PR #53; parents `69d1b67` and `8d6d273` | [PROVEN — IE] |
+| Tree | `542201afedd7b6e73374b2d8d866d20e547a8ede`, identical to the PR head's tree (`git diff 8d6d273 436be86` empty) | [PROVEN — IE] |
+| Commits | the nine PR commits plus the merge; no commit after the merge | [PROVEN — IE] |
+| Post-merge CI | Workflows run on pull requests only, so nothing ran on the push. Dispatched on `main`: *Wethaq quality checks* and *Fabric integration (manual)* (results in §14) | [PROVEN — IE] |
+| Deployment | Vercel status "Deployment has completed" = static preview of the web build only. No API, database or Fabric deployment exists or was made. Team database and network untouched. | [PROVEN — IE] |
+
+## 11. Post-merge verification of the merged remediation
+
+| Area | Finding | Action on this branch | Evidence |
+|---|---|---|---|
+| Forecast recovery: legacy runs | A run left `running` by a worker older than migration 019 has no `claimed_by` and no lock; the merged code would have recovered it even if that old worker were still alive (rolling deployment). | Recovery now skips owner-less runs and logs them; operator SQL documented. | `test_a_run_claimed_by_an_older_worker_is_left_for_an_operator` |
+| Forecast recovery: fencing | Final writes required `state='running'` only. | Success and failure writes now also require `claimed_by` = this session (host:pid:backend pid). | `test_only_the_claiming_session_can_finish_a_run` |
+| Forecast recovery: vanished client | A worker whose host disappears without closing TCP keeps its backend (and lock) until the server notices. | The service sets `tcp_keepalives_idle/interval/count` = 30/10/3 and `client_connection_check_interval` = 10 s per session (≈ 1 min bound); client keepalives too. | `test_connect_sets_server_side_keepalives` |
+| Forecast recovery: races, restart | — | Tests for two workers racing for one run (claimed once) and restart after a crash. | 2 tests |
+| Deployment ordering | A 1.2 worker on a database without 020 fails its run with a clear error and leaves nothing running. | Documented (README "Upgrading", runbook step 4–5). | observed in test run |
+| FR-AI-08 precedence | — | Tests: estimate ignored once own history or a group appears; concurrent estimates kept, latest used; a manual-estimate run feeds the alert, no need created. | model + API tests |
+| Chaincode identity, bcrypt 72 bytes, wording | Re-read; no defect found. | — | chaincode 179/179, account tests |
+| `forecasting.spec.ts` (skipped before) | Needed env vars and an unconverted alert; its third test needed a *closed* alert left by another fixture. | Deterministic fixture `evaluation/phases/p05/forecasting-spec-fixture.mjs`; third test made self-contained. 3/3 pass with axe light/dark. Attempts 1–3 kept. | `forecasting-spec*.log` |
+| `gf-az.mjs` | Still expected the pre-F-03 rule (second manager approves a system need) → 2 FAIL on the merged chaincode. Script defect, not product. | Accept the DBC-33 outcome; 111/0 after. Failed run kept. | `nfr03/run2-az-500ms.log`, `az-100ms.log` |
+
+## 12. NFR-03 controlled experiments (disposable Fabric 2.5.12, D3, merged chaincode, 2-CPU host)
+
+Workload: 30 sequential approvals, then 10 × 10 concurrent approvals on one stock key (`evaluation/gf/nfr03-batch-experiment.mjs`).
+Only the orderer `BatchTimeout` varies (MaxMessageCount 10), a fresh channel per configuration.
+
+| BatchTimeout | Sequential p95 | Concurrent p50 / p95 / max | tx/s | Attempts / MVCC / blocks | Reserved = approved ≤ on hand |
+|---|---|---|---|---|---|
+| 1 s | 1,115 | 4,944 / 10,083 / 10,281 | 0.99 | 550 / 450 / 100 | yes |
+| 500 ms | 602 | 2,845 / 5,522 / 5,652 | 1.81 | 550 / 450 / 100 | yes |
+| 200 ms | 305 | 1,714 / 2,820 / 3,164 | 3.52 | 550 / 450 / 100 | yes |
+| 100 ms, 4 runs | 190–214 | 1,006–1,176 / 1,686–1,942 / 1,835–2,234 | 5.23–5.95 | 529–543 / 429–443 / 100 | yes |
+
+[PROVEN — IE] The 500 ms result reproduces the historical failure (cl-19: 550/450/100, p95 5.2 s). [PROVEN — IE] At
+100 ms the concurrent p95 met the 2 s target in all four runs on this host. [OPEN — DD] Whether the team network
+adopts a 100 ms batch timeout is a configuration decision needing approval and re-measurement there; the threshold was
+not changed and nothing in the chaincode, endorsement policy or consistency rules was changed. Other hot-key write
+types were not re-measured at 100 ms. Retry backoff and API-side serialization were analysed and not adopted: both
+keep one valid write per block, so neither can beat k × block interval. Evidence: `postmerge-2026-12-23/nfr03/`.
+
+## 13. Supervisor transcript, re-read
+
+The ten observations in §6 stand. Two more concerns in the transcript are recorded:
+
+| # | Observation (meaning) | Where answered | Gap |
+|---|---|---|---|
+| S11 | "The matters are sensitive" — who may see what (military context) | Visibility matrix FR-SC-04; supplier and carrier see only their slice; synthetic data only | Real classification rules unknown → D-01 Q8 |
+| S12 | A garbled line about a supplier action needing the manager's approval | Implemented: Management approves needs before any order; supplier actions (accept, ship) need no manager approval | **Ambiguous**: confirm the intended meaning with the supervisor; do not assume |
+
+Distinctions kept: S1–S12 are the supervisor's questions (RE); D3, FIFO by sequence, BatchTimeout are team design
+decisions (DD); forecasting method choice is research evidence (SR); quotas, windows and approval levels are
+unvalidated domain assumptions (DOMAIN_VALIDATION_INSTRUMENT.md).
+
+## 14. Post-merge execution results and readiness verdict
+
+| Run | Result |
+|---|---|
+| `main` 436be86: *Wethaq quality checks* (dispatched) | 11/11 jobs success |
+| `main` 436be86: *Fabric integration (manual)* (dispatched, Docker test network on a GitHub runner) | success |
+| Branch: chaincode / frontend tests / type check / ESLint / build | 179/179 · 84/84 · ok · 0 errors · ok |
+| Branch: API suite | 319 passed, 9 skipped (need a live Fabric network) |
+| Branch: forecast service (PostgreSQL 16) | 25/25 (13 model, 12 recovery) |
+| Branch: browser `forecasting.spec` with fixture | 3/3 (was skipped) |
+| Disposable Fabric, merged chaincode: ledger history harness | 82/82 |
+| Disposable Fabric, merged chaincode: A–Z | 111 PASS, 0 FAIL |
+| Upgrade drill 018 → 020 on a populated copy | counts unchanged, failure/retry, start, sign-in, forecast, restore identical |
+| Remaining skipped tests | 9 API Fabric-integration tests (covered by the Fabric runs above, not by these tests) |
+
+**Verdict: Ready for human evaluation.** The implementation is merged, verified at every automated level and on a
+real (disposable) Fabric network with the merged chaincode, and the upgrade is rehearsed. Not "ready for final
+approval": the team network has not been upgraded (steps 4–8 of TEAM_EXECUTION_RUNBOOK), E-04 and E-06 have no
+results, D-01 is unanswered, the NFR-03 configuration decision is open, the report needs the university template
+and the pending results, and no stakeholder has accepted anything yet.

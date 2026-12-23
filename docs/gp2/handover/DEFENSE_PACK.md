@@ -72,7 +72,7 @@ are the seeded demo accounts (password from your local `.env`, never on a slide)
 |---|---|
 | Fabric is down | Switch to the recorded run (screenshots/video) and say so; the local ledger runs the same chaincode code but is not Fabric evidence |
 | A write stays "in flight" | It is waiting for commit; the Resumer finishes it. Show the operation record |
-| Forecast run stuck | Since PR #53 a dead worker's run is recovered on the next pass; otherwise show the last succeeded run |
+| Forecast run stuck | A dead worker's run is recovered on the next pass (claimed_by set); a run left by an older worker needs the operator SQL in forecast-service/README.md |
 | Login rate-limited | Wait one minute (10 attempts/min) |
 
 ## 3. Presentation structure (aligned with the implementation)
@@ -114,13 +114,16 @@ limits, session handling; their content is hashed on chain where it matters.
 EN: Both read the same stock key; Fabric's MVCC validation makes only one valid, the other retries on the new state.
 Tested: no double allocation (FR-IN-02). The price is latency under contention (NFR-03 below).
 
-**Q5. Why did NFR-03 fail and why didn't you fix it?**
-EN: Ten concurrent writes on one key commit one per block (we measured 450 MVCC conflicts for 100 writes, 100 blocks),
-so the tenth waits ten block intervals ≈ 5 s. Splitting the key would break atomic reservation; we will not weaken
-consistency to pass a latency target. A shorter batch timeout would reduce it; that is a network configuration
-decision we document rather than make. Sequential writes meet the target.
-بالعربي: عشر عمليات على نفس الصنف بنفس اللحظة تلتزم وحدة في كل بلوك، فالأخيرة تنتظر عشر بلوكات. ما غيرنا الهدف
-ولا أضعفنا الاتساق.
+**Q5. Did you meet NFR-03?**
+EN: Sequential writes, yes (p95 ≈ 0.6 s on the team's 500 ms batch timeout). Ten concurrent writes on the same stock
+record, not on the team's configuration: each block can validate only one of them (we measured 450 MVCC conflicts for
+100 writes, one valid write per block), so the tenth waits ten block intervals, ≈ 5.5 s. We kept the single stock key
+because it is what makes reservation atomic. In a controlled experiment that changed only the orderer's batch timeout,
+100 ms brought the concurrent p95 to 1.7–1.9 s in four runs, with no double allocation. That is a measured result on a
+disposable single-host network; adopting it on the team network is a configuration decision we have documented, not
+taken, and it must be re-measured there.
+بالعربي: المتتابع ناجح. المتزامن على نفس الصنف ما نجح بإعداد الفريق لأن كل بلوك يقبل عملية وحدة. جربنا تقصير مهلة
+البلوك إلى 100ms فنزل p95 تحت ثانيتين في أربع تجارب بدون أي حجز مزدوج. تطبيقه على شبكة الفريق قرار يحتاج موافقة وقياس.
 
 **Q6. Why this forecasting method? Is it the best?**
 EN: Demand for spare parts is intermittent. We compared naive, SES, Croston, SBA, TSB, a 12-month moving average and a
@@ -173,3 +176,23 @@ explanation.
 Single-host Fabric; shared gateway identities; NFR-03 concurrent latency; RAF proxy data; heuristic forecast ranges;
 no human usability results yet; synthetic policies; three Could requirements deferred (FR-IN-08, FR-DL-11, FR-AU-02);
 the team network still runs the pre-F-03 chaincode until the approved upgrade.
+
+## 6. Presentation draft (12–15 slides)
+
+| # | Slide | Content (all from the report and RTM) |
+|---|---|---|
+| 1 | Title | WETHAQ, team, supervisor |
+| 2 | Problem | Phone/paper requests; no status for units; no eligibility view; editable records (supervisor S1–S3, S8) |
+| 3 | Objectives and scope | Five objectives (report §1.3); out of scope: payment, IoT, real data, production |
+| 4 | Related work | Comparison table (report §3.2): Farm-to-Fork, TrustDose, WETHAQ |
+| 5 | Requirements | 59 FR / 5 NFR; 56 FR implemented, 3 Could deferred; RTM levels |
+| 6 | Process | Figure 04 (reactive and proactive loops) |
+| 7 | Architecture | Figures 02 and 03 (trust boundary at the gateway) |
+| 8 | Blockchain design | D3 policy, rules on chain, committed rejections, history |
+| 9 | Forecasting | Regimes incl. manual estimate (Figure 09); decision support only |
+| 10 | Demo | §2.1–2.3 live, fallback recordings ready |
+| 11 | Evaluation | A–Z 111/0 on Fabric; security sweeps; E-08 vs centralized |
+| 12 | Performance | NFR-03 table: 500 ms vs 100 ms; cause; decision pending |
+| 13 | Forecast results | Table of report §7.6; zero-forecast paradox; coverage |
+| 14 | Limitations | §5 of this pack; pending human evaluation |
+| 15 | Conclusion and future work | Report §9 |

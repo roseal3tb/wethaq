@@ -1,0 +1,33 @@
+%% Key PostgreSQL tables of GP2 (subset; columns abridged). Ledger-derived tables carry ledger_block/ledger_tx_index.
+erDiagram
+  users ||--o{ user_roles : has
+  users ||--o{ operations : starts
+  operations ||--|{ operation_attempts : "sent as"
+  parts ||--o{ policies : "authorized by"
+  parts ||--o{ gp2_stock : "stocked as"
+  parts ||--o{ supply_requests : "requested in"
+  supply_requests ||--o{ purchase_needs : "shortfall raises"
+  purchase_needs ||--o{ purchase_order_needs : "ordered via"
+  purchase_orders ||--o{ purchase_order_needs : links
+  supply_requests ||--o{ shipments : "delivered by"
+  forecast_runs ||--o{ forecast_values : produces
+  forecast_runs ||--o{ alerts : "basis of"
+  alerts |o--o| purchase_needs : "converted to"
+  parts ||--o{ forecast_manual_estimates : "estimated by"
+  users ||--o{ forecast_manual_estimates : enters
+  users ||--o{ audit_log : "acts in"
+  users { text user_id PK  text email  int session_version  text location_id  text supplier_id  text carrier_id }
+  user_roles { text user_id FK  text role }
+  operations { text operation_id PK  text kind  jsonb ledger_args  text state  text rule }
+  operation_attempts { text tx_id PK  text operation_id FK  text validation_code  bigint block }
+  policies { text unit_location_id  text part_id  bool authorized  int monthly_quota }
+  gp2_stock { text part_id  text location_id  int on_hand  int reserved  int on_order }
+  supply_requests { text request_id PK  int requested_qty  int approved_qty  text status  text reason_hash }
+  purchase_needs { text need_id PK  text source  int qty  text status  text raised_by  text decided_by }
+  purchase_orders { text po_id PK  text supplier_id  int ordered_qty  text status }
+  shipments { text shipment_id PK  int dispatched_qty  int received_qty  text status }
+  forecast_runs { text run_id PK  text state  text sha256  text claimed_by }
+  forecast_values { text run_id FK  text part_id  text month  text method  numeric value }
+  forecast_manual_estimates { bigint estimate_id PK  text part_id FK  numeric monthly_qty  numeric lower_qty  numeric upper_qty  text basis }
+  alerts { text alert_id PK  text forecast_run_id  int recommended_qty  text status }
+  audit_log { bigint audit_id PK  text action  text outcome  jsonb detail }

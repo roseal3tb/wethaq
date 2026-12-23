@@ -1,0 +1,612 @@
+{
+ "requests": [
+  "RQ-2026-000001",
+  "RQ-2026-000002",
+  "RQ-2026-000003"
+ ],
+ "needs": [
+  "PN-2026-000001",
+  "PN-2026-000002",
+  "PN-2026-000003"
+ ],
+ "failures": 0,
+ "report": [
+  {
+   "check": "fresh rejection range (pageSize 1): no raw rows, no items, null bookmark",
+   "ok": true,
+   "detail": {
+    "bookmark": null,
+    "items": [],
+    "kind": "operations",
+    "outcome": "rejected",
+    "ref": "PN-2026-000001",
+    "scanned": 0
+   }
+  },
+  {
+   "check": "fresh rejection range (pageSize 100): no raw rows, no items, null bookmark",
+   "ok": true,
+   "detail": {
+    "bookmark": null,
+    "items": [],
+    "kind": "operations",
+    "outcome": "rejected",
+    "ref": "PN-2026-000001",
+    "scanned": 0
+   }
+  },
+  {
+   "check": "RQ-2026-000001: API history before any rejection returns 200, complete and only committed operations",
+   "ok": true,
+   "detail": {
+    "status": 200,
+    "complete": true,
+    "source": "fabric"
+   }
+  },
+  {
+   "check": "RQ-2026-000002: API history before any rejection returns 200, complete and only committed operations",
+   "ok": true,
+   "detail": {
+    "status": 200,
+    "complete": true,
+    "source": "fabric"
+   }
+  },
+  {
+   "check": "RQ-2026-000003: API history before any rejection returns 200, complete and only committed operations",
+   "ok": true,
+   "detail": {
+    "status": 200,
+    "complete": true,
+    "source": "fabric"
+   }
+  },
+  {
+   "check": "fixtures: 3 system needs and 12 recorded NotCovered rejections (4/6/2), each a D3-endorsed transaction",
+   "ok": true,
+   "detail": {
+    "PN-2026-000001": 4,
+    "PN-2026-000002": 6,
+    "PN-2026-000003": 2
+   }
+  },
+  {
+   "check": "PN-2026-000001: one page of 100 covers the whole range (scanned 12, bookmark null)",
+   "ok": true,
+   "detail": {
+    "scanned": 12,
+    "items": 4
+   }
+  },
+  {
+   "check": "PN-2026-000001: the page of 100 returns exactly its own rejections",
+   "ok": true,
+   "detail": {
+    "got": 4,
+    "want": 4
+   }
+  },
+  {
+   "check": "PN-2026-000001: items carry the rule NotCovered and outcome Rejected",
+   "ok": true
+  },
+  {
+   "check": "PN-2026-000001: pageSize 1 scans exactly one raw row and returns a continuation",
+   "ok": true,
+   "detail": {
+    "scanned": 1,
+    "items": 1
+   }
+  },
+  {
+   "check": "PN-2026-000001: walk with pageSize 1 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 12,
+    "items": 4
+   }
+  },
+  {
+   "check": "PN-2026-000001: pageSize 1: every page scans at most 1 rows; raw rows total 12",
+   "ok": true,
+   "detail": "1/1 1/0 1/0 1/0 1/1 1/0 1/0 1/0 1/1 1/0 1/1 1/0"
+  },
+  {
+   "check": "PN-2026-000001: pageSize 1 meets empty filtered pages and still reaches later matches",
+   "ok": true,
+   "detail": {
+    "emptyPagesWithContinuation": 7,
+    "matches": 4
+   }
+  },
+  {
+   "check": "PN-2026-000001: walk with pageSize 2 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 6,
+    "items": 4
+   }
+  },
+  {
+   "check": "PN-2026-000001: pageSize 2: every page scans at most 2 rows; raw rows total 12",
+   "ok": true,
+   "detail": "2/1 2/0 2/1 2/0 2/1 2/1"
+  },
+  {
+   "check": "PN-2026-000001: walk with pageSize 3 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 4,
+    "items": 4
+   }
+  },
+  {
+   "check": "PN-2026-000001: pageSize 3: every page scans at most 3 rows; raw rows total 12",
+   "ok": true,
+   "detail": "3/1 3/1 3/1 3/1"
+  },
+  {
+   "check": "PN-2026-000001: walk with pageSize 5 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 3,
+    "items": 4
+   }
+  },
+  {
+   "check": "PN-2026-000001: pageSize 5: every page scans at most 5 rows; raw rows total 12",
+   "ok": true,
+   "detail": "5/2 5/1 2/1"
+  },
+  {
+   "check": "PN-2026-000001: walk with pageSize 11 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 2,
+    "items": 4
+   }
+  },
+  {
+   "check": "PN-2026-000001: pageSize 11: every page scans at most 11 rows; raw rows total 12",
+   "ok": true,
+   "detail": "11/4 1/0"
+  },
+  {
+   "check": "PN-2026-000001: walk with pageSize 12 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 1,
+    "items": 4
+   }
+  },
+  {
+   "check": "PN-2026-000001: pageSize 12: every page scans at most 12 rows; raw rows total 12",
+   "ok": true,
+   "detail": "12/4"
+  },
+  {
+   "check": "PN-2026-000001: walk with pageSize 13 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 1,
+    "items": 4
+   }
+  },
+  {
+   "check": "PN-2026-000001: pageSize 13: every page scans at most 13 rows; raw rows total 12",
+   "ok": true,
+   "detail": "12/4"
+  },
+  {
+   "check": "PN-2026-000002: one page of 100 covers the whole range (scanned 12, bookmark null)",
+   "ok": true,
+   "detail": {
+    "scanned": 12,
+    "items": 6
+   }
+  },
+  {
+   "check": "PN-2026-000002: the page of 100 returns exactly its own rejections",
+   "ok": true,
+   "detail": {
+    "got": 6,
+    "want": 6
+   }
+  },
+  {
+   "check": "PN-2026-000002: items carry the rule NotCovered and outcome Rejected",
+   "ok": true
+  },
+  {
+   "check": "PN-2026-000002: pageSize 1 scans exactly one raw row and returns a continuation",
+   "ok": true,
+   "detail": {
+    "scanned": 1,
+    "items": 0
+   }
+  },
+  {
+   "check": "PN-2026-000002: walk with pageSize 1 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 12,
+    "items": 6
+   }
+  },
+  {
+   "check": "PN-2026-000002: pageSize 1: every page scans at most 1 rows; raw rows total 12",
+   "ok": true,
+   "detail": "1/0 1/1 1/0 1/1 1/0 1/1 1/0 1/1 1/0 1/1 1/0 1/1"
+  },
+  {
+   "check": "PN-2026-000002: pageSize 1 meets empty filtered pages and still reaches later matches",
+   "ok": true,
+   "detail": {
+    "emptyPagesWithContinuation": 6,
+    "matches": 6
+   }
+  },
+  {
+   "check": "PN-2026-000002: walk with pageSize 2 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 6,
+    "items": 6
+   }
+  },
+  {
+   "check": "PN-2026-000002: pageSize 2: every page scans at most 2 rows; raw rows total 12",
+   "ok": true,
+   "detail": "2/1 2/1 2/1 2/1 2/1 2/1"
+  },
+  {
+   "check": "PN-2026-000002: walk with pageSize 3 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 4,
+    "items": 6
+   }
+  },
+  {
+   "check": "PN-2026-000002: pageSize 3: every page scans at most 3 rows; raw rows total 12",
+   "ok": true,
+   "detail": "3/1 3/2 3/1 3/2"
+  },
+  {
+   "check": "PN-2026-000002: walk with pageSize 5 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 3,
+    "items": 6
+   }
+  },
+  {
+   "check": "PN-2026-000002: pageSize 5: every page scans at most 5 rows; raw rows total 12",
+   "ok": true,
+   "detail": "5/2 5/3 2/1"
+  },
+  {
+   "check": "PN-2026-000002: walk with pageSize 11 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 2,
+    "items": 6
+   }
+  },
+  {
+   "check": "PN-2026-000002: pageSize 11: every page scans at most 11 rows; raw rows total 12",
+   "ok": true,
+   "detail": "11/5 1/1"
+  },
+  {
+   "check": "PN-2026-000002: walk with pageSize 12 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 1,
+    "items": 6
+   }
+  },
+  {
+   "check": "PN-2026-000002: pageSize 12: every page scans at most 12 rows; raw rows total 12",
+   "ok": true,
+   "detail": "12/6"
+  },
+  {
+   "check": "PN-2026-000002: walk with pageSize 13 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 1,
+    "items": 6
+   }
+  },
+  {
+   "check": "PN-2026-000002: pageSize 13: every page scans at most 13 rows; raw rows total 12",
+   "ok": true,
+   "detail": "12/6"
+  },
+  {
+   "check": "PN-2026-000003: one page of 100 covers the whole range (scanned 12, bookmark null)",
+   "ok": true,
+   "detail": {
+    "scanned": 12,
+    "items": 2
+   }
+  },
+  {
+   "check": "PN-2026-000003: the page of 100 returns exactly its own rejections",
+   "ok": true,
+   "detail": {
+    "got": 2,
+    "want": 2
+   }
+  },
+  {
+   "check": "PN-2026-000003: items carry the rule NotCovered and outcome Rejected",
+   "ok": true
+  },
+  {
+   "check": "PN-2026-000003: pageSize 1 scans exactly one raw row and returns a continuation",
+   "ok": true,
+   "detail": {
+    "scanned": 1,
+    "items": 0
+   }
+  },
+  {
+   "check": "PN-2026-000003: walk with pageSize 1 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 12,
+    "items": 2
+   }
+  },
+  {
+   "check": "PN-2026-000003: pageSize 1: every page scans at most 1 rows; raw rows total 12",
+   "ok": true,
+   "detail": "1/0 1/0 1/1 1/0 1/0 1/0 1/1 1/0 1/0 1/0 1/0 1/0"
+  },
+  {
+   "check": "PN-2026-000003: pageSize 1 meets empty filtered pages and still reaches later matches",
+   "ok": true,
+   "detail": {
+    "emptyPagesWithContinuation": 9,
+    "matches": 2
+   }
+  },
+  {
+   "check": "PN-2026-000003: walk with pageSize 2 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 6,
+    "items": 2
+   }
+  },
+  {
+   "check": "PN-2026-000003: pageSize 2: every page scans at most 2 rows; raw rows total 12",
+   "ok": true,
+   "detail": "2/0 2/1 2/0 2/1 2/0 2/0"
+  },
+  {
+   "check": "PN-2026-000003: walk with pageSize 3 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 4,
+    "items": 2
+   }
+  },
+  {
+   "check": "PN-2026-000003: pageSize 3: every page scans at most 3 rows; raw rows total 12",
+   "ok": true,
+   "detail": "3/1 3/0 3/1 3/0"
+  },
+  {
+   "check": "PN-2026-000003: walk with pageSize 5 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 3,
+    "items": 2
+   }
+  },
+  {
+   "check": "PN-2026-000003: pageSize 5: every page scans at most 5 rows; raw rows total 12",
+   "ok": true,
+   "detail": "5/1 5/1 2/0"
+  },
+  {
+   "check": "PN-2026-000003: walk with pageSize 11 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 2,
+    "items": 2
+   }
+  },
+  {
+   "check": "PN-2026-000003: pageSize 11: every page scans at most 11 rows; raw rows total 12",
+   "ok": true,
+   "detail": "11/2 1/0"
+  },
+  {
+   "check": "PN-2026-000003: walk with pageSize 12 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 1,
+    "items": 2
+   }
+  },
+  {
+   "check": "PN-2026-000003: pageSize 12: every page scans at most 12 rows; raw rows total 12",
+   "ok": true,
+   "detail": "12/2"
+  },
+  {
+   "check": "PN-2026-000003: walk with pageSize 13 equals the single page (same order, no duplicate, no gap)",
+   "ok": true,
+   "detail": {
+    "pages": 1,
+    "items": 2
+   }
+  },
+  {
+   "check": "PN-2026-000003: pageSize 13: every page scans at most 13 rows; raw rows total 12",
+   "ok": true,
+   "detail": "12/2"
+  },
+  {
+   "check": "exact last page with pageSize 11: no error, last bookmark null, every row scanned once",
+   "ok": true,
+   "detail": [
+    {
+     "items": 5,
+     "scanned": 11,
+     "bookmark": "next"
+    },
+    {
+     "items": 1,
+     "scanned": 1,
+     "bookmark": null
+    }
+   ]
+  },
+  {
+   "check": "exact last page with pageSize 12: no error, last bookmark null, every row scanned once",
+   "ok": true,
+   "detail": [
+    {
+     "items": 6,
+     "scanned": 12,
+     "bookmark": null
+    }
+   ]
+  },
+  {
+   "check": "exact last page with pageSize 13: no error, last bookmark null, every row scanned once",
+   "ok": true,
+   "detail": [
+    {
+     "items": 6,
+     "scanned": 12,
+     "bookmark": null
+    }
+   ]
+  },
+  {
+   "check": "committed: the request has its committed operations (Submit, Approve) in one page",
+   "ok": true,
+   "detail": [
+    "ApproveRequest",
+    "SubmitRequest"
+   ]
+  },
+  {
+   "check": "committed: walk with pageSize 1 equals the single page",
+   "ok": true,
+   "detail": 2
+  },
+  {
+   "check": "committed: walk with pageSize 2 equals the single page",
+   "ok": true,
+   "detail": 2
+  },
+  {
+   "check": "empty range (committed, unknown ref): no items, scanned 0, bookmark null",
+   "ok": true,
+   "detail": {
+    "bookmark": null,
+    "items": [],
+    "kind": "operations",
+    "outcome": "committed",
+    "ref": "RQ-NONE-1",
+    "scanned": 0
+   }
+  },
+  {
+   "check": "rejected for a ref with no rejection: every page empty, the walk ends, rows scanned once",
+   "ok": true,
+   "detail": [
+    {
+     "items": 0,
+     "scanned": 5,
+     "bookmark": "next"
+    },
+    {
+     "items": 0,
+     "scanned": 5,
+     "bookmark": "next"
+    },
+    {
+     "items": 0,
+     "scanned": 2,
+     "bookmark": null
+    }
+   ]
+  },
+  {
+   "check": "same-prefix cursor past final raw row: no items, scanned 0, bookmark null",
+   "ok": true,
+   "detail": {
+    "bookmark": null,
+    "items": [],
+    "kind": "operations",
+    "outcome": "committed",
+    "ref": "RQ-2026-000001",
+    "scanned": 0
+   }
+  },
+  {
+   "check": "garbage cursor is INVALID_INPUT",
+   "ok": true,
+   "detail": "Error: endorsement failure during query. response: status:500 message:\"INVALID_INPUT: invalid record bookmark\""
+  },
+  {
+   "check": "cursor that decodes outside the range is INVALID_INPUT",
+   "ok": true,
+   "detail": "Error: endorsement failure during query. response: status:500 message:\"INVALID_INPUT: bookmark is outside the record range\""
+  },
+  {
+   "check": "committed cursor of request A used for request B (cross-ref) is INVALID_INPUT",
+   "ok": true,
+   "detail": "Error: endorsement failure during query. response: status:500 message:\"INVALID_INPUT: bookmark is outside the record range\""
+  },
+  {
+   "check": "a committed cursor used for rejected is INVALID_INPUT",
+   "ok": true,
+   "detail": "Error: endorsement failure during query. response: status:500 message:\"INVALID_INPUT: bookmark is outside the record range\""
+  },
+  {
+   "check": "a rejected cursor used for committed is INVALID_INPUT",
+   "ok": true,
+   "detail": "Error: endorsement failure during query. response: status:500 message:\"INVALID_INPUT: bookmark is outside the record range\""
+  },
+  {
+   "check": "a rejected cursor from need A used for need B: accepted (same rej~ range), returns only B rows after that position, never A rows",
+   "ok": true,
+   "detail": {
+    "items": 6,
+    "ofB": 6
+   }
+  },
+  {
+   "check": "scope: the DS unit sees only its own committed operation (SubmitRequest)",
+   "ok": true,
+   "detail": [
+    "SubmitRequest"
+   ]
+  },
+  {
+   "check": "scope: the DC unit sees nothing of a DS request",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "check": "scope: the unit sees none of Procurement's rejections, the walk still ends",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "check": "scope: a supplier sees none of them",
+   "ok": true,
+   "detail": 0
+  }
+ ]
+}

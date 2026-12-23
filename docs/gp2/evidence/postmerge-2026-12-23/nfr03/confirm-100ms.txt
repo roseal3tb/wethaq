@@ -1,0 +1,4 @@
+first-pass/nfr-100ms.log     seq p95=214 | conc n=100 p50=1176 p95=1942 max=2234 tps=5.23 attempts=529 mvcc=429 blocks=100 failed=0 correct=True
+nfr-100ms.log                seq p95=190 | conc n=100 p50=1076 p95=1770 max=2046 tps=5.61 attempts=543 mvcc=443 blocks=100 failed=0 correct=True
+nfr2-100ms.log               seq p95=195 | conc n=100 p50=1129 p95=1819 max=1953 tps=5.49 attempts=542 mvcc=442 blocks=100 failed=0 correct=True
+nfr3-100ms.log               seq p95=196 | conc n=100 p50=1006 p95=1686 max=1835 tps=5.95 attempts=532 mvcc=432 blocks=100 failed=0 correct=True

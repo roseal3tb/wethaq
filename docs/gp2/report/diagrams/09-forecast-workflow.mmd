@@ -1,0 +1,17 @@
+%% Forecast service pass (forecast-service/wethaq_forecast/service.py, model 1.2) and decision boundary (BR-14).
+flowchart TD
+  S0[Each pass] --> S1[Recover runs whose owner died<br/>advisory lock free + claimed_by set]
+  S1 --> S2[Queue monthly run for last complete month, once]
+  S2 --> S3[Claim oldest queued run:<br/>lock, claimed_by, running]
+  S3 --> S4[Inputs: approved demand per month,<br/>in-scope parts with group, latest manual estimates]
+  S4 --> R{Part regime}
+  R -- "own history >= 6 months" --> E1[Established: SES, or SBA if ADI >= 1.32]
+  R -- "1..5 months" --> E2["Warm-up: alpha*own + (1-alpha)*group"]
+  R -- "no history, group exists" --> E3[Cold start: group mean]
+  R -- "no history, no group, estimate" --> E4[Cold start: documented manual estimate]
+  R -- "nothing" --> E5[No forecast, never zero]
+  E1 & E2 & E3 & E4 --> V[Values + heuristic range, 6 months;<br/>sha256 over canonical rows]
+  V --> W[Write values and succeeded in one transaction,<br/>only if claimed_by is still this session]
+  W --> AE[API Alert Evaluator: IP vs demand in lead time]
+  AE --> AL[Alert with recommended qty]
+  AL -. "a person converts" .-> PN[Purchase need Raised -> Management -> Procurement]

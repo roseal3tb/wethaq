@@ -57,6 +57,7 @@
 | M-02 Review & Decide | management | approvals/:id | اقرئي الأقسام الستة، ثم Approve بكمية مخفضة ومبرر، أو Reject بلا سبب | الأقسام بعناوين؛ رفض بلا سبب يعلن خطأ؛ لوحة التحذير تتطلب إقرارًا مفهومًا |
 | M-03 Cancellation Decisions | management | cancellations | قرري طلب إلغاء | الكمية القابلة للإلغاء وأثرها على الحصة مقروءة |
 | M-04 Purchase Needs Review | management | purchase-needs/:id | Approve أو Reject | المصدر والتغطية والتنبؤ مقروءة |
+| P-04 Forecasts + Manual estimates (FR-AI-08, PR #53) | procurement | forecasts | Tab إلى لوحة "Manual estimates"، أرسلي النموذج فارغًا ثم بمدى خاطئ، ثم صحيحًا | رسائل الأخطاء تُقرأ (role=alert)؛ كل حقل له اسم؛ رسالة النجاح تُقرأ (role=status)؛ جدول التقديرات له عنوان |
 | M-05 Discrepancy Resolution | management | discrepancies/:id | اختاري حلًا | الحلول المسموحة فقط تظهر؛ شرح الأثر يُقرأ قبل التأكيد |
 | M-06 Policies & Quotas | management | policies | عدّلي حصة | الجدول برؤوسه؛ نتيجة SetPolicy تُعلن |
 | M-07 Settings & Reason Codes | management | settings | غيّري إعدادًا | الحقول مسماة؛ النتيجة تُعلن |

@@ -1,0 +1,31 @@
+%% Request status (chaincode model.ts RequestStatus; derived per §2.10).
+stateDiagram-v2
+  [*] --> Submitted
+  Submitted --> Rejected: Management rejects (reason)
+  Submitted --> Cancelled: requester cancels before approval
+  Submitted --> Reserved: approved, stock covers it
+  Submitted --> PartiallyReserved: approved, stock covers part
+  Submitted --> AwaitingProcurement: approved, no stock
+  PartiallyReserved --> Reserved: receipt allocated (FIFO)
+  AwaitingProcurement --> PartiallyReserved: receipt allocated
+  AwaitingProcurement --> Reserved
+  Reserved --> InDelivery: dispatched
+  PartiallyReserved --> InDelivery: part dispatched
+  InDelivery --> PartiallyReceived: unit confirms part
+  PartiallyReceived --> InDelivery: more dispatched
+  InDelivery --> ClosedFulfilled: received = approved
+  PartiallyReceived --> ClosedFulfilled
+  PartiallyReceived --> ClosedPartiallyFulfilled: approved cancellation of the rest
+  PartiallyReceived --> ClosedSettled: Management settles the rest
+  Rejected --> [*]
+  Cancelled --> [*]
+  ClosedFulfilled --> [*]
+  ClosedPartiallyFulfilled --> [*]
+  ClosedSettled --> [*]
+  state "Partially Reserved" as PartiallyReserved
+  state "Awaiting Procurement" as AwaitingProcurement
+  state "In Delivery" as InDelivery
+  state "Partially Received" as PartiallyReceived
+  state "Closed – Fulfilled" as ClosedFulfilled
+  state "Closed – Partially Fulfilled" as ClosedPartiallyFulfilled
+  state "Closed – Settled" as ClosedSettled

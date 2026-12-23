@@ -1,0 +1,10 @@
+%% Prototype deployment as evaluated (one host). Separate hosts per organisation are future work.
+flowchart TB
+  subgraph Host["Single host (team machine or CI runner)"]
+    subgraph Docker["Docker / native binaries"]
+      ORD["orderer"]; P1["peer0.org1"]; P2["peer0.org2"]; CCS["chaincode (container or ccaas)"]; PG[("PostgreSQL 16")]
+    end
+    API["Wethaq API (Node 22)"]; FSV["forecast service (Python 3)"]; WEB["Vite build / static web"]
+  end
+  Browser["Users' browsers"] --> WEB --> API
+  API --> PG; API --> P1 & P2 & ORD; FSV --> PG; P1 & P2 --> CCS

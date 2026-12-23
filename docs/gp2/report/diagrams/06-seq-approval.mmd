@@ -1,0 +1,26 @@
+%% One write end to end: Management approves a request (CC-06), as implemented in wethaq-api/src/gp2/operations.ts.
+sequenceDiagram
+  autonumber
+  actor M as Management (browser)
+  participant API as Wethaq API
+  participant DB as PostgreSQL
+  participant P1 as peer0.org1
+  participant P2 as peer0.org2
+  participant ORD as Orderer
+  M->>API: POST /ops/requests/{id}/approval (Idempotency-Key)
+  API->>API: JWT + session version, role, SoD pre-check
+  API->>DB: insert operation (frozen ledger args, reason text off-chain, hash)
+  API->>P1: endorse ApproveRequest (identity wq-management, actorId)
+  API->>P2: endorse ApproveRequest
+  P1-->>API: read/write set (quota~, stock, wait keys)
+  P2-->>API: same result
+  API->>ORD: submit endorsed transaction
+  ORD-->>P1: block
+  ORD-->>P2: block
+  alt VALID
+    P1-->>API: commit status VALID
+    API->>DB: operation committed, projector applies block to typed tables
+    API-->>M: 200/202 + operation, SSE event
+  else MVCC_READ_CONFLICT, another write changed the stock key
+    API->>P1: new attempt, same ledger args, new txId (up to MVCC_RETRIES)
+  end
