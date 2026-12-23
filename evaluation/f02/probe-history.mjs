@@ -33,7 +33,7 @@ async function send(who, method, path, data) {
 }
 
 await login('mgt', 'management@wethaq.demo', 'ops'); await login('wh', 'dispatcher@wethaq.demo', 'ops');
-await login('proc', 'procurement@wethaq.demo', 'ops'); await login('aud', 'auditor@wethaq.demo', 'ops'); await login('unit', 'unit@wethaq.demo', 'unit');
+await login('proc', 'procurement@wethaq.demo', 'ops'); await login('aud', (process.env.GP2_AUDITOR || 'auditor1@wethaq.demo'), 'ops'); await login('unit', 'unit@wethaq.demo', 'unit');
 const me = (await get('aud', '/auth/me')).body;
 check('the API reports it is connected to Fabric', me.ledgerKind === 'fabric', me.ledgerKind);
 
