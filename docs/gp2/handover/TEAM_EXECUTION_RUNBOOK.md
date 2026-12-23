@@ -25,6 +25,30 @@ Throughout: `cd wethaq-api` for API commands; `$DB` is the team database URL kep
 
 ---
 
+## 0. Rehearsed in isolation (23 Dec 2026)
+
+Steps 3–8 were rehearsed end to end on a disposable Fabric 2.5.12 network (D3, BatchTimeout 500 ms like the team
+network) and a scratch database, starting from the release the team network runs (pre-F-03, `bf0e72d`) with real
+traffic on it, and upgrading to `main` `963d166`:
+
+| Step | Result |
+|---|---|
+| Old release with traffic | A–Z (old script) 113/0; one legacy shortfall need left Raised |
+| Backup, open operations | 0 open operations; `F03_LEGACY_NEEDS.sql` lists 1 need; dump taken |
+| Migrations 018–020 | applied; second run "up to date" |
+| Chaincode upgrade | sequence 1 → 2 (version 2.0), Org1 and Org2 approvals, D3 policy unchanged |
+| Forecast worker (new) | run succeeded on the migrated database |
+| F-03 behaviour (cases 1, 2, 6) | legacy need: raiser refused (SOD_VIOLATION), other manager approves; new system need approved by its manager (DBC-33, raisedBy System); Procurement issues the order — 5/5 |
+| F-02 ledger history probe | 22/22 |
+| A–Z (new script) on the upgraded ledger | 111/0 |
+| blockcheck / rebuild over old and new blocks | 0 violations (127 blocks) / 0 differences |
+| Rollback | backup restored to a new database at migration 017 |
+
+Evidence: `docs/gp2/evidence/upgrade-rehearsal-2026-12-23/` (two failed attempts kept: the sandbox database was
+stopped; a non-existent part id). Script: `upgrade_rehearsal.sh`; checks: `evaluation/upgrade/f03-upgrade-checks.mjs`.
+F-03 cases 3–5 (Procurement who decided a need, mixed orders, manual-need raiser) are covered by chaincode tests only.
+This rehearsal does not replace the team execution; it shows the order of steps works with existing data.
+
 ## 1. Verify repository and deployment state
 - Commands: `git fetch origin && git switch main && git pull --ff-only && git rev-parse HEAD HEAD^{tree} && git log --oneline -5`
 - Expected: HEAD is the merge of the remediation PR (or `436be86` if not merged yet). Workflows run on pull requests,
@@ -82,6 +106,9 @@ Throughout: `cd wethaq-api` for API commands; `$DB` is the team database URL kep
 - Evidence: `peer lifecycle chaincode querycommitted -C wethaq -n wethaq` output before and after.
 
 ## 7. Verify F-02 and F-03 on the team network
+- F-03 cases 1, 2 and 6 through the API (use an unused part; writes permanent records, approval required):
+  `API=... PASS=... node evaluation/upgrade/f03-upgrade-checks.mjs before <part>` **before** the upgrade (leaves one
+  legacy need Raised and prints its id), then `... after <part> <legacyNeedId>` after it. Expect 2/0 and 5/0.
 - F-02: `node evaluation/f02/probe-history.mjs` (account `auditor1@`) and the ledger-history browser spec; expect all
   checks pass. The 82-check pagination harness needs a fresh channel and is **not** for the team network.
 - F-03: run `e2e-live/f03-dbc33.spec.ts` against the team API; expect a system need approved by the manager whose
