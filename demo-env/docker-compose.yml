@@ -1,0 +1,21 @@
+# Isolated PostgreSQL for the WETHAQ demo/evaluation environment.
+# Distinct project name (wethaq-demo), container name, volume and host port so it NEVER touches the
+# original database (wethaq-api-db on 5434, volume wethaq-api_wethaq-api-pgdata) or any Fabric volume.
+# The host port is configurable: DEMO_DB_PORT (default 5440). Only this project's resources are managed here.
+name: wethaq-demo
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: wethaq-demo-db
+    environment:
+      POSTGRES_USER: wethaq
+      POSTGRES_PASSWORD: wethaq
+      POSTGRES_DB: wethaq
+    ports:
+      - "127.0.0.1:${DEMO_DB_PORT:-5440}:5432"
+    volumes:
+      - wethaq-demo-pgdata:/var/lib/postgresql/data
+
+volumes:
+  wethaq-demo-pgdata:          # project-prefixed -> wethaq-demo_wethaq-demo-pgdata; never the originals
