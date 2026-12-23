@@ -185,7 +185,7 @@ The ten observations in §6 stand. Two more concerns in the transcript are recor
 | # | Observation (meaning) | Where answered | Gap |
 |---|---|---|---|
 | S11 | "The matters are sensitive" — who may see what (military context) | Visibility matrix FR-SC-04; supplier and carrier see only their slice; synthetic data only | Real classification rules unknown → D-01 Q8 |
-| S12 | Transcript line 43, verbatim (speech-to-text): «الحين صار عندنا فور بلاش بورس. السبلاير مش بسارج مانجر نفسه. والرسيفر اللي هو مثلاً كليات اللي يتلبون. والمانجر نفسه اللي هو لو سبلاير ضغط طلب لازم ياخذ أطلوب من المانجر.» It follows line 41 «... طب دكتورة عندي سؤالس. أنت تحسين.», so it may be a **team member** summarising, not the supervisor. | Current design: Management approves needs before Procurement orders; supplier actions (accept, ship) need no manager approval | **Unresolved**: neither the speaker nor the meaning of "لو سبلاير ضغط طلب لازم ياخذ أطلوب من المانجر" can be established from the text. Ask the supervisor; record her answer; change nothing until then |
+| S12 | Transcript line 43, verbatim (speech-to-text): «الحين صار عندنا فور بلاش بورس. السبلاير مش بسارج مانجر نفسه. والرسيفر اللي هو مثلاً كليات اللي يتلبون. والمانجر نفسه اللي هو لو سبلاير ضغط طلب لازم ياخذ أطلوب من المانجر.» It follows line 41 «... طب دكتورة عندي سؤالس. أنت تحسين.», so it may be a **team member** summarising, not the supervisor. | Current design: Management approves needs before Procurement orders; supplier actions (accept, ship) need no manager approval | **Unresolved**: neither the speaker nor the meaning of "لو سبلاير ضغط طلب لازم ياخذ أطلوب من المانجر" can be established from the text. Ask the supervisor; record her answer; change nothing until then. **[DD ASSUMPTION] (2026-12-23):** keep the current supplier workflow as a team design decision — no new approval added, no code change; item stays **[RE][OPEN]** pending the supervisor. Note: F-03 does not prove a supplier↔manager separation rule (see §15). |
 
 Distinctions kept: S1–S12 are the supervisor's questions (RE); D3, FIFO by sequence, BatchTimeout are team design
 decisions (DD); forecasting method choice is research evidence (SR); quotas, windows and approval levels are
@@ -211,3 +211,75 @@ real (disposable) Fabric network with the merged chaincode, and the upgrade is r
 approval": the team network has not been upgraded (steps 4–8 of TEAM_EXECUTION_RUNBOOK), E-04 and E-06 have no
 results, D-01 is unanswered, the NFR-03 configuration decision is open, the report needs the university template
 and the pending results, and no stakeholder has accepted anything yet.
+
+## 15. Final documentation & acceptance-gap closure (23 Dec 2026)
+
+A targeted documentation pass on the team's actual machine (desktop bridge). No code change; no live
+certificate, ledger, or database was modified. Labels: [PROVEN] [UNMERGED] [ASSUMPTION] [PLANNED] [OPEN].
+
+### 15.1 Live-environment finding — Fabric TLS certificate mismatch
+On the team host, the host CLI cannot complete TLS to the peers: the cert the peer **serves** is signed by a CA
+with fingerprint `2E:87:FE…`, the on-disk cert files are all `51:1F:3A…`, and the peer's in-container trusted TLS
+root is `4B:28:15…` — three non-matching CAs. **[ASSUMPTION]** the likely cause is iCloud sync of the project
+folder mixing generated certificate files across generations (no direct proof of causation). **The data is intact:**
+`peer channel list` inside the container shows the channel `wethaq` joined, the orderer elected a Raft leader at
+block 67, and the real database is present. Consequence: the live chaincode upgrade could not run. The team network
+**still runs the pre-F-03 chaincode [UNMERGED on the live ledger]**. Non-destructive recovery options are in
+`FABRIC_RECOVERY_PLAN.md`.
+
+### 15.2 Evidence reconciliation (from original logs, `evidence/upgrade-rehearsal-2026-12-23/run3`)
+- **A–Z 113 (old) vs 111 (new):** both 0 FAIL. The −2 is the exact DBC-33 effect: before the upgrade each of the
+  two shortfall needs was raised by the *approving manager*, so approving it was refused for that manager
+  (SOD_VIOLATION) and a *second* manager approved — two check lines per need (4 total). After the upgrade shortfall
+  needs are attributed to the **system**, so the same approving manager approves the system need directly — one line
+  per need (2 total). 4→2 = −2. Not a regression. (az-old.log, az-new.log)
+- **blockcheck "2,799 record checks":** `blockcheck` replays blocks 0..126 (127 blocks) from the chain; after **each**
+  block it reconstructs state and checks every stock/request/shipment record's invariants. 2,799 is the cumulative
+  count of those per-record checks across all blocks; 0 violations. Distinct keys = 477 (rebuild.log).
+- **The five F-03 "after" cases establish** (f03-after.log): (case 6) a legacy shortfall need raised by a person keeps
+  the old rule — its raiser is refused (SOD_VIOLATION, CC-14) and another manager can approve; (case 1) a DBC-33
+  system need is approved by the approving manager because it is system-raised, and the need records
+  `raisedBy=System, triggeredBy=<human>`; (case 2) Procurement issues the PO (CC-15: the decider does not issue).
+  Plus "before" (2): policy set, legacy need left Raised on the old chaincode.
+- **Supplier↔manager separation:** F-03 does **not** prove it. None of the five cases has a supplier approving; the
+  supplier only receives/executes the PO. F-03 proves separation of duties within the **needs/approval/procurement**
+  workflow (raiser ≠ approver; decider ≠ PO issuer). Supplier-vs-approver separation is a property of the role model,
+  not an F-03 assertion.
+- **Disposable D3 vs the actual team environment** — *same:* 4-org topology (Org1+Org2 endorse, Org3/Org4
+  client-only), policy `AND('Org1MSP.peer','Org2MSP.peer')`, Fabric 2.5.12, merged chaincode, migrations 018–020.
+  *Different:* the disposable network has fresh crypto and a fresh ledger (not the team's 67-block history), runs in a
+  separate (cloud) host, with BatchTimeout set per run; the team environment is a single host with centralized Fabric
+  identity custody (gateway holds role identities, `actorId` for SoD), the real 67.6 MB DB and the 67-block ledger,
+  and has not been upgraded.
+- **Backup/restore scope:** backups taken 2026-12-23 (DB dump, crypto tgz, three ledger-volume tgz). **Verified:** DB
+  archive integrity via `pg_restore -l`, and a restore to migration 017 on a **scratch** DB in the rehearsal.
+  **Not done:** verified recovery of the **actual live** environment.
+- **Requirement counts + evidence levels (RTM_FINAL):** 64 rows (59 FR + 5 NFR) — 59 Implemented and verified,
+  3 Deferred by documented scope, 1 Partially met (NFR-03), 1 Blocked by external dependency. Evidence levels
+  U/A/B/F/H; **stakeholder acceptance: none yet.**
+
+### 15.3 S12 (see the row in §13)
+Classified **[RE][OPEN]**: neither the speaker (not attributable to the supervisor from the transcript) nor the exact
+meaning is established. **[DD ASSUMPTION]** team decision: keep the current supplier workflow, no new approval, no code
+change. Pending the supervisor's confirmation.
+
+### 15.4 Domain/synthetic assumptions still open
+- **[ASSUMPTION]** forecasting/demo data is synthetic; RAF is proxy data (FR-AI-06).
+- **[OPEN]** D-01 domain validation by a specialist (DOMAIN_VALIDATION_INSTRUMENT) — not done.
+- **[OPEN]** NFR-03 configuration decision (BatchTimeout 100 ms) — pending measurement on the team network.
+
+### 15.5 Closure summary
+- **Issues found:** live Fabric TLS certificate mismatch (data intact); local copy was 12 PRs behind; 31 iCloud
+  duplicate files (3 in `migrations/` that would have broken `migrate`).
+- **Documentation corrections completed:** iCloud stated as *suspected* (not proven); disposable-D3 success separated
+  from the un-upgraded team network; migrations applied to the live DB (001–017) separated from 018–020 tested only on
+  a copy; tested restore separated from unverified live recovery; NFR-03 marked partial; single-host and centralized
+  identity-custody limitations recorded; no supervisor approval implied.
+- **Evidence verified:** §15.2 above, from original logs.
+- **Remaining uncertainties:** S12 meaning/speaker [RE OPEN]; NFR-03 config [OPEN]; empirical cold-start accuracy
+  [OPEN]; cause of the certificate mismatch [ASSUMPTION].
+- **Tasks that require people:** team — review/merge this docs PR, the live upgrade (with approval + a recovery plan);
+  volunteers — E-04; domain specialist — D-01; supervisor — S12 and final acceptance.
+- **Category separation:** **RE** (supervisor/requirements) = S1–S12, D-01, final acceptance. **SR** (source/reference
+  benchmarks) = §7, unchanged. **DD** (design decisions) = keep supplier workflow (§15.3), D3/FIFO/BatchTimeout (§13).
+  **IE** (implementation evidence) = §15.2 and RTM levels U/A/B/F; none is team-network deployment or acceptance.
