@@ -1,0 +1,20 @@
+# Isolated PostgreSQL for the WETHAQ demo/evaluation environment.
+# Distinct project name, container name, volume and host port so it NEVER touches the
+# original database (wethaq-api-db on 5434, volume wethaq-api_wethaq-api-pgdata).
+name: wethaq-demo
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: wethaq-demo-db
+    environment:
+      POSTGRES_USER: wethaq
+      POSTGRES_PASSWORD: wethaq
+      POSTGRES_DB: wethaq
+    ports:
+      - "127.0.0.1:5440:5432"   # host 5440 -> keeps 5434 (the real DB) untouched
+    volumes:
+      - wethaq-demo-pgdata:/var/lib/postgresql/data
+
+volumes:
+  wethaq-demo-pgdata:
