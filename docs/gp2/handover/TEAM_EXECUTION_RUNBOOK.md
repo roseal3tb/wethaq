@@ -94,6 +94,11 @@ Throughout: `cd wethaq-api` for API commands; `$DB` is the team database URL kep
 - Locally verified on a disposable network with the merged chaincode (see FINAL_AUDIT_REGISTER §11); team run **pending**.
 
 ## 9. NFR-03 validation and decision
+- **Data warning:** the experiment script (and the A–Z script in step 8) writes permanent synthetic records to the
+  ledger and database it runs against (a synthetic part, policy, opening stock and 130 approved requests). Ledger
+  records cannot be removed. Run them on the team network only with explicit approval, with an unused part id, and
+  before freezing the build for E-04; otherwise run them on a disposable network configured like the team's
+  (`docs/gp2/evidence/postmerge-2026-12-23/fabric-d3-setup/`).
 - Run `evaluation/gf/nfr03-batch-experiment.mjs` on the team network (not during sessions), once with the current
   `BatchTimeout`. Compare with FINAL_AUDIT_REGISTER §12. The target (write p95 ≤ 2 s) must not be changed by the team
   alone: if it is not met under concurrent load, the supervisor decides whether to accept it as a documented

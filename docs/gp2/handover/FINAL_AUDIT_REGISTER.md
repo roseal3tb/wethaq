@@ -185,7 +185,7 @@ The ten observations in §6 stand. Two more concerns in the transcript are recor
 | # | Observation (meaning) | Where answered | Gap |
 |---|---|---|---|
 | S11 | "The matters are sensitive" — who may see what (military context) | Visibility matrix FR-SC-04; supplier and carrier see only their slice; synthetic data only | Real classification rules unknown → D-01 Q8 |
-| S12 | A garbled line about a supplier action needing the manager's approval | Implemented: Management approves needs before any order; supplier actions (accept, ship) need no manager approval | **Ambiguous**: confirm the intended meaning with the supervisor; do not assume |
+| S12 | Transcript line 43, verbatim (speech-to-text): «الحين صار عندنا فور بلاش بورس. السبلاير مش بسارج مانجر نفسه. والرسيفر اللي هو مثلاً كليات اللي يتلبون. والمانجر نفسه اللي هو لو سبلاير ضغط طلب لازم ياخذ أطلوب من المانجر.» It follows line 41 «... طب دكتورة عندي سؤالس. أنت تحسين.», so it may be a **team member** summarising, not the supervisor. | Current design: Management approves needs before Procurement orders; supplier actions (accept, ship) need no manager approval | **Unresolved**: neither the speaker nor the meaning of "لو سبلاير ضغط طلب لازم ياخذ أطلوب من المانجر" can be established from the text. Ask the supervisor; record her answer; change nothing until then |
 
 Distinctions kept: S1–S12 are the supervisor's questions (RE); D3, FIFO by sequence, BatchTimeout are team design
 decisions (DD); forecasting method choice is research evidence (SR); quotas, windows and approval levels are
