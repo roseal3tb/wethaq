@@ -19,7 +19,16 @@ export const ORGS = [
   ['ORG-UNITS', 'Requesting Units', null], ['ORG-MGMT', 'Depot Management', null]
 ] as const;
 
-const TABLES = ['unit_authorizations', 'supply_request_events', 'supply_requests', 'revoked_tokens', 'audit_log', 'event_checkpoints', 'ledger_operations', 'alerts', 'ledger_records', 'shipment_events', 'shipments', 'forecasts', 'inventory', 'users', 'parts', 'locations', 'roles', 'organizations', 'local_ledger_blocks', 'local_ledger_state'];
+const TABLES = ['unit_authorizations', 'supply_request_events', 'supply_requests', 'revoked_tokens', 'audit_log', 'event_checkpoints', 'ledger_operations', 'alerts', 'ledger_records', 'shipment_events', 'shipments', 'forecasts', 'inventory', 'users', 'parts', 'locations', 'roles', 'organizations', 'local_ledger_blocks', 'local_ledger_state',
+  // GP2 projection + ledger-derived state (DBC-13..19). These MUST be cleared on reset: the projector keys
+  // processed blocks by (block, tx_index), which is only unique within one ledger incarnation. After the Fabric
+  // ledger is recreated (block numbers restart at 0), stale rows here collide with the fresh ledger's blocks, so
+  // the projector treats new transactions as duplicates and silently skips their write sets (reads 404 forever).
+  'processed_events', 'ledger_state', 'ledger_state_rebuild', 'operations', 'operation_attempts', 'holds',
+  'gp2_content', 'gp2_events', 'gp2_shipments', 'gp2_stock', 'policies', 'quota_usage', 'fifo_waits',
+  'purchase_needs', 'purchase_order_needs', 'purchase_orders', 'receipts', 'discrepancies',
+  'serial_movements', 'serials', 'serial_numbers', 'permission_changes', 'integrity_findings',
+  'alert_evaluations', 'forecast_runs', 'forecast_values', 'forecast_manual_estimates', 'local_supply_blocks'];
 
 
 
