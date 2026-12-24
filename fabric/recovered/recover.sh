@@ -432,5 +432,5 @@ case "${1:-}" in
     clone_down; use $MAIN; if [ -f "$CONF" ]; then dc --profile tools down -v --remove-orphans; fi; rm -rf "$STATE/env"
     for s in prepare baseline upgrade app backup2 evaluate final; do rm -f "$STATE/.done-$s"; done
     for b in 2-upgraded 3-accepted; do [ ! -d "$STATE/backups/$b" ] || mv "$STATE/backups/$b" "$STATE/backups/discarded-$(date +%m%d%H%M%S)-$b"; done ;;
-  *) sed -n '2,25p' "$0"; exit 2 ;;
+  *) sed -n '2,23p' "$0"; exit 2 ;;
 esac
