@@ -1,0 +1,49 @@
+=== WETHAQ A-to-Z (LOCAL ledger mode) — 2026-12-23T23:57:39.339Z ===
+BASE=http://127.0.0.1:4000 PART=SP-004 UNIT=LOC-DS WH=LOC-CW SUPPLIER=SUP-1 CARRIER=CAR-1 QTY=2
+
+[PASS] S0 logged in: management, procurement, warehouse, unit, supplier, receiver, delivery
+
+[PASS] S1 Configure warehouse (SetConfig) -> HTTP 200 (ledger:committed)
+       {"key":"warehouse_id"}
+[PASS] S2 Authorize item policy (CC-01 SetPolicy) -> HTTP 200 (ledger:committed)
+       {"partId":"SP-004","unitId":"LOC-DS"}
+
+--- Phase 1: pre-stock the warehouse (procurement cycle) ---
+
+[PASS] S3 Warehouse raises manual purchase need (RaisePurchaseNeed) -> HTTP 201 (ledger:committed)
+       {"qty":2,"needId":"PN-2026-000010","status":"Raised"}
+[PASS] S4 Management approves need PN-2026-000010 (DecidePurchaseNeed) -> HTTP 200 (ledger:committed)
+       {"needId":"PN-2026-000010","status":"Approved"}
+[PASS] S5 Procurement issues PO (IssuePurchaseOrder) -> HTTP 201 (ledger:committed)
+       {"poId":"PO-2026-000007","needs":[{"needId":"PN-2026-000010","status":"Ordered","unordered":0}],"status":"Issued","onOrder":2,"ordered":2}
+[PASS] S6 Supplier accepts PO-2026-000007 (RespondToPurchaseOrder) -> HTTP 200 (ledger:committed)
+       {"poId":"PO-2026-000007","status":"Accepted"}
+[PASS] S7 Supplier ships PO-2026-000007 (ShipPurchaseOrder) -> HTTP 201 (ledger:committed)
+       {"poId":"PO-2026-000007","status":"Shipped","unshipped":0,"shipmentId":"SH-2026-000007"}
+[PASS] S8 Warehouse receives SH-2026-000007 (ReceiveSupply) -> HTTP 201 (ledger:committed)
+       {"poId":"PO-2026-000007","total":2,"damaged":0,"pending":false,"accepted":2,"mismatch":0,"poStatus":"Closed","shortage":0,"shipmentId":"SH-2026-000007","allocations":[],"discrepancyIds":[],"shipmentStatus":"Received","allocationPending":fal
+
+--- Phase 2: unit request -> fulfilment -> delivery ---
+
+[PASS] S9 Unit submits supply request (SubmitRequest) -> HTTP 201 (ledger:committed)
+       {"status":"Submitted","requestId":"RQ-2026-000013","warehouseId":"LOC-CW"}
+[PASS] S10 Management approves RQ-2026-000013 (ApproveRequest) -> HTTP 200 (ledger:committed)
+       {"status":"Reserved","reserved":2,"requestId":"RQ-2026-000013","approvalSeq":2,"unallocated":0,"allocationPending":false}
+       reserved=2 (fulfilled from on-hand stock)
+[PASS] S11 Warehouse dispatches RQ-2026-000013 (DispatchShipment) -> HTTP 201 (ledger:committed)
+       {"qty":2,"status":"Assigned","reserved":0,"inTransit":2,"requestId":"RQ-2026-000013","shipmentId":"SH-2026-000008","requestStatus":"In Delivery"}
+[PASS] S12 Carrier accepts SH-2026-000008 (RespondToAssignment) -> HTTP 200 (ledger:committed)
+       {"status":"Assigned","accepted":true,"shipmentId":"SH-2026-000008"}
+[PASS] S13 Carrier records transport: PickedUp (RecordTransport) -> HTTP 200 (ledger:committed)
+       {"event":"PickedUp","effect":true,"status":"Picked Up","shipmentId":"SH-2026-000008"}
+[PASS] S14 Carrier records transport: InTransit (RecordTransport) -> HTTP 200 (ledger:committed)
+       {"event":"InTransit","effect":true,"status":"In Transit","shipmentId":"SH-2026-000008"}
+[PASS] S15 Carrier records transport: Delivered (RecordTransport) -> HTTP 200 (ledger:committed)
+       {"event":"Delivered","effect":true,"status":"Delivered","shipmentId":"SH-2026-000008"}
+[PASS] S16 Unit receiver confirms SH-2026-000008 (ConfirmReceipt) -> HTTP 201 (ledger:committed)
+       {"total":2,"damaged":0,"accepted":2,"awaiting":0,"mismatch":0,"shortage":0,"requestId":"RQ-2026-000013","quantities":{"settled":0,"disputed":0,"received":2,"reserved":0,"cancelled":0,"inTransit":0,"unallocated":0},"shipmentId":"SH-2026-0000
+
+=== A-to-Z COMPLETE (local ledger mode) ===
+pre-stock: need=PN-2026-000010 po=PO-2026-000007 inbound=SH-2026-000007
+fulfilment: request=RQ-2026-000013 outbound=SH-2026-000008 receiptStatus=Received
+steps PASS: 16/16

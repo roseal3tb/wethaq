@@ -1,2 +1,6 @@
 demo.env
 run/
+
+# python bytecode cache
+__pycache__/
+*.pyc
