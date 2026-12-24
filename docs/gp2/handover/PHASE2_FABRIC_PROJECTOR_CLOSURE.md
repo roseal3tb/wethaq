@@ -32,16 +32,37 @@ No change to endorsement, authorization, separation of duties, or ledger integri
 - **CI 14/14 green** on the PR head.
 - Chaincode identical to `main` (`git diff main…HEAD -- chaincode/` empty).
 
-## Pending the laptop Phase-2 sequence (run `phase2-validate.sh`)
-Captured under `docs/gp2/evidence/phase2-<date>/`:
-1. Fabric↔PostgreSQL consistency (`npm run gp2:rebuild` → 0 differences).
-2/3. Restart recovery: checkpoint persists, projector resumes, no reprocessing; ledger-reset guard silent in
-   normal operation.
-4. Forecasting in fabric mode with historical demand → non-zero item-level forecasts.
-5. `./fabric/verify-network.sh` chaincode sequence 1 / version 1.0; `FABRIC_IT=1` integration test.
-8. NFR-03 measurement (`npm run nfr`) — target preserved at the default; measured vs the pending team decision
-   on the concurrent-latency target recorded in `CLOSURE_READINESS_REPORT.md`.
-7. Clean seed verified on a disposable **local** demo-env (alternate ports) — a complete seed, not partial.
+## Phase-2 laptop results (2026-12-24, evidence `docs/gp2/evidence/phase2-20261224/`)
+1. **Fabric↔PostgreSQL consistency — PASS.** `gp2:rebuild`: "Rebuilt blocks 0..63 (64 blocks): 109 keys,
+   0 differences, 0 typed-table differences."
+2/3. **Restart recovery + checkpoint — PASS.** After a clean restart the projector resumed from checkpoint
+   (block 63, complete); ledger-reset guard not triggered in normal operation (expected).
+4. **Forecasting in fabric mode — PASS.** Run `FR-2026-000001` produced a non-zero item-level forecast
+   (SP-004, 6 months ahead, 2.00). Only SP-004 carried an authorized policy + demand in the fabric DB after the
+   reset, so one item forecast; the local disposable env confirms the full 5-item path.
+5. **Chaincode version/seq — PASS** (sequence 1, version 1.0, approved by Org1MSP and Org2MSP).
+   **`FABRIC_IT` integration — 2/9 (does not pass on this ledger).** All 7 failures cascade from Case A
+   `POST /shipments` → HTTP 502, `ledger_submission_failed … Shipment SHP-2026-0001 already exists`. See the
+   limitation below — a test-data precondition, not a defect in this fix.
+8. **NFR-03 — performance target PASS, reliability/throughput demos blocked by the same precondition.**
+   Ledger write average 36 ms and reads p95 120 ms, both far under the preserved 2000 ms target; 13 security
+   checks pass. The "20 concurrent" / "10-workflow" / rule demos fail because every new GP1 shipment collides
+   ("already exists"); the lone security FAIL is a 429 rate-limit during the burst (harness artifact, not a
+   vulnerability). Report: `wethaq-api/nfr-results/nfr-2026-12-24T18-27-29.md`.
+7. **Clean seed on a disposable LOCAL env — PASS** (alternate ports): 6 organizations, 10 users, 60 parts,
+   180 inventory positions, 48 shipments replayed (120 transactions) — a complete seed, not partial.
+
+## Known limitation — FABRIC_IT / NFR reliability need a freshly recreated + seeded ledger
+The GP1 demonstration shipments `SHP-2026-0001..0048` already exist on the current Fabric ledger (which was
+deliberately **not** recreated, per the preservation constraint), while `seed --reset` restarts the PostgreSQL
+GP1 shipment-id counter at 1. So every new GP1 shipment create collides on-chain
+(`Shipment SHP-2026-0001 already exists`, chaincode 500 → API 502), and the reliability/throughput demos find no
+fresh shipment in a suitable state. This is a **test-data precondition, not a defect in the projector fix and not
+a regression**: the GP2 A-to-Z (16/16 in fabric) and the Fabric↔PostgreSQL rebuild (0 differences) exercise the
+fixed path end-to-end, the chaincode is byte-identical to `main`, and the full unit suite (320 passed) with
+F-02/F-03 is green. A clean `FABRIC_IT` 9/9 and full NFR reliability pass is obtained only on a freshly
+recreated + seeded network — previously validated on a disposable D3 network — which the safety constraint
+(`never up.sh --recreate` against this ledger) correctly forbids here.
 
 ## Supported recovery procedure (operational)
 - Ordinary restart: just restart the API — the projector resumes from the checkpoint; projection state is
@@ -52,5 +73,7 @@ Captured under `docs/gp2/evidence/phase2-<date>/`:
 - If the projection is left behind a recreated ledger, the guard now fails loudly with `gp2_projector_ledger_reset`.
 
 ## Merge
-Draft lifted to Ready for Review once A-to-Z 16/16 + CI were green. Hold merge until the Phase-2 evidence above
-is captured and approved.
+Draft lifted to Ready for Review once A-to-Z 16/16 + CI were green. Phase-2 evidence is now captured
+(`docs/gp2/evidence/phase2-20261224/`). Recommendation: merge the projector fix; the FABRIC_IT/NFR reliability
+items are gated on a fresh ledger recreate that is out of scope here (limitation above), not on this change.
+**Hold merge until the user approves the final evidence.**
