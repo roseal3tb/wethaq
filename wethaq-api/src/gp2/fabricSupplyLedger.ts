@@ -27,6 +27,8 @@ export interface FabricSupplyConfig {
 }
 
 const decoder = new TextDecoder();
+// Opt-in diagnostics (WETHAQ_PROJECTOR_DEBUG=1): trace block-event stream open/delivery/error.
+const DBGF = process.env.WETHAQ_PROJECTOR_DEBUG === '1';
 const TX_CODE = Object.fromEntries(Object.entries(peer.TxValidationCode).map(([name, code]) => [code, name])) as Record<number, string>;
 const unavailable = (err: unknown) => err instanceof GatewayError && [grpc.status.UNAVAILABLE, grpc.status.DEADLINE_EXCEEDED].includes(err.code);
 const detailText = (err: unknown) => err instanceof GatewayError ? [err.message, ...err.details.map(d => `${d.mspId}@${d.address}: ${d.message}`)].join(' | ') : String((err as Error)?.message ?? err);
@@ -149,15 +151,19 @@ export async function fabricSupplyLedger(cfg: FabricSupplyConfig): Promise<Suppl
       let stopped = false; let iterable: { close(): void } | undefined;
       void (async () => {
         try {
+          if (DBGF) logger.info('gp2_fabric_blocks_dbg', { phase: 'open', fromBlock });
           const events = await reader.getBlockEvents({ startBlock: BigInt(fromBlock) });
           iterable = events;
+          if (DBGF) logger.info('gp2_fabric_blocks_dbg', { phase: 'opened', fromBlock });
           if (stopped) { events.close(); return; }
           for await (const block of events) {
             if (stopped) break;
             const { block: n, txs } = parseBlock(block, cfg.chaincode);
+            if (DBGF) logger.info('gp2_fabric_blocks_dbg', { phase: 'delivered', block: n, txs: txs.length });
             await onBlock(n, txs);
           }
-        } catch (err) { if (!stopped) onError?.(err as Error); }
+          if (DBGF) logger.info('gp2_fabric_blocks_dbg', { phase: 'iterator_ended', fromBlock });
+        } catch (err) { if (DBGF) logger.error('gp2_fabric_blocks_dbg', { phase: 'error', error: detailText(err) }); if (!stopped) onError?.(err as Error); }
       })();
       return () => { stopped = true; iterable?.close(); };
     },

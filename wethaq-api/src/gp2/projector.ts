@@ -14,6 +14,8 @@ import { applyTyped, TYPED } from './projection.js';
 
 export const CHECKPOINT = 'gp2-projector';
 const LOCK_ID = 7_141_201;   // pg advisory lock: one projector at a time (DBC-17)
+// Opt-in diagnostics (WETHAQ_PROJECTOR_DEBUG=1): trace lock acquisition, start block and each projected block.
+const DBG = process.env.WETHAQ_PROJECTOR_DEBUG === '1';
 
 /** WethaqSupply key types. GP1's keys in the same namespace (plain shipment ids, record~, reqrecord~) are skipped. */
 const GP2_TYPES = new Set(['op', 'rej', 'rec', 'cfg', 'policy', 'quota', 'req', 'appseq', 'wait', 'stock', 'pn', 'pnsrc', 'pnorig', 'po', 'pol', 'shp', 'rcv', 'dsc', 'ser']);
@@ -110,18 +112,22 @@ export function startProjector(db: Db, ledger: SupplyLedger, { retryMs = 3000, u
   const state = { running: false, lastError: null as string | null, lastBlock: null as number | null };
   const start = async () => {
     if (stopped) return;
-    if (useLock && !(await db.query<{ ok: boolean }>('SELECT pg_try_advisory_lock($1) AS ok', [LOCK_ID])).rows[0].ok) {
-      timer = setTimeout(() => { void start(); }, retryMs); timer.unref?.(); return;
+    if (useLock) {
+      const ok = (await db.query<{ ok: boolean }>('SELECT pg_try_advisory_lock($1) AS ok', [LOCK_ID])).rows[0].ok;
+      if (DBG) logger.info('gp2_projector_dbg', { phase: 'lock', acquired: ok });
+      if (!ok) { timer = setTimeout(() => { void start(); }, retryMs); timer.unref?.(); return; }
     }
     const cp = await readCheckpoint(db);
     const from = cp ? (cp.complete ? cp.block + 1 : cp.block) : 0;
+    if (DBG) logger.info('gp2_projector_dbg', { phase: 'start', fromBlock: from, checkpoint: cp });
     state.running = true;
-    stop = ledger.blocks(from, async (block, txs) => { await projectBlock(db, block, txs); state.lastBlock = block; state.lastError = null; }, err => {
+    stop = ledger.blocks(from, async (block, txs) => { if (DBG) logger.info('gp2_projector_dbg', { phase: 'block', block, txs: txs.length }); await projectBlock(db, block, txs); state.lastBlock = block; state.lastError = null; }, err => {
       state.running = false; state.lastError = String(err);
       logger.error('gp2_projector_failed', { error: String(err), retryInMs: retryMs });
       stop?.();
       if (!stopped) { timer = setTimeout(() => { void start(); }, retryMs); timer.unref?.(); }
     });
+    if (DBG) logger.info('gp2_projector_dbg', { phase: 'following', fromBlock: from });
   };
   const ready = start().catch(err => { state.lastError = String(err); logger.error('gp2_projector_start_failed', { error: String(err) }); });
   return { ready, state, stop() { stopped = true; stop?.(); if (timer) clearTimeout(timer); } };
