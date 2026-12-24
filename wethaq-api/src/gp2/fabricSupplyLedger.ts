@@ -48,11 +48,14 @@ export function parseBlock(block: common.Block, namespace: string): { block: num
       const prp = peer.ProposalResponsePayload.deserializeBinary(cap.getAction()!.getProposalResponsePayload_asU8());
       const ca = peer.ChaincodeAction.deserializeBinary(prp.getExtension_asU8());
       const rws = fabricLedgerProtos.rwset.TxReadWriteSet.deserializeBinary(ca.getResults_asU8());
+      const seenNs: string[] = [];
       for (const ns of rws.getNsRwsetList()) {
+        seenNs.push(ns.getNamespace());
         if (ns.getNamespace() !== namespace) continue;
         const kv = fabricLedgerProtos.rwset.kvrwset.KVRWSet.deserializeBinary(ns.getRwset_asU8());
         for (const w of kv.getWritesList()) tx.writes.push({ key: w.getKey(), value: w.getIsDelete() ? null : decoder.decode(w.getValue_asU8()) });
       }
+      if (DBGF && seenNs.length) logger.info('gp2_fabric_parse_dbg', { block: number, txIndex, want: namespace, namespaces: seenNs, matchedWrites: tx.writes.length });
     }
     return tx;
   });
@@ -159,7 +162,7 @@ export async function fabricSupplyLedger(cfg: FabricSupplyConfig): Promise<Suppl
           for await (const block of events) {
             if (stopped) break;
             const { block: n, txs } = parseBlock(block, cfg.chaincode);
-            if (DBGF) logger.info('gp2_fabric_blocks_dbg', { phase: 'delivered', block: n, txs: txs.length });
+            if (DBGF) logger.info('gp2_fabric_blocks_dbg', { phase: 'delivered', block: n, txs: txs.length, namespace: cfg.chaincode, writes: txs.map(t => t.writes.length), keys: txs.flatMap(t => t.writes.map(w => w.key.replace(/\u0000/g, '|'))).slice(0, 10) });
             await onBlock(n, txs);
           }
           if (DBGF) logger.info('gp2_fabric_blocks_dbg', { phase: 'iterator_ended', fromBlock });
