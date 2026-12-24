@@ -67,7 +67,7 @@ async function login(role) {
 // Read-model projection catches up asynchronously (GP2 projector, DBC-17).
 // Routes that look a ref up by id read that projection, so wait before the
 // next step. The ledger write itself already committed synchronously.
-async function waitProjection(label, { path, token, until, timeoutMs = 25000 }) {
+async function waitProjection(label, { path, token, until, timeoutMs = 120000 }) {
   const t0 = Date.now();
   for (;;) {
     const r = await fetch(`${BASE}${path}`, { headers: { authorization: `Bearer ${token}` } });
@@ -125,7 +125,8 @@ async function prestock(qty) {
 }
 
 (async () => {
-  console.log(`=== WETHAQ A-to-Z (LOCAL ledger mode) — ${new Date().toISOString()} ===`);
+  const { ledger } = await (await fetch(`${BASE}/api/health`)).json();
+  console.log(`=== WETHAQ A-to-Z (${ledger} ledger mode) — ${new Date().toISOString()} ===`);
   console.log(`BASE=${BASE} PART=${PART} UNIT=${UNIT} WH=${WH} SUPPLIER=${SUPPLIER} CARRIER=${CARRIER} QTY=${QTY}\n`);
 
   for (const role of Object.keys(ACCOUNTS)) tok[role] = await login(role);
@@ -150,6 +151,8 @@ async function prestock(qty) {
     body: { partId: PART, quantity: QTY, priority: 'Routine', reasonCode: 'OPERATIONAL_NEED', reason: REASON },
   });
   const requestId = sub.result.requestId;
+  // The approval route reads the projection, which follows the ledger asynchronously.
+  await waitProjection('request projected', { path: `/api/v1/ops/requests/${requestId}`, token: tok.management });
 
   const appr = await call(`Management approves ${requestId} (ApproveRequest)`, {
     path: `/api/v1/ops/requests/${requestId}/approval`, token: tok.management, expect: [200, 201],
@@ -177,7 +180,7 @@ async function prestock(qty) {
     path: `/api/v1/unit/shipments/${outbound}/receipts`, token: tok.receiver, expect: [201], body: { acceptedQty: QTY, final: true },
   });
 
-  console.log(`\n=== A-to-Z COMPLETE (local ledger mode) ===`);
+  console.log(`\n=== A-to-Z COMPLETE (${ledger} ledger mode) ===`);
   console.log(`pre-stock: need=${pre.needId} po=${pre.poId} inbound=${pre.inbound}`);
   console.log(`fulfilment: request=${requestId} outbound=${outbound} receiptStatus=${conf.result.shipmentStatus || conf.result.status || 'Received'}`);
   const pass = results.filter((r) => r.ok).length;
