@@ -82,7 +82,8 @@ refusals were timed.
 ## 6. Remaining limitations
 
 - The disposable network is one host with fresh certificates and an empty start. It is not the team's original network.
-- **The original team network is no longer running; it exists only as backups.** See section 9.
+- **The original team network was deleted from the laptop on 24 Dec, but its ledger was not permanently lost.** It is recoverable from the
+  23 Dec backups. See section 9.
 - The laptop's output indicates that its PostgreSQL was reset while its ledger was kept: the demonstration shipments are on the ledger
   but not in its GP1 tables. This fix lets new work continue; it does not bring those rows back. A PostgreSQL backup from before the
   reset, if there is one, would.
@@ -111,4 +112,7 @@ ledger. **Never run `./fabric/up.sh --recreate` against the team network.**
 | Original team network (67 blocks, chaincode before F-03) and its database | **deleted from the laptop by that command**, which removed its three ledger volumes; `seed --reset` then cleared its PostgreSQL. Both came before the rule against recreating it | nothing from Phase 2 |
 
 Evidence: `docs/gp2/evidence/phase2-laptop-20261224/9-network-recreation.txt`. The original survives only in
-`~/wethaq-backups-2026-12-23/` on the laptop. Its recovery, upgrade and NFR-03 measurement remain pending: `FABRIC_RECOVERY_PLAN.md` §9.
+`~/wethaq-backups-2026-12-23/` (ledgers and database) and `~/wethaq-fresh/` (the matching certificates and keys) on the laptop.
+
+**Update, 24 Dec, evening.** Those copies are complete and were proven to start: an isolated rehearsal passed 18 of 18. The ledger is therefore
+not permanently lost, and the certificate mismatch is explained. Recovery, upgrade and results: `FABRIC_RECOVERY_PLAN.md` §10.

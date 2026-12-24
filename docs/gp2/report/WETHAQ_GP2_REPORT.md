@@ -401,8 +401,8 @@ LevelDB with history, D3 endorsement) with the chaincode built from `main` after
 because the script still expected the pre-F-03 rule (a second manager approving a system need); the script was
 updated to accept the DBC-33 outcome, and that failed run is kept as evidence. On 24 December the scenario passed again,
 **111 PASS, 0 FAIL**, on a new disposable network with the final code (`docs/gp2/evidence/phase2-d3-20261224/`). None of these runs
-used the team's original network. That network was replaced on 24 December and exists only as backups; its recovery and upgrade
-are **[PENDING]**.
+used the team's original network. That network was deleted from its host on 24 December; its state of 23 December is recoverable
+from backups (§8.2).
 
 ### 7.4 Performance (NFR-03)
 **Target.** Write latency (from the request until the operation is committed on the ledger and applied to the
@@ -537,9 +537,10 @@ never reorder, and the deployed method trades accuracy for coverage.
   duties within a role.
 - **Performance.** Measured on one host with synthetic load; NFR-03 under concurrency depends on the batch timeout and
   has not been re-measured on the team's original network.
-- **Original network.** The team's original ledger (67 blocks) was deleted from its host on 24 December 2026 when the network was
-  recreated. Backups from 23 December exist, but restoring that ledger has not been tried. The final
-  results of 24 December come from a disposable network and do not depend on it.
+- **Original network.** The running copy of the team's original ledger (blocks 0–67, height 68) was deleted from its host on 24 December
+  2026 when the network was recreated. The ledger was not permanently lost: its backups of 23 December, 05:26 Riyadh time, are complete, and
+  an isolated rehearsal on copies of them passed 18 of 18 checks. A transaction written after that backup and before the deletion would not
+  be in the recovered state; nothing indicates that there was one, but the files alone cannot rule it out.
 - **Data.** RAF is a proxy; policies, quotas and approval levels are synthetic and not validated by a domain expert. **[PENDING]**
 - **Forecast uncertainty.** Ranges are heuristic and uncalibrated; cold-start accuracy is not evaluated.
 - **Human evaluation.** No usability or manual accessibility results yet.

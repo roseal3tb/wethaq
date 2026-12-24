@@ -176,8 +176,8 @@ explanation.
 
 Single-host Fabric; shared gateway identities; NFR-03 concurrent latency; RAF proxy data; heuristic forecast ranges;
 no human usability results yet; synthetic policies; three Could requirements deferred (FR-IN-08, FR-DL-11, FR-AU-02);
-the team's original network (67 blocks, chaincode before F-03) was replaced on 24 Dec 2026 and exists only as backups: its
-recovery, upgrade and re-measurement are pending. The final Fabric results (24 Dec) come from a disposable network.
+the team's original network (blocks 0–67, chaincode before F-03) was deleted from its host on 24 Dec 2026. Its ledger was not
+permanently lost: the state of 23 Dec is recoverable from the backups (isolated rehearsal 18/18), and anything written after that backup is not. The final Fabric results (24 Dec) come from a disposable network.
 
 ## 6. Presentation draft (12–15 slides)
 
