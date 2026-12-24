@@ -1,79 +1,100 @@
-# Phase 2 — Fabric projector fix: technical closure record
+# Phase 2: Fabric projector fix and identifier safeguard, technical closure record
 
-Branch `fix/gp2-fabric-projector` · PR #60. Companion to `../../demo-env/FABRIC_PROJECTOR_ISSUE.md`.
+Branch `fix/gp2-fabric-projector`, PR #60. Validated code: `56aa927`. Evidence: `docs/gp2/evidence/phase2-d3-20261224/`
+(numbers in brackets are its files).
 
-## Defect (confirmed on the real D3 network, not assumed)
-In `LEDGER_MODE=fabric`, reads after a write returned 404 indefinitely (the A-to-Z halted at the first
-purchase need) although transactions committed on-chain. Root cause: the projector records processed blocks in
-`processed_events` keyed by `(block, tx_index)`, unique only within one ledger incarnation. `seed.ts` `--reset`
-cleared `event_checkpoints` and the local-mode ledger but **not** the GP2 projection tables. After
-`./fabric/up.sh --recreate` (block numbers restart at 0), stale rows shadowed the fresh ledger's blocks, so the
-projector recorded each new block as an already-seen duplicate and skipped its write set (checkpoint still
-advanced). Evidence: `processed_events` block 44 held tx `8c61…` while the real need tx was `ae8a…`
-(`max(block)=67`, 174 rows) on a far-shorter current ledger.
+## 1. Defects and fixes
 
-## Fix (smallest, focused — no scope change)
-1. `wethaq-api/src/seed.ts`: add the GP2 projection + ledger-derived tables to the `--reset` TABLES list, so a
-   reset fully clears projector state and the projection is rebuilt from the current ledger.
-2. `wethaq-api/src/gp2/projector.ts`: **ledger-reset guard** — on a `(block, tx_index)` conflict whose stored
-   `tx_id` differs from the incoming one, throw `gp2_projector_ledger_reset` (names the fix) instead of silently
-   skipping. Turns the silent stall into a loud, diagnostic failure.
-3. Opt-in diagnostics (`WETHAQ_PROJECTOR_DEBUG=1`, off by default) in projector + fabric block reader.
+**A. The projector skipped blocks of a recreated ledger.** `processed_events` is keyed by `(block, tx_index)`, unique only within
+one ledger. `seed --reset` did not clear the GP2 projection tables, so after the network was recreated the old rows made the
+projector treat new blocks as already applied, and reads returned 404 although the transactions had committed. Fix: `--reset` clears
+those tables, and the projector stops with `gp2_projector_ledger_reset` when a stored block has another transaction id.
 
-No change to endorsement, authorization, separation of duties, or ledger integrity. No `supabase/migrations/`,
-`drizzle/`, generated files, or chaincode changes (chaincode is byte-identical to `main`; F-03 intact).
+**B. New objects reused identifiers the ledger already holds.** An earlier version of this record called this "a test-data
+precondition, not a defect". That was wrong. It happens in a supported procedure: restoring PostgreSQL from a backup older than the
+ledger (`docs/gp482/BACKUP_AND_RECOVERY.md` §2). It also happened when `seed --reset` was run against a ledger that was kept, which
+is how the laptop got into this state. Restoring an older *ledger* is not a cause: there PostgreSQL is ahead, not behind.
 
-## Verified (automated / already on the laptop)
-- **A-to-Z 16/16 in `LEDGER_MODE=fabric`** on the recreated D3 network, with read-after-write succeeding
-  (laptop run 2026-12-24, after the fix; `demo-env/fixtures/az-local.mjs`).
-- Full API unit suite **320 passed / 9 skipped**; F-02 (`test/f02-history.test.ts`) and F-03
-  (`test/f03-dbc33.test.ts`) **12 passed**; new regressions `test/seed-reset-projection.test.ts` and
-  `test/projector-ledger-reset.test.ts` pass.
-- **CI 14/14 green** on the PR head.
-- Chaincode identical to `main` (`git diff main…HEAD -- chaincode/` empty).
+| On real Fabric after the restore [12] | Before (`8225ee5`) | After (`56aa927`) |
+|---|---|---|
+| GP1 shipments (`SHP-`) | 0 of 4, always the same number: blocked for good | 4 of 4 |
+| GP1 supply requests (`REQ-`) | 0 of 4, blocked for good | 4 of 4 |
+| GP2 unit requests (`RQ-`) | 1 of 4: refused until the sequence passed the gap | 4 of 4 |
+| GP2 purchase needs (`PN-`) | 1 of 4: the same | 4 of 4 |
 
-## Phase-2 laptop results (2026-12-24, evidence `docs/gp2/evidence/phase2-20261224/`)
-1. **Fabric↔PostgreSQL consistency — PASS.** `gp2:rebuild`: "Rebuilt blocks 0..63 (64 blocks): 109 keys,
-   0 differences, 0 typed-table differences."
-2/3. **Restart recovery + checkpoint — PASS.** After a clean restart the projector resumed from checkpoint
-   (block 63, complete); ledger-reset guard not triggered in normal operation (expected).
-4. **Forecasting in fabric mode — PASS.** Run `FR-2026-000001` produced a non-zero item-level forecast
-   (SP-004, 6 months ahead, 2.00). Only SP-004 carried an authorized policy + demand in the fabric DB after the
-   reset, so one item forecast; the local disposable env confirms the full 5-item path.
-5. **Chaincode version/seq — PASS** (sequence 1, version 1.0, approved by Org1MSP and Org2MSP).
-   **`FABRIC_IT` integration — 2/9 (does not pass on this ledger).** All 7 failures cascade from Case A
-   `POST /shipments` → HTTP 502, `ledger_submission_failed … Shipment SHP-2026-0001 already exists`. See the
-   limitation below — a test-data precondition, not a defect in this fix.
-8. **NFR-03 — performance target PASS, reliability/throughput demos blocked by the same precondition.**
-   Ledger write average 36 ms and reads p95 120 ms, both far under the preserved 2000 ms target; 13 security
-   checks pass. The "20 concurrent" / "10-workflow" / rule demos fail because every new GP1 shipment collides
-   ("already exists"); the lone security FAIL is a 429 rate-limit during the burst (harness artifact, not a
-   vulnerability). Report: `wethaq-api/nfr-results/nfr-2026-12-24T18-27-29.md`.
-7. **Clean seed on a disposable LOCAL env — PASS** (alternate ports): 6 organizations, 10 users, 60 parts,
-   180 inventory positions, 48 shipments replayed (120 transactions) — a complete seed, not partial.
+Fix (API only): GP1 takes the first number free on the ledger when the ledger refuses one as existing
+(`services/ledgerIds.ts`); GP2 skips sequence numbers present in the projection (`gp2/ids.ts`, also used for `PO-`, `SH-`, `DS-`);
+`seed --reset` stops before changing anything if the Fabric ledger is not empty. Tests: `test/ledger-identifiers.test.ts`,
+`test/seed-reset-projection.test.ts`.
 
-## Known limitation — FABRIC_IT / NFR reliability need a freshly recreated + seeded ledger
-The GP1 demonstration shipments `SHP-2026-0001..0048` already exist on the current Fabric ledger (which was
-deliberately **not** recreated, per the preservation constraint), while `seed --reset` restarts the PostgreSQL
-GP1 shipment-id counter at 1. So every new GP1 shipment create collides on-chain
-(`Shipment SHP-2026-0001 already exists`, chaincode 500 → API 502), and the reliability/throughput demos find no
-fresh shipment in a suitable state. This is a **test-data precondition, not a defect in the projector fix and not
-a regression**: the GP2 A-to-Z (16/16 in fabric) and the Fabric↔PostgreSQL rebuild (0 differences) exercise the
-fixed path end-to-end, the chaincode is byte-identical to `main`, and the full unit suite (320 passed) with
-F-02/F-03 is green. A clean `FABRIC_IT` 9/9 and full NFR reliability pass is obtained only on a freshly
-recreated + seeded network — previously validated on a disposable D3 network — which the safety constraint
-(`never up.sh --recreate` against this ledger) correctly forbids here.
+**C. `npm run nfr` counted refused writes as fast writes.** It now times committed writes only, reports refused ones separately and
+needs committed samples of every write type to pass.
 
-## Supported recovery procedure (operational)
-- Ordinary restart: just restart the API — the projector resumes from the checkpoint; projection state is
-  preserved; nothing is reset.
-- Destructive reset is explicit and only for a disposable environment: `npm run seed -- --reset` (now clears the
-  projection). When the **Fabric** ledger itself must be cleared, recreate it first on a **disposable** network,
-  then reseed. **Never `./fabric/up.sh --recreate` against the team network.**
-- If the projection is left behind a recreated ledger, the guard now fails loudly with `gp2_projector_ledger_reset`.
+Not changed: chaincode, endorsement policy, authorization, separation of duties, migrations, NFR thresholds.
 
-## Merge
-Draft lifted to Ready for Review once A-to-Z 16/16 + CI were green. Phase-2 evidence is now captured
-(`docs/gp2/evidence/phase2-20261224/`). Recommendation: merge the projector fix; the FABRIC_IT/NFR reliability
-items are gated on a fresh ledger recreate that is out of scope here (limitation above), not on this change.
-**Hold merge until the user approves the final evidence.**
+## 2. Results on the disposable D3 network
+
+Clean seed 48/48 shipments, 120 transactions [01] · `fabric.integration.test.ts` **9/9** [02] · A-to-Z **16/16** [03] ·
+F-02 **22/22** [04] · F-03 **9/9** [05] · acceptance scenario S0..S15 **111/111** [06] · ledger replay against PostgreSQL
+**0 differences** at 135 blocks, at 1,349 blocks after the load, and on the restored database [07, 12] · restart resumes from the
+checkpoint [07] · API suite 331 passed, chaincode 179 passed [14].
+
+## 3. NFR-03 against the original criterion: partially met
+
+Criterion (baseline V1.3): at least 100 operations of each main type one at a time, then 10 concurrent; write p95 ≤ 2,000 ms, read
+p95 ≤ 500 ms. Every measured operation committed; none was refused or failed [09, 10, 11].
+
+| Workload (100 committed each) | mean | p95 | max | committed/s | Target |
+|---|---|---|---|---|---|
+| Submit, one at a time | 561 | 578 | 587 | 1.7 | met |
+| Approve | 588 | 597 | 618 | 1.7 | met |
+| Dispatch | 578 | 585 | 598 | 1.7 | met |
+| Confirm receipt | 581 | 589 | 592 | 1.6 | met |
+| Submit, 10 concurrent (no shared key) | 197 | 244 | 281 | 43 | met |
+| Approve, 10 concurrent on one stock key | 2,738 | 5,210 | 5,291 | 1.9 | **not met** |
+| Dispatch, 10 concurrent on one stock key | 2,710 | 5,186 | 5,245 | 1.9 | **not met** |
+| Confirm receipt, 10 concurrent | 2,763 | 5,259 | 5,338 | 1.9 | **not met** |
+| Receive supply, 10 concurrent on one stock key | 2,765 | 5,253 | 5,340 | 1.9 | **not met** |
+| Reads, 7 routes | 4 to 10 | 5 to 14 | 19 | | met |
+
+Times in ms. Each same-key workload needed 550 attempts for 100 operations: 450 MVCC conflicts (82%), one valid write per block. No
+stock was allocated twice. GP1 (`npm run nfr`): 31/31, slowest average write 542 ms, 10/10 workflows, 20/20 concurrent [08]. The
+cause and the 100 ms BatchTimeout experiment are in `FINAL_AUDIT_REGISTER.md` §4 and §12. **Pending:** the team and supervisor
+decide between accepting the limit and changing BatchTimeout, which must then be measured on the team network.
+
+## 4. Forecasting in Fabric mode
+
+The forecast service ran against the read model fed by Fabric [13]. `FR-2026-000001` used only demand approved on the ledger during
+the tests (P-1042: 12, SP-004: 2, SP-009: 3, SP-021: 3 a month, one month of history). `FR-2026-000002` added the **synthetic** 12-month
+fixture: SP-002 35.44, SP-003 16.48, SP-004 24.13, SP-007 11.58, SP-013 28.12 a month for 2027-01 to 2027-06. The fixture rows (`RQ-HX-*`,
+block 0) are written to PostgreSQL only and are **not on the ledger**, so `gp2:rebuild` reports them as differences once loaded. The
+values are flat by design of the method (SES) and say nothing about accuracy on real demand.
+
+## 5. The laptop run of the same day
+
+Its good results stand: 0 differences over 64 blocks, checkpoint at 63, forecast `FR-2026-000001` (SP-004, 2.00), chaincode sequence 1.
+Its failures are also kept (`laptop-phase2-summary.txt`): integration 2/9 and NFR 16 of 24, both caused by defect B. **Its "ledger write
+average 36 ms, target met" is withdrawn**: no write had committed (0/10 workflows, 0/20 concurrent), so refusals were timed.
+
+## 6. Remaining limitations
+
+- The disposable network is one host with fresh certificates and an empty start. The team network was not upgraded or re-measured.
+- The laptop's output indicates that its PostgreSQL was reset while its ledger was kept: the demonstration shipments are on the ledger
+  but not in its GP1 tables. This fix lets new work continue; it does not bring those rows back. A PostgreSQL backup from before the
+  reset, if there is one, would.
+- After any restore, GP1 rows newer than the backup stay on the ledger only. GP2 ledger state is rebuilt in full, but text kept only in
+  PostgreSQL (reasons, notes, serial lists) is not.
+- Until the projector has caught up after a restore, a GP2 creation can still be refused; nothing is recorded twice.
+- The full laptop evidence folder `docs/gp2/evidence/phase2-20261224/` is not in the repository yet; only its summary is.
+
+## 7. The `demo/fabric-laptop-fixes` branch
+
+Never pushed. Its `az-local.mjs` changes (longer projection wait, waiting for the request before approval) are applied here, and its issue
+note is replaced by this record. Nothing from it needs merging.
+
+## 8. Operating rules
+
+Ordinary restart: restart the API; nothing is reset. `npm run seed -- --reset` is only for a disposable environment with an empty
+ledger. **Never run `./fabric/up.sh --recreate` against the team network.**
+
+**Merge only after rose approves this evidence.**

@@ -1,0 +1,92 @@
+# Terminal output of the laptop's Phase-2 validation (2026-12-24T18:25:54Z), copied from what rose pasted. The full folder docs/gp2/evidence/phase2-20261224/ is on the laptop only.
+=== WETHAQ Phase-2 validation 2026-12-24T18:25:54Z ===
+health: {"ok":true,"ledger":"fabric"}
+
+-- [2/3] checkpoint after restart --
+     name      | block | last_tx_index | block_complete 
+---------------+-------+---------------+----------------
+ gp2-projector |    63 |             0 | t
+(1 row)
+
+ledger-reset guard: not triggered (expected)
+
+-- [1] Fabric<->PostgreSQL consistency (gp2:rebuild) --
+consistency exit/last: Rebuilt blocks 0..63 (64 blocks): 109 keys, 0 differences, 0 typed-table differences
+
+-- [4] forecasting (fabric) --
+forecast run: FR-2026-000001
+ part_id | n | minv | maxv 
+---------+---+------+------
+ SP-004  | 6 | 2.00 | 2.00
+(1 row)
+
+
+-- [5] chaincode seq + integration tests --
+  ok   chaincode definition sequence 1, version 1.0, approved by Org1MSP and Org2MSP
+  ok   chaincode answers queries
+fabric-it:  Test Files  1 failed (1)       Tests  7 failed | 2 passed (9) 
+
+-- [8] NFR-03 (target preserved at default) --
+PASS  [Security] Security headers (helmet) — 4: x-content-type-options, content-security-policy, strict-transport-security, x-frame-options
+FAIL  [Integrity] Completed shipments match the ledger — 0/0
+FAIL  [Reliability] Rule noDuplicate: Duplicate receipt — 409 No shipment is in a suitable state for the "Duplicate receipt" demonstration
+FAIL  [Reliability] Rule authorizedOrg: Unauthorized organization — 409 No shipment is in a suitable state for the "Unauthorized organization" demonstration
+FAIL  [Reliability] Rule validTransition: Invalid status transition — 409 No shipment is in a suitable state for the "Invalid status transition" demonstration
+FAIL  [Reliability] Rule validQuantity: Quantity exceeds dispatched — 409 No shipment is in a suitable state for the "Quantity exceeds dispatched" demonstration
+PASS  [Reliability] Rule validReference: Unknown shipment reference — rejected by validReference (chaincode)
+16 of 24 checks passed. Report: nfr-results/nfr-2026-12-24T18-27-29.md
+
+-- [7] clean seed on disposable LOCAL env (alt ports) --
+Seeded 6 organizations, 10 users, 60 parts and 180 inventory positions
+Replayed 48 shipments through the local ledger (120 transactions)
+Recorded 5 rejected demonstration attempts
+Recorded 4 supply requests (awaiting management, outside the rules, approved, rejected)
+================ WETHAQ demo environment is up (LOCAL-LEDGER mode — NOT Fabric) ================
+
+=== DONE. Evidence in docs/gp2/evidence/phase2-20261224/ ===
+########## PHASE-2 SUMMARY ##########
+=== WETHAQ Phase-2 validation 2026-12-24T18:25:54Z ===
+health: {"ok":true,"ledger":"fabric"}
+
+-- [2/3] checkpoint after restart --
+     name      | block | last_tx_index | block_complete 
+---------------+-------+---------------+----------------
+ gp2-projector |    63 |             0 | t
+(1 row)
+
+ledger-reset guard: not triggered (expected)
+
+-- [1] Fabric<->PostgreSQL consistency (gp2:rebuild) --
+consistency exit/last: Rebuilt blocks 0..63 (64 blocks): 109 keys, 0 differences, 0 typed-table differences
+
+-- [4] forecasting (fabric) --
+forecast run: FR-2026-000001
+ part_id | n | minv | maxv 
+---------+---+------+------
+ SP-004  | 6 | 2.00 | 2.00
+(1 row)
+
+
+-- [5] chaincode seq + integration tests --
+  ok   chaincode definition sequence 1, version 1.0, approved by Org1MSP and Org2MSP
+  ok   chaincode answers queries
+fabric-it:  Test Files  1 failed (1)       Tests  7 failed | 2 passed (9) 
+
+-- [8] NFR-03 (target preserved at default) --
+PASS  [Security] Security headers (helmet) — 4: x-content-type-options, content-security-policy, strict-transport-security, x-frame-options
+FAIL  [Integrity] Completed shipments match the ledger — 0/0
+FAIL  [Reliability] Rule noDuplicate: Duplicate receipt — 409 No shipment is in a suitable state for the "Duplicate receipt" demonstration
+FAIL  [Reliability] Rule authorizedOrg: Unauthorized organization — 409 No shipment is in a suitable state for the "Unauthorized organization" demonstration
+FAIL  [Reliability] Rule validTransition: Invalid status transition — 409 No shipment is in a suitable state for the "Invalid status transition" demonstration
+FAIL  [Reliability] Rule validQuantity: Quantity exceeds dispatched — 409 No shipment is in a suitable state for the "Quantity exceeds dispatched" demonstration
+PASS  [Reliability] Rule validReference: Unknown shipment reference — rejected by validReference (chaincode)
+16 of 24 checks passed. Report: nfr-results/nfr-2026-12-24T18-27-29.md
+
+-- [7] clean seed on disposable LOCAL env (alt ports) --
+Seeded 6 organizations, 10 users, 60 parts and 180 inventory positions
+Replayed 48 shipments through the local ledger (120 transactions)
+Recorded 5 rejected demonstration attempts
+Recorded 4 supply requests (awaiting management, outside the rules, approved, rejected)
+================ WETHAQ demo environment is up (LOCAL-LEDGER mode — NOT Fabric) ================
+
+=== DONE. Evidence in docs/gp2/evidence/phase2-20261224/ ===

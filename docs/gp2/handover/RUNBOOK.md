@@ -81,7 +81,7 @@ npx tsx src/cli/isolate-gp2-demo-accounts.ts --apply --rollback-file ~/gp2-isola
 اختبار التراجع مع تعديلات إدارية متزامنة على PostgreSQL حقيقية (قاعدة تجريبية فقط): `evaluation/closure/rollback-concurrency.mjs` (التعليمات في أول الملف).
 
 
-على قاعدة جديدة استخدمي `npm run seed` بدون `--reset`. الخيار `--reset` لإعادة قاعدة مستخدمة فقط، ويمسح PostgreSQL وحدها (أعيدي إنشاء شبكة Fabric معه).
+على قاعدة جديدة استخدمي `npm run seed` بدون `--reset`. الخيار `--reset` لإعادة قاعدة مستخدمة فقط، ويمسح PostgreSQL وحدها (أعيدي إنشاء شبكة Fabric معه). إذا كان سجل Fabric غير فارغ يتوقف الأمر قبل أي حذف ولا يغيّر شيئًا. لا يُستخدم على شبكة الفريق الأصلية.
 
 ثم شغّلي الـ API والواجهة (القسم 5)، وادخلي بوابة Operations بحساب management، وفي شاشة Settings اضبطي المستودع على `LOC-CW` (Set warehouse) وانتظري "Confirmed on ledger". هذه الخطوة تسجّل `warehouse_id` على السجل (CC-02)، وبدونها تُرفض الطلبات بـ `WarehouseNotConfigured` ويفشل `e04-prep.mjs`.
 

@@ -1,0 +1,13 @@
+# F-03 separation of duties, evaluation/upgrade/f03-fabric-checks.mjs
+# 2026-12-24T19:14:42Z, commit 56aa927d2782e91bd4f41c21bdaaee0fcf635a42
+PASS the API runs on Fabric "fabric"
+PASS case 1: the approving manager approves the system need PN-2026-000004 (DBC-33) {"http":200,"state":"committed"}
+PASS case 1: PN-2026-000004 names the system as raiser and the manager as trigger {"raisedBy":"System","triggeredBy":"Director F. Mutairi"}
+PASS case 1: Management itself cannot issue an order (role)
+PASS case 2: the actor who approved PN-2026-000005 cannot order it; refusal recorded on the ledger {"http":403,"state":"rejected","rule":"SOD_VIOLATION","recordedOnLedger":true}
+PASS case 3: an order mixing PN-2026-000004 and PN-2026-000006 is refused whole {"http":403,"state":"rejected","rule":"SOD_VIOLATION"}
+PASS case 3: all three needs are unchanged ["Approved","Approved","Approved"]
+PASS another Procurement actor orders PN-2026-000005 {"http":201,"state":"committed","po":"PO-2026-000004"}
+PASS another Procurement actor orders PN-2026-000004 and PN-2026-000006 {"http":201,"state":"committed","po":"PO-2026-000005"}
+F-03 on Fabric: 9 PASS, 0 FAIL
+exit=0

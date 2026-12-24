@@ -121,7 +121,8 @@ record, not on the team's configuration: each block can validate only one of the
 because it is what makes reservation atomic. In a controlled experiment that changed only the orderer's batch timeout,
 100 ms brought the concurrent p95 to 1.7–1.9 s in four runs, with no double allocation. That is a measured result on a
 disposable single-host network; adopting it on the team network is a configuration decision we have documented, not
-taken, and it must be re-measured there.
+taken, and it must be re-measured there. A re-run on 24 Dec 2026 with 100 committed operations per workload gave the same
+picture: sequential p95 578–597 ms, ten concurrent on one stock record 5.2–5.3 s, no operation lost.
 بالعربي: المتتابع ناجح. المتزامن على نفس الصنف ما نجح بإعداد الفريق لأن كل بلوك يقبل عملية وحدة. جربنا تقصير مهلة
 البلوك إلى 100ms فنزل p95 تحت ثانيتين في أربع تجارب بدون أي حجز مزدوج. تطبيقه على شبكة الفريق قرار يحتاج موافقة وقياس.
 

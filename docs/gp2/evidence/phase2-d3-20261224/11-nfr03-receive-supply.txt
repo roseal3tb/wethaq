@@ -1,0 +1,79 @@
+# evaluation/gf/gf-nfr03-receive-supply.mjs (10 concurrent ReceiveSupply)
+# 2026-12-24T19:29:42Z, commit 56aa927d2782e91bd4f41c21bdaaee0fcf635a42; disposable Fabric 2.5.12 D3 network, BatchTimeout 500 ms, all on one host (4 CPUs)
+19:29:42.847 NFR-03 concurrency for ReceiveSupply on Fabric, part P-2102
+19:30:37.267 set-up done: PN-2026-000412 PO-2026-000008 100 inbound shipments of 1 unit
+19:31:29.911 ReceiveSupply x10 concurrent { n: 100, mean: 2765, p50: 2571, p95: 5253, max: 5340 }
+{
+ "part": "P-2102",
+ "need": "PN-2026-000412",
+ "poId": "PO-2026-000008",
+ "writeStats": {
+  "ReceiveSupply x10 concurrent (one stock key)": {
+   "n": 100,
+   "mean": 2765,
+   "p50": 2571,
+   "p95": 5253,
+   "max": 5340
+  }
+ },
+ "failed": {},
+ "mvcc": {
+  "ReceiveSupply": {
+   "ops": 100,
+   "attempts": 550,
+   "mvcc": 450,
+   "mvcc_pct": "81.82",
+   "blocks": 100
+  }
+ },
+ "stockAfter": {
+  "on_hand": 100,
+  "reserved": 0
+ },
+ "expectedOnHandIncrease": 100,
+ "operations": [
+  {
+   "kind": "DecidePurchaseNeed",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "IssuePurchaseOrder",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "RaisePurchaseNeed",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "ReceiveSupply",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 100
+  },
+  {
+   "kind": "RespondToPurchaseOrder",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "SetPolicy",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "ShipPurchaseOrder",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 100
+  }
+ ]
+}
+exit=0

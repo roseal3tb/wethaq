@@ -55,6 +55,8 @@ Use a table "measure / method / target / result / verdict" like the benchmarks, 
 | Tampering detection | 7/7 detected, no silent correction; 0 violations over 2,349 blocks | cl-12, cl-13 |
 | NFR-03 sequential writes (n ≥ 100/type) | p95 581–688 ms ≤ 2,000 ms: **met** | GF E-01, closure |
 | NFR-03 10 concurrent on one key | p95 5.16–5.28 s: **not met**; root cause register §4 | cl-19, GF |
+| NFR-03 re-run, 24 Dec 2026 (disposable D3, 100 committed each) | sequential p95 578–597 ms: **met**; 10 concurrent on one key p95 5.19–5.26 s: **not met**; reads p95 ≤ 14 ms: met | evidence/phase2-d3-20261224, 09–11 |
+| Recovery: identifiers after restoring an older PostgreSQL backup | defect found and fixed: 2 of 16 creations succeeded before, 16 of 16 after | evidence/phase2-d3-20261224, 12 |
 | Reads p95 | ≤ 41 ms ≤ 500 ms: met | GF E-08 table |
 | Fabric vs centralized (E-08) | centralized faster (writes p95 61–71 ms); consistent history rewrite by the DB admin detected only with Fabric | GF §4 |
 | Forecast walk-forward (RAF, 5,000 series, origins 60/66/72/78, h = 6) | service RMSSE 0.620 vs naive 0.626; MAE 2.754 vs 2.250; zero forecast RMSSE 0.504 | analysis/results, AI evidence |

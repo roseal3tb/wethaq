@@ -1,0 +1,57 @@
+# PostgreSQL restored from a backup older than the ledger (docs/gp482/BACKUP_AND_RECOVERY.md section 2), on real Fabric, 2026-12-24T19:05:13Z
+## 1. backup, then new transactions after it (code: d6c1ce2)
+-rw-rw-rw-    1 root     root        481637 Dec 24 19:05 /tmp/t0.dump
+after-backup GP1 shipment #1: HTTP 201 SHP-2026-0052
+after-backup GP1 shipment #2: HTTP 201 SHP-2026-0053
+after-backup GP1 shipment #3: HTTP 201 SHP-2026-0054
+after-backup GP1 supply request #1: HTTP 201 REQ-2026-0005
+after-backup GP1 supply request #2: HTTP 201 REQ-2026-0006
+after-backup GP1 supply request #3: HTTP 201 REQ-2026-0007
+after-backup GP2 unit request #1: HTTP 201 RQ-2026-000008
+after-backup GP2 unit request #2: HTTP 201 RQ-2026-000009
+after-backup GP2 unit request #3: HTTP 201 RQ-2026-000010
+after-backup GP2 purchase need #1: HTTP 201 PN-2026-000011
+after-backup GP2 purchase need #2: HTTP 201 PN-2026-000012
+after-backup GP2 purchase need #3: HTTP 201 PN-2026-000013
+restored into restore_base: exit=0
+highest in PostgreSQL: SHP-2026-0051, REQ-2026-0004
+restored into restore_fixed: exit=0
+highest in PostgreSQL: SHP-2026-0051, REQ-2026-0004
+## 2. before the safeguard (8225ee5)
+before-fix GP1 shipment #1: HTTP 502  "The blockchain peers did not endorse the transaction. Nothing was recorded. (The transaction was not endorsed: chaincode response 500, Shipment SHP-2026-0052 already exists)"
+before-fix GP1 shipment #2: HTTP 502  "The blockchain peers did not endorse the transaction. Nothing was recorded. (The transaction was not endorsed: chaincode response 500, Shipment SHP-2026-0052 already exists)"
+before-fix GP1 shipment #3: HTTP 502  "The blockchain peers did not endorse the transaction. Nothing was recorded. (The transaction was not endorsed: chaincode response 500, Shipment SHP-2026-0052 already exists)"
+before-fix GP1 shipment #4: HTTP 502  "The blockchain peers did not endorse the transaction. Nothing was recorded. (The transaction was not endorsed: chaincode response 500, Shipment SHP-2026-0052 already exists)"
+before-fix GP1 supply request #1: HTTP 422 REQ-2026-0005 refused by validReference: This request reference already exists
+before-fix GP1 supply request #2: HTTP 422 REQ-2026-0005 refused by validReference: This request reference already exists
+before-fix GP1 supply request #3: HTTP 422 REQ-2026-0005 refused by validReference: This request reference already exists
+before-fix GP1 supply request #4: HTTP 422 REQ-2026-0005 refused by validReference: This request reference already exists
+before-fix GP2 unit request #1: HTTP 409  "The operation was rejected: RequestExists"
+before-fix GP2 unit request #2: HTTP 409  "The operation was rejected: RequestExists"
+before-fix GP2 unit request #3: HTTP 409  "The operation was rejected: RequestExists"
+before-fix GP2 unit request #4: HTTP 201 RQ-2026-000011
+before-fix GP2 purchase need #1: HTTP 409  "The operation was rejected: NeedExists"
+before-fix GP2 purchase need #2: HTTP 409  "The operation was rejected: NeedExists"
+before-fix GP2 purchase need #3: HTTP 409  "The operation was rejected: NeedExists"
+before-fix GP2 purchase need #4: HTTP 201 PN-2026-000014
+## 3. with the safeguard (d6c1ce2)
+Terminated
+with-fix GP1 shipment #1: HTTP 201 SHP-2026-0055
+with-fix GP1 shipment #2: HTTP 201 SHP-2026-0056
+with-fix GP1 shipment #3: HTTP 201 SHP-2026-0057
+with-fix GP1 shipment #4: HTTP 201 SHP-2026-0058
+with-fix GP1 supply request #1: HTTP 201 REQ-2026-0008
+with-fix GP1 supply request #2: HTTP 201 REQ-2026-0009
+with-fix GP1 supply request #3: HTTP 201 REQ-2026-0010
+with-fix GP1 supply request #4: HTTP 201 REQ-2026-0011
+with-fix GP2 unit request #1: HTTP 409  "The operation was rejected: RequestExists"
+with-fix GP2 unit request #2: HTTP 409  "The operation was rejected: RequestExists"
+with-fix GP2 unit request #3: HTTP 409  "The operation was rejected: RequestExists"
+with-fix GP2 unit request #4: HTTP 409  "The operation was rejected: RequestExists"
+with-fix GP2 purchase need #1: HTTP 409  "The operation was rejected: NeedExists"
+with-fix GP2 purchase need #2: HTTP 409  "The operation was rejected: NeedExists"
+with-fix GP2 purchase need #3: HTTP 409  "The operation was rejected: NeedExists"
+with-fix GP2 purchase need #4: HTTP 409  "The operation was rejected: NeedExists"
+{"time":"2026-12-24T19:05:42.547Z","level":"warn","event":"ledger_identifier_taken","shipmentId":"SHP-2026-0052","next":"SHP-2026-0055"}
+{"time":"2026-12-24T19:05:45.301Z","level":"warn","event":"ledger_identifier_taken","requestId":"REQ-2026-0005","next":"REQ-2026-0008"}
+Terminated
