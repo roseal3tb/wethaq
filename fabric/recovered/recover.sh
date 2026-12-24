@@ -327,7 +327,9 @@ cmd_evaluate() {
   clone_up
   h=$(info 1 | height); check "the clone starts at the upgraded height" "$h" "$((EXPECT_HEIGHT+3))"; check_blocks
   say "INFO  machine: $(docker info --format '{{.NCPU}} CPUs, {{.MemTotal}} bytes of memory for Docker, {{.OperatingSystem}}'); other running containers: $(docker ps --format '{{.Names}}' | grep -vc "^$EVAL")"
-  summary() { if grep -q '"ok": true' "$1"; then echo "$(grep -c '"ok": true' "$1") PASS, $(grep -c '"ok": false' "$1" || true) FAIL"; else grep -vE '^(exit=|#)' "$1" | grep -E 'PASS|FAIL|passed|target|differences|violations' | tail -1 | cut -c1-160; fi; }
+  summary() { if grep -q '"verdict": {' "$1"; then echo "targets met: $(sed -n '/"verdict": {/,$p' "$1" | grep -c ': true'), not met: $(sed -n '/"verdict": {/,$p' "$1" | grep ': false' | cut -d'"' -f2 | paste -sd';' - | sed 's/^$/none/')"
+    elif grep -q 'x10 concurrent' "$1"; then grep -E 'x10 concurrent.*[{] n:' "$1" | sed 's/^[0-9:.]* //' | paste -s -d';' -
+    elif grep -q '"ok": true' "$1"; then echo "$(grep -c '"ok": true' "$1") PASS, $(grep -c '"ok": false' "$1" || true) FAIL"; else grep -vE '^(exit=|#)' "$1" | grep -E 'PASS|FAIL|passed|target|differences|violations' | tail -1 | cut -c1-160; fi; }
   run_one() { # run_one <evidence name> <title> <command...>: its own file, one line in this log
     local f="$EV/$1.txt" title="$2" code; shift 2; { echo "# $title"; echo "# $(now), application $(git -C "$APP_DIR" rev-parse HEAD), on the evaluation clone of the recovered network"; } > "$f"
     if "$@" 2>&1 | clean >> "$f"; then code=0; else code=1; fi; echo "exit=$code" >> "$f"
@@ -340,7 +342,10 @@ cmd_evaluate() {
   PAUSE=0 run_one 08d-read-after-write "Read after write, 100 consecutive ledger writes" tools -w /work/kit tools node live-checks.mjs read-after-write 100
   sleep "${PAUSE:-61}"
   say "--- NFR-03: at least 100 operations of each main type one at a time, then 10 at once; writes p95 <= 2,000 ms, reads p95 <= 500 ms"
+  # Its last five checks call the demonstration tool, which production mode keeps off: development mode for this script only.
+  put API_NODE_ENV development; dc up -d api >/dev/null 2>&1; wait_api
   run_one 08e-nfr-original-screens "Original workflow, 10 runs and 20 concurrent (npm run nfr)" $T tools tsx src/cli/nfr.ts
+  put API_NODE_ENV production; dc up -d api >/dev/null 2>&1; wait_api
   DONE="MEASURED" run_one 08f-nfr03-main "NFR-03: requests, approvals, reads; 100 each, then 10 concurrent" $T tools node ../evaluation/gf/gf-nfr03.mjs SP-041 100
   DONE="MEASURED" run_one 08g-nfr03-dispatch-receipt "NFR-03: dispatch and unit receipt, 10 concurrent" $T tools node ../evaluation/gf/gf-nfr03-conc2.mjs P-2101
   DONE="MEASURED" run_one 08h-nfr03-receive-supply "NFR-03: supplier receipt, 10 concurrent" $T tools node ../evaluation/gf/gf-nfr03-receive-supply.mjs P-2102

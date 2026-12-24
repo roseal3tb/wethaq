@@ -145,7 +145,7 @@ services:
     user: "${HOST_UID}"
     # NODE_ENV=production: no demonstration tools, no role switcher, a strong JWT secret is required.
     environment:
-      NODE_ENV: production
+      NODE_ENV: ${API_NODE_ENV:-production}
       PORT: "4000"
       DATABASE_URL: postgres://wethaq:${POSTGRES_PASSWORD}@postgres:5432/wethaq
       JWT_SECRET: ${JWT_SECRET}
