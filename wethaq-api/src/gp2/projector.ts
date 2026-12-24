@@ -83,6 +83,16 @@ export async function projectBlock(db: Db, block: number, txs: BlockTx[]): Promi
       const ops = valid ? operationsOf(tx.writes) : [];
       const fresh = (await q.query(`INSERT INTO processed_events (block, tx_index, tx_id, validation_code, applied, operation_id) VALUES ($1, $2, $3, $4, $5, $6)
         ON CONFLICT (block, tx_index) DO NOTHING RETURNING block`, [block, tx.txIndex, tx.txId, tx.code, valid && supplyWrites(tx.writes).length > 0, ops[0] ?? null])).rows.length;
+      if (!fresh) {
+        // Ledger-reset guard (DBC-17): (block, tx_index) is unique only within one ledger incarnation. If a row
+        // for this position already exists with a DIFFERENT tx_id, the Fabric ledger was recreated without
+        // resetting the projection — the old silent behaviour skipped the new write, stalling reads. Fail loudly
+        // instead, naming the fix, rather than advancing past an unapplied transaction.
+        const prior = (await q.query<{ tx_id: string }>('SELECT tx_id FROM processed_events WHERE block = $1 AND tx_index = $2', [block, tx.txIndex])).rows[0];
+        if (prior && prior.tx_id !== tx.txId) {
+          throw new Error(`gp2_projector_ledger_reset: block ${block}/${tx.txIndex} on the ledger is tx ${tx.txId.slice(0, 12)} but ${String(prior.tx_id).slice(0, 12)} is already recorded. The ledger was recreated without resetting the projection; run 'npm run seed -- --reset' (which now clears the projection) on a disposable environment, or recreate+reseed — never against the team ledger.`);
+        }
+      }
       if (fresh && valid) await applyWriteSet(q, 'ledger_state', block, tx.txIndex, tx.writes);
       if (fresh) {
         for (const id of ops) {
