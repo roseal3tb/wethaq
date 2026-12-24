@@ -56,8 +56,14 @@ export async function insertReferenceData(q: Queryable, { catalogue }: { catalog
 }
 
 export async function seed(db: Db, ledger: Ledger, { password, reset = false, log = () => undefined }: { password: string; reset?: boolean; log?: (s: string) => void }) {
+  if (!reset && (await db.query('SELECT 1 FROM users LIMIT 1')).rows.length) { log('Database already seeded (use --reset to start again)'); return false; }
+  // Seeding replays the demonstration shipments through the ledger. A Fabric ledger that already holds them refuses
+  // the first one, which would leave an emptied, half-seeded database: stop before anything is changed.
+  const first = initialData().shipments[0].id;
+  if (ledger.kind === 'fabric' && await ledger.read(first)) {
+    throw new Error(`The Fabric ledger already holds ${first}, so the demonstration data cannot be replayed onto it. Nothing was changed. Seeding needs an empty ledger: use a new disposable network, never the team network.`);
+  }
   if (reset) {
-    if (ledger.kind === 'fabric') log('Note: --reset clears PostgreSQL only. Restart the Fabric network to clear the ledger.');
     // CASCADE also empties reason_codes and app_settings, whose rows only the migrations insert (012, 016),
     // because they reference users. Keep their rows; updated_by is cleared since those users are gone.
     await db.transaction(async q => {
@@ -68,8 +74,6 @@ export async function seed(db: Db, ledger: Ledger, { password, reset = false, lo
       await q.query('INSERT INTO app_settings (key, value) SELECT key, value FROM keep_app_settings');
     });
   }
-  if ((await db.query('SELECT 1 FROM users LIMIT 1')).rows.length) { log('Database already seeded (use --reset to start again)'); return false; }
-
   const demo = initialData();
   const hash = await hashPassword(password);
   // The first account of each role uses the short demonstration email shown on the sign-in page.

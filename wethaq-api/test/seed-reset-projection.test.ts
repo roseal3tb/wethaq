@@ -38,4 +38,15 @@ describe('seed --reset purges GP2 projection state (ledger-recreate safety)', ()
     expect((await db.query('SELECT count(*)::int AS n FROM processed_events WHERE tx_id = $1', [staleTx])).rows[0].n).toBe(0);
     expect((await db.query('SELECT count(*)::int AS n FROM processed_events WHERE block = 67', [])).rows[0].n).toBe(0);
   });
+
+  it('refuses to reset PostgreSQL while the Fabric ledger still holds the demonstration shipments', async () => {
+    // Before the check, PostgreSQL was emptied first and the replay then failed on the first shipment, which left a
+    // half-seeded database behind (laptop run, 2026-12-24).
+    const kept = { ...localLedger(db), kind: 'fabric' as const };
+    const count = async () => (await db.query('SELECT (SELECT count(*) FROM shipments)::int AS shipments, (SELECT count(*) FROM ledger_records)::int AS records, (SELECT count(*) FROM users)::int AS users')).rows[0];
+    const before = await count();
+    expect(before.shipments).toBeGreaterThan(0);
+    await expect(seed(db, kept, { password: 'test-pass', reset: true })).rejects.toThrow(/already holds SHP-2026-0001.*Nothing was changed/);
+    expect(await count()).toEqual(before);
+  });
 });
