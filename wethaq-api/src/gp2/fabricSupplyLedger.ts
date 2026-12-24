@@ -162,7 +162,7 @@ export async function fabricSupplyLedger(cfg: FabricSupplyConfig): Promise<Suppl
           for await (const block of events) {
             if (stopped) break;
             const { block: n, txs } = parseBlock(block, cfg.chaincode);
-            if (DBGF) logger.info('gp2_fabric_blocks_dbg', { phase: 'delivered', block: n, txs: txs.length, namespace: cfg.chaincode, writes: txs.map(t => t.writes.length), keys: txs.flatMap(t => t.writes.map(w => w.key.replace(/\u0000/g, '|'))).slice(0, 10) });
+            if (DBGF) logger.info('gp2_fabric_blocks_dbg', { phase: 'delivered', block: n, txs: txs.length, namespace: cfg.chaincode, writes: txs.map(t => t.writes.length), keys: txs.flatMap(t => t.writes.map(w => w.key.split('\u0000').join('|'))).slice(0, 10) });
             await onBlock(n, txs);
           }
           if (DBGF) logger.info('gp2_fabric_blocks_dbg', { phase: 'iterator_ended', fromBlock });
