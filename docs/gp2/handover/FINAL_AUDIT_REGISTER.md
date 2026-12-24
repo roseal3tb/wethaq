@@ -283,3 +283,9 @@ change. Pending the supervisor's confirmation.
 - **Category separation:** **RE** (supervisor/requirements) = S1–S12, D-01, final acceptance. **SR** (source/reference
   benchmarks) = §7, unchanged. **DD** (design decisions) = keep supplier workflow (§15.3), D3/FIFO/BatchTimeout (§13).
   **IE** (implementation evidence) = §15.2 and RTM levels U/A/B/F; none is team-network deployment or acceptance.
+
+---
+## Phase 2 addendum (2026-12-24) — Fabric projector fix (PR #60)
+| Item | Finding | Resolution | Evidence |
+|---|---|---|---|
+| Fabric-mode projector stall | `seed --reset` omitted the GP2 projection tables, so a recreated Fabric ledger's blocks collided with stale `processed_events` rows and new write sets were silently skipped (reads 404). | Reset now purges the projection tables; a ledger-reset guard fails loudly instead of skipping. No endorsement/authz/SoD/integrity change; chaincode identical to main. | `PHASE2_FABRIC_PROJECTOR_CLOSURE.md`; A-to-Z 16/16 in fabric mode; CI 14/14; suite 320 passed; `docs/gp2/evidence/phase2-*`. |
