@@ -72,9 +72,11 @@ values are flat by design of the method (SES) and say nothing about accuracy on 
 
 ## 5. The laptop run of the same day
 
-Its good results stand: 0 differences over 64 blocks, checkpoint at 63, forecast `FR-2026-000001` (SP-004, 2.00), chaincode sequence 1.
-Its failures are also kept (`laptop-phase2-summary.txt`): integration 2/9 and NFR 16 of 24, both caused by defect B. **Its "ledger write
-average 36 ms, target met" is withdrawn**: no write had committed (0/10 workflows, 0/20 concurrent), so refusals were timed.
+Evidence, failures included: `docs/gp2/evidence/phase2-laptop-20261224/`. Its good results stand: 0 differences over 64 blocks, checkpoint
+at 63, chaincode sequence 1, and forecast `FR-2026-000001` (SP-004, 2.00). That forecast used ledger demand only: loading the synthetic
+history had failed. Integration passed 2 of 9 and NFR 16 of 24. Defect B caused these failures, except one NFR check that met the sign-in
+rate limit. **Its "ledger write average 36 ms, target met" is withdrawn**: no write had committed (0/10 workflows, 0/20 concurrent), so
+refusals were timed.
 
 ## 6. Remaining limitations
 
@@ -85,12 +87,13 @@ average 36 ms, target met" is withdrawn**: no write had committed (0/10 workflow
 - After any restore, GP1 rows newer than the backup stay on the ledger only. GP2 ledger state is rebuilt in full, but text kept only in
   PostgreSQL (reasons, notes, serial lists) is not.
 - Until the projector has caught up after a restore, a GP2 creation can still be refused; nothing is recorded twice.
-- The full laptop evidence folder `docs/gp2/evidence/phase2-20261224/` is not in the repository yet; only its summary is.
 
 ## 7. The `demo/fabric-laptop-fixes` branch
 
-Never pushed. Its `az-local.mjs` changes (longer projection wait, waiting for the request before approval) are applied here, and its issue
-note is replaced by this record. Nothing from it needs merging.
+Never pushed (`e78da63`). Compared with its base it changes only `demo-env/fixtures/az-local.mjs` and adds
+`demo-env/FABRIC_PROJECTOR_ISSUE.md`. The script changes (longer projection wait, waiting for the request before approval) are applied here,
+and this record replaces the note. Nothing from it needs merging. The laptop's checkout has the same script change uncommitted, so run
+`git stash` there before pulling this branch.
 
 ## 8. Operating rules
 

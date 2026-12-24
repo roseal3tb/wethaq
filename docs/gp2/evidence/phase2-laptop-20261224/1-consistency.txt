@@ -1,0 +1,5 @@
+
+> wethaq-api@0.1.0 gp2:rebuild
+> tsx src/cli/rebuild.ts
+
+Rebuilt blocks 0..63 (64 blocks): 109 keys, 0 differences, 0 typed-table differences

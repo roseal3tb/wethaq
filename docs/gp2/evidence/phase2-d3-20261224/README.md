@@ -20,7 +20,8 @@ nothing in a throwaway cloud container with 4 CPUs. The team network was not rea
 | `12a-restore-collision-first-drill.txt` | the first drill, kept because it found the GP2 half of the defect | GP1 fixed, GP2 still refused at `d6c1ce2` |
 | `13-forecast-fabric.txt` | item-level forecasts; which demand is synthetic | 2 runs succeeded |
 | `14-checks.txt` | unit suites, type check, lint | 331 API tests and 179 chaincode tests passed |
-| `laptop-phase2-summary.txt` | the laptop's own Phase-2 run, failures included | integration 2/9, NFR 16/24: see the closure record |
 | `restore-drill-traffic.mjs` | the traffic used in the restore drill | |
+
+The laptop's own run, failures included, is in `../phase2-laptop-20261224/`.
 
 Left out on purpose: `.env` files, passwords, tokens, keys, certificates and the API request logs.

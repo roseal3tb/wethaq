@@ -1,0 +1,5 @@
+     name      | block | last_tx_index | block_complete 
+---------------+-------+---------------+----------------
+ gp2-projector |    63 |             0 | t
+(1 row)
+

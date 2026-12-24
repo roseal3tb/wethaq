@@ -1,0 +1,13 @@
+SKIP api: pid 6851 is now a different process (PID reuse) — not touching it
+      live cmd: bash ./demo-env/bringup.sh
+SKIP forecast: pid 6854 is now a different process (PID reuse) — not touching it
+      live cmd: bash ./demo-env/bringup.sh
+SKIP web: pid 6857 is now a different process (PID reuse) — not touching it
+      live cmd: bash ./demo-env/bringup.sh
+ Container wethaq-demo-db Stopping 
+ Container wethaq-demo-db Stopped 
+ Container wethaq-demo-db Removing 
+ Container wethaq-demo-db Removed 
+ Network wethaq-demo_default Removing 
+ Network wethaq-demo_default Removed 
+stopped; demo data volume kept (project wethaq-demo).

@@ -1,0 +1,34 @@
+== 0. prerequisites & collision checks ==
+== 1. isolated PostgreSQL (Docker project wethaq-demo, host port 5440) ==
+ Network wethaq-demo_default Creating 
+ Network wethaq-demo_default Creating 
+ Network wethaq-demo_default Created 
+ Network wethaq-demo_default Created 
+ Container wethaq-demo-db Creating 
+ Container wethaq-demo-db Created 
+ Container wethaq-demo-db Starting 
+ Container wethaq-demo-db Started 
+ Container wethaq-demo-db Waiting 
+ Container wethaq-demo-db Healthy 
+== 2. environment file (secrets generated locally; gitignored) ==
+== 3. dependencies (first run only) ==
+== 4. migrate + seed + demo accounts ==
+Database is up to date
+Seeded 6 organizations, 10 users, 60 parts and 180 inventory positions
+Replayed 48 shipments through the local ledger (120 transactions)
+Recorded 5 rejected demonstration attempts
+Recorded 4 supply requests (awaiting management, outside the rules, approved, rejected)
+  demo accounts applied
+== 5. start API + forecast worker + web app (background) ==
+== 6. wait for health ==
+{"ok":true,"ledger":"local"}
+== 7. demo fixtures (authorized policies + warehouse + demand history + forecast) ==
+  skipped (SKIP_FIXTURES=1) — run ./demo-env/apply-fixtures.sh when ready
+
+================ WETHAQ demo environment is up (LOCAL-LEDGER mode — NOT Fabric) ================
+  Web app:   http://localhost:5273
+  API:       http://localhost:4100/api   (ledger: local)
+  Forecast:  worker running (log: demo-env/run/forecast.log)
+  Accounts:  demo-env/DEMO_ACCOUNTS.md   (password: [removed])
+  Health:    ./demo-env/health.sh        Stop: ./demo-env/stop.sh        Start: ./demo-env/start.sh
+===============================================================================================
