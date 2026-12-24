@@ -12,6 +12,7 @@ import type { Db } from '../src/db.js';
 import { localLedger } from '../src/ledger/local.js';
 import { LedgerError, type Ledger } from '../src/ledger/types.js';
 import { seed } from '../src/seed.js';
+import { seqId } from '../src/gp2/ids.js';
 import { firstFreeNumber } from '../src/services/ledgerIds.js';
 import { testDb } from './helpers.js';
 
@@ -92,6 +93,19 @@ describe('a supply request number that is already on the ledger', () => {
     expect(res.body.id).toBe(req(last + 4));
     expect(await ledger.readRequest(req(last + 1))).toEqual(earlier);
     expect((await db.query(`SELECT request_id FROM supply_requests WHERE request_id = ANY($1)`, [[req(last + 1), req(last + 2), req(last + 3)]])).rows).toEqual([]);
+  });
+});
+
+describe('GP2 identifiers from a sequence that is behind the ledger', () => {
+  it('skips numbers the projector already knows from the ledger, for that object type only', async () => {
+    const id = (prefix: string, n: number) => `${prefix}-${year}-${String(n).padStart(6, '0')}`;
+    const first = Number((await seqId(db, 'gp2_need_seq', 'PN')).split('-')[2]);
+    for (const n of [first + 1, first + 2, first + 3])
+      await db.query(`INSERT INTO ledger_state (key, object_type, attributes, value, ledger_block, ledger_tx_index) VALUES ($1, 'pn', ARRAY[$2]::text[], '{}', 1, 0)`, [`test-${n}`, id('PN', n)]);
+    expect(await seqId(db, 'gp2_need_seq', 'PN')).toBe(id('PN', first + 4));
+    expect(await seqId(db, 'gp2_need_seq', 'PN')).toBe(id('PN', first + 5));
+    const rq = Number((await seqId(db, 'gp2_request_seq', 'RQ')).split('-')[2]);
+    expect(await seqId(db, 'gp2_request_seq', 'RQ')).toBe(id('RQ', rq + 1));
   });
 });
 

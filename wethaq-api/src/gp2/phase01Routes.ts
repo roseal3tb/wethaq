@@ -27,6 +27,7 @@ import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
 import { riyadhMonth } from '../../../chaincode/shipment/src/supply/time.js';
 import type { RoleIdentity, SupplyLedger } from './ledger.js';
 import { runOperation, view, type Deps, type Portal } from './operations.js';
+import { seqId } from './ids.js';
 import { decodeCursor, HISTORY_MAX_LIMIT, HistoryCursorError, requestHistory } from './ledgerHistory.js';
 import { EndorseError, LedgerUnavailable } from './ledger.js';
 
@@ -236,8 +237,7 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     if (!(await db.query('SELECT 1 FROM parts WHERE part_id = $1', [b.partId])).rows.length) fail(400, 'VALIDATION_FAILED', 'Unknown part', { field: 'partId' });
     const reason = text(b, 'reason', { min: Number(await setting(db, 'min_reason_chars', 15)) }, fail)!;
     // A replay with the same key finds the first operation; the number drawn here is then unused (a gap, never a duplicate).
-    const n = (await db.query<{ n: string }>("SELECT nextval('gp2_request_seq') AS n")).rows[0].n;
-    const requestId = `RQ-${new Date().getUTCFullYear()}-${String(n).padStart(6, '0')}`;
+    const requestId = await seqId(db, 'gp2_request_seq', 'RQ');
     await op(req, res, 'unit', {
       userId: user.id, portal: 'unit', idempotencyKey: key, kind: 'SubmitRequest', refType: 'req', refId: requestId, identity: identity(`wq-requester-${unit}`), createdStatus: 201,
       http: http(req, '/unit/requests'),
@@ -344,8 +344,7 @@ export function phase01Routes(router: Router, c: Phase01Context) {
       fail(422, 'REPEAT_WARNING_NOT_ACKNOWLEDGED', `This unit requested ${r.part_id} in the last ${warning.days} days. Acknowledge the warning and give a reason of at least ${min} characters.`, { repeatWarning: warning, min });
     }
     const warningReason = warning.required ? text(b, 'repeatWarningReason', { min }, fail) : undefined;
-    const n = (await db.query<{ n: string }>("SELECT nextval('gp2_need_seq') AS n")).rows[0].n;
-    const needId = `PN-${new Date().getUTCFullYear()}-${String(n).padStart(6, '0')}`;
+    const needId = await seqId(db, 'gp2_need_seq', 'PN');
     await op(req, res, 'ops', {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'ApproveRequest', refType: 'req', refId: r.request_id, identity: identity('wq-management'), dated: true,
       http: http(req, '/ops/requests/:id/approval'),
