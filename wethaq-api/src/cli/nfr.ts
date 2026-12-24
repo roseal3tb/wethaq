@@ -52,6 +52,10 @@ const check = (area: string, test: string, expected: string, observed: string, p
 
 const timings: Record<string, number[]> = {};
 const time = (label: string, reply: Reply) => { (timings[label] ??= []).push(reply.ms); return reply; };
+/** A ledger write counts towards its response time only when it was committed and accepted: a refusal returns early, so
+ *  mixing the two makes the ledger look faster than it is. Refused writes are reported on a line of their own. */
+const committed = (reply: Reply) => (reply.status === 201 || reply.status === 200) && reply.body?.passed !== false && !reply.body?.pending;
+const timeWrite = (label: string, reply: Reply) => time(committed(reply) ? label : `${label}, not committed`, reply);
 const stats = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   const pick = (q: number) => sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)];
@@ -78,7 +82,7 @@ async function main() {
   let workflowErrors = 0;
   for (let i = 0; i < RUNS; i++) {
     const qty = 5 + (i % 5);
-    const created = time('Create request (Planner, ledger)', await call('POST', '/shipments', token.planner, { partId: `SP-${String(1 + (i % 60)).padStart(3, '0')}`, location: 'Central Warehouse', qty, month: '2026-12', note: 'NFR test run' }));
+    const created = timeWrite('Create request (Planner, ledger)', await call('POST', '/shipments', token.planner, { partId: `SP-${String(1 + (i % 60)).padStart(3, '0')}`, location: 'Central Warehouse', qty, month: '2026-12', note: 'NFR test run' }));
     if (created.status !== 201) { workflowErrors++; continue; }
     const id = created.body.id as string;
     const steps: [string, string, string, number | undefined][] = [
@@ -88,7 +92,7 @@ async function main() {
     ];
     let ok = true;
     for (const [label, op, who, q] of steps) {
-      const res = time(label, await call('POST', `/shipments/${id}/${op}`, token[who], { qty: q, note: 'NFR test run' }));
+      const res = timeWrite(label, await call('POST', `/shipments/${id}/${op}`, token[who], { qty: q, note: 'NFR test run' }));
       if (res.status !== 200 || !res.body.passed) { ok = false; workflowErrors++; break; }
     }
     if (ok) completed.push(id);
@@ -102,12 +106,15 @@ async function main() {
     call('POST', '/shipments', token.planner, { partId: `SP-${String(1 + (i % 60)).padStart(3, '0')}`, location: 'Distribution Center', qty: 1, month: '2026-12', note: 'NFR test run (concurrent)' })));
   const burstSeconds = (performance.now() - burstStarted) / 1000;
   const burstOk = burst.filter(r => r.status === 201).length;
-  burst.forEach(r => time(`Create request, ${CONCURRENCY} at once`, r));
+  burst.forEach(r => timeWrite(`Create request, ${CONCURRENCY} at once`, r));
 
   const perf = Object.entries(timings).map(([action, values]) => ({ action, ...stats(values) }));
   const ledgerWrites = perf.filter(p => /ledger\)$/.test(p.action));
   const worstAvg = Math.max(...ledgerWrites.map(p => p.avg));
-  check('Performance', 'Average time of each ledger write (one at a time)', `< ${TARGET_MS} ms`, `slowest average ${ms(worstAvg)}`, worstAvg < TARGET_MS);
+  // All four write types need committed samples: with none there is nothing to measure, which is a failure, not a pass.
+  const fewest = ledgerWrites.length === 4 ? Math.min(...ledgerWrites.map(p => p.n)) : 0;
+  check('Performance', 'Average time of each committed ledger write (one at a time)', `< ${TARGET_MS} ms, ${RUNS} committed of each type`,
+    fewest ? `slowest average ${ms(worstAvg)}, at least ${fewest} committed of each type` : 'not measured: a write type has no committed operation', fewest === RUNS && worstAvg < TARGET_MS);
   const reads = perf.filter(p => ['Verify against ledger', 'Load dashboard data (/state)', 'Sign in'].includes(p.action));
   const worstRead = Math.max(...reads.map(p => p.p95));
   check('Performance', 'Reads and sign-in (95th percentile)', `< ${TARGET_MS} ms`, `slowest ${ms(worstRead)}`, worstRead < TARGET_MS);

@@ -27,6 +27,8 @@ export interface FabricSupplyConfig {
 }
 
 const decoder = new TextDecoder();
+// Opt-in diagnostics (WETHAQ_PROJECTOR_DEBUG=1): trace block-event stream open/delivery/error.
+const DBGF = process.env.WETHAQ_PROJECTOR_DEBUG === '1';
 const TX_CODE = Object.fromEntries(Object.entries(peer.TxValidationCode).map(([name, code]) => [code, name])) as Record<number, string>;
 const unavailable = (err: unknown) => err instanceof GatewayError && [grpc.status.UNAVAILABLE, grpc.status.DEADLINE_EXCEEDED].includes(err.code);
 const detailText = (err: unknown) => err instanceof GatewayError ? [err.message, ...err.details.map(d => `${d.mspId}@${d.address}: ${d.message}`)].join(' | ') : String((err as Error)?.message ?? err);
@@ -46,11 +48,14 @@ export function parseBlock(block: common.Block, namespace: string): { block: num
       const prp = peer.ProposalResponsePayload.deserializeBinary(cap.getAction()!.getProposalResponsePayload_asU8());
       const ca = peer.ChaincodeAction.deserializeBinary(prp.getExtension_asU8());
       const rws = fabricLedgerProtos.rwset.TxReadWriteSet.deserializeBinary(ca.getResults_asU8());
+      const seenNs: string[] = [];
       for (const ns of rws.getNsRwsetList()) {
+        seenNs.push(ns.getNamespace());
         if (ns.getNamespace() !== namespace) continue;
         const kv = fabricLedgerProtos.rwset.kvrwset.KVRWSet.deserializeBinary(ns.getRwset_asU8());
         for (const w of kv.getWritesList()) tx.writes.push({ key: w.getKey(), value: w.getIsDelete() ? null : decoder.decode(w.getValue_asU8()) });
       }
+      if (DBGF && seenNs.length) logger.info('gp2_fabric_parse_dbg', { block: number, txIndex, want: namespace, namespaces: seenNs, matchedWrites: tx.writes.length });
     }
     return tx;
   });
@@ -149,15 +154,19 @@ export async function fabricSupplyLedger(cfg: FabricSupplyConfig): Promise<Suppl
       let stopped = false; let iterable: { close(): void } | undefined;
       void (async () => {
         try {
+          if (DBGF) logger.info('gp2_fabric_blocks_dbg', { phase: 'open', fromBlock });
           const events = await reader.getBlockEvents({ startBlock: BigInt(fromBlock) });
           iterable = events;
+          if (DBGF) logger.info('gp2_fabric_blocks_dbg', { phase: 'opened', fromBlock });
           if (stopped) { events.close(); return; }
           for await (const block of events) {
             if (stopped) break;
             const { block: n, txs } = parseBlock(block, cfg.chaincode);
+            if (DBGF) logger.info('gp2_fabric_blocks_dbg', { phase: 'delivered', block: n, txs: txs.length, namespace: cfg.chaincode, writes: txs.map(t => t.writes.length), keys: txs.flatMap(t => t.writes.map(w => w.key.split('\u0000').join('|'))).slice(0, 10) });
             await onBlock(n, txs);
           }
-        } catch (err) { if (!stopped) onError?.(err as Error); }
+          if (DBGF) logger.info('gp2_fabric_blocks_dbg', { phase: 'iterator_ended', fromBlock });
+        } catch (err) { if (DBGF) logger.error('gp2_fabric_blocks_dbg', { phase: 'error', error: detailText(err) }); if (!stopped) onError?.(err as Error); }
       })();
       return () => { stopped = true; iterable?.close(); };
     },

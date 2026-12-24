@@ -4,6 +4,8 @@ import { checkRules, LEDGER_OPERATIONS, NO_QUANTITY } from '../../../chaincode/s
 import { allowed, type ApiUser } from '../auth.js';
 import { audit } from './audit.js';
 import { HttpError, locationId, shortId } from './common.js';
+import { firstFreeNumber, idNumber, MAX_ID_ATTEMPTS, yearlyId } from './ledgerIds.js';
+import { logger } from '../logger.js';
 import { raiseAlert } from './inventory.js';
 import { executeOperation, replay, type OperationOptions, type OperationResponse } from './operations.js';
 
@@ -52,13 +54,14 @@ export async function createShipment(db: Db, ledger: Ledger, user: ApiUser, inpu
     if (previous) return previous;
   }
 
-  const id = await db.transaction(async q => {
+  /** Reserves the next identifier: one more than the highest in PostgreSQL, or `from` when the ledger is ahead of it. */
+  const reserve = (from = 0) => db.transaction(async q => {
     if (!(await q.query('SELECT 1 FROM parts WHERE part_id = $1', [partId])).rows.length) throw new HttpError(400, 'Unknown part');
     await q.query('LOCK TABLE shipments IN SHARE ROW EXCLUSIVE MODE');
     if (fixedId) return insert(q, fixedId);
     const year = new Date().getUTCFullYear();
     const last = (await q.query<{ n: number | null }>(`SELECT max(split_part(shipment_id, '-', 3)::int) AS n FROM shipments WHERE shipment_id ~ $1`, [`^SHP-${year}-\\d+$`])).rows[0].n ?? 0;
-    return insert(q, `SHP-${year}-${String(last + 1).padStart(4, '0')}`);
+    return insert(q, yearlyId('SHP', Math.max(last + 1, from), year));
   });
   async function insert(q: Queryable, newId: string) {
     await q.query(
@@ -69,10 +72,27 @@ export async function createShipment(db: Db, ledger: Ledger, user: ApiUser, inpu
     return newId;
   }
 
-  return executeOperation(db, { kind: 'request', shipmentId: id, user, org: 'Org1MSP', quantity: qty, note: note.trim(), idempotencyKey: ctx.idempotencyKey, requestId: ctx.requestId },
-    () => ledger.prepareRegister({ shipmentId: id, partId, requestedQty: qty }),
-    // Certainly not on the ledger: the request is not valid without its ledger record, so remove it again.
-    { onDefiniteFailure: async q => { await q.query(`DELETE FROM shipments WHERE shipment_id = $1 AND ledger_state = 'pending'`, [id]); } });
+  let id = await reserve();
+  for (let attempt = 1; ; attempt++) {
+    let refused = false;
+    try {
+      return await executeOperation(db, { kind: 'request', shipmentId: id, user, org: 'Org1MSP', quantity: qty, note: note.trim(), idempotencyKey: ctx.idempotencyKey, requestId: ctx.requestId },
+        () => ledger.prepareRegister({ shipmentId: id, partId, requestedQty: qty }),
+        // Certainly not on the ledger: the request is not valid without its ledger record, so remove it again.
+        { onDefiniteFailure: async q => { refused = true; await q.query(`DELETE FROM shipments WHERE shipment_id = $1 AND ledger_state = 'pending'`, [id]); } });
+    } catch (err) {
+      // The ledger can already hold this identifier when PostgreSQL is behind it (see ledgerIds.ts). Only then is the
+      // request sent again under the next free identifier; every other failure is reported as it is.
+      if (!refused || fixedId || attempt >= MAX_ID_ATTEMPTS) throw err;
+      const taken = await ledger.read(id).catch(() => null);
+      if (!taken) throw err;
+      const next = await firstFreeNumber(idNumber(id), n => ledger.read(yearlyId('SHP', n)).then(s => s !== null));
+      // The failed attempt keeps its row for the audit trail, but gives the Idempotency-Key back to this request.
+      if (ctx.idempotencyKey) await db.query(`UPDATE ledger_operations SET idempotency_key = NULL WHERE user_id = $1 AND idempotency_key = $2 AND shipment_id = $3 AND state = 'failed'`, [user.id, ctx.idempotencyKey, id]);
+      logger.warn('ledger_identifier_taken', { shipmentId: id, next: yearlyId('SHP', next) });
+      id = await reserve(next);
+    }
+  }
 }
 
 export interface OperateOptions { adjustInventory?: boolean; }

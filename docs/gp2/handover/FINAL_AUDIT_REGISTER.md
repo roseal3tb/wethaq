@@ -283,3 +283,13 @@ change. Pending the supervisor's confirmation.
 - **Category separation:** **RE** (supervisor/requirements) = S1–S12, D-01, final acceptance. **SR** (source/reference
   benchmarks) = §7, unchanged. **DD** (design decisions) = keep supplier workflow (§15.3), D3/FIFO/BatchTimeout (§13).
   **IE** (implementation evidence) = §15.2 and RTM levels U/A/B/F; none is team-network deployment or acceptance.
+
+---
+## Phase 2 addendum (2026-12-24) — Fabric projector fix (PR #60)
+| Item | Finding | Resolution | Evidence |
+|---|---|---|---|
+| Fabric-mode projector stall | `seed --reset` omitted the GP2 projection tables, so a recreated ledger's blocks met stale `processed_events` rows and were skipped (reads 404). | Reset clears the projection; a ledger-reset guard stops with an error instead of skipping. | `PHASE2_FABRIC_PROJECTOR_CLOSURE.md` §1A |
+| Identifier collision with the ledger | **Confirmed defect** (first recorded as a test-data matter; corrected). After restoring an older PostgreSQL backup every new GP1 shipment and supply request was refused for good, GP2 creations until the sequence passed the gap. | GP1 and GP2 skip numbers the ledger holds; `seed --reset` refuses a non-empty Fabric ledger. Regression tests added. | `evidence/phase2-d3-20261224/12*`; `wethaq-api/test/ledger-identifiers.test.ts` |
+| NFR tool counted refused writes | The laptop's "36 ms average, met" timed refusals; no write had committed. **Withdrawn.** | `npm run nfr` times committed writes only. | `evidence/phase2-d3-20261224/08*`, `evidence/phase2-laptop-20261224/8-nfr*` |
+| Validation on a disposable D3 network at 56aa927 | Integration 9/9, A-to-Z 16/16, S0..S15 111/111, F-02 22/22, F-03 9/9, ledger replay 0 differences, API 331 and chaincode 179 passed. | None needed. Chaincode, endorsement, authorization and separation of duties unchanged. | `evidence/phase2-d3-20261224/` |
+| NFR-03 re-measured with valid data | Sequential and reads met; 10 concurrent on one stock key not met (p95 5.2 to 5.3 s), 0 failed operations. | **[OPEN]** still partially met; BatchTimeout decision with the team and supervisor; threshold unchanged. | `evidence/phase2-d3-20261224/09` to `11` |

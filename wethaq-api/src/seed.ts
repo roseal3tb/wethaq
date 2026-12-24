@@ -19,7 +19,16 @@ export const ORGS = [
   ['ORG-UNITS', 'Requesting Units', null], ['ORG-MGMT', 'Depot Management', null]
 ] as const;
 
-const TABLES = ['unit_authorizations', 'supply_request_events', 'supply_requests', 'revoked_tokens', 'audit_log', 'event_checkpoints', 'ledger_operations', 'alerts', 'ledger_records', 'shipment_events', 'shipments', 'forecasts', 'inventory', 'users', 'parts', 'locations', 'roles', 'organizations', 'local_ledger_blocks', 'local_ledger_state'];
+const TABLES = ['unit_authorizations', 'supply_request_events', 'supply_requests', 'revoked_tokens', 'audit_log', 'event_checkpoints', 'ledger_operations', 'alerts', 'ledger_records', 'shipment_events', 'shipments', 'forecasts', 'inventory', 'users', 'parts', 'locations', 'roles', 'organizations', 'local_ledger_blocks', 'local_ledger_state',
+  // GP2 projection + ledger-derived state (DBC-13..19). These MUST be cleared on reset: the projector keys
+  // processed blocks by (block, tx_index), which is only unique within one ledger incarnation. After the Fabric
+  // ledger is recreated (block numbers restart at 0), stale rows here collide with the fresh ledger's blocks, so
+  // the projector treats new transactions as duplicates and silently skips their write sets (reads 404 forever).
+  'processed_events', 'ledger_state', 'ledger_state_rebuild', 'operations', 'operation_attempts', 'holds',
+  'gp2_content', 'gp2_events', 'gp2_shipments', 'gp2_stock', 'policies', 'quota_usage', 'fifo_waits',
+  'purchase_needs', 'purchase_order_needs', 'purchase_orders', 'receipts', 'discrepancies',
+  'serial_movements', 'serials', 'serial_numbers', 'permission_changes', 'integrity_findings',
+  'alert_evaluations', 'forecast_runs', 'forecast_values', 'forecast_manual_estimates', 'local_supply_blocks'];
 
 
 
@@ -47,8 +56,14 @@ export async function insertReferenceData(q: Queryable, { catalogue }: { catalog
 }
 
 export async function seed(db: Db, ledger: Ledger, { password, reset = false, log = () => undefined }: { password: string; reset?: boolean; log?: (s: string) => void }) {
+  if (!reset && (await db.query('SELECT 1 FROM users LIMIT 1')).rows.length) { log('Database already seeded (use --reset to start again)'); return false; }
+  // Seeding replays the demonstration shipments through the ledger. A Fabric ledger that already holds them refuses
+  // the first one, which would leave an emptied, half-seeded database: stop before anything is changed.
+  const first = initialData().shipments[0].id;
+  if (ledger.kind === 'fabric' && await ledger.read(first)) {
+    throw new Error(`The Fabric ledger already holds ${first}, so the demonstration data cannot be replayed onto it. Nothing was changed. Seeding needs an empty ledger: use a new disposable network, never the team network.`);
+  }
   if (reset) {
-    if (ledger.kind === 'fabric') log('Note: --reset clears PostgreSQL only. Restart the Fabric network to clear the ledger.');
     // CASCADE also empties reason_codes and app_settings, whose rows only the migrations insert (012, 016),
     // because they reference users. Keep their rows; updated_by is cleared since those users are gone.
     await db.transaction(async q => {
@@ -59,8 +74,6 @@ export async function seed(db: Db, ledger: Ledger, { password, reset = false, lo
       await q.query('INSERT INTO app_settings (key, value) SELECT key, value FROM keep_app_settings');
     });
   }
-  if ((await db.query('SELECT 1 FROM users LIMIT 1')).rows.length) { log('Database already seeded (use --reset to start again)'); return false; }
-
   const demo = initialData();
   const hash = await hashPassword(password);
   // The first account of each role uses the short demonstration email shown on the sign-in page.

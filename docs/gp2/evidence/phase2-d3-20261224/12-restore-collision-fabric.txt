@@ -1,0 +1,62 @@
+# PostgreSQL restored from a backup older than the ledger (docs/gp482/BACKUP_AND_RECOVERY.md section 2), on real Fabric, 2026-12-24T19:31:50Z
+# Before the safeguard: commit 8225ee5. With it: 56aa927. Same network, two databases restored from the same backup.
+## 1. backup, then 3 new objects of each kind after it
+-rw-rw-rw-    1 root     root       2119513 Dec 24 19:31 /tmp/t0.dump
+highest in wethaq: SHP-2026-0081, REQ-2026-0004; projector at block 1348
+after-backup GP1 shipment #1: HTTP 201 SHP-2026-0082
+after-backup GP1 shipment #2: HTTP 201 SHP-2026-0083
+after-backup GP1 shipment #3: HTTP 201 SHP-2026-0084
+after-backup GP1 supply request #1: HTTP 201 REQ-2026-0005
+after-backup GP1 supply request #2: HTTP 201 REQ-2026-0006
+after-backup GP1 supply request #3: HTTP 201 REQ-2026-0007
+after-backup GP2 unit request #1: HTTP 201 RQ-2026-000309
+after-backup GP2 unit request #2: HTTP 201 RQ-2026-000310
+after-backup GP2 unit request #3: HTTP 201 RQ-2026-000311
+after-backup GP2 purchase need #1: HTTP 201 PN-2026-000413
+after-backup GP2 purchase need #2: HTTP 201 PN-2026-000414
+after-backup GP2 purchase need #3: HTTP 201 PN-2026-000415
+restored into restore_base: exit=0
+highest in restore_base: SHP-2026-0081, REQ-2026-0004; projector at block 1348
+restored into restore_fixed: exit=0
+highest in restore_fixed: SHP-2026-0081, REQ-2026-0004; projector at block 1348
+## 2. before the safeguard (8225ee5)
+highest in restore_base: SHP-2026-0081, REQ-2026-0004; projector at block 1360
+before-fix GP1 shipment #1: HTTP 502  "The blockchain peers did not endorse the transaction. Nothing was recorded. (The transaction was not endorsed: chaincode response 500, Shipment SHP-2026-0082 already exists)"
+before-fix GP1 shipment #2: HTTP 502  "The blockchain peers did not endorse the transaction. Nothing was recorded. (The transaction was not endorsed: chaincode response 500, Shipment SHP-2026-0082 already exists)"
+before-fix GP1 shipment #3: HTTP 502  "The blockchain peers did not endorse the transaction. Nothing was recorded. (The transaction was not endorsed: chaincode response 500, Shipment SHP-2026-0082 already exists)"
+before-fix GP1 shipment #4: HTTP 502  "The blockchain peers did not endorse the transaction. Nothing was recorded. (The transaction was not endorsed: chaincode response 500, Shipment SHP-2026-0082 already exists)"
+before-fix GP1 supply request #1: HTTP 422 REQ-2026-0005 refused by validReference: This request reference already exists
+before-fix GP1 supply request #2: HTTP 422 REQ-2026-0005 refused by validReference: This request reference already exists
+before-fix GP1 supply request #3: HTTP 422 REQ-2026-0005 refused by validReference: This request reference already exists
+before-fix GP1 supply request #4: HTTP 422 REQ-2026-0005 refused by validReference: This request reference already exists
+before-fix GP2 unit request #1: HTTP 409  "The operation was rejected: RequestExists"
+before-fix GP2 unit request #2: HTTP 409  "The operation was rejected: RequestExists"
+before-fix GP2 unit request #3: HTTP 409  "The operation was rejected: RequestExists"
+before-fix GP2 unit request #4: HTTP 201 RQ-2026-000312
+before-fix GP2 purchase need #1: HTTP 409  "The operation was rejected: NeedExists"
+before-fix GP2 purchase need #2: HTTP 409  "The operation was rejected: NeedExists"
+before-fix GP2 purchase need #3: HTTP 409  "The operation was rejected: NeedExists"
+before-fix GP2 purchase need #4: HTTP 201 PN-2026-000416
+## 3. with the safeguard (56aa927)
+highest in restore_fixed: SHP-2026-0081, REQ-2026-0004; projector at block 1372
+with-fix GP1 shipment #1: HTTP 201 SHP-2026-0085
+with-fix GP1 shipment #2: HTTP 201 SHP-2026-0086
+with-fix GP1 shipment #3: HTTP 201 SHP-2026-0087
+with-fix GP1 shipment #4: HTTP 201 SHP-2026-0088
+with-fix GP1 supply request #1: HTTP 201 REQ-2026-0008
+with-fix GP1 supply request #2: HTTP 201 REQ-2026-0009
+with-fix GP1 supply request #3: HTTP 201 REQ-2026-0010
+with-fix GP1 supply request #4: HTTP 201 REQ-2026-0011
+with-fix GP2 unit request #1: HTTP 201 RQ-2026-000313
+with-fix GP2 unit request #2: HTTP 201 RQ-2026-000314
+with-fix GP2 unit request #3: HTTP 201 RQ-2026-000315
+with-fix GP2 unit request #4: HTTP 201 RQ-2026-000316
+with-fix GP2 purchase need #1: HTTP 201 PN-2026-000417
+with-fix GP2 purchase need #2: HTTP 201 PN-2026-000418
+with-fix GP2 purchase need #3: HTTP 201 PN-2026-000419
+with-fix GP2 purchase need #4: HTTP 201 PN-2026-000420
+{"time":"2026-12-24T19:34:16.293Z","level":"warn","event":"ledger_identifier_taken","shipmentId":"SHP-2026-0082","next":"SHP-2026-0085"}
+{"time":"2026-12-24T19:34:19.043Z","level":"warn","event":"ledger_identifier_taken","requestId":"REQ-2026-0005","next":"REQ-2026-0008"}
+## 4. the restored database against the ledger
+Rebuilt blocks 0..1389 (1390 blocks): 6294 keys, 0 differences, 0 typed-table differences
+exit=0

@@ -1,0 +1,139 @@
+
+ RUN  v4.1.12 ~/Documents/GitHub/wethaq/wethaq-api
+
+ ❯ test/fabric.integration.test.ts (9 tests | 7 failed) 2038ms
+     ✓ reports the Fabric network ready, with CA-enrolled application identities 27ms
+     × commits a request on Fabric (Case A) and verifies it on the peer 75ms
+     × records a chaincode rejection on the ledger (Case B) 630ms
+     × replays an Idempotency-Key instead of submitting twice 585ms
+     × applies a transaction submitted by another client from the chaincode event stream 5ms
+     ✓ answers not_found for a transaction id the ledger never saw 104ms
+     × pages through the ledger records of a shipment with QueryTransactionRecords 1ms
+       × cancels a dispatched shipment on Fabric and verifies it on the peer 40ms
+       × records partial receipts and a return on Fabric 37ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/fabric.integration.test.ts > Hyperledger Fabric integration > commits a request on Fabric (Case A) and verifies it on the peer
+AssertionError: expected 502 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 502
+
+ ❯ test/fabric.integration.test.ts:55:24
+     53|   it('commits a request on Fabric (Case A) and verifies it on the peer…
+     54|     const res = await call('POST', '/shipments', 'planner', { partId: …
+     55|     expect(res.status).toBe(201);
+       |                        ^
+     56|     expect(res.body.txId).toMatch(/^[0-9a-f]{64}$/);
+     57|     expect(res.body.block).toBeGreaterThan(0);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  test/fabric.integration.test.ts > Hyperledger Fabric integration > records a chaincode rejection on the ledger (Case B)
+AssertionError: expected { passed: false, …(8) } to match object { passed: false, …(2) }
+(6 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "failedRule": "validQuantity",
++   "failedRule": "validReference",
+    "passed": false,
+    "source": "chaincode",
+  }
+
+ ❯ test/fabric.integration.test.ts:68:22
+     66|     const res = await call('POST', `/shipments/${id}/dispatch`, 'dispa…
+     67|     expect(res.status).toBe(422);
+     68|     expect(res.body).toMatchObject({ passed: false, source: 'chaincode…
+       |                      ^
+     69|     const record = await client.readRecord(res.body.txId);
+     70|     expect(record).toMatchObject({ status: 'Rejected', failedRule: 'va…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  test/fabric.integration.test.ts > Hyperledger Fabric integration > replays an Idempotency-Key instead of submitting twice
+AssertionError: expected 422 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 422
+
+ ❯ test/fabric.integration.test.ts:77:22
+     75|     const a = await call('POST', `/shipments/${id}/dispatch`, 'dispatc…
+     76|     const b = await call('POST', `/shipments/${id}/dispatch`, 'dispatc…
+     77|     expect(a.status).toBe(200);
+       |                      ^
+     78|     expect(b.body.txId).toBe(a.body.txId);
+     79|     const history = await client.history(id);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  test/fabric.integration.test.ts > Hyperledger Fabric integration > applies a transaction submitted by another client from the chaincode event stream
+ FAIL  test/fabric.integration.test.ts > Hyperledger Fabric integration > pages through the ledger records of a shipment with QueryTransactionRecords
+Error: Failure: Inconsistent type in JSPB repeated field array. Got undefined expected object
+ ❯ p node_modules/google-protobuf/google-protobuf.js:14:230
+ ❯ node_modules/google-protobuf/google-protobuf.js:87:74
+ ❯ qa node_modules/google-protobuf/google-protobuf.js:12:644
+ ❯ ib node_modules/google-protobuf/google-protobuf.js:87:48
+ ❯ N.bytesListAsU8 node_modules/google-protobuf/google-protobuf.js:86:446
+ ❯ proto.protos.ChaincodeInput.getArgsList_asU8 node_modules/@hyperledger/fabric-protos/lib/peer/chaincode_pb.js:585:59
+ ❯ proto.protos.ChaincodeInput.serializeBinaryToWriter node_modules/@hyperledger/fabric-protos/lib/peer/chaincode_pb.js:536:15
+ ❯ W.Rc node_modules/google-protobuf/google-protobuf.js:128:221
+ ❯ proto.protos.ChaincodeSpec.serializeBinaryToWriter node_modules/@hyperledger/fabric-protos/lib/peer/chaincode_pb.js:795:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  test/fabric.integration.test.ts > Hyperledger Fabric integration > chaincode version 2: cancellation, partial receipts and returns (B5) > cancels a dispatched shipment on Fabric and verifies it on the peer
+AssertionError: expected 502 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 502
+
+ ❯ create test/fabric.integration.test.ts:108:26
+    106|     const create = async (qty: number) => {
+    107|       const res = await call('POST', '/shipments', 'planner', { partId…
+    108|       expect(res.status).toBe(201);
+       |                          ^
+    109|       return res.body.id as string;
+    110|     };
+ ❯ test/fabric.integration.test.ts:119:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  test/fabric.integration.test.ts > Hyperledger Fabric integration > chaincode version 2: cancellation, partial receipts and returns (B5) > records partial receipts and a return on Fabric
+AssertionError: expected 502 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 502
+
+ ❯ create test/fabric.integration.test.ts:108:26
+    106|     const create = async (qty: number) => {
+    107|       const res = await call('POST', '/shipments', 'planner', { partId…
+    108|       expect(res.status).toBe(201);
+       |                          ^
+    109|       return res.body.id as string;
+    110|     };
+ ❯ test/fabric.integration.test.ts:127:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed | 2 passed (9)
+   Start at  21:27:23
+   Duration  2.64s (transform 114ms, setup 0ms, import 342ms, tests 2.04s, environment 0ms)
+

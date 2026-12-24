@@ -20,13 +20,12 @@ import type { Router, Response } from 'express';
 import type { Queryable } from '../db.js';
 import { sidListHash } from '../../../chaincode/shipment/src/supply/phase02.js';
 import { runOperation, type Portal } from './operations.js';
+import { seqId } from './ids.js';
 import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
 import { ID, content, qty, serialId, setting, text, type Phase01Context, type Req, closableAsCovered } from './phase01Routes.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SERIAL = /^[A-Za-z0-9._/-]{1,64}$/;
-const year = () => new Date().getUTCFullYear();
-export const seqId = async (q: Queryable, seq: string, prefix: string) => `${prefix}-${year()}-${String((await q.query<{ n: string }>(`SELECT nextval('${seq}') AS n`)).rows[0].n).padStart(6, '0')}`;
 export const iso = (v: string | Date | null) => (v === null ? null : new Date(v).toISOString());
 
 interface PoRow {

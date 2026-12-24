@@ -23,6 +23,7 @@ import { logger } from '../logger.js';
 import { audit } from './audit.js';
 import { HttpError, locationName, orgName, recordId } from './common.js';
 import { raiseAlert } from './inventory.js';
+import { firstFreeNumber, idNumber, MAX_ID_ATTEMPTS, yearlyId } from './ledgerIds.js';
 import { createShipment, type RequestContext } from './shipments.js';
 
 /** The type shown in the ledger view for each request operation. */
@@ -149,21 +150,30 @@ export async function submitRequest(db: Db, ledger: Ledger, user: ApiUser, input
   if (parseReason(text).code === null) throw new HttpError(400, 'Choose one of the approved reasons (DAMAGED, SCHEDULED_MAINTENANCE, PERIODIC_INSPECTION, OPERATIONAL_NEED)');
 
   // The row is written first, so the ledger event consumer can find it; it is removed again if the ledger refuses.
-  const id = await db.transaction(async q => {
+  const reserve = (from = 0) => db.transaction(async q => {
     if (!(await q.query('SELECT 1 FROM parts WHERE part_id = $1', [partId])).rows.length) throw new HttpError(400, 'Unknown part');
     await q.query('LOCK TABLE supply_requests IN SHARE ROW EXCLUSIVE MODE');
     const year = new Date().getUTCFullYear();
     const last = (await q.query<{ n: number | null }>(`SELECT max(split_part(request_id, '-', 3)::int) AS n FROM supply_requests WHERE request_id ~ $1`, [`^REQ-${year}-\\d+$`])).rows[0].n ?? 0;
-    const newId = `REQ-${year}-${String(last + 1).padStart(4, '0')}`;
+    const newId = yearlyId('REQ', Math.max(last + 1, from), year);
     await q.query(`INSERT INTO supply_requests (request_id, part_id, requested_qty, location_id, priority, reason, status, requested_by) VALUES ($1, $2, $3, $4, $5, $6, 'Submitted', $7)`,
       [newId, partId, qty, user.locationId, priority, text, user.id]);
     return newId;
   });
 
+  let id = await reserve();
   try {
-    const result = await submitToLedger(db, ledger, user, 'submit', id, { partId, qty: qty as number, textHash: textHash(text) }, text, ctx);
-    if (!result.body.passed) await removeUnconfirmed(db, id);
-    return { ...result, status: result.body.passed ? 201 : 422 };
+    for (let attempt = 1; ; attempt++) {
+      const result = await submitToLedger(db, ledger, user, 'submit', id, { partId, qty: qty as number, textHash: textHash(text) }, text, ctx);
+      if (result.body.passed) return { ...result, status: 201 };
+      await removeUnconfirmed(db, id);
+      // For a new request, validReference fails only when the ledger already holds the identifier: PostgreSQL is behind
+      // it (see ledgerIds.ts). The refused attempt stays on the ledger; the request is sent again under a free one.
+      if (result.body.failedRule !== 'validReference' || attempt >= MAX_ID_ATTEMPTS) return { ...result, status: 422 };
+      const next = await firstFreeNumber(idNumber(id), n => ledger.readRequest(yearlyId('REQ', n)).then(r => r !== null));
+      logger.warn('ledger_identifier_taken', { requestId: id, next: yearlyId('REQ', next) });
+      id = await reserve(next);
+    }
   } catch (err) {
     await removeUnconfirmed(db, id);
     throw err;

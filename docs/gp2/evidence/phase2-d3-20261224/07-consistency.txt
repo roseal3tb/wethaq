@@ -1,0 +1,19 @@
+# Ledger to PostgreSQL consistency: every block replayed from 0 (npm run gp2:rebuild) and compared with the read model
+# 2026-12-24T19:17:12Z, commit 56aa927d2782e91bd4f41c21bdaaee0fcf635a42
+Rebuilt blocks 0..134 (135 blocks): 356 keys, 0 differences, 0 typed-table differences
+exit=0
+Blockchain info: {"height":135,"currentBlockHash":"DnH/16MlQ0T1rF+WZGNh38vpXpoB8GQ3UqRlAKGC6bo=","previousBlockHash":"YBAmH4BqZazagmXpFvaN6WhUCle17hP5nrpS/FydZR4="}
+     name      | block | last_tx_index | block_complete 
+---------------+-------+---------------+----------------
+ ledger-events |    46 |               | 
+ gp2-projector |   134 |             0 | t
+(2 rows)
+
+
+## after the NFR-03 load, 2026-12-24T19:31:40Z
+Rebuilt blocks 0..1348 (1349 blocks): 6218 keys, 0 differences, 0 typed-table differences
+exit=0
+## API restarted: the projector resumes from its checkpoint
+gp2-projector checkpoint: block 1348, tx 0, complete true
+gp2-projector checkpoint: block 1348, tx 0, complete true
+gp2_projector_ledger_reset in the log: 0

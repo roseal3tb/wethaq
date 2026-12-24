@@ -1,0 +1,124 @@
+# Forecasting with the API in LEDGER_MODE=fabric, 2026-12-24T19:34:33Z, commit 56aa927d2782e91bd4f41c21bdaaee0fcf635a42
+{"ok":true,"ledger":"fabric"}
+## A. runs computed only from demand approved on the Fabric ledger during this session (the test traffic itself; no history loaded)
+     run_id     |   state   | data_cutoff |                              sha256                              
+----------------+-----------+-------------+------------------------------------------------------------------
+ FR-2026-000001 | succeeded | 2026-12     | 96aa831e039f6121c111939172a3a013fdd2ca866d16f843c6924e033bcbe03b
+(1 row)
+
+     run_id     | part_id |  month  | method | regime  |  value  | lower  |  upper  | history_months | alpha  
+----------------+---------+---------+--------+---------+---------+--------+---------+----------------+--------
+ FR-2026-000001 | P-1042  | 2027-01 | SES    | warm_up | 12.0000 | 6.3016 | 17.6984 |              1 | 1.0000
+ FR-2026-000001 | P-1042  | 2027-02 | SES    | warm_up | 12.0000 | 6.3016 | 17.6984 |              1 | 1.0000
+ FR-2026-000001 | P-1042  | 2027-03 | SES    | warm_up | 12.0000 | 6.3016 | 17.6984 |              1 | 1.0000
+ FR-2026-000001 | P-1042  | 2027-04 | SES    | warm_up | 12.0000 | 6.3016 | 17.6984 |              1 | 1.0000
+ FR-2026-000001 | P-1042  | 2027-05 | SES    | warm_up | 12.0000 | 6.3016 | 17.6984 |              1 | 1.0000
+ FR-2026-000001 | P-1042  | 2027-06 | SES    | warm_up | 12.0000 | 6.3016 | 17.6984 |              1 | 1.0000
+ FR-2026-000001 | SP-004  | 2027-01 | SES    | warm_up |  2.0000 | 0.0000 |  4.3264 |              1 | 1.0000
+ FR-2026-000001 | SP-004  | 2027-02 | SES    | warm_up |  2.0000 | 0.0000 |  4.3264 |              1 | 1.0000
+ FR-2026-000001 | SP-004  | 2027-03 | SES    | warm_up |  2.0000 | 0.0000 |  4.3264 |              1 | 1.0000
+ FR-2026-000001 | SP-004  | 2027-04 | SES    | warm_up |  2.0000 | 0.0000 |  4.3264 |              1 | 1.0000
+ FR-2026-000001 | SP-004  | 2027-05 | SES    | warm_up |  2.0000 | 0.0000 |  4.3264 |              1 | 1.0000
+ FR-2026-000001 | SP-004  | 2027-06 | SES    | warm_up |  2.0000 | 0.0000 |  4.3264 |              1 | 1.0000
+ FR-2026-000001 | SP-009  | 2027-01 | SES    | warm_up |  3.0000 | 0.1508 |  5.8492 |              1 | 1.0000
+ FR-2026-000001 | SP-009  | 2027-02 | SES    | warm_up |  3.0000 | 0.1508 |  5.8492 |              1 | 1.0000
+ FR-2026-000001 | SP-009  | 2027-03 | SES    | warm_up |  3.0000 | 0.1508 |  5.8492 |              1 | 1.0000
+ FR-2026-000001 | SP-009  | 2027-04 | SES    | warm_up |  3.0000 | 0.1508 |  5.8492 |              1 | 1.0000
+ FR-2026-000001 | SP-009  | 2027-05 | SES    | warm_up |  3.0000 | 0.1508 |  5.8492 |              1 | 1.0000
+ FR-2026-000001 | SP-009  | 2027-06 | SES    | warm_up |  3.0000 | 0.1508 |  5.8492 |              1 | 1.0000
+ FR-2026-000001 | SP-021  | 2027-01 | SES    | warm_up |  3.0000 | 0.1508 |  5.8492 |              1 | 1.0000
+ FR-2026-000001 | SP-021  | 2027-02 | SES    | warm_up |  3.0000 | 0.1508 |  5.8492 |              1 | 1.0000
+ FR-2026-000001 | SP-021  | 2027-03 | SES    | warm_up |  3.0000 | 0.1508 |  5.8492 |              1 | 1.0000
+ FR-2026-000001 | SP-021  | 2027-04 | SES    | warm_up |  3.0000 | 0.1508 |  5.8492 |              1 | 1.0000
+ FR-2026-000001 | SP-021  | 2027-05 | SES    | warm_up |  3.0000 | 0.1508 |  5.8492 |              1 | 1.0000
+ FR-2026-000001 | SP-021  | 2027-06 | SES    | warm_up |  3.0000 | 0.1508 |  5.8492 |              1 | 1.0000
+(24 rows)
+
+## B. demo-env/apply-fixtures.sh: warehouse and 5 policies through the API and the ledger, then 12 months of SYNTHETIC demand
+## (rows RQ-HX-*, ledger_block 0, written directly to PostgreSQL: they are NOT on the ledger), then one forecast run
+== apply-fixtures: demo API http://127.0.0.1:4000 / demo DB port 5432 ==
+-- configure warehouse LOC-CW
+   warehouse_id -> committed
+-- authorise policies at LOC-DS
+   LOC-DS x SP-004 -> committed
+   LOC-DS x SP-003 -> committed
+   LOC-DS x SP-002 -> committed
+   LOC-DS x SP-007 -> committed
+   LOC-DS x SP-013 -> committed
+-- load 12 months of synthetic demand history
+---------+--------+---------+---------+-----------
+ SP-002  |     12 | 2026-01 | 2026-12 |       433
+ SP-003  |     12 | 2026-01 | 2026-12 |       201
+ SP-004  |     12 | 2026-01 | 2026-12 |       295
+ SP-007  |     12 | 2026-01 | 2026-12 |       140
+ SP-013  |     12 | 2026-01 | 2026-12 |       340
+(5 rows)
+
+-- queue a forecast run
+   queued run: FR-2026-000002
+-- compute it (forecast service, one pass)
+2026-12-24 19:34:37,559 wethaq-forecast INFO run FR-2026-000002 succeeded: cutoff 2026-12, 11 parts, 66 rows, sha256 3906a5b024efb8db0a90e3282e2b970390b0ad0dad191f379f0e78c73826aa7a
+FR-2026-000002 succeeded
+-- forecast output (item level):
+ part_id | months_ahead | min_qty | max_qty | history 
+---------+--------------+---------+---------+---------
+ P-1042  |            6 |    0.95 |    0.95 |       1
+ P-2101  |            6 |   19.88 |   19.88 |       1
+ P-2102  |            6 |   19.48 |   19.48 |       0
+ SP-002  |            6 |   35.44 |   35.44 |      12
+ SP-003  |            6 |   16.48 |   16.48 |      12
+ SP-004  |            6 |   24.13 |   24.13 |      12
+ SP-007  |            6 |   11.58 |   11.58 |      12
+ SP-009  |            6 |   23.65 |   23.65 |       1
+ SP-013  |            6 |   28.12 |   28.12 |      12
+ SP-021  |            6 |   20.87 |   20.87 |       1
+ SP-041  |            6 |    4.17 |    4.17 |       1
+(11 rows)
+
+== apply-fixtures complete — evaluators can now submit successful requests and view forecasts ==
+exit=0
+## item level, every month of that run
+ part_id |  month  | value | history_months 
+---------+---------+-------+----------------
+ SP-002  | 2027-01 | 35.44 |             12
+ SP-002  | 2027-02 | 35.44 |             12
+ SP-002  | 2027-03 | 35.44 |             12
+ SP-002  | 2027-04 | 35.44 |             12
+ SP-002  | 2027-05 | 35.44 |             12
+ SP-002  | 2027-06 | 35.44 |             12
+ SP-003  | 2027-01 | 16.48 |             12
+ SP-003  | 2027-02 | 16.48 |             12
+ SP-003  | 2027-03 | 16.48 |             12
+ SP-003  | 2027-04 | 16.48 |             12
+ SP-003  | 2027-05 | 16.48 |             12
+ SP-003  | 2027-06 | 16.48 |             12
+ SP-004  | 2027-01 | 24.13 |             12
+ SP-004  | 2027-02 | 24.13 |             12
+ SP-004  | 2027-03 | 24.13 |             12
+ SP-004  | 2027-04 | 24.13 |             12
+ SP-004  | 2027-05 | 24.13 |             12
+ SP-004  | 2027-06 | 24.13 |             12
+ SP-007  | 2027-01 | 11.58 |             12
+ SP-007  | 2027-02 | 11.58 |             12
+ SP-007  | 2027-03 | 11.58 |             12
+ SP-007  | 2027-04 | 11.58 |             12
+ SP-007  | 2027-05 | 11.58 |             12
+ SP-007  | 2027-06 | 11.58 |             12
+ SP-013  | 2027-01 | 28.12 |             12
+ SP-013  | 2027-02 | 28.12 |             12
+ SP-013  | 2027-03 | 28.12 |             12
+ SP-013  | 2027-04 | 28.12 |             12
+ SP-013  | 2027-05 | 28.12 |             12
+ SP-013  | 2027-06 | 28.12 |             12
+(30 rows)
+
+## the demand those five items were computed from: synthetic rows and ledger rows
+ part_id | synthetic_rows | synthetic_qty | ledger_rows 
+---------+----------------+---------------+-------------
+ SP-002  |             12 |           433 |           0
+ SP-003  |             12 |           201 |           1
+ SP-004  |             12 |           293 |           9
+ SP-007  |             12 |           140 |           0
+ SP-013  |             12 |           340 |           0
+(5 rows)
+

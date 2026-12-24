@@ -14,6 +14,7 @@ import type { Queryable } from '../db.js';
 import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
 import { dispatchableQty, sidListHash } from '../../../chaincode/shipment/src/supply/phase02.js';
 import { newOperationId, ledgerPayloadHash, notice, runOperation } from './operations.js';
+import { seqId } from './ids.js';
 import { ID, REQUEST_SELECT, loadRequest, qty, requestDto, serialId, type Phase01Context, type Req, type RequestRow } from './phase01Routes.js';
 
 export function phase02Routes(router: Router, c: Phase01Context) {
@@ -86,8 +87,7 @@ export function phase02Routes(router: Router, c: Phase01Context) {
       const unknown = (serials as string[]).filter((_, i) => !known.includes(sids![i]));
       if (unknown.length) fail(422, 'UNKNOWN_SERIAL', `Unknown serial numbers for ${r!.part_id}: ${unknown.join(', ')}`, { field: 'serials', serials: unknown });
     } else if (b.serials !== undefined) fail(400, 'VALIDATION_FAILED', 'This part is not serialized', { field: 'serials' });
-    const n = (await db.query<{ n: string }>("SELECT nextval('gp2_shipment_seq') AS n")).rows[0].n;
-    const shipmentId = `SH-${new Date().getUTCFullYear()}-${String(n).padStart(6, '0')}`;
+    const shipmentId = await seqId(db, 'gp2_shipment_seq', 'SH');
     await op(req, res, {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'DispatchShipment', refType: 'shp', refId: shipmentId, identity: identity('wq-warehouse'), createdStatus: 201,
       http: http(req, '/ops/shipments'),

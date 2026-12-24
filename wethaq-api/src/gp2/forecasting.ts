@@ -22,7 +22,8 @@ import type { Queryable } from '../db.js';
 import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
 import { runOperation } from './operations.js';
 import { ID, content, qty, setting, text, type Phase01Context, type Req } from './phase01Routes.js';
-import { iso, seqId } from './phase03Routes.js';
+import { seqId } from './ids.js';
+import { iso } from './phase03Routes.js';
 import { audit } from '../services/audit.js';
 
 export const FORECAST_ROLES = ['Warehouse', 'Management', 'Procurement', 'Auditor'] as const;

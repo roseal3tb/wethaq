@@ -1,0 +1,19 @@
+# Clean migration and seed through Fabric, empty ledger and empty database
+# 2026-12-24T19:13:06Z, commit 56aa927d2782e91bd4f41c21bdaaee0fcf635a42
+Applied: 001_init.sql, 002_password_policy.sql, 003_ledger_sync.sql, 004_integrity.sql, 005_sessions.sql, 006_cancel_partial_return.sql, 007_supply_requests.sql, 008_unit_authorizations.sql, 009_portals_roles.sql, 010_operations_sync.sql, 011_db_roles.sql, 012_requests_policy_stock.sql, 013_fulfilment_shipments.sql, 014_procurement_supplier.sql, 015_delivery_receipt.sql, 016_forecasting.sql, 017_admin_users.sql, 018_need_attribution.sql, 019_forecast_run_owner.sql, 020_manual_estimates.sql
+Seeded 6 organizations, 10 users, 60 parts and 180 inventory positions
+Replayed 48 shipments through the fabric ledger (120 transactions)
+Recorded 5 rejected demonstration attempts
+Recorded 4 supply requests (awaiting management, outside the rules, approved, rejected)
+seed exit=0
+GP2 reference data exit=0
+evaluation accounts exit=0
+ shipments | confirmed | ledger_records | requests | users | inventory 
+-----------+-----------+----------------+----------+-------+-----------
+        48 |        48 |            131 |        4 |    20 |       180
+(1 row)
+
+## a second reset on the same ledger is refused and changes nothing
+    throw new Error(`The Fabric ledger already holds ${first}, so the demonstration data cannot be replayed onto it. Nothing was changed. Seeding needs an empty ledger: use a new disposable network, never the team network.`);
+Error: The Fabric ledger already holds SHP-2026-0001, so the demonstration data cannot be replayed onto it. Nothing was changed. Seeding needs an empty ledger: use a new disposable network, never the team network.
+shipments still in PostgreSQL: 48

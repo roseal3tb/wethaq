@@ -38,6 +38,19 @@ Use `pg_dump` and `pg_restore` of the same major version as the server, for exam
 
 Never restore over the database that is in use. Restore into a new one, check it, then switch `DATABASE_URL`.
 
+**After restoring a backup that is older than the ledger: executed (2026-12-24, disposable D3 network).** The ledger keeps
+everything recorded after the backup, so PostgreSQL's identifier counters are behind it. The API reconciles them itself:
+
+- GP1 shipments (`SHP-`) and supply requests (`REQ-`): the first new one finds its number on the ledger, the API looks up
+  the first free number there, and records the object under that number (log event `ledger_identifier_taken`).
+- GP2 objects (`RQ-`, `PN-`, `PO-`, `SH-`, `DS-`): the projector applies the missed blocks, and the API skips the numbers it finds
+  there. Wait until the projector has caught up before accepting writes; until then a write can still be refused
+  (`RequestExists`, `NeedExists`), without recording anything twice.
+
+Before this safeguard every new GP1 shipment and supply request failed after such a restore, permanently. GP1 rows created
+after the backup are not brought back by this: they stay on the ledger and are missing from the GP1 tables. Evidence:
+`docs/gp2/evidence/phase2-d3-20261224/12-restore-collision-fabric.txt`; tests `wethaq-api/test/ledger-identifiers.test.ts`.
+
 * An isolated dump and restore of the development database gave identical row counts and content checksums for
   every table ([evidence](evidence/completion-2026-11-27/postgres-init-backup-restore.txt)). The same file shows a
   clean initialization of an empty database: migrations applied twice (the second run does nothing), then seeded.

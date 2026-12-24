@@ -1,0 +1,305 @@
+{
+  "measuredAt": "2026-12-24T19:17:51.743Z",
+  "api": "http://127.0.0.1:4000/api",
+  "ledger": "fabric",
+  "runs": 10,
+  "concurrency": 20,
+  "targetMs": 2000,
+  "performance": [
+    {
+      "action": "Sign in",
+      "n": 4,
+      "avg": 85.51677500000001,
+      "min": 83.647922,
+      "p50": 83.857505,
+      "p95": 88.39541700000001,
+      "max": 88.39541700000001
+    },
+    {
+      "action": "Create request (Planner, ledger)",
+      "n": 10,
+      "avg": 542.2979366000001,
+      "min": 534.9564300000002,
+      "p50": 542.1571390000008,
+      "p95": 551.5954700000001,
+      "max": 551.5954700000001
+    },
+    {
+      "action": "Dispatch (Dispatcher, ledger)",
+      "n": 10,
+      "avg": 535.5886264999998,
+      "min": 532.7005790000003,
+      "p50": 534.1814400000003,
+      "p95": 544.7909519999994,
+      "max": 544.7909519999994
+    },
+    {
+      "action": "Mark in transit (Dispatcher, ledger)",
+      "n": 10,
+      "avg": 537.0146710999998,
+      "min": 533.1649259999995,
+      "p50": 536.7351479999998,
+      "p95": 541.1482599999999,
+      "max": 541.1482599999999
+    },
+    {
+      "action": "Confirm receipt (Receiver, ledger)",
+      "n": 10,
+      "avg": 539.4196935000003,
+      "min": 535.7185090000003,
+      "p50": 538.2127199999995,
+      "p95": 551.6935200000007,
+      "max": 551.6935200000007
+    },
+    {
+      "action": "Verify against ledger",
+      "n": 10,
+      "avg": 20.704150599999775,
+      "min": 16.46322499999951,
+      "p50": 19.34848399999828,
+      "p95": 28.5712760000024,
+      "max": 28.5712760000024
+    },
+    {
+      "action": "Load dashboard data (/state)",
+      "n": 10,
+      "avg": 16.46819299999952,
+      "min": 13.243755000001329,
+      "p50": 14.727022999999463,
+      "p95": 28.053469999999834,
+      "max": 28.053469999999834
+    },
+    {
+      "action": "Create request, 20 at once",
+      "n": 20,
+      "avg": 235.62943935000058,
+      "min": 194.92999699999928,
+      "p50": 224.43515800000023,
+      "p95": 263.07520600000134,
+      "max": 264.615557000001
+    }
+  ],
+  "throughput": {
+    "committed": 20,
+    "seconds": 0.2672264920000016
+  },
+  "checks": [
+    {
+      "area": "Performance",
+      "test": "Average time of each committed ledger write (one at a time)",
+      "expected": "< 2000 ms, 10 committed of each type",
+      "observed": "slowest average 542 ms, at least 10 committed of each type",
+      "passed": true
+    },
+    {
+      "area": "Performance",
+      "test": "Reads and sign-in (95th percentile)",
+      "expected": "< 2000 ms",
+      "observed": "slowest 88 ms",
+      "passed": true
+    },
+    {
+      "area": "Performance",
+      "test": "20 concurrent shipment requests",
+      "expected": "all committed",
+      "observed": "20/20 committed in 0.27 s (74.8 tx/s)",
+      "passed": true
+    },
+    {
+      "area": "Reliability",
+      "test": "Workflow runs without errors (10 × request, dispatch, transit, receipt)",
+      "expected": "0 errors",
+      "observed": "0 errors, 10/10 completed",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "Data without signing in",
+      "expected": "401",
+      "observed": "401",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "Forged token",
+      "expected": "401",
+      "observed": "401",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "Admin token signed with another key",
+      "expected": "401",
+      "observed": "401",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "Expired token",
+      "expected": "401",
+      "observed": "401",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "Wrong password and unknown email give the same answer",
+      "expected": "401, same message",
+      "observed": "401 / 401, same message",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "SQL injection in the sign-in form",
+      "expected": "400 or 401",
+      "observed": "401",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "Planner adds a user",
+      "expected": "403",
+      "observed": "403",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "Dispatcher creates a shipment request",
+      "expected": "403",
+      "observed": "403",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "Receiver resets a password",
+      "expected": "403",
+      "observed": "403",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "Dispatcher changes a role",
+      "expected": "403",
+      "observed": "403",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "Planner records a dispatch (refused before the ledger)",
+      "expected": "422, not submitted",
+      "observed": "422, application, not submitted",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "Receiver records a dispatch (refused before the ledger)",
+      "expected": "422, not submitted",
+      "observed": "422, application, not submitted",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "Dispatcher confirms a receipt (refused before the ledger)",
+      "expected": "422, not submitted",
+      "observed": "422, application, not submitted",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "A non-admin sees only their own user record",
+      "expected": "1 user",
+      "observed": "1 user(s)",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "Password hashes are never returned by the API",
+      "expected": "not present",
+      "observed": "not present",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "Passwords stored as bcrypt hashes",
+      "expected": "all users",
+      "observed": "20/20",
+      "passed": true
+    },
+    {
+      "area": "Security",
+      "test": "Security headers (helmet)",
+      "expected": "4 headers",
+      "observed": "4: x-content-type-options, content-security-policy, strict-transport-security, x-frame-options",
+      "passed": true
+    },
+    {
+      "area": "Integrity",
+      "test": "Completed shipments match the ledger",
+      "expected": "10/10",
+      "observed": "10/10",
+      "passed": true
+    },
+    {
+      "area": "Integrity",
+      "test": "A change made directly in PostgreSQL is detected",
+      "expected": "mismatch reported",
+      "observed": "detected: Received quantity: database 4, ledger 5",
+      "passed": true
+    },
+    {
+      "area": "Integrity",
+      "test": "A second receipt is refused by the smart contract",
+      "expected": "noDuplicate",
+      "observed": "422, noDuplicate (chaincode, block 177)",
+      "passed": true
+    },
+    {
+      "area": "Integrity",
+      "test": "Earlier ledger records are unchanged; the attempt is appended",
+      "expected": "unchanged, +1 record",
+      "observed": "unchanged, +1 record",
+      "passed": true
+    },
+    {
+      "area": "Integrity",
+      "test": "The shipment state is unchanged after the rejected attempt",
+      "expected": "unchanged",
+      "observed": "unchanged",
+      "passed": true
+    },
+    {
+      "area": "Reliability",
+      "test": "Rule noDuplicate: Duplicate receipt",
+      "expected": "rejected by noDuplicate",
+      "observed": "rejected by noDuplicate (chaincode)",
+      "passed": true
+    },
+    {
+      "area": "Reliability",
+      "test": "Rule authorizedOrg: Unauthorized organization",
+      "expected": "rejected by authorizedOrg",
+      "observed": "rejected by authorizedOrg (chaincode)",
+      "passed": true
+    },
+    {
+      "area": "Reliability",
+      "test": "Rule validTransition: Invalid status transition",
+      "expected": "rejected by validTransition",
+      "observed": "rejected by validTransition (chaincode)",
+      "passed": true
+    },
+    {
+      "area": "Reliability",
+      "test": "Rule validQuantity: Quantity exceeds dispatched",
+      "expected": "rejected by validQuantity",
+      "observed": "rejected by validQuantity (chaincode)",
+      "passed": true
+    },
+    {
+      "area": "Reliability",
+      "test": "Rule validReference: Unknown shipment reference",
+      "expected": "rejected by validReference",
+      "observed": "rejected by validReference (chaincode)",
+      "passed": true
+    }
+  ]
+}
