@@ -15,6 +15,7 @@
 #     final      restart, history and integrity checks, last synchronized backup
 #   ./recover.sh start | stop | status          the recovered environment, day to day
 #   ./recover.sh backup <name>                  a synchronized backup into ~/wethaq-recovered/backups
+#   ./recover.sh record-others "<reason>"        after Docker or the machine restarted the other containers: a new record of them
 #   ./recover.sh psql | peer <1|2> <args...>    database shell; peer CLI as an organization's admin
 #
 # It only reads the original folders and works on copies. It never runs up.sh, down.sh or restore.sh, and never touches a
@@ -104,6 +105,18 @@ prefix_hash() { docker run --rm --network none -v "${PROJECT}_peer0org$1":/d:ro 
 check_blocks() { local o; for o in 1 2; do check "peer0.org$o: blocks 0-$((EXPECT_HEIGHT-1)) are byte for byte those of the original backup" "$(prefix_hash $o "$(get "BLOCKS_SIZE_$o")")" "$(get "BLOCKS_SHA_$o")"; done; }
 others() { docker ps -a --format '{{.Names}}' | grep -v "^$MAIN" | LC_ALL=C sort | while read -r c; do docker inspect -f '{{.Name}} {{.Id}} running={{.State.Running}} started={{.State.StartedAt}}' "$c"; done; }
 check_others() { others > "$STATE/others.now"; if cmp -s "$STATE/others.before" "$STATE/others.now"; then check "the $(grep -c . "$STATE/others.before") containers of other environments (same ids, state and start time)" unchanged unchanged; else diff "$STATE/others.before" "$STATE/others.now" | clean | tee -a "$LOG" || true; check "containers of other environments" changed unchanged; fi; }
+
+cmd_record_others() { # after something outside the kit restarted the other containers: they must still be the same ones
+  open_log "02b-other-environments-$(date +%m%d-%H%M)" "New record of the containers of other environments. Reason given: $1"
+  others > "$STATE/others.now"
+  check "the same containers as in the first record (names and ids)" "$(cut -d' ' -f1,2 "$STATE/others.now" | sum | cut -c1-16)" "$(cut -d' ' -f1,2 "$STATE/others.before" | sum | cut -c1-16)"
+  check "containers that ran before and do not run now" "$(grep 'running=true' "$STATE/others.before" | cut -d' ' -f1 | while read -r n; do grep "^$n .*running=true" "$STATE/others.now" >/dev/null || echo "$n"; done | tr '\n' ' ')" ""
+  if [ $FAILS -eq 0 ]; then
+    say "--- before (<) and now (>)"; diff "$STATE/others.before" "$STATE/others.now" | clean | tee -a "$LOG" || true
+    mv "$STATE/others.before" "$STATE/others.before-$(date +%m%d-%H%M%S)"; mv "$STATE/others.now" "$STATE/others.before"
+  fi
+  end_log
+}
 
 # ---- 1. integrity manifest ------------------------------------------------------------------------------------------------
 manifest_of() { (cd "$1" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 "${SUM[@]}"; cd "$1" && find . -type l -print0 | LC_ALL=C sort -z | while IFS= read -r -d '' l; do echo "link  $l -> $(readlink "$l")"; done); }
@@ -222,7 +235,11 @@ cmd_baseline() {
   say "INFO  committed chaincode: version $(echo "$d" | field version), sequence $(echo "$d" | field sequence), approvals $(echo "$d" | sed -n 's/.*"approvals":\({[^}]*}\).*/\1/p')"
   say "--- certificate authorities"; check_cas
   say "--- PostgreSQL"; wait_pg
-  [ -n "$(q "SELECT 1 FROM pg_database WHERE datname = 'baseline'")" ] || { restore_db "$BACKUP" "$DUMP" wethaq; restore_db "$BACKUP" "$DUMP" baseline; }   # "baseline" is never changed: the reference for every later comparison
+  if [ ! -f "$ENV_DIR/.db-restored" ]; then   # "baseline" is never changed: the reference for every later comparison
+    for d in baseline wethaq; do dc exec -T postgres dropdb -U wethaq --maintenance-db=postgres --if-exists --force $d </dev/null 2>/dev/null; done   # what an interrupted restore left
+    dc exec -T postgres createdb -U wethaq --maintenance-db=postgres wethaq </dev/null
+    restore_db "$BACKUP" "$DUMP" wethaq; restore_db "$BACKUP" "$DUMP" baseline; touch "$ENV_DIR/.db-restored"
+  fi
   check "database restored (tables)" "$(q "SELECT count(*) > 40 FROM pg_tables WHERE schemaname = 'public'")" t
   check "projector checkpoint block" "$(checkpoint)" "$((EXPECT_HEIGHT-1))"
   check "ledger_state records" "$(q 'SELECT count(*) FROM ledger_state')" "$EXPECT_STATE_ROWS"
@@ -407,6 +424,7 @@ case "${1:-}" in
   backup) [ -n "${2:-}" ] || { echo "Usage: recover.sh backup <name>" >&2; exit 2; }; open_log "backup-$2" "Synchronized backup $2"; backup_env "$2"; start_all; end_log ;;
   psql) dc exec postgres psql -U wethaq -d wethaq ;;
   peer) o=$2; shift 2; cli "$o" peer "$@" </dev/null ;;
+  record-others) [ -n "${2:-}" ] || { echo 'Usage: recover.sh record-others "<what restarted them>"' >&2; exit 2; }; cmd_record_others "$2" ;;
   discard-clone) clone_down; start_all ;;
   discard) # only a recovery that was never accepted
     [ ! -f "$STATE/.done-accept" ] || { echo "This environment has been accepted; it is not removed by this command." >&2; exit 1; }
@@ -414,5 +432,5 @@ case "${1:-}" in
     clone_down; use $MAIN; if [ -f "$CONF" ]; then dc --profile tools down -v --remove-orphans; fi; rm -rf "$STATE/env"
     for s in prepare baseline upgrade app backup2 evaluate final; do rm -f "$STATE/.done-$s"; done
     for b in 2-upgraded 3-accepted; do [ ! -d "$STATE/backups/$b" ] || mv "$STATE/backups/$b" "$STATE/backups/discarded-$(date +%m%d%H%M%S)-$b"; done ;;
-  *) sed -n '2,24p' "$0"; exit 2 ;;
+  *) sed -n '2,25p' "$0"; exit 2 ;;
 esac
