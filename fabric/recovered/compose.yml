@@ -1,0 +1,243 @@
+# The recovered original WETHAQ network and the complete application, as one isolated Docker Compose project.
+# Used only through ./recover.sh, which writes the settings file (compose.env) and the copies this file mounts.
+#
+# Isolation: its own network, volumes and container names (no fixed container_name), so it runs beside the network that
+# fabric/up.sh manages. The original hostnames exist only as names inside this project's network, because the original
+# certificates are issued for them. Nothing carries the label or the volume names that up.sh, down.sh or restore.sh
+# remove. Only the dashboard and the API are published, on 127.0.0.1.
+name: ${PROJECT:?use recover.sh}
+
+x-peer-env: &peer-env
+  FABRIC_CFG_PATH: /etc/hyperledger/peercfg
+  FABRIC_LOGGING_SPEC: INFO
+  CORE_PEER_TLS_ENABLED: "true"
+  CORE_PEER_TLS_CERT_FILE: /etc/hyperledger/fabric/tls/server.crt
+  CORE_PEER_TLS_KEY_FILE: /etc/hyperledger/fabric/tls/server.key
+  CORE_PEER_TLS_ROOTCERT_FILE: /etc/hyperledger/fabric/tls/ca.crt
+  CORE_PEER_MSPCONFIGPATH: /etc/hyperledger/fabric/msp
+
+x-chaincode: &chaincode
+  image: ${CC_IMAGE}
+  restart: unless-stopped
+  networks: [fabric]
+  environment:
+    CHAINCODE_SERVER_ADDRESS: 0.0.0.0:9999
+    CHAINCODE_ID: ${CC_PACKAGE_ID}
+    CORE_CHAINCODE_ID_NAME: ${CC_PACKAGE_ID}
+
+x-ca: &ca
+  image: hyperledger/fabric-ca:${CA_VERSION}
+  restart: unless-stopped
+  networks: [fabric]
+  # As in the samples: the registrar's bootstrap name exists in the restored CA database already.
+  command: sh -c 'fabric-ca-server start -b admin:adminpw'
+
+services:
+  ca_org1:
+    <<: *ca
+    environment: { FABRIC_CA_HOME: /etc/hyperledger/fabric-ca-server, FABRIC_CA_SERVER_CA_NAME: ca-org1, FABRIC_CA_SERVER_TLS_ENABLED: "true", FABRIC_CA_SERVER_PORT: "7054" }
+    volumes: ["${ENV_DIR}/organizations/fabric-ca/org1:/etc/hyperledger/fabric-ca-server"]
+  ca_org2:
+    <<: *ca
+    environment: { FABRIC_CA_HOME: /etc/hyperledger/fabric-ca-server, FABRIC_CA_SERVER_CA_NAME: ca-org2, FABRIC_CA_SERVER_TLS_ENABLED: "true", FABRIC_CA_SERVER_PORT: "8054" }
+    volumes: ["${ENV_DIR}/organizations/fabric-ca/org2:/etc/hyperledger/fabric-ca-server"]
+  ca_orderer:
+    <<: *ca
+    environment: { FABRIC_CA_HOME: /etc/hyperledger/fabric-ca-server, FABRIC_CA_SERVER_CA_NAME: ca-orderer, FABRIC_CA_SERVER_TLS_ENABLED: "true", FABRIC_CA_SERVER_PORT: "9054" }
+    volumes: ["${ENV_DIR}/organizations/fabric-ca/ordererOrg:/etc/hyperledger/fabric-ca-server"]
+  ca_org3:
+    <<: *ca
+    environment: { FABRIC_CA_HOME: /etc/hyperledger/fabric-ca-server, FABRIC_CA_SERVER_CA_NAME: ca-org3, FABRIC_CA_SERVER_TLS_ENABLED: "true", FABRIC_CA_SERVER_PORT: "11054", FABRIC_CA_SERVER_CSR_HOSTS: "localhost,ca_org3" }
+    volumes: ["${ENV_DIR}/organizations/fabric-ca/org3:/etc/hyperledger/fabric-ca-server"]
+  ca_org4:
+    <<: *ca
+    environment: { FABRIC_CA_HOME: /etc/hyperledger/fabric-ca-server, FABRIC_CA_SERVER_CA_NAME: ca-org4, FABRIC_CA_SERVER_TLS_ENABLED: "true", FABRIC_CA_SERVER_PORT: "12054", FABRIC_CA_SERVER_CSR_HOSTS: "localhost,ca_org4" }
+    volumes: ["${ENV_DIR}/organizations/fabric-ca/org4:/etc/hyperledger/fabric-ca-server"]
+
+  orderer.example.com:
+    image: hyperledger/fabric-orderer:${FABRIC_VERSION}
+    restart: unless-stopped
+    networks: [fabric]
+    environment:
+      FABRIC_LOGGING_SPEC: INFO
+      ORDERER_GENERAL_LISTENADDRESS: 0.0.0.0
+      ORDERER_GENERAL_LISTENPORT: "7050"
+      ORDERER_GENERAL_LOCALMSPID: OrdererMSP
+      ORDERER_GENERAL_LOCALMSPDIR: /var/hyperledger/orderer/msp
+      ORDERER_GENERAL_TLS_ENABLED: "true"
+      ORDERER_GENERAL_TLS_PRIVATEKEY: /var/hyperledger/orderer/tls/server.key
+      ORDERER_GENERAL_TLS_CERTIFICATE: /var/hyperledger/orderer/tls/server.crt
+      ORDERER_GENERAL_TLS_ROOTCAS: "[/var/hyperledger/orderer/tls/ca.crt]"
+      ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE: /var/hyperledger/orderer/tls/server.crt
+      ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY: /var/hyperledger/orderer/tls/server.key
+      ORDERER_GENERAL_CLUSTER_ROOTCAS: "[/var/hyperledger/orderer/tls/ca.crt]"
+      ORDERER_GENERAL_BOOTSTRAPMETHOD: none
+      ORDERER_CHANNELPARTICIPATION_ENABLED: "true"
+    command: orderer
+    volumes:
+      - ${ENV_DIR}/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/msp:/var/hyperledger/orderer/msp:ro
+      - ${ENV_DIR}/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/tls:/var/hyperledger/orderer/tls:ro
+      - orderer:/var/hyperledger/production/orderer
+
+  peer0.org1.example.com:
+    image: hyperledger/fabric-peer:${FABRIC_VERSION}
+    restart: unless-stopped
+    networks: [fabric]
+    depends_on: [orderer.example.com]
+    environment:
+      <<: *peer-env
+      CORE_PEER_ID: peer0.org1.example.com
+      CORE_PEER_ADDRESS: peer0.org1.example.com:7051
+      CORE_PEER_LISTENADDRESS: 0.0.0.0:7051
+      CORE_PEER_GOSSIP_BOOTSTRAP: peer0.org1.example.com:7051
+      CORE_PEER_GOSSIP_EXTERNALENDPOINT: peer0.org1.example.com:7051
+      CORE_PEER_LOCALMSPID: Org1MSP
+      CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG: '{"peername":"peer0org1"}'
+    command: peer node start
+    volumes:
+      - ${ENV_DIR}/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com:/etc/hyperledger/fabric:ro
+      - ${ENV_DIR}/peercfg:/etc/hyperledger/peercfg:ro
+      - peer0org1:/var/hyperledger/production
+
+  peer0.org2.example.com:
+    image: hyperledger/fabric-peer:${FABRIC_VERSION}
+    restart: unless-stopped
+    networks: [fabric]
+    depends_on: [orderer.example.com]
+    environment:
+      <<: *peer-env
+      CORE_PEER_ID: peer0.org2.example.com
+      CORE_PEER_ADDRESS: peer0.org2.example.com:9051
+      CORE_PEER_LISTENADDRESS: 0.0.0.0:9051
+      CORE_PEER_GOSSIP_BOOTSTRAP: peer0.org2.example.com:9051
+      CORE_PEER_GOSSIP_EXTERNALENDPOINT: peer0.org2.example.com:9051
+      CORE_PEER_LOCALMSPID: Org2MSP
+      CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG: '{"peername":"peer0org2"}'
+    command: peer node start
+    volumes:
+      - ${ENV_DIR}/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com:/etc/hyperledger/fabric:ro
+      - ${ENV_DIR}/peercfg:/etc/hyperledger/peercfg:ro
+      - peer0org2:/var/hyperledger/production
+
+  # The names the installed packages point to ({{.peername}}_wethaq_ccaas:9999).
+  peer0org1_wethaq_ccaas: *chaincode
+  peer0org2_wethaq_ccaas: *chaincode
+
+  postgres:
+    image: ${PG_IMAGE}
+    restart: unless-stopped
+    networks: [fabric]
+    environment: { POSTGRES_USER: wethaq, POSTGRES_DB: wethaq, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}" }
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U wethaq -d wethaq"], interval: 5s, timeout: 3s, retries: 30 }
+
+  api:
+    image: wethaq-recovered-api:${APP_TAG}
+    build:
+      context: ${APP_DIR}
+      dockerfile: wethaq-api/Dockerfile
+      network: ${BUILD_NETWORK}
+      args: { NODE_IMAGE: "${NODE_IMAGE}" }
+    restart: unless-stopped
+    networks: [fabric]
+    depends_on: { postgres: { condition: service_healthy } }
+    # The user who owns the copied identities (private keys, mode 600) on the host.
+    user: "${HOST_UID}"
+    # NODE_ENV=production: no demonstration tools, no role switcher, a strong JWT secret is required.
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      DATABASE_URL: postgres://wethaq:${POSTGRES_PASSWORD}@postgres:5432/wethaq
+      JWT_SECRET: ${JWT_SECRET}
+      SERIAL_PEPPER: ${SERIAL_PEPPER}
+      LEDGER_MODE: fabric
+      PORTAL: all
+      COMMIT_WAIT_MS: "2000"
+      MVCC_RETRIES: "20"
+      RESUME_INTERVAL_S: "10"
+      FABRIC_TEST_NETWORK: /fabric/test-network
+      FABRIC_IDENTITY_DIR: /fabric/identities
+      FABRIC_ORG1_ENDPOINT: peer0.org1.example.com:7051
+      FABRIC_ORG2_ENDPOINT: peer0.org2.example.com:9051
+    # Migrations are applied by `recover.sh upgrade`, not at every start.
+    command: node_modules/.bin/tsx src/server.ts
+    ports: ["127.0.0.1:${API_PORT}:4000"]
+    volumes:
+      - ${ENV_DIR}/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt:/fabric/test-network/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt:ro
+      - ${ENV_DIR}/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/ca.crt:/fabric/test-network/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/ca.crt:ro
+      - ${ENV_DIR}/identities:/fabric/identities:ro
+
+  forecast:
+    image: wethaq-recovered-tools:${APP_TAG}
+    restart: unless-stopped
+    networks: [fabric]
+    depends_on: { postgres: { condition: service_healthy } }
+    working_dir: /work/app/forecast-service
+    environment: { DATABASE_URL: "postgres://wethaq:${POSTGRES_PASSWORD}@postgres:5432/wethaq", FORECAST_POLL_S: "10" }
+    command: python3 -m wethaq_forecast.service
+    volumes: ["${APP_DIR}:/work/app:ro"]
+
+  web:
+    image: wethaq-recovered-web:${APP_TAG}
+    build:
+      context: ${APP_DIR}
+      dockerfile: ${KIT_DIR}/Dockerfile
+      target: web
+      network: ${BUILD_NETWORK}
+      args: { NODE_IMAGE: "${NODE_IMAGE}", PYTHON_IMAGE: "${PYTHON_IMAGE}", CADDY_IMAGE: "${CADDY_IMAGE}" }
+    restart: unless-stopped
+    networks: [fabric]
+    depends_on: [api]
+    environment: { WETHAQ_SITE_ADDRESS: "http://:80" }
+    ports: ["127.0.0.1:${WEB_PORT}:80"]
+
+  # One-off commands (checks, migrations, evaluation scripts). It shares peer0.org1's network, because the acceptance
+  # scenario reaches the gateway as localhost:7051; the other services answer to their names there as well.
+  tools:
+    image: wethaq-recovered-tools:${APP_TAG}
+    build:
+      context: ${APP_DIR}
+      dockerfile: ${KIT_DIR}/Dockerfile
+      target: tools
+      network: ${BUILD_NETWORK}
+      args: { NODE_IMAGE: "${NODE_IMAGE}", PYTHON_IMAGE: "${PYTHON_IMAGE}", CADDY_IMAGE: "${CADDY_IMAGE}" }
+    profiles: [tools]
+    network_mode: "service:peer0.org1.example.com"
+    user: "${HOST_UID}"
+    environment:
+      HOME: /tmp
+      DATABASE_URL: postgres://wethaq:${POSTGRES_PASSWORD}@postgres:5432/wethaq
+      BASELINE_URL: postgres://wethaq:${POSTGRES_PASSWORD}@postgres:5432/baseline
+      LEDGER_MODE: fabric
+      SERIAL_PEPPER: ${SERIAL_PEPPER}
+      API: http://api:4000
+      BASE: http://api:4000
+      GP2_API: http://api:4000
+      API_URL: http://api:4000/api
+      WEB: http://web
+      PASS: ${DEMO_PASSWORD}
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      GP2_PASSWORD: ${DEMO_PASSWORD}
+      ROOT: /work/net
+      FORECAST_DIR: /work/app/forecast-service
+      FABRIC_TEST_NETWORK: /work/net/fabric/fabric-samples/test-network
+      FABRIC_IDENTITY_DIR: /work/net/fabric/identities
+      FABRIC_ORG1_ENDPOINT: peer0.org1.example.com:7051
+      FABRIC_ORG2_ENDPOINT: peer0.org2.example.com:9051
+    volumes:
+      - ${APP_DIR}:/work/app:ro
+      - ${OLD_DIR}:/work/old:ro
+      - ${KIT_DIR}:/work/kit:ro
+      - ${ENV_DIR}/out:/work/out
+      - ${ENV_DIR}/out:/work/app/wethaq-api/nfr-results
+      - ${ENV_DIR}/organizations:/work/net/fabric/fabric-samples/test-network/organizations:ro
+      - ${ENV_DIR}/identities:/work/net/fabric/identities:ro
+
+networks:
+  fabric: {}
+
+volumes:
+  orderer: {}
+  peer0org1: {}
+  peer0org2: {}
+  pgdata: {}

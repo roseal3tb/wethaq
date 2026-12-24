@@ -1,0 +1,9 @@
+**/node_modules
+**/.env
+**/.env.*
+.git
+fabric
+dist
+dist-live
+test-results
+playwright-report
