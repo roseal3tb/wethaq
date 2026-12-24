@@ -155,9 +155,9 @@ not claim per-employee non-repudiation.
 
 **Q11. What did you test, and what is not tested?**
 EN: Automated: chaincode 179 tests including property tests, API suites per phase, frontend unit tests, browser E2E on
-three viewports, accessibility scans, database migration/restore, and Fabric runs (A–Z, history 82/82 on a disposable
-network). Not yet: usability with real volunteers, manual screen-reader checks, domain-expert validation, and the
-upgraded team network.
+three viewports, accessibility scans, database migration/restore, and Fabric runs on disposable networks (A–Z 111/111,
+integration 9/9, F-02 22/22, F-03 9/9, history 82/82). Not yet: usability with real volunteers, manual screen-reader checks, domain-expert validation, and the
+original team network, which is pending recovery and upgrade.
 
 **Q12. What did the supervisor ask and where is it?**
 EN: See FINAL_AUDIT_REGISTER §6: request origin and screens, A–Z story, status visibility, approval, stock and
@@ -176,7 +176,8 @@ explanation.
 
 Single-host Fabric; shared gateway identities; NFR-03 concurrent latency; RAF proxy data; heuristic forecast ranges;
 no human usability results yet; synthetic policies; three Could requirements deferred (FR-IN-08, FR-DL-11, FR-AU-02);
-the team network still runs the pre-F-03 chaincode until the approved upgrade.
+the team's original network (67 blocks, chaincode before F-03) was replaced on 24 Dec 2026 and exists only as backups: its
+recovery, upgrade and re-measurement are pending. The final Fabric results (24 Dec) come from a disposable network.
 
 ## 6. Presentation draft (12–15 slides)
 
