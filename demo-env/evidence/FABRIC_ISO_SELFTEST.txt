@@ -1,0 +1,46 @@
+WETHAQ fabric-iso isolate.py self-test — 2026-12-24T00:12:31Z
+Synthetic fabric-samples-style compose fixture. No Docker involved.
+
+### 1. unsafe offset +1000 is rejected
+unsafe --offset 1000: maps stock port(s) [7054, 8054, 11054] onto other stock ports; choose an offset larger than the stock span (e.g. 20000)
+
+### 2. safe offset +20000 transforms + passes fail-closed check
+copied test-network -> /tmp/isotest/out; rewrote 2 compose file(s)
+fail-closed isolation check passed
+
+### 3. transformed compose-test-net.yaml
+networks:
+  test:
+    name: wethaq_iso
+services:
+  orderer.iso.wethaq.local:
+    container_name: orderer.iso.wethaq.local
+    ports:
+      - 27050:7050
+      - "27053:7053"
+      - 29443:9443
+  peer0.org1.iso.wethaq.local:
+    container_name: peer0.org1.iso.wethaq.local
+    ports:
+      - 27051:7051
+      - 127.0.0.1:29444:9444
+    volumes:
+      - peer0.org1.iso.wethaq.local:/var/hyperledger/production
+  peer0.org2.iso.wethaq.local:
+    container_name: peer0.org2.iso.wethaq.local
+    ports:
+      - 29051:9051
+volumes:
+  orderer.iso.wethaq.local:
+  peer0.org1.iso.wethaq.local:
+
+### 4. transformed compose-ca.yaml (bare CA container prefixed)
+services:
+  ca_org1:
+    container_name: wethaqiso_ca_org1
+    ports:
+      - "27054:7054"
+      - "17054:17054"
+
+### 5. standalone fail-closed check passes
+isolation check passed: no stock network/domain/host-port found in the copy

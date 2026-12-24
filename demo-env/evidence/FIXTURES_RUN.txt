@@ -1,0 +1,34 @@
+== apply-fixtures: demo API http://127.0.0.1:4000 / demo DB port 5440 ==
+-- configure warehouse LOC-CW
+   warehouse_id -> committed
+-- authorise policies at LOC-DS
+   LOC-DS x SP-004 -> committed
+   LOC-DS x SP-003 -> committed
+   LOC-DS x SP-002 -> committed
+   LOC-DS x SP-007 -> committed
+   LOC-DS x SP-013 -> committed
+-- load 12 months of synthetic demand history
+---------+--------+---------+---------+-----------
+ SP-002  |     12 | 2026-01 | 2026-12 |       435
+ SP-003  |     12 | 2026-01 | 2026-12 |       213
+ SP-004  |     12 | 2026-01 | 2026-12 |       297
+ SP-007  |     12 | 2026-01 | 2026-12 |       140
+ SP-013  |     12 | 2026-01 | 2026-12 |       340
+(5 rows)
+
+-- queue a forecast run
+   queued run: FR-2026-000004
+-- compute it (forecast service, one pass)
+2026-12-24 03:03:48,179 wethaq-forecast INFO run FR-2026-000004 succeeded: cutoff 2026-12, 5 parts, 30 rows, sha256 f72aedb7aea9b7104af51b844d23bd9774d203a4f704f8edf973ff954775d194
+FR-2026-000004 succeeded
+-- forecast output (item level):
+ part_id | months_ahead | min_qty | max_qty | history 
+---------+--------------+---------+---------+---------
+ SP-002  |            6 |   35.64 |   35.64 |      12
+ SP-003  |            6 |   17.68 |   17.68 |      12
+ SP-004  |            6 |   24.33 |   24.33 |      12
+ SP-007  |            6 |   11.58 |   11.58 |      12
+ SP-013  |            6 |   28.12 |   28.12 |      12
+(5 rows)
+
+== apply-fixtures complete — evaluators can now submit successful requests and view forecasts ==

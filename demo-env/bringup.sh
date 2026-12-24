@@ -81,6 +81,15 @@ echo "== 6. wait for health =="
 for i in $(seq 1 40); do curl -fs "http://127.0.0.1:$DEMO_API_PORT/api/health" >/dev/null 2>&1 && break; sleep 1; done
 curl -s "http://127.0.0.1:$DEMO_API_PORT/api/health" && echo
 
+echo "== 7. demo fixtures (authorized policies + warehouse + demand history + forecast) =="
+# Non-fatal: the environment is usable even if fixtures are skipped; evaluators can re-run
+# ./demo-env/apply-fixtures.sh at any time.
+if [ "${SKIP_FIXTURES:-}" = "1" ]; then
+  echo "  skipped (SKIP_FIXTURES=1) — run ./demo-env/apply-fixtures.sh when ready"
+else
+  bash "$HERE/apply-fixtures.sh" || echo "  fixtures step reported an issue; run ./demo-env/apply-fixtures.sh manually to retry"
+fi
+
 cat <<EOF
 
 ================ WETHAQ demo environment is up (LOCAL-LEDGER mode — NOT Fabric) ================
