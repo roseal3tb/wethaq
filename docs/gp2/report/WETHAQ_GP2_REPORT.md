@@ -538,8 +538,8 @@ never reorder, and the deployed method trades accuracy for coverage.
 - **Performance.** Measured on one host with synthetic load; NFR-03 under concurrency depends on the batch timeout and
   has not been re-measured on the team's original network.
 - **Original network.** The team's original ledger (67 blocks) was deleted from its host on 24 December 2026 when the network was
-  recreated. Backups from 23 December exist, but restoring that ledger has not been tried. The Fabric results in this report
-  come from other networks and do not depend on it.
+  recreated. Backups from 23 December exist, but restoring that ledger has not been tried. The final
+  results of 24 December come from a disposable network and do not depend on it.
 - **Data.** RAF is a proxy; policies, quotas and approval levels are synthetic and not validated by a domain expert. **[PENDING]**
 - **Forecast uncertainty.** Ranges are heuristic and uncalibrated; cold-start accuracy is not evaluated.
 - **Human evaluation.** No usability or manual accessibility results yet.
