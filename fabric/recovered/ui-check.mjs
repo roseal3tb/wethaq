@@ -1,13 +1,13 @@
 // Optional browser check of the recovered dashboard: signs in to the original screens and to every portal and opens their
 // main pages; fails on a page error, a blocked resource (CSP) or a missing page. Reads only. Needs Playwright on the host
 // (npm ci in the repository). Run it from the repository root; the password is the original DEMO_PASSWORD.
-//   WEB=http://localhost:8180 PASS=... [SHOTS=<folder>] [CHANNEL=chrome] node fabric/recovered/ui-check.mjs
+//   WEB=http://localhost:8180 PASS=... [SHOTS=<folder>] [CHANNEL=chrome | CHROMIUM=<path>] node fabric/recovered/ui-check.mjs
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(process.cwd() + '/')('@playwright/test');
-const { WEB = 'http://localhost:8180', PASS, SHOTS, CHANNEL } = process.env;
+const { WEB = 'http://localhost:8180', PASS, SHOTS, CHANNEL, CHROMIUM } = process.env;
 let pass = 0, fail = 0;
 const check = (ok, name, detail) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ' ' + JSON.stringify(detail) : ''}`); };
-const browser = await chromium.launch(CHANNEL ? { channel: CHANNEL } : {});
+const browser = await chromium.launch({ ...(CHANNEL ? { channel: CHANNEL } : {}), ...(CHROMIUM ? { executablePath: CHROMIUM } : {}) });
 async function visit(name, login, fill, pages) {
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: SHOTS ? 2 : 1 })).newPage(); const problems = [];
   page.on('pageerror', e => problems.push(e.message.slice(0, 160)));

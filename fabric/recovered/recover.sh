@@ -411,6 +411,8 @@ case "${1:-}" in
   discard) # only a recovery that was never accepted
     [ ! -f "$STATE/.done-accept" ] || { echo "This environment has been accepted; it is not removed by this command." >&2; exit 1; }
     [ "${2:-}" = --yes ] || { echo "This removes the copies (containers, volumes and env folder), not the originals or the backups. Repeat with --yes." >&2; exit 1; }
-    clone_down; use $MAIN; if [ -f "$CONF" ]; then dc --profile tools down -v --remove-orphans; fi; rm -rf "$STATE/env"; rm -f "$STATE"/.done-prepare "$STATE"/.done-baseline "$STATE"/.done-upgrade "$STATE"/.done-app ;;
+    clone_down; use $MAIN; if [ -f "$CONF" ]; then dc --profile tools down -v --remove-orphans; fi; rm -rf "$STATE/env"
+    for s in prepare baseline upgrade app backup2 evaluate final; do rm -f "$STATE/.done-$s"; done
+    for b in 2-upgraded 3-accepted; do [ ! -d "$STATE/backups/$b" ] || mv "$STATE/backups/$b" "$STATE/backups/discarded-$(date +%m%d%H%M%S)-$b"; done ;;
   *) sed -n '2,24p' "$0"; exit 2 ;;
 esac
