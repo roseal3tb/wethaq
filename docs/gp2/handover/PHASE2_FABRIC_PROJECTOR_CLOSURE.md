@@ -1,6 +1,7 @@
 # Phase 2: Fabric projector fix and identifier safeguard, technical closure record
 
-Branch `fix/gp2-fabric-projector`, PR #60. Validated code: `56aa927`. Evidence: `docs/gp2/evidence/phase2-d3-20261224/`
+PR #60, merged into `main` on 24 Dec 2026 as `5b8ba41` after rose approved the evidence; CI 14/14 on its head `cc5edae`. Validated code:
+`56aa927`; everything merged after it is documentation. Evidence: `docs/gp2/evidence/phase2-d3-20261224/`
 (numbers in brackets are its files).
 
 ## 1. Defects and fixes
@@ -80,7 +81,8 @@ refusals were timed.
 
 ## 6. Remaining limitations
 
-- The disposable network is one host with fresh certificates and an empty start. The team network was not upgraded or re-measured.
+- The disposable network is one host with fresh certificates and an empty start. It is not the team's original network.
+- **The original team network is no longer running; it exists only as backups.** See section 9.
 - The laptop's output indicates that its PostgreSQL was reset while its ledger was kept: the demonstration shipments are on the ledger
   but not in its GP1 tables. This fix lets new work continue; it does not bring those rows back. A PostgreSQL backup from before the
   reset, if there is one, would.
@@ -100,4 +102,13 @@ and this record replaces the note. Nothing from it needs merging. The laptop's c
 Ordinary restart: restart the API; nothing is reset. `npm run seed -- --reset` is only for a disposable environment with an empty
 ledger. **Never run `./fabric/up.sh --recreate` against the team network.**
 
-**Merge only after rose approves this evidence.**
+## 9. The environments are not the same thing
+
+| Environment | State | What it proves |
+|---|---|---|
+| Disposable D3 network (cloud, 24 Dec) | created and discarded for this validation | sections 2 to 4 of this record |
+| Network now on the laptop | **created 24 Dec, about 03:47**, by `./fabric/up.sh --recreate`; chaincode sequence 1 | only the results in section 5 |
+| Original team network (67 blocks, chaincode before F-03) and its database | **deleted from the laptop by that command**, which removed its three ledger volumes; `seed --reset` then cleared its PostgreSQL. Both came before the rule against recreating it | nothing from Phase 2 |
+
+Evidence: `docs/gp2/evidence/phase2-laptop-20261224/9-network-recreation.txt`. The original survives only in
+`~/wethaq-backups-2026-12-23/` on the laptop. Its recovery, upgrade and NFR-03 measurement remain pending: `FABRIC_RECOVERY_PLAN.md` §9.

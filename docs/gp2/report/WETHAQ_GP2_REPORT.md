@@ -376,11 +376,15 @@ usability sessions with people.
 | Evidence | Environment | Result |
 |---|---|---|
 | Chaincode tests | Node, source at `main` | 179/179 |
-| API tests | PGlite + local ledger | 319 passed, 9 skipped (the skipped tests need a Fabric network) |
+| API tests | PGlite + local ledger | 331 passed, 9 skipped (these need Fabric and passed there, next row) |
+| API integration tests on Fabric | disposable Fabric 2.5.12, D3 (24 Dec 2026) | 9/9 |
 | Forecast service tests | PostgreSQL 16 | 25 (model 13, recovery 12) |
 | Browser end-to-end (CI) | Chromium, mobile/tablet/desktop | all jobs passed on the merged head |
 | GP2 browser specs with fixtures | scratch install | forecasting 3/3, manual estimate 1/1, accessibility specs passed |
-| Ledger history (F-02) | disposable Fabric 2.5.12, D3, chaincode from `main` | 82/82 checks |
+| Ledger history (F-02) | disposable Fabric 2.5.12, D3, chaincode from `main` | 82/82 checks; 22/22 in the 24 Dec re-run |
+| Separation of duties (F-03) | disposable Fabric 2.5.12, D3 (24 Dec 2026) | 9/9 |
+| Ledger replay against PostgreSQL | disposable Fabric 2.5.12, D3 (24 Dec 2026) | 0 differences over 1,349 blocks |
+| New objects after restoring an older PostgreSQL backup | disposable Fabric 2.5.12, D3 (24 Dec 2026) | defect found and fixed: 2 of 16 succeeded before, 16 of 16 after |
 | A-to-Z scenario on Fabric | disposable Fabric 2.5.12, D3, chaincode from `main` | see §7.3 |
 | Unauthorised calls (historical) | Fabric / API | 204/204 chaincode calls and 581/581 API calls refused |
 | Tampering (historical) | Fabric + PostgreSQL | 7/7 tampering cases detected; 0 violations over 2,349 blocks |
@@ -395,8 +399,10 @@ On 23 December 2026 the script ran on a disposable Fabric 2.5.12 network (one or
 LevelDB with history, D3 endorsement) with the chaincode built from `main` after the PR #53 merge: **111 PASS, 0 FAIL**
 (`docs/gp2/evidence/postmerge-2026-12-23/nfr03/az-100ms.log`). An earlier run on the same day failed two checks
 because the script still expected the pre-F-03 rule (a second manager approving a system need); the script was
-updated to accept the DBC-33 outcome, and that failed run is kept as evidence. The team's own network has not yet
-been upgraded to this chaincode **[PENDING]**.
+updated to accept the DBC-33 outcome, and that failed run is kept as evidence. On 24 December the scenario passed again,
+**111 PASS, 0 FAIL**, on a new disposable network with the final code (`docs/gp2/evidence/phase2-d3-20261224/`). None of these runs
+used the team's original network. That network was replaced on 24 December and exists only as backups; its recovery and upgrade
+are **[PENDING]**.
 
 ### 7.4 Performance (NFR-03)
 **Target.** Write latency (from the request until the operation is committed on the ledger and applied to the
@@ -406,6 +412,10 @@ concurrent operations; read p95 ≤ 500 ms.
 **Historical results (team-like environment, Docker test network, BatchTimeout 500 ms).** Sequential writes: p95
 581–688 ms for every type. Ten concurrent SubmitRequest (independent keys): p95 286 ms. Ten concurrent writes on one
 stock key (ApproveRequest, DispatchShipment, ConfirmReceipt, ReceiveSupply): p95 5.16–5.28 s. Reads p95 ≤ 41 ms.
+
+**Re-run on the final code (24 December 2026, disposable D3 network, BatchTimeout 500 ms, 100 committed operations per workload, none
+failed).** Sequential writes: p95 578–597 ms. Ten concurrent SubmitRequest: p95 244 ms. Ten concurrent writes on one stock key: p95
+5.19–5.26 s. Reads p95 ≤ 14 ms. The historical picture is unchanged.
 
 **Cause.** In the ReceiveSupply run, 100 operations needed 550 attempts, of which 450 failed the MVCC check, and the 100
 valid writes landed in 100 different blocks. Every write that changes a part's stock reads and writes the same key;
@@ -442,7 +452,8 @@ one machine; the other hot-key types share the same mechanism but were not re-me
 batch timeout creates more, smaller blocks (here one per write) and more orderer and peer work per transaction; at
 higher load or on slower disks the margin below 2 s may disappear. Changing the team network's channel configuration
 is a deployment decision that needs approval and a re-measurement on that network (runbook step 9). Until then NFR-03
-is **met on the disposable network at BatchTimeout 100 ms and not met at the team's 500 ms**. **[PENDING]** Approval of a configuration change and re-measurement on the team network.
+is **partially met**, against the unchanged target: concurrent writes on one key meet it on a disposable network at BatchTimeout 100 ms
+and do not at the 500 ms the project uses. **[PENDING]** Approval of a configuration change and re-measurement on the team network.
 
 ### 7.5 Blockchain versus a centralized baseline (E-08)
 Baseline C runs the same API and the same rules with the ledger kept as tables in the same PostgreSQL database
@@ -525,7 +536,10 @@ never reorder, and the deployed method trades accuracy for coverage.
 - **Employee attribution.** Employees do not sign transactions; the gateway's `actorId` is trusted for separation of
   duties within a role.
 - **Performance.** Measured on one host with synthetic load; NFR-03 under concurrency depends on the batch timeout and
-  has not been re-measured on the team network.
+  has not been re-measured on the team's original network.
+- **Original network.** The team's original ledger (67 blocks) was deleted from its host on 24 December 2026 when the network was
+  recreated. Backups from 23 December exist, but restoring that ledger has not been tried. The Fabric results in this report
+  come from other networks and do not depend on it.
 - **Data.** RAF is a proxy; policies, quotas and approval levels are synthetic and not validated by a domain expert. **[PENDING]**
 - **Forecast uncertainty.** Ranges are heuristic and uncalibrated; cold-start accuracy is not evaluated.
 - **Human evaluation.** No usability or manual accessibility results yet.
@@ -592,7 +606,8 @@ checking each against the publisher's record; do not cite from memory.
 ## Appendices
 **A. Source version.** `main` at `436be86` (merge of PR #53, tree `542201a`) plus the post-merge remediation PR (see
 `docs/gp2/handover/FINAL_AUDIT_REGISTER.md` §10); evidence folders `docs/gp2/evidence/final-2026-12-23` and
-`docs/gp2/evidence/postmerge-2026-12-23`.
+`docs/gp2/evidence/postmerge-2026-12-23`. Final code: `main` at `5b8ba41` (merge of PR #60, tree `44cae0c`); evidence
+`docs/gp2/evidence/phase2-d3-20261224` and `phase2-laptop-20261224`.
 **B. Requirements traceability matrix.** `docs/gp2/handover/RTM_FINAL.md` and `.csv` (64 requirements, acceptance
 criteria, implementation, evidence levels, status).
 **C. Supervisor observations.** `FINAL_AUDIT_REGISTER.md` §6.

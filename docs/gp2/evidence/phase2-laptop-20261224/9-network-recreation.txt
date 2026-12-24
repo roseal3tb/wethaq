@@ -1,0 +1,34 @@
+# Terminal excerpts from the laptop, 24 Dec 2026, about 03:47 Riyadh time (00:47 UTC). Lines are copied unchanged; [...] marks omitted lines.
+# They show the original network's volumes being removed, and the original database (container wethaq-api-db) being migrated and reset.
+user@laptop wethaq % ./fabric/up.sh --recreate
+Using docker and docker-compose
+Stopping network
+[+] down 10/10
+ ✔ Container peer0.org2.example.com      Removed                                                        0.1s
+ ✔ Container ca_orderer                  Removed                                                        0.2s
+ ✔ Container orderer.example.com         Removed                                                        0.2s
+ ✔ Container ca_org1                     Removed                                                        0.2s
+ ✔ Container ca_org2                     Removed                                                        0.2s
+ ✔ Container peer0.org1.example.com      Removed                                                        0.2s
+ ✔ Volume compose_orderer.example.com    Removed                                                        0.0s
+ ✔ Network fabric_test                   Removed                                                        0.1s
+ ✔ Volume compose_peer0.org2.example.com Removed                                                        0.0s
+ ✔ Volume compose_peer0.org1.example.com Removed                                                        0.0s
+[...]
+ ✔ Volume compose_orderer.example.com    Created                                                        0.0s
+ ✔ Volume compose_peer0.org1.example.com Created                                                        0.0s
+ ✔ Volume compose_peer0.org2.example.com Created                                                        0.0s
+2026-12-24 03:47:52.053 +03 0005 INFO [common.tools.configtxgen] doOutputBlock -> Generating genesis block
+[...]
+stopped; demo data volume kept (project wethaq-demo).
+wethaq-api-db
+Applied: 018_need_attribution.sql, 019_forecast_run_owner.sql, 020_manual_estimates.sql
+
+> wethaq-api@0.1.0 seed
+> tsx src/cli/seed.ts --reset
+
+Note: --reset clears PostgreSQL only. Restart the Fabric network to clear the ledger.
+Seeded 6 organizations, 10 users, 60 parts and 180 inventory positions
+Replayed 48 shipments through the fabric ledger (120 transactions)
+Recorded 5 rejected demonstration attempts
+Recorded 4 supply requests (awaiting management, outside the rules, approved, rejected)

@@ -218,6 +218,8 @@ A targeted documentation pass on the team's actual machine (desktop bridge). No 
 certificate, ledger, or database was modified. Labels: [PROVEN] [UNMERGED] [ASSUMPTION] [PLANNED] [OPEN].
 
 ### 15.1 Live-environment finding — Fabric TLS certificate mismatch
+**State on 23 Dec 2026. The network and database described here were replaced on 24 Dec: see the Phase 2 addendum.**
+
 On the team host, the host CLI cannot complete TLS to the peers: the cert the peer **serves** is signed by a CA
 with fingerprint `2E:87:FE…`, the on-disk cert files are all `51:1F:3A…`, and the peer's in-container trusted TLS
 root is `4B:28:15…` — three non-matching CAs. **[ASSUMPTION]** the likely cause is iCloud sync of the project
@@ -293,3 +295,5 @@ change. Pending the supervisor's confirmation.
 | NFR tool counted refused writes | The laptop's "36 ms average, met" timed refusals; no write had committed. **Withdrawn.** | `npm run nfr` times committed writes only. | `evidence/phase2-d3-20261224/08*`, `evidence/phase2-laptop-20261224/8-nfr*` |
 | Validation on a disposable D3 network at 56aa927 | Integration 9/9, A-to-Z 16/16, S0..S15 111/111, F-02 22/22, F-03 9/9, ledger replay 0 differences, API 331 and chaincode 179 passed. | None needed. Chaincode, endorsement, authorization and separation of duties unchanged. | `evidence/phase2-d3-20261224/` |
 | NFR-03 re-measured with valid data | Sequential and reads met; 10 concurrent on one stock key not met (p95 5.2 to 5.3 s), 0 failed operations. | **[OPEN]** still partially met; BatchTimeout decision with the team and supervisor; threshold unchanged. | `evidence/phase2-d3-20261224/09` to `11` |
+| Original team network | **Correction.** §15 describes the state on 23 Dec: 67-block ledger and database present on the laptop. On 24 Dec, about 03:47, `./fabric/up.sh --recreate` removed its ledger volumes and `seed --reset` cleared its database. The laptop now runs a new network. | **[OPEN]** The original exists only in the 23 Dec backups, never restored. Recovery, upgrade and re-measurement pending. | `evidence/phase2-laptop-20261224/9-network-recreation.txt`; `FABRIC_RECOVERY_PLAN.md` §9 |
+| PR #60 | Merged as `5b8ba41` (tree `44cae0c`, equal to its head `cc5edae`, CI 14/14). Code equals the validated `56aa927`. | Closed. | GitHub |
