@@ -1,0 +1,82 @@
+# Evaluation on a temporary clone restored from the backup of the upgraded environment
+# 2026-12-25T00:31:24Z, recover.sh 7338fc6
+PASS  the clone starts at the upgraded height: 71
+PASS  peer0.org1: blocks 0-67 are byte for byte those of the original backup: bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+PASS  peer0.org2: blocks 0-67 are byte for byte those of the original backup: bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+INFO  machine: 16 CPUs, 8320880640 bytes of memory for Docker, Docker Desktop; other running containers: 12
+PASS  F-03 separation of duties, all cases (08a-f03-separation-of-duties.txt): F-03 on Fabric: 9 PASS, 0 FAIL
+PASS  F-02 request history read from Fabric (08b-f02-request-history.txt): 22 PASS, 0 FAIL
+PASS  Acceptance scenario S0..S15 with its invariants (08c-a-to-z-acceptance.txt): 00:35:21.953 GF A–Z: 111 PASS, 0 FAIL {
+PASS  Read after write, 100 consecutive ledger writes (08d-read-after-write.txt): read-after-write: 1 PASS, 0 FAIL
+--- NFR-03: at least 100 operations of each main type one at a time, then 10 at once; writes p95 <= 2,000 ms, reads p95 <= 500 ms
+PASS  Original workflow, 10 runs and 20 concurrent (npm run nfr) (08e-nfr-original-screens.txt): 31 of 31 checks passed. Report: nfr-results/nfr-2026-12-25T00-38-58.md
+MEASURED  NFR-03: requests, approvals, reads; 100 each, then 10 concurrent (08f-nfr03-main.txt): targets met: 13, not met: ApproveRequest x10 concurrent (one stock key)
+MEASURED  NFR-03: dispatch and unit receipt, 10 concurrent (08g-nfr03-dispatch-receipt.txt): DispatchShipment x10 concurrent { n: 100, mean: 2885, p50: 2691, p95: 5437, max: 5523 };ConfirmReceipt x10 concurrent { n: 100, mean: 2898, p50: 2687, p95: 5457, max: 5540 }
+MEASURED  NFR-03: supplier receipt, 10 concurrent (08h-nfr03-receive-supply.txt): ReceiveSupply x10 concurrent { n: 100, mean: 3009, p50: 2804, p95: 5648, max: 5690 }
+--- the clone after all of it
+PASS  the projector reached the last block: yes
+## rebuild of ledger_state from every block (0 differences)
+Rebuilt blocks 0..1456 (1457 blocks): 6596 keys, 0 differences, 0 typed-table differences
+PASS  rebuild of ledger_state from every block (0 differences), exit code: 0
+## invariants after every block (0 violations)
+Checked blocks 0..1456 (1457 blocks, 523642 record checks): 0 violations
+PASS  invariants after every block (0 violations), exit code: 0
+## the original rows are still there
+table                      original  same  changed  missing  new
+alert_evaluations                 0     0        0        0   13
+alerts                           18    18        0        0   17
+app_settings                      9     9        0        0    0
+audit_log                        40    40        0        0   70
+carriers                          2     2        0        0    0
+discrepancies                     1     1        0        0    2
+event_checkpoints                 1     0        1        0    1
+fifo_waits                        1     1        0        0    4
+forecast_runs                     0     0        0        0    2
+forecast_values                   0     0        0        0   54
+gp2_content                      14    14        0        0  732
+gp2_events                      102   102        0        0 5358
+gp2_shipments                     2     2        0        0  309
+gp2_stock                         6     6        0        0    9
+holds                            10    10        0        0  820
+integrity_findings                0     0        0        0    1
+inventory                       180   170       10        0    0
+ledger_operations               125   125        0        0   67
+ledger_records                  131   131        0        0   70
+ledger_state                    139   138        1        0 6457
+locations                         3     3        0        0    0
+operation_attempts               34    34        0        0 4036
+operations                       34    34        0        0 1786
+organizations                     8     8        0        0    0
+parts                            89    89        0        0    2
+permission_changes                0     0        0        0   12
+policies                          6     6        0        0    7
+processed_events                174   174        0        0 4107
+purchase_needs                    1     1        0        0  109
+purchase_order_needs              1     1        0        0    7
+purchase_orders                   1     1        0        0    5
+quota_usage                       3     3        0        0    5
+reason_codes                      4     4        0        0    0
+receipts                          1     1        0        0  307
+revoked_tokens                    3     3        0        0    0
+roles                             7     7        0        0    0
+schema_migrations                17    17        0        0    3
+serial_movements                  4     4        0        0   44
+serial_numbers                    6     6        0        0   14
+serials                           6     6        0        0   14
+shipment_events                 120   120        0        0   61
+shipments                        48    48        0        0   30
+suppliers                         2     2        0        0    0
+supply_request_events             6     6        0        0    0
+supply_requests                   9     9        0        0  307
+unit_authorizations               5     5        0        0    0
+user_roles                       19    18        1        0    0
+users                            20     4       16        0    0
+53 tables: 1412 original rows, 1383 identical, 29 changed, 0 missing; 24842 new rows; 0 table(s) with an unexpected difference
+PASS  the original rows are still there, exit code: 0
+PASS  peer0.org1: blocks 0-67 are byte for byte those of the original backup: bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+PASS  peer0.org2: blocks 0-67 are byte for byte those of the original backup: bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+INFO  height 1457
+PASS  Forecast from 12 months of synthetic demand (loaded on the clone only) (08i-forecast-synthetic-demand.txt): forecast: 5 PASS, 0 FAIL
+INFO  the clone was removed; the recovered environment is running again
+PASS  the 12 containers of other environments (same ids, state and start time): unchanged
+RESULT: PASS

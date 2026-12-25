@@ -1,0 +1,117 @@
+# Final state of the recovered environment
+# 2026-12-25T00:58:20Z, recover.sh 7338fc6
+PASS  both peers and PostgreSQL are at the same block: 102/102/102
+PASS  archives and dumps can be read back: readable
+Backup 3-accepted at height 102 (kept in ~/wethaq-recovered/backups; it holds private keys):
+ec0430f9dc700df9e99d47818c8ab295a3b7e088f4855f63f398d0be99ac8f73  compose_orderer.example.com.tgz
+ad0cb77875a761053103eb4f3134762b529ad576a5ab7d1bce549c3126486ccb  compose_peer0.org1.example.com.tgz
+105cd569a88425a00a52e6bdd4e9c181cdfea18f8b02155f4accaf32b02c0d16  compose_peer0.org2.example.com.tgz
+e961a255eb1598d83cb5f9c426586412f37b321e42db346e77bd2dd77a43f65e  materials-PRIVATE.tgz
+a2d9ae90ad1ed42664d555e426ccb3b0d62f17f940cc9c0fea566420ab97e665  baseline-db.dump
+a5b20b8386645d904e767be1972a06c340fa2d40e9d76cb5f9fbdc0afedecd18  wethaq-db.dump
+1711be6a7a96ba678ee7b22add4aea9f6ba294b7def6a87161789d002a569db2  ABOUT.txt
+--- after a complete stop and start
+PASS  peer0.org1 channel height: 102
+PASS  peer0.org1 last block hash: a0d7b00c51ca1063c85b69aa5f91866a5309fc038f4d3e511cc8fcec53dda156
+PASS  peer0.org2 channel height: 102
+PASS  peer0.org2 last block hash: a0d7b00c51ca1063c85b69aa5f91866a5309fc038f4d3e511cc8fcec53dda156
+PASS  peer0.org1: blocks 0-67 are byte for byte those of the original backup: bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+PASS  peer0.org2: blocks 0-67 are byte for byte those of the original backup: bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+PASS  services running: 14
+SERVICE                  STATUS
+api                      Up 9 seconds (health: starting)
+ca_orderer               Up 24 seconds
+ca_org1                  Up 22 seconds
+ca_org2                  Up 23 seconds
+ca_org3                  Up 21 seconds
+ca_org4                  Up 22 seconds
+forecast                 Up 9 seconds
+orderer.example.com      Up 23 seconds
+peer0.org1.example.com   Up 21 seconds
+peer0.org2.example.com   Up 21 seconds
+peer0org1_wethaq_ccaas   Up 22 seconds
+peer0org2_wethaq_ccaas   Up 23 seconds
+postgres                 Up 3 minutes (healthy)
+web                      Up 9 seconds
+## the original rows are still there
+table                      original  same  changed  missing  new
+alert_evaluations                 0     0        0        0    9
+alerts                           18    18        0        0    6
+app_settings                      9     9        0        0    0
+audit_log                        40    40        0        0   37
+carriers                          2     2        0        0    0
+discrepancies                     1     1        0        0    0
+event_checkpoints                 1     0        1        0    0
+fifo_waits                        1     1        0        0    1
+forecast_runs                     0     0        0        0    2
+forecast_values                   0     0        0        0   54
+gp2_content                      14    14        0        0    5
+gp2_events                      102   102        0        0   93
+gp2_shipments                     2     2        0        0    2
+gp2_stock                         6     6        0        0    3
+holds                            10    10        0        0    5
+inventory                       180   180        0        0    0
+ledger_operations               125   125        0        0    0
+ledger_records                  131   131        0        0    0
+ledger_state                    139   138        1        0  117
+locations                         3     3        0        0    0
+operation_attempts               34    34        0        0   31
+operations                       34    34        0        0   31
+organizations                     8     8        0        0    0
+parts                            89    89        0        0    0
+permission_changes                0     0        0        0   10
+policies                          6     6        0        0    3
+processed_events                174   174        0        0   34
+purchase_needs                    1     1        0        0    2
+purchase_order_needs              1     1        0        0    2
+purchase_orders                   1     1        0        0    2
+quota_usage                       3     3        0        0    2
+reason_codes                      4     4        0        0    0
+receipts                          1     1        0        0    2
+revoked_tokens                    3     3        0        0    0
+roles                             7     7        0        0    0
+schema_migrations                17    17        0        0    3
+serial_movements                  4     4        0        0    0
+serial_numbers                    6     6        0        0    0
+serials                           6     6        0        0    0
+shipment_events                 120   120        0        0    0
+shipments                        48    48        0        0    0
+suppliers                         2     2        0        0    0
+supply_request_events             6     6        0        0    0
+supply_requests                   9     9        0        0    2
+unit_authorizations               5     5        0        0    0
+user_roles                       19    19        0        0    0
+users                            20     6       14        0    0
+53 tables: 1412 original rows, 1396 identical, 16 changed, 0 missing; 458 new rows; 0 table(s) with an unexpected difference
+PASS  the original rows are still there, exit code: 0
+## dashboard and portals
+PASS the dashboard page is served 200
+PASS its script is served {"script":"/assets/index-MVzNOTWw.js","status":200}
+PASS the content security policy is set
+PASS a deep link opens the dashboard
+PASS the API behind the dashboard runs on Fabric {"ok":true,"ledger":"fabric"}
+PASS the API reports ready
+PASS no sign-in: 401
+PASS ops portal, Management: signs in, reads its own page, refused on another portal {"signIn":200,"own":200,"other":403}
+PASS ops portal, Warehouse: signs in, reads its own page, refused on another portal {"signIn":200,"own":200,"other":403}
+PASS ops portal, Procurement: signs in, reads its own page, refused on another portal {"signIn":200,"own":200,"other":403}
+PASS ops portal, Auditor: signs in, reads its own page, refused on another portal {"signIn":200,"own":200,"other":403}
+PASS unit portal, Requester: signs in, reads its own page, refused on another portal {"signIn":200,"own":200,"other":403}
+PASS unit portal, Receiver: signs in, reads its own page, refused on another portal {"signIn":200,"own":200,"other":403}
+PASS supplier portal, Supplier: signs in, reads its own page, refused on another portal {"signIn":200,"own":200,"other":403}
+PASS delivery portal, Delivery: signs in, reads its own page, refused on another portal {"signIn":200,"own":200,"other":403}
+PASS a supplier account cannot sign in to the operations portal 403
+PASS a wrong password is refused 401
+PASS a portal-only account cannot sign in to the original screens (F-01) 403
+PASS the original screens: the planner signs in and reads shipments {"total":48}
+PASS the planner cannot run the administrator check
+PASS every shipment in PostgreSQL equals the ledger (administrator consistency check) {"ledgerHeight":102,"shipments":48,"verified":48,"mismatch":0,"notFound":0,"pending":0,"failed":0,"unavailable":0,"recordsMissingOnLedger":0,"recordsMissingInDatabase":0,"orphanRecordsChecked":7,"orphanRecordsMissingOnLedger":0}
+Portals: 21 PASS, 0 FAIL
+PASS  dashboard and portals, exit code: 0
+--- the originals and the other environments
+PASS  wethaq-backups-2026-12-23 is unchanged (6 files): 734f02fc01f6fcce203621137cadc18ce8679a77fc705a4f519a9f5af4a0a73b
+PASS  wethaq-fresh is unchanged (27701 files): fbfe857d55036ff0076248771e9fd756159a1290f1805a867675f5e3e46cdf54
+PASS  wethaq-backup-before-fresh is unchanged (6 files): 2a1be79ce97300e562bf395be0d874a6d60f75ad305dfa87a0ced658754b8f36
+PASS  the 12 containers of other environments (same ids, state and start time): unchanged
+INFO  dashboard http://localhost:8180, API http://localhost:4101
+RESULT: PASS

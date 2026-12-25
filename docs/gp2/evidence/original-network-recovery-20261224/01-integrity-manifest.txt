@@ -1,0 +1,18 @@
+# Integrity manifest of the original folders (SHA-256 of every file; read only)
+# 2026-12-24T21:19:51Z, recover.sh 4134aca
+Manifest file hash, folder, number of files, bytes (the full lists stay on this machine):
+734f02fc01f6fcce203621137cadc18ce8679a77fc705a4f519a9f5af4a0a73b  wethaq-backups-2026-12-23  files=6  bytes=1277539
+fbfe857d55036ff0076248771e9fd756159a1290f1805a867675f5e3e46cdf54  wethaq-fresh  files=27701  bytes=935171708
+2a1be79ce97300e562bf395be0d874a6d60f75ad305dfa87a0ced658754b8f36  wethaq-backup-before-fresh  files=6  bytes=1018411
+The backup folder:
+7f54b89be8f3216108acd97552a1d37fc601086787388c97f02c32ecf20cd385  compose_orderer.example.com.tgz
+3337ae17ffcb8a3c97d2babd4659c47a7ca65251510d016adda461f5f5bb5574  compose_peer0.org1.example.com.tgz
+0706212252ed68e83a8143cf656e79a3cbf3c286c25ac9f25885d378d86af196  compose_peer0.org2.example.com.tgz
+5fc17881f93fad52eb841a91a5bcdc98b43ae0e1c86bb5a901c60ed7b4a3aa96  fabric-crypto-2026-12-23.tgz
+0a7e4606cef3da861954c5cf27d2547f2e4fab556b2484b35bc8a889ee606a02  wethaq-db-2026-12-23.dump
+PASS  backup files equal the values recorded on 24 December: 7f54b89be8f3216108acd97552a1d37fc601086787388c97f02c32ecf20cd385  compose_orderer.example.com.tgz
+3337ae17ffcb8a3c97d2babd4659c47a7ca65251510d016adda461f5f5bb5574  compose_peer0.org1.example.com.tgz
+0706212252ed68e83a8143cf656e79a3cbf3c286c25ac9f25885d378d86af196  compose_peer0.org2.example.com.tgz
+0a7e4606cef3da861954c5cf27d2547f2e4fab556b2484b35bc8a889ee606a02  wethaq-db-2026-12-23.dump
+PASS  matching materials: files under peerOrganizations, ordererOrganizations, fabric-ca and identities present: yes
+RESULT: PASS

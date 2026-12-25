@@ -1,0 +1,48 @@
+# The complete application: services, dashboard, sign-in and portals
+# 2026-12-24T23:42:21Z, recover.sh 7338fc6
+PASS  services running: 14
+SERVICE                  STATUS
+api                      Up About a minute (healthy)
+ca_orderer               Up About a minute
+ca_org1                  Up About a minute
+ca_org2                  Up About a minute
+ca_org3                  Up About a minute
+ca_org4                  Up About a minute
+forecast                 Up About a minute
+orderer.example.com      Up About a minute
+peer0.org1.example.com   Up About a minute
+peer0.org2.example.com   Up About a minute
+peer0org1_wethaq_ccaas   Up About a minute
+peer0org2_wethaq_ccaas   Up About a minute
+postgres                 Up 6 minutes (healthy)
+web                      Up About a minute
+PASS  ca_org1 answers and can issue with its original key: yes
+PASS  ca_org2 answers and can issue with its original key: yes
+PASS  ca_orderer answers and can issue with its original key: yes
+PASS  ca_org3 answers and can issue with its original key: yes
+PASS  ca_org4 answers and can issue with its original key: yes
+## dashboard and portals
+PASS the dashboard page is served 200
+PASS its script is served {"script":"/assets/index-MVzNOTWw.js","status":200}
+PASS the content security policy is set
+PASS a deep link opens the dashboard
+PASS the API behind the dashboard runs on Fabric {"ok":true,"ledger":"fabric"}
+PASS the API reports ready
+PASS no sign-in: 401
+PASS ops portal, Management: signs in, reads its own page, refused on another portal {"signIn":200,"own":200,"other":403}
+PASS ops portal, Warehouse: signs in, reads its own page, refused on another portal {"signIn":200,"own":200,"other":403}
+PASS ops portal, Procurement: signs in, reads its own page, refused on another portal {"signIn":200,"own":200,"other":403}
+PASS ops portal, Auditor: signs in, reads its own page, refused on another portal {"signIn":200,"own":200,"other":403}
+PASS unit portal, Requester: signs in, reads its own page, refused on another portal {"signIn":200,"own":200,"other":403}
+PASS unit portal, Receiver: signs in, reads its own page, refused on another portal {"signIn":200,"own":200,"other":403}
+PASS supplier portal, Supplier: signs in, reads its own page, refused on another portal {"signIn":200,"own":200,"other":403}
+PASS delivery portal, Delivery: signs in, reads its own page, refused on another portal {"signIn":200,"own":200,"other":403}
+PASS a supplier account cannot sign in to the operations portal 403
+PASS a wrong password is refused 401
+PASS a portal-only account cannot sign in to the original screens (F-01) 403
+PASS the original screens: the planner signs in and reads shipments {"total":48}
+PASS the planner cannot run the administrator check
+PASS every shipment in PostgreSQL equals the ledger (administrator consistency check) {"ledgerHeight":71,"shipments":48,"verified":48,"mismatch":0,"notFound":0,"pending":0,"failed":0,"unavailable":0,"recordsMissingOnLedger":0,"recordsMissingInDatabase":0,"orphanRecordsChecked":7,"orphanRecordsMissingOnLedger":0}
+Portals: 21 PASS, 0 FAIL
+PASS  dashboard and portals, exit code: 0
+RESULT: PASS

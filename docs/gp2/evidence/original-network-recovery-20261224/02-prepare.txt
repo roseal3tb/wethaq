@@ -1,0 +1,12 @@
+# Working copies for the recovered environment
+# 2026-12-24T21:20:19Z, recover.sh 4134aca
+INFO  approved release b7d1fb6d2b7847fa8e5b44086838ae231ffdabb2, original release e879e085b6787002e505cf4ffbf5f427b657dd33
+PASS  the approved release is on the repository's main branch: yes
+PASS  the original clone's chaincode equals the original release: 0b8ba19cf1cc812b4587b5227fcb3f02555cfad51a9bc4047143b809ff5a0875  -
+PASS  the original serial-id secret was found: yes
+INFO  installed chaincode package: wethaq_1.0:136967b9fa7cd5860ee672c0152298e92a6ef3b7e337debb5b9428daabca4154
+INFO  peer0.org1 block file in the backup: 1398617 bytes, sha256 bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+INFO  peer0.org2 block file in the backup: 1398617 bytes, sha256 bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+Building the images
+PASS  images and copies are ready: yes
+RESULT: PASS

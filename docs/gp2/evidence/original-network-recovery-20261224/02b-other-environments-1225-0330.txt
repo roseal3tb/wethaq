@@ -1,0 +1,32 @@
+# New record of the containers of other environments. Reason given: The Mac was shut down on 25 December at 02:49 Riyadh time and started again at 03:19; the containers were started again with docker start
+# 2026-12-25T00:30:40Z, recover.sh 7338fc6
+PASS  the same containers as in the first record (names and ids): 812249dd35c3258e
+PASS  containers that ran before and do not run now: 
+--- before (<) and now (>)
+1,12c1,12
+< /ca_orderer ca6251263bfac76a1af146cd89f5b02052b709cbdbeb5946e0241daf3f64473d running=true started=2026-12-24T23:37:45.414931148Z
+< /ca_org1 6dab7e160eb0c84be6676b5b4018b22ceb778f24747f15b80b862958eb768460 running=true started=2026-12-24T23:37:43.84191941Z
+< /ca_org2 c60375d7f8a9a09e1ab2a4b5d65dde647c3b8e07fb98de4edd12abe17a550699 running=true started=2026-12-24T23:37:44.199011049Z
+< /ca_org3 cf9b8ddc615ef98915c94986dbe8c37b791bdbd6c7eef8c43d786dd63904a934 running=true started=2026-12-24T23:37:44.624325463Z
+< /ca_org4 f94a11cbf366e1049c9648b404d01eaa256c27aa0dd64e067e61f387c8eae0ed running=true started=2026-12-24T23:37:45.003368314Z
+< /orderer.example.com 0cc06bc1b98b6c43ccb9726eaf1cb5f4398790b4efcb8c7b2a1f0d58e8bdd4c7 running=true started=2026-12-24T23:37:45.933204706Z
+< /peer0.org1.example.com 653ea2d381aa014a72bd5df53cfba37f221fcd418ad1cd4810909e5f47061c1a running=true started=2026-12-24T23:37:46.412379089Z
+< /peer0.org2.example.com fca2b82128bb51e37963baba77a8592cc28bc435d9817dd5f4e1446d542fd430 running=true started=2026-12-24T23:37:46.893454601Z
+< /peer0org1_wethaq_ccaas 4197296d7354d951c46694b881d8bfe7ba3089e66a0dad741a87d460bb27b290 running=true started=2026-12-24T23:36:06.895722004Z
+< /peer0org2_wethaq_ccaas e49dedb92d25ffa06e5f92399bb0a81e73d84b3197e4270ebba28e8d37128de0 running=true started=2026-12-24T23:36:06.878481162Z
+< /wethaq-api-db 5b3d4d97c06ae4c08220b3281fd8fdb4527afba78e9dc3fd5e127a93b6ee7f12 running=true started=2026-12-24T23:37:43.220926599Z
+< /wethaq-postgres 97602c535ddf764b381ed8ab7179e9f100379f48033841d54b9489717ace863c running=true started=2026-12-24T23:36:06.905028768Z
+---
+> /ca_orderer ca6251263bfac76a1af146cd89f5b02052b709cbdbeb5946e0241daf3f64473d running=true started=2026-12-25T00:30:16.94995344Z
+> /ca_org1 6dab7e160eb0c84be6676b5b4018b22ceb778f24747f15b80b862958eb768460 running=true started=2026-12-25T00:30:15.474644452Z
+> /ca_org2 c60375d7f8a9a09e1ab2a4b5d65dde647c3b8e07fb98de4edd12abe17a550699 running=true started=2026-12-25T00:30:15.803737485Z
+> /ca_org3 cf9b8ddc615ef98915c94986dbe8c37b791bdbd6c7eef8c43d786dd63904a934 running=true started=2026-12-25T00:30:16.182855618Z
+> /ca_org4 f94a11cbf366e1049c9648b404d01eaa256c27aa0dd64e067e61f387c8eae0ed running=true started=2026-12-25T00:30:16.582972305Z
+> /orderer.example.com 0cc06bc1b98b6c43ccb9726eaf1cb5f4398790b4efcb8c7b2a1f0d58e8bdd4c7 running=true started=2026-12-25T00:30:17.391190657Z
+> /peer0.org1.example.com 653ea2d381aa014a72bd5df53cfba37f221fcd418ad1cd4810909e5f47061c1a running=true started=2026-12-25T00:30:17.823604464Z
+> /peer0.org2.example.com fca2b82128bb51e37963baba77a8592cc28bc435d9817dd5f4e1446d542fd430 running=true started=2026-12-25T00:30:18.239746923Z
+> /peer0org1_wethaq_ccaas 4197296d7354d951c46694b881d8bfe7ba3089e66a0dad741a87d460bb27b290 running=true started=2026-12-25T00:29:54.670052832Z
+> /peer0org2_wethaq_ccaas e49dedb92d25ffa06e5f92399bb0a81e73d84b3197e4270ebba28e8d37128de0 running=true started=2026-12-25T00:29:54.790124381Z
+> /wethaq-api-db 5b3d4d97c06ae4c08220b3281fd8fdb4527afba78e9dc3fd5e127a93b6ee7f12 running=true started=2026-12-25T00:30:14.907563105Z
+> /wethaq-postgres 97602c535ddf764b381ed8ab7179e9f100379f48033841d54b9489717ace863c running=true started=2026-12-25T00:29:54.692865173Z
+RESULT: PASS

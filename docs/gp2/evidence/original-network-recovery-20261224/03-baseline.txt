@@ -1,0 +1,39 @@
+# The restored original network and database, before any change
+# 2026-12-24T23:39:58Z, recover.sh 7338fc6
+--- ledger
+PASS  orderer elected a Raft leader for the channel: yes
+PASS  peer0.org1 channel height: 68
+PASS  peer0.org1 last block hash: 4c0282ea67f8812b43770355ba78b4de3a37b8fe7ccea84470d593cf6b22fe4b
+PASS  peer0.org2 channel height: 68
+PASS  peer0.org2 last block hash: 4c0282ea67f8812b43770355ba78b4de3a37b8fe7ccea84470d593cf6b22fe4b
+PASS  peer0.org1: blocks 0-67 are byte for byte those of the original backup: bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+PASS  peer0.org2: blocks 0-67 are byte for byte those of the original backup: bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+PASS  orderer serves its newest block: yes
+INFO  committed chaincode: version 1.0, sequence 1, approvals {"Org1MSP":true,"Org2MSP":true,"Org3MSP":false,"Org4MSP":false}
+--- certificate authorities
+PASS  ca_org1 answers and can issue with its original key: yes
+PASS  ca_org2 answers and can issue with its original key: yes
+PASS  ca_orderer answers and can issue with its original key: yes
+PASS  ca_org3 answers and can issue with its original key: yes
+PASS  ca_org4 answers and can issue with its original key: yes
+--- PostgreSQL
+PASS  database restored (tables): t
+PASS  projector checkpoint block: 67
+PASS  ledger_state records: 139
+INFO  last migration 017_admin_users.sql; 20 users, 89 parts, 34 operations, 131 ledger records, 1 purchase needs
+--- ledger against PostgreSQL
+PASS  confirmed shipments in PostgreSQL: 48
+PASS  shipments whose state on peer0.org1 equals PostgreSQL: 48
+PASS  shipments whose state on peer0.org2 equals PostgreSQL: 48
+## original release: rebuild of ledger_state from every block (0 differences)
+Rebuilt blocks 0..67 (68 blocks): 139 keys, 0 differences, 0 typed-table differences
+PASS  original release: rebuild of ledger_state from every block (0 differences), exit code: 0
+## original release: invariants after every block (0 violations)
+Checked blocks 0..67 (68 blocks, 224 record checks): 0 violations
+PASS  original release: invariants after every block (0 violations), exit code: 0
+PASS  peer0.org1 channel height: 68
+PASS  peer0.org1 last block hash: 4c0282ea67f8812b43770355ba78b4de3a37b8fe7ccea84470d593cf6b22fe4b
+PASS  peer0.org2 channel height: 68
+PASS  peer0.org2 last block hash: 4c0282ea67f8812b43770355ba78b4de3a37b8fe7ccea84470d593cf6b22fe4b
+PASS  the 12 containers of other environments (same ids, state and start time): unchanged
+RESULT: PASS

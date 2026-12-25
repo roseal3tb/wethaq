@@ -1,0 +1,65 @@
+# The restored original network and database, before any change
+# 2026-12-24T23:36:49Z, recover.sh 2121f9d
+--- ledger
+PASS  orderer elected a Raft leader for the channel: yes
+PASS  peer0.org1 channel height: 68
+PASS  peer0.org1 last block hash: 4c0282ea67f8812b43770355ba78b4de3a37b8fe7ccea84470d593cf6b22fe4b
+PASS  peer0.org2 channel height: 68
+PASS  peer0.org2 last block hash: 4c0282ea67f8812b43770355ba78b4de3a37b8fe7ccea84470d593cf6b22fe4b
+PASS  peer0.org1: blocks 0-67 are byte for byte those of the original backup: bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+PASS  peer0.org2: blocks 0-67 are byte for byte those of the original backup: bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+PASS  orderer serves its newest block: yes
+INFO  committed chaincode: version 1.0, sequence 1, approvals {"Org1MSP":true,"Org2MSP":true,"Org3MSP":false,"Org4MSP":false}
+--- certificate authorities
+PASS  ca_org1 answers and can issue with its original key: yes
+PASS  ca_org2 answers and can issue with its original key: yes
+PASS  ca_orderer answers and can issue with its original key: yes
+PASS  ca_org3 answers and can issue with its original key: yes
+PASS  ca_org4 answers and can issue with its original key: yes
+--- PostgreSQL
+PASS  database restored (tables): t
+PASS  projector checkpoint block: 67
+PASS  ledger_state records: 139
+INFO  last migration 017_admin_users.sql; 20 users, 89 parts, 34 operations, 131 ledger records, 1 purchase needs
+--- ledger against PostgreSQL
+PASS  confirmed shipments in PostgreSQL: 48
+PASS  shipments whose state on peer0.org1 equals PostgreSQL: 48
+PASS  shipments whose state on peer0.org2 equals PostgreSQL: 48
+## original release: rebuild of ledger_state from every block (0 differences)
+Rebuilt blocks 0..67 (68 blocks): 139 keys, 0 differences, 0 typed-table differences
+PASS  original release: rebuild of ledger_state from every block (0 differences), exit code: 0
+## original release: invariants after every block (0 violations)
+Checked blocks 0..67 (68 blocks, 224 record checks): 0 violations
+PASS  original release: invariants after every block (0 violations), exit code: 0
+PASS  peer0.org1 channel height: 68
+PASS  peer0.org1 last block hash: 4c0282ea67f8812b43770355ba78b4de3a37b8fe7ccea84470d593cf6b22fe4b
+PASS  peer0.org2 channel height: 68
+PASS  peer0.org2 last block hash: 4c0282ea67f8812b43770355ba78b4de3a37b8fe7ccea84470d593cf6b22fe4b
+1,12c1,12
+< /ca_orderer ca6251263bfac76a1af146cd89f5b02052b709cbdbeb5946e0241daf3f64473d running=true started=2026-12-24T01:52:02.639615426Z
+< /ca_org1 6dab7e160eb0c84be6676b5b4018b22ceb778f24747f15b80b862958eb768460 running=true started=2026-12-24T01:52:01.918505063Z
+< /ca_org2 c60375d7f8a9a09e1ab2a4b5d65dde647c3b8e07fb98de4edd12abe17a550699 running=true started=2026-12-24T01:52:02.283980154Z
+< /ca_org3 cf9b8ddc615ef98915c94986dbe8c37b791bdbd6c7eef8c43d786dd63904a934 running=true started=2026-12-24T01:52:02.995111321Z
+< /ca_org4 f94a11cbf366e1049c9648b404d01eaa256c27aa0dd64e067e61f387c8eae0ed running=true started=2026-12-24T01:52:03.346148858Z
+< /orderer.example.com 0cc06bc1b98b6c43ccb9726eaf1cb5f4398790b4efcb8c7b2a1f0d58e8bdd4c7 running=true started=2026-12-24T01:52:00.921117922Z
+< /peer0.org1.example.com 653ea2d381aa014a72bd5df53cfba37f221fcd418ad1cd4810909e5f47061c1a running=true started=2026-12-24T01:52:01.224019048Z
+< /peer0.org2.example.com fca2b82128bb51e37963baba77a8592cc28bc435d9817dd5f4e1446d542fd430 running=true started=2026-12-24T01:52:01.543914591Z
+< /peer0org1_wethaq_ccaas 4197296d7354d951c46694b881d8bfe7ba3089e66a0dad741a87d460bb27b290 running=true started=2026-12-24T01:52:06.657573813Z
+< /peer0org2_wethaq_ccaas e49dedb92d25ffa06e5f92399bb0a81e73d84b3197e4270ebba28e8d37128de0 running=true started=2026-12-24T01:52:06.908908848Z
+< /wethaq-api-db 5b3d4d97c06ae4c08220b3281fd8fdb4527afba78e9dc3fd5e127a93b6ee7f12 running=true started=2026-12-24T00:55:35.753888121Z
+< /wethaq-postgres 97602c535ddf764b381ed8ab7179e9f100379f48033841d54b9489717ace863c running=true started=2026-12-24T00:34:45.97000528Z
+---
+> /ca_orderer ca6251263bfac76a1af146cd89f5b02052b709cbdbeb5946e0241daf3f64473d running=false started=2026-12-24T01:52:02.639615426Z
+> /ca_org1 6dab7e160eb0c84be6676b5b4018b22ceb778f24747f15b80b862958eb768460 running=false started=2026-12-24T01:52:01.918505063Z
+> /ca_org2 c60375d7f8a9a09e1ab2a4b5d65dde647c3b8e07fb98de4edd12abe17a550699 running=false started=2026-12-24T01:52:02.283980154Z
+> /ca_org3 cf9b8ddc615ef98915c94986dbe8c37b791bdbd6c7eef8c43d786dd63904a934 running=false started=2026-12-24T01:52:02.995111321Z
+> /ca_org4 f94a11cbf366e1049c9648b404d01eaa256c27aa0dd64e067e61f387c8eae0ed running=false started=2026-12-24T01:52:03.346148858Z
+> /orderer.example.com 0cc06bc1b98b6c43ccb9726eaf1cb5f4398790b4efcb8c7b2a1f0d58e8bdd4c7 running=false started=2026-12-24T01:52:00.921117922Z
+> /peer0.org1.example.com 653ea2d381aa014a72bd5df53cfba37f221fcd418ad1cd4810909e5f47061c1a running=false started=2026-12-24T01:52:01.224019048Z
+> /peer0.org2.example.com fca2b82128bb51e37963baba77a8592cc28bc435d9817dd5f4e1446d542fd430 running=false started=2026-12-24T01:52:01.543914591Z
+> /peer0org1_wethaq_ccaas 4197296d7354d951c46694b881d8bfe7ba3089e66a0dad741a87d460bb27b290 running=true started=2026-12-24T23:36:06.895722004Z
+> /peer0org2_wethaq_ccaas e49dedb92d25ffa06e5f92399bb0a81e73d84b3197e4270ebba28e8d37128de0 running=true started=2026-12-24T23:36:06.878481162Z
+> /wethaq-api-db 5b3d4d97c06ae4c08220b3281fd8fdb4527afba78e9dc3fd5e127a93b6ee7f12 running=false started=2026-12-24T00:55:35.753888121Z
+> /wethaq-postgres 97602c535ddf764b381ed8ab7179e9f100379f48033841d54b9489717ace863c running=true started=2026-12-24T23:36:06.905028768Z
+FAIL  containers of other environments: got 'changed', expected 'unchanged'
+RESULT: 1 check(s) failed

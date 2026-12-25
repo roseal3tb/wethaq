@@ -1,0 +1,9 @@
+# Evaluation on a temporary clone restored from the backup of the upgraded environment
+# 2026-12-24T23:44:40Z, recover.sh 7338fc6
+PASS  the clone starts at the upgraded height: 71
+PASS  peer0.org1: blocks 0-67 are byte for byte those of the original backup: bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+PASS  peer0.org2: blocks 0-67 are byte for byte those of the original backup: bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+INFO  machine: 16 CPUs, 8320905216 bytes of memory for Docker, Docker Desktop; other running containers: 12
+PASS  F-03 separation of duties, all cases (08a-f03-separation-of-duties.txt): F-03 on Fabric: 9 PASS, 0 FAIL
+PASS  F-02 request history read from Fabric (08b-f02-request-history.txt): 22 PASS, 0 FAIL
+PASS  Acceptance scenario S0..S15 with its invariants (08c-a-to-z-acceptance.txt): 23:48:34.736 GF A–Z: 111 PASS, 0 FAIL {
