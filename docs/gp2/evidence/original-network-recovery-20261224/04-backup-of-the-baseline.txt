@@ -1,0 +1,17 @@
+# Synchronized backup of the restored baseline, before the upgrade
+# 2026-12-24T23:40:41Z, recover.sh 7338fc6
+PASS  both peers and PostgreSQL are at the same block: 68/68/68
+PASS  archives and dumps can be read back: readable
+Backup 1-restored-baseline at height 68 (kept in ~/wethaq-recovered/backups; it holds private keys):
+924c73356767d6dd37e57c73979756496e321240fbeea6d963b56b6e9813a40c  compose_orderer.example.com.tgz
+054f46558728226e5c2fe511f296ba80190ae5ac15cc60b6a139b63797391fb0  compose_peer0.org1.example.com.tgz
+a146ce5de3805fd648015ddf923ea1333be945becb351813551c6260309a9fc8  compose_peer0.org2.example.com.tgz
+8c93b0d1b9b5859ef666b82b89fea978d61c777d1bb38d1f12164183f9a197d5  materials-PRIVATE.tgz
+915d782dc3432cea50959ff18640a8ddd04bb375036005df3727166a4810c490  baseline-db.dump
+93b313a1ea9f8df7391e2d54acfbdb920051eebb26e06c8ccf623297f89ccde4  wethaq-db.dump
+477ac4e9beb1cdc94155266a9a42632c7ce6d65f040b5f2091d869f4cef88a21  ABOUT.txt
+PASS  peer0.org1 channel height: 68
+PASS  peer0.org1 last block hash: 4c0282ea67f8812b43770355ba78b4de3a37b8fe7ccea84470d593cf6b22fe4b
+PASS  peer0.org2 channel height: 68
+PASS  peer0.org2 last block hash: 4c0282ea67f8812b43770355ba78b4de3a37b8fe7ccea84470d593cf6b22fe4b
+RESULT: PASS

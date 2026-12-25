@@ -1,0 +1,149 @@
+# F-02 request history read from Fabric
+# 2026-12-25T00:33:18Z, application b7d1fb6d2b7847fa8e5b44086838ae231ffdabb2, on the evaluation clone of the recovered network
+{
+ "requestId": "RQ-2026-000010",
+ "needId": "PN-2026-000008",
+ "shipmentId": "SH-2026-000003",
+ "failures": 0,
+ "report": [
+  {
+   "check": "the API reports it is connected to Fabric",
+   "ok": true,
+   "detail": "fabric"
+  },
+  {
+   "check": "opening stock registered on Fabric",
+   "ok": true,
+   "detail": 201
+  },
+  {
+   "check": "request approved on Fabric",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "check": "a shipment carries part of the request",
+   "ok": true,
+   "detail": {
+    "reserved": 1
+   }
+  },
+  {
+   "check": "a shortfall need was raised",
+   "ok": true
+  },
+  {
+   "check": "close-as-covered while uncovered: a business rejection recorded on Fabric",
+   "ok": true,
+   "detail": "NOT_COVERED"
+  },
+  {
+   "check": "a too-short note: refused by the API before submission",
+   "ok": true,
+   "detail": 422
+  },
+  {
+   "check": "history answers 200",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "check": "source is fabric and the note names Hyperledger Fabric",
+   "ok": true,
+   "detail": {
+    "source": "fabric",
+    "note": "Read from Hyperledger Fabric (key history from the peer's history database)."
+   }
+  },
+  {
+   "check": "linked shipment and need found from the ledger",
+   "ok": true,
+   "detail": {
+    "shipments": [
+     "SH-2026-000003"
+    ],
+    "needs": [
+     "PN-2026-000008"
+    ]
+   }
+  },
+  {
+   "check": "key history covers req, shp and pn",
+   "ok": true,
+   "detail": [
+    "pn~PN-2026-000008",
+    "req~RQ-2026-000010",
+    "shp~SH-2026-000003"
+   ]
+  },
+  {
+   "check": "req versions are SubmitRequest, ApproveRequest, DispatchShipment in order",
+   "ok": true,
+   "detail": [
+    "SubmitRequest",
+    "ApproveRequest",
+    "DispatchShipment"
+   ]
+  },
+  {
+   "check": "exactly the ledger-recorded rejection is listed (not the API-level one)",
+   "ok": true,
+   "detail": [
+    {
+     "fn": "RejectPurchase",
+     "rule": "NotCovered"
+    }
+   ]
+  },
+  {
+   "check": "committed operations include the key functions",
+   "ok": true,
+   "detail": [
+    "SubmitRequest",
+    "ApproveRequest",
+    "DispatchShipment",
+    "DecidePurchaseNeed",
+    "RejectPurchase"
+   ]
+  },
+  {
+   "check": "versions ordered by time, txId, object",
+   "ok": true
+  },
+  {
+   "check": "pages of 1 walk keyVersions exactly once each",
+   "ok": true,
+   "detail": {
+    "pages": 6
+   }
+  },
+  {
+   "check": "pages of 1 walk operations exactly once each",
+   "ok": true,
+   "detail": {
+    "pages": 5
+   }
+  },
+  {
+   "check": "a changed cursor is refused",
+   "ok": true
+  },
+  {
+   "check": "Warehouse is refused (403)",
+   "ok": true
+  },
+  {
+   "check": "Procurement is refused (403)",
+   "ok": true
+  },
+  {
+   "check": "Management may read it (200)",
+   "ok": true
+  },
+  {
+   "check": "an unknown request is 404 from the ledger",
+   "ok": true
+  }
+ ]
+}
+exit=0

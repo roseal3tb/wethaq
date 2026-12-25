@@ -1,0 +1,5 @@
+# Read after write, 100 consecutive ledger writes
+# 2026-12-25T00:36:23Z, application b7d1fb6d2b7847fa8e5b44086838ae231ffdabb2, on the evaluation clone of the recovered network
+PASS 100 ledger writes: once the operation is applied, the first read shows the written value {"failed":0,"staleReads":0,"p50ms":572,"maxMs":650}
+read-after-write: 1 PASS, 0 FAIL
+exit=0

@@ -1,0 +1,101 @@
+# Upgrade of the restored environment to b7d1fb6d2b7847fa8e5b44086838ae231ffdabb2
+# 2026-12-24T23:41:11Z, recover.sh 7338fc6
+--- before
+PASS  operations without a final result: 0
+PASS  results not applied to the read model: 0
+PASS  operations to reconcile: 0
+--- database
+## migrations
+Applied: 018_need_attribution.sql, 019_forecast_run_owner.sql, 020_manual_estimates.sql
+PASS  migrations, exit code: 0
+--- chaincode 1.2, sequence 2
+INFO  package wethaq_1.2:498e7b904d93df96c9d6f5d854a4e8d56660917b63b8788f002a8c331bfe9739
+PASS  installed on peer0.org1: 1
+PASS  installed on peer0.org2: 1
+INFO  readiness {"approvals":{"Org1MSP":true,"Org2MSP":true,"Org3MSP":false,"Org4MSP":false}}
+PASS  approved by the Org1 and Org2 admins: 1
+PASS  committed version and sequence: 1.2 2
+PASS  endorsement policy is the original one (AND('Org1MSP.peer','Org2MSP.peer')): CiwSDBIKCAISAggAEgIIARoNEgsKB09yZzFNU1AQAxoNEgsKB09yZzJNU1AQAw==
+--- accounts (F-01: portal-only demonstration accounts lose the original screens' role)
+## GP2 demonstration account isolation
+Mode: apply
+  USR-UNITA   unita@wethaq.demo          change              GP1 role Approver (ROLE-APPROVER), GP2 roles Receiver+Requester, session 6 -> GP2 Portal, session 7
+  USR-AUD-1   auditor1@wethaq.demo       change              GP1 role Approver (ROLE-APPROVER), GP2 roles Auditor, session 4 -> GP2 Portal, session 5
+  USR-MGT-2   management2@wethaq.demo    change              GP1 role Approver (ROLE-APPROVER), GP2 roles Management, session 4 -> GP2 Portal, session 5
+  USR-PROC-1  procurement@wethaq.demo    change              GP1 role Approver (ROLE-APPROVER), GP2 roles Procurement, session 4 -> GP2 Portal, session 5
+  USR-SUP-1   supplier1@wethaq.demo      change              GP1 role Approver (ROLE-APPROVER), GP2 roles Supplier, session 5 -> GP2 Portal, session 6
+  USR-SUP-2   supplier2@wethaq.demo      change              GP1 role Approver (ROLE-APPROVER), GP2 roles Supplier, session 5 -> GP2 Portal, session 6
+  USR-RCV-DS  receiver.ds@wethaq.demo    change              GP1 role Approver (ROLE-APPROVER), GP2 roles Receiver, session 5 -> GP2 Portal, session 6
+  USR-RCV-DC  receiver.dc@wethaq.demo    change              GP1 role Approver (ROLE-APPROVER), GP2 roles Receiver, session 5 -> GP2 Portal, session 6
+  USR-CAR-1   carrier1@wethaq.demo       change              GP1 role Approver (ROLE-APPROVER), GP2 roles Delivery, session 5 -> GP2 Portal, session 6
+  USR-CAR-2   carrier2@wethaq.demo       change              GP1 role Approver (ROLE-APPROVER), GP2 roles Delivery, session 5 -> GP2 Portal, session 6
+Changed: 10 account(s). Verification: 10/10 ok.
+Rollback SQL written to /work/out/isolation-rollback.sql
+PASS  GP2 demonstration account isolation, exit code: 0
+--- after
+PASS  the projector reached the last block: yes
+PASS  height: the original blocks plus two approvals and one commit: 71
+PASS  both peers have the same last block: 0f7dcb276c2fce0bcae62ea53b6dd3e0387758f3f01f7c658d862122925403d8
+PASS  peer0.org1: blocks 0-67 are byte for byte those of the original backup: bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+PASS  peer0.org2: blocks 0-67 are byte for byte those of the original backup: bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+PASS  open needs raised before the upgrade are unchanged (1): PN-2026-000004|RQ-2026-000006|Partially Ordered|USR-010|USR-MGT-2|3|2
+## every original database row is preserved
+table                      original  same  changed  missing  new
+alert_evaluations                 0     0        0        0    6
+alerts                           18    18        0        0    0
+app_settings                      9     9        0        0    0
+audit_log                        40    40        0        0   10
+carriers                          2     2        0        0    0
+discrepancies                     1     1        0        0    0
+event_checkpoints                 1     0        1        0    0
+fifo_waits                        1     1        0        0    0
+forecast_runs                     0     0        0        0    1
+gp2_content                      14    14        0        0    0
+gp2_events                      102   102        0        0    0
+gp2_shipments                     2     2        0        0    0
+gp2_stock                         6     6        0        0    0
+holds                            10    10        0        0    0
+inventory                       180   180        0        0    0
+ledger_operations               125   125        0        0    0
+ledger_records                  131   131        0        0    0
+ledger_state                    139   139        0        0    0
+locations                         3     3        0        0    0
+operation_attempts               34    34        0        0    0
+operations                       34    34        0        0    0
+organizations                     8     8        0        0    0
+parts                            89    89        0        0    0
+permission_changes                0     0        0        0   10
+policies                          6     6        0        0    0
+processed_events                174   174        0        0    3
+purchase_needs                    1     1        0        0    0
+purchase_order_needs              1     1        0        0    0
+purchase_orders                   1     1        0        0    0
+quota_usage                       3     3        0        0    0
+reason_codes                      4     4        0        0    0
+receipts                          1     1        0        0    0
+revoked_tokens                    3     3        0        0    0
+roles                             7     7        0        0    0
+schema_migrations                17    17        0        0    3
+serial_movements                  4     4        0        0    0
+serial_numbers                    6     6        0        0    0
+serials                           6     6        0        0    0
+shipment_events                 120   120        0        0    0
+shipments                        48    48        0        0    0
+suppliers                         2     2        0        0    0
+supply_request_events             6     6        0        0    0
+supply_requests                   9     9        0        0    0
+unit_authorizations               5     5        0        0    0
+user_roles                       19    19        0        0    0
+users                            20    10       10        0    0
+53 tables: 1412 original rows, 1401 identical, 11 changed, 0 missing; 33 new rows; 0 table(s) with an unexpected difference
+PASS  every original database row is preserved, exit code: 0
+## approved release: rebuild of ledger_state from every block (0 differences)
+Rebuilt blocks 0..70 (71 blocks): 139 keys, 0 differences, 0 typed-table differences
+PASS  approved release: rebuild of ledger_state from every block (0 differences), exit code: 0
+## approved release: invariants after every block (0 violations)
+Checked blocks 0..70 (71 blocks, 269 record checks): 0 violations
+PASS  approved release: invariants after every block (0 violations), exit code: 0
+PASS  confirmed shipments in PostgreSQL: 48
+PASS  shipments whose state on peer0.org1 equals PostgreSQL: 48
+PASS  shipments whose state on peer0.org2 equals PostgreSQL: 48
+RESULT: PASS

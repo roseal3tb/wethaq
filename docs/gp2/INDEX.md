@@ -7,8 +7,9 @@ After PR 4 is merged and its checks and the Fabric validation pass, record the e
 tree as a new freeze; do not change code during E-04/E-06. See [PR 4 final validation](handover/PR4_FINAL_VALIDATION.md).
 
 **Current version (24 Dec 2026):** `main` `5b8ba41`, tree `44cae0c`; its code equals `56aa927`, validated on a disposable Fabric network
-(PR #60). Use this code for E-04 and E-06 and do not change it during them. The original team network exists only as backups:
-[recovery plan](handover/FABRIC_RECOVERY_PLAN.md) §9.
+(PR #60). Use this code for E-04 and E-06 and do not change it during them. `main` is now `b7d1fb6` (PR #61, documents only). The original
+team network was deleted from the laptop on 24 Dec, then recovered from its 23 Dec backup and upgraded on 25 Dec:
+[recovery plan](handover/FABRIC_RECOVERY_PLAN.md) §10, [kit](../../fabric/recovered/README.md), [evidence](evidence/original-network-recovery-20261224/).
 
 Status (16 Dec 2026): GF open. G1 open on the five-steps condition until E-04 results. NFR-03 not fully met (known
 limit). D-01 an open research question. No claim of full WCAG 2.2 AA conformance. Results below are "run, awaiting

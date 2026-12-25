@@ -24,8 +24,9 @@ Throughout: `cd wethaq-api` for API commands; `$DB` is the team database URL kep
 | 15 | Final team and supervisor acceptance | Supervisor |
 
 **Status on 24 Dec 2026.** Steps 1 and 2 are done (`main` is `5b8ba41`). Steps 3 to 9 were written for the original team network, which
-was replaced that day and exists only as backups. Before them: copy `~/wethaq-backups-2026-12-23/` to a second place, then decide on
-recovery (`FABRIC_RECOVERY_PLAN.md` §9). Do not run them on the laptop's current network as if it were the original. Steps 10 to 15 do not
+was deleted from the laptop that day. **They are done, in another way:** on 25 Dec `fabric/recovered/recover.sh` restored the original from copies of
+its backups and upgraded it beside the laptop's current network (`FABRIC_RECOVERY_PLAN.md` §10). Copy `~/wethaq-backups-2026-12-23/` and
+`~/wethaq-fresh/` (the matching keys) to a second place. Do not run steps 3 to 9 on the laptop's current network as if it were the original. Steps 10 to 15 do not
 depend on this.
 
 ---

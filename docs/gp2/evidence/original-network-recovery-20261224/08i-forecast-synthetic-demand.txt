@@ -1,0 +1,22 @@
+# Forecast from 12 months of synthetic demand (loaded on the clone only)
+# 2026-12-25T00:54:57Z, application b7d1fb6d2b7847fa8e5b44086838ae231ffdabb2, on the evaluation clone of the recovered network
+ SP-007  |     12 | 2026-01 | 2026-12 |       140
+ SP-013  |     12 | 2026-01 | 2026-12 |       340
+(5 rows)
+
+PASS a manual run is queued {"runId":"FR-2026-000003"}
+PASS the forecast service computed it {"state":"succeeded","dataCutoff":"2026-12","parts":18,"regimes":{"warm_up":8,"cold_start":5,"established":5},"error":null}
+PASS the stored values match the run hash {"sha256":"086a0d7196104d79969a0ae8a6db3bd6d22c334c7c94046c4eec23f01f93359b"}
+PASS item-level forecasts from the synthetic history {"partsInScope":18,"withForecast":18,"withoutHistory":0}
+     P-1042 SBA+group warm_up, 1 month(s) of history: 2027-01 0.3667 [0-2.9099]; 2027-02 0.3667 [0-2.9099]; 2027-03 0.3667 [0-2.9099]
+     P-2101 SBA+group warm_up, 1 month(s) of history: 2027-01 16.1667 [0-43.3366]; 2027-02 16.1667 [0-43.3366]; 2027-03 16.1667 [0-43.3366]
+     P-2102 group_mean cold_start, 0 month(s) of history: 2027-01 16.2361 [0-35.2625]; 2027-02 16.2361 [0-35.2625]; 2027-03 16.2361 [0-35.2625]
+     SP-002 SES established, 12 month(s) of history: 2027-01 35.4422 [28.6929-42.1915]; 2027-02 35.4422 [28.6929-42.1915]; 2027-03 35.4422 [28.6929-42.1915]
+     SP-003 SES established, 12 month(s) of history: 2027-01 16.4837 [12.8603-20.1071]; 2027-02 16.4837 [12.8603-20.1071]; 2027-03 16.4837 [12.8603-20.1071]
+     SP-004 SES established, 12 month(s) of history: 2027-01 23.9346 [18.389-29.4802]; 2027-02 23.9346 [18.389-29.4802]; 2027-03 23.9346 [18.389-29.4802]
+     SP-007 SES established, 12 month(s) of history: 2027-01 11.5832 [8.8693-14.2972]; 2027-02 11.5832 [8.8693-14.2972]; 2027-03 11.5832 [8.8693-14.2972]
+     SP-009 SBA+group warm_up, 1 month(s) of history: 2027-01 23.6507 [15.6344-31.667]; 2027-02 23.6507 [15.6344-31.667]; 2027-03 23.6507 [15.6344-31.667]
+     demand rows used: 312 approved on the ledger, 60 synthetic (loaded only for this check)
+PASS forecasting wrote nothing to the ledger
+forecast: 5 PASS, 0 FAIL
+exit=0

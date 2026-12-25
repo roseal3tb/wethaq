@@ -61,7 +61,7 @@ p95 ≤ 500 ms. Every measured operation committed; none was refused or failed [
 Times in ms. Each same-key workload needed 550 attempts for 100 operations: 450 MVCC conflicts (82%), one valid write per block. No
 stock was allocated twice. GP1 (`npm run nfr`): 31/31, slowest average write 542 ms, 10/10 workflows, 20/20 concurrent [08]. The
 cause and the 100 ms BatchTimeout experiment are in `FINAL_AUDIT_REGISTER.md` §4 and §12. **Pending:** the team and supervisor
-decide between accepting the limit and changing BatchTimeout, which must then be measured on the team network.
+decide between accepting the limit and changing BatchTimeout, which must then be measured on the recovered team network.
 
 ## 4. Forecasting in Fabric mode
 
@@ -82,7 +82,8 @@ refusals were timed.
 ## 6. Remaining limitations
 
 - The disposable network is one host with fresh certificates and an empty start. It is not the team's original network.
-- **The original team network is no longer running; it exists only as backups.** See section 9.
+- **The original team network was deleted from the laptop on 24 Dec, but its ledger was not permanently lost.** It was recovered from the
+  23 Dec backups and upgraded on 25 Dec. See section 9.
 - The laptop's output indicates that its PostgreSQL was reset while its ledger was kept: the demonstration shipments are on the ledger
   but not in its GP1 tables. This fix lets new work continue; it does not bring those rows back. A PostgreSQL backup from before the
   reset, if there is one, would.
@@ -111,4 +112,8 @@ ledger. **Never run `./fabric/up.sh --recreate` against the team network.**
 | Original team network (67 blocks, chaincode before F-03) and its database | **deleted from the laptop by that command**, which removed its three ledger volumes; `seed --reset` then cleared its PostgreSQL. Both came before the rule against recreating it | nothing from Phase 2 |
 
 Evidence: `docs/gp2/evidence/phase2-laptop-20261224/9-network-recreation.txt`. The original survives only in
-`~/wethaq-backups-2026-12-23/` on the laptop. Its recovery, upgrade and NFR-03 measurement remain pending: `FABRIC_RECOVERY_PLAN.md` §9.
+`~/wethaq-backups-2026-12-23/` (ledgers and database) and `~/wethaq-fresh/` (the matching certificates and keys) on the laptop.
+
+**Update, 25 Dec.** The original network was recovered from those copies on the laptop, beside the network now there, and upgraded to `b7d1fb6`:
+blocks 0–67 byte for byte, no original database row missing, chaincode sequence 2 with the same endorsement policy. The certificate mismatch is
+explained. NFR-03 was measured on a temporary clone of it and stays partially met. Results and limits: `FABRIC_RECOVERY_PLAN.md` §10.

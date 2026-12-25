@@ -1,0 +1,106 @@
+# The A-to-Z workflow, F-02, F-03 and a forecast on the recovered environment itself
+# 2026-12-25T00:55:23Z, recover.sh 7338fc6
+These operations are permanent records on the recovered ledger, labelled as acceptance checks in their reasons.
+## A-to-Z workflow (S0..S16)
+=== WETHAQ A-to-Z (fabric ledger mode) — 2026-12-25T00:55:28.906Z ===
+BASE=http://api:4000 PART=SP-004 UNIT=LOC-DS WH=LOC-CW SUPPLIER=SUP-1 CARRIER=CAR-1 QTY=2
+
+[PASS] S0 logged in: management, procurement, warehouse, unit, supplier, receiver, delivery
+
+[PASS] S1 Configure warehouse (SetConfig) -> HTTP 200 (ledger:committed)
+       {"key":"warehouse_id"}
+[PASS] S2 Authorize item policy (CC-01 SetPolicy) -> HTTP 200 (ledger:committed)
+       {"partId":"SP-004","unitId":"LOC-DS"}
+
+--- Phase 1: pre-stock the warehouse (procurement cycle) ---
+
+[PASS] S3 Warehouse raises manual purchase need (RaisePurchaseNeed) -> HTTP 201 (ledger:committed)
+       {"qty":2,"needId":"PN-2026-000005","status":"Raised"}
+[PASS] S4 Management approves need PN-2026-000005 (DecidePurchaseNeed) -> HTTP 200 (ledger:committed)
+       {"needId":"PN-2026-000005","status":"Approved"}
+[PASS] S5 Procurement issues PO (IssuePurchaseOrder) -> HTTP 201 (ledger:committed)
+       {"poId":"PO-2026-000002","needs":[{"needId":"PN-2026-000005","status":"Ordered","unordered":0}],"status":"Issued","onOrder":2,"ordered":2}
+[PASS] S6 Supplier accepts PO-2026-000002 (RespondToPurchaseOrder) -> HTTP 200 (ledger:committed)
+       {"poId":"PO-2026-000002","status":"Accepted"}
+[PASS] S7 Supplier ships PO-2026-000002 (ShipPurchaseOrder) -> HTTP 201 (ledger:committed)
+       {"poId":"PO-2026-000002","status":"Shipped","unshipped":0,"shipmentId":"SH-2026-000003"}
+[PASS] S8 Warehouse receives SH-2026-000003 (ReceiveSupply) -> HTTP 201 (ledger:committed)
+       {"poId":"PO-2026-000002","total":2,"damaged":0,"pending":false,"accepted":2,"mismatch":0,"poStatus":"Closed","shortage":0,"shipmentId":"SH-2026-000003","allocations":[],"discrepancyIds":[],"shipmentStatus":"Received","allocationPending":fal
+
+--- Phase 2: unit request -> fulfilment -> delivery ---
+
+[PASS] S9 Unit submits supply request (SubmitRequest) -> HTTP 201 (ledger:committed)
+       {"status":"Submitted","requestId":"RQ-2026-000007","warehouseId":"LOC-CW"}
+[PASS] S10 Management approves RQ-2026-000007 (ApproveRequest) -> HTTP 200 (ledger:committed)
+       {"status":"Reserved","reserved":2,"requestId":"RQ-2026-000007","approvalSeq":1,"unallocated":0,"allocationPending":false}
+       reserved=2 (fulfilled from on-hand stock)
+[PASS] S11 Warehouse dispatches RQ-2026-000007 (DispatchShipment) -> HTTP 201 (ledger:committed)
+       {"qty":2,"status":"Assigned","reserved":0,"inTransit":2,"requestId":"RQ-2026-000007","shipmentId":"SH-2026-000004","requestStatus":"In Delivery"}
+[PASS] S12 Carrier accepts SH-2026-000004 (RespondToAssignment) -> HTTP 200 (ledger:committed)
+       {"status":"Assigned","accepted":true,"shipmentId":"SH-2026-000004"}
+[PASS] S13 Carrier records transport: PickedUp (RecordTransport) -> HTTP 200 (ledger:committed)
+       {"event":"PickedUp","effect":true,"status":"Picked Up","shipmentId":"SH-2026-000004"}
+[PASS] S14 Carrier records transport: InTransit (RecordTransport) -> HTTP 200 (ledger:committed)
+       {"event":"InTransit","effect":true,"status":"In Transit","shipmentId":"SH-2026-000004"}
+[PASS] S15 Carrier records transport: Delivered (RecordTransport) -> HTTP 200 (ledger:committed)
+       {"event":"Delivered","effect":true,"status":"Delivered","shipmentId":"SH-2026-000004"}
+[PASS] S16 Unit receiver confirms SH-2026-000004 (ConfirmReceipt) -> HTTP 201 (ledger:committed)
+       {"total":2,"damaged":0,"accepted":2,"awaiting":0,"mismatch":0,"shortage":0,"requestId":"RQ-2026-000007","quantities":{"settled":0,"disputed":0,"received":2,"reserved":0,"cancelled":0,"inTransit":0,"unallocated":0},"shipmentId":"SH-2026-0000
+
+=== A-to-Z COMPLETE (fabric ledger mode) ===
+pre-stock: need=PN-2026-000005 po=PO-2026-000002 inbound=SH-2026-000003
+fulfilment: request=RQ-2026-000007 outbound=SH-2026-000004 receiptStatus=Received
+steps PASS: 16/16
+PASS  A-to-Z workflow (S0..S16), exit code: 0
+## F-02: histories of the original requests, read from Fabric
+5 original GP2 requests in the backup; its last processed event is of 2026-12-16T22:51:59.780Z
+PASS the backup holds original requests
+PASS RQ-2026-000002 (Reserved): full history from Fabric, all of it older than the backup {"versions":2,"operations":2,"first":"2026-12-16T22:51:44.640Z"}
+PASS RQ-2026-000003 (Submitted): full history from Fabric, all of it older than the backup {"versions":1,"operations":1,"first":"2026-12-16T22:51:46.033Z"}
+PASS RQ-2026-000004 (In Delivery): full history from Fabric, all of it older than the backup {"versions":8,"operations":7,"first":"2026-12-16T22:51:46.712Z"}
+PASS RQ-2026-000005 (In Delivery): full history from Fabric, all of it older than the backup {"versions":10,"operations":8,"first":"2026-12-16T22:51:51.566Z"}
+PASS RQ-2026-000006 (Awaiting Procurement): full history from Fabric, all of it older than the backup {"versions":5,"operations":3,"first":"2026-12-16T22:51:57.162Z"}
+26 key versions and 21 operations read from the ledger for the original requests
+original-history: 6 PASS, 0 FAIL
+PASS  F-02: histories of the original requests, read from Fabric, exit code: 0
+## F-03: automatic need, decision and order
+PASS policy LOC-DS/SP-022 {"http":200,"state":"committed"}
+PASS the unit submits a request {"http":201,"state":"committed"}
+PASS management approves RQ-2026-000008; there is no stock, so the shortfall raises a need {"http":200,"state":"committed"}
+PASS PN-2026-000007: raised by the system, triggered by the approving manager {"raisedBy":"System","triggeredBy":"Director F. Mutairi"}
+PASS the same manager decides PN-2026-000007 (allowed: the system raised it) {"http":200,"state":"committed"}
+PASS the manager who decided it cannot order it {"http":403,"state":"refused"}
+PASS Procurement, another person, issues the order {"http":201,"state":"committed"}
+PASS PN-2026-000007 is Ordered by PO-2026-000003
+f03: 8 PASS, 0 FAIL
+PASS  F-03: automatic need, decision and order, exit code: 0
+## read after write
+PASS 10 ledger writes: once the operation is applied, the first read shows the written value {"failed":0,"staleReads":0,"p50ms":580,"maxMs":587}
+read-after-write: 1 PASS, 0 FAIL
+PASS  read after write, exit code: 0
+## forecast run
+PASS a manual run is queued {"runId":"FR-2026-000002"}
+PASS the forecast service computed it {"state":"succeeded","dataCutoff":"2026-12","parts":9,"regimes":{"warm_up":5,"cold_start":4},"error":null}
+PASS the stored values match the run hash {"sha256":"26daaf7fd5d3fcc3282aa8a423f45d98090339b9475d33b5143977e2c81d8a44"}
+PASS forecast view {"partsInScope":9,"withForecast":9,"withoutHistory":0}
+     SP-004 SES+group warm_up, 1 month(s) of history: 2027-01 2 [0-4.3264]; 2027-02 2 [0-4.3264]; 2027-03 2 [0-4.3264]
+     SP-022 SES warm_up, 1 month(s) of history: 2027-01 2 [0-4.3264]; 2027-02 2 [0-4.3264]; 2027-03 2 [0-4.3264]
+     SP-024 group_mean cold_start, 0 month(s) of history: 2027-01 5 [1.3217-8.6783]; 2027-02 5 [1.3217-8.6783]; 2027-03 5 [1.3217-8.6783]
+     UX90-A group_mean cold_start, 0 month(s) of history: 2027-01 2 [2-2]; 2027-02 2 [2-2]; 2027-03 2 [2-2]
+     UX90-B group_mean cold_start, 0 month(s) of history: 2027-01 5 [1.3217-8.6783]; 2027-02 5 [1.3217-8.6783]; 2027-03 5 [1.3217-8.6783]
+     UX90-S group_mean cold_start, 0 month(s) of history: 2027-01 3 [0.1508-5.8492]; 2027-02 3 [0.1508-5.8492]; 2027-03 3 [0.1508-5.8492]
+     UX91-A SES+group warm_up, 1 month(s) of history: 2027-01 2 [0-4.3264]; 2027-02 2 [0-4.3264]; 2027-03 2 [0-4.3264]
+     UX91-B SES warm_up, 1 month(s) of history: 2027-01 5 [1.3217-8.6783]; 2027-02 5 [1.3217-8.6783]; 2027-03 5 [1.3217-8.6783]
+     demand rows used: 7 approved on the ledger, 0 synthetic (loaded only for this check)
+PASS forecasting wrote nothing to the ledger
+forecast: 5 PASS, 0 FAIL
+PASS  forecast run, exit code: 0
+PASS  the projector reached the last block: yes
+## rebuild of ledger_state from every block (0 differences)
+Rebuilt blocks 0..101 (102 blocks): 256 keys, 0 differences, 0 typed-table differences
+PASS  rebuild of ledger_state from every block (0 differences), exit code: 0
+## invariants after every block (0 violations)
+Checked blocks 0..101 (102 blocks, 953 record checks): 0 violations
+PASS  invariants after every block (0 violations), exit code: 0
+INFO  height 71 before, 102 after
+RESULT: PASS
