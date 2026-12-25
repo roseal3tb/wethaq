@@ -400,9 +400,15 @@ LevelDB with history, D3 endorsement) with the chaincode built from `main` after
 (`docs/gp2/evidence/postmerge-2026-12-23/nfr03/az-100ms.log`). An earlier run on the same day failed two checks
 because the script still expected the pre-F-03 rule (a second manager approving a system need); the script was
 updated to accept the DBC-33 outcome, and that failed run is kept as evidence. On 24 December the scenario passed again,
-**111 PASS, 0 FAIL**, on a new disposable network with the final code (`docs/gp2/evidence/phase2-d3-20261224/`). None of these runs
-used the team's original network. That network was deleted from its host on 24 December; its state of 23 December is recoverable
-from backups (§8.2).
+**111 PASS, 0 FAIL**, on a new disposable network with the final code (`docs/gp2/evidence/phase2-d3-20261224/`). 
+
+**The team's original network.** It was deleted from its host on 24 December and recovered on 25 December from its backup of 23 December,
+beside the network then running there. Before any change, both peers reported height 68 and the recorded last-block hash, blocks 0–67 were
+byte for byte those of the backup, and the database agreed with the ledger (139 state records, 48 shipments, 0 differences). It was then
+upgraded to the final code with migrations 018–020 and chaincode sequence 2 under the same endorsement policy. None of its 1,412 original
+database rows is missing. On the upgraded network the A–Z workflow passed 16 of 16, F-02 6 of 6 on the original requests, F-03 8 of 8 and the
+portals 21 of 21. The full acceptance scenario (111 of 111) and the load tests ran on a temporary clone of it, so that their records do not
+fill the original ledger (`docs/gp2/evidence/original-network-recovery-20261224/`).
 
 ### 7.4 Performance (NFR-03)
 **Target.** Write latency (from the request until the operation is committed on the ledger and applied to the
@@ -416,6 +422,11 @@ stock key (ApproveRequest, DispatchShipment, ConfirmReceipt, ReceiveSupply): p95
 **Re-run on the final code (24 December 2026, disposable D3 network, BatchTimeout 500 ms, 100 committed operations per workload, none
 failed).** Sequential writes: p95 578–597 ms. Ten concurrent SubmitRequest: p95 244 ms. Ten concurrent writes on one stock key: p95
 5.19–5.26 s. Reads p95 ≤ 14 ms. The historical picture is unchanged.
+
+**On a clone of the recovered team network (25 December 2026, the team's laptop on battery, BatchTimeout 500 ms, 100 committed operations per
+workload, none failed).** Sequential writes: p95 593–641 ms, met. Reads p95 ≤ 16 ms, met. Ten concurrent SubmitRequest: p95 380 ms, met. Ten
+concurrent writes on one stock key: ApproveRequest 5,640 ms, DispatchShipment 5,437 ms, ConfirmReceipt 5,457 ms, ReceiveSupply 5,648 ms,
+**not met**. NFR-03 therefore remains partially met.
 
 **Cause.** In the ReceiveSupply run, 100 operations needed 550 attempts, of which 450 failed the MVCC check, and the 100
 valid writes landed in 100 different blocks. Every write that changes a part's stock reads and writes the same key;
@@ -453,7 +464,7 @@ batch timeout creates more, smaller blocks (here one per write) and more orderer
 higher load or on slower disks the margin below 2 s may disappear. Changing the team network's channel configuration
 is a deployment decision that needs approval and a re-measurement on that network (runbook step 9). Until then NFR-03
 is **partially met**, against the unchanged target: concurrent writes on one key meet it on a disposable network at BatchTimeout 100 ms
-and do not at the 500 ms the project uses. **[PENDING]** Approval of a configuration change and re-measurement on the team network.
+and do not at the 500 ms the project uses. **[PENDING]** Approval of a configuration change and re-measurement with it on the recovered team network.
 
 ### 7.5 Blockchain versus a centralized baseline (E-08)
 Baseline C runs the same API and the same rules with the ledger kept as tables in the same PostgreSQL database
@@ -536,10 +547,10 @@ never reorder, and the deployed method trades accuracy for coverage.
 - **Employee attribution.** Employees do not sign transactions; the gateway's `actorId` is trusted for separation of
   duties within a role.
 - **Performance.** Measured on one host with synthetic load; NFR-03 under concurrency depends on the batch timeout and
-  has not been re-measured on the team's original network.
+  was re-measured at 500 ms on a clone of the recovered team network, with the same result; 100 ms has not been measured there.
 - **Original network.** The running copy of the team's original ledger (blocks 0–67, height 68) was deleted from its host on 24 December
-  2026 when the network was recreated. The ledger was not permanently lost: its backups of 23 December, 05:26 Riyadh time, are complete, and
-  an isolated rehearsal on copies of them passed 18 of 18 checks. A transaction written after that backup and before the deletion would not
+  2026 when the network was recreated. The ledger was not permanently lost: it was recovered from its backup of 23 December, 05:26 Riyadh
+  time, and upgraded (§7.3). A transaction written after that backup and before the deletion would not
   be in the recovered state; nothing indicates that there was one, but the files alone cannot rule it out.
 - **Data.** RAF is a proxy; policies, quotas and approval levels are synthetic and not validated by a domain expert. **[PENDING]**
 - **Forecast uncertainty.** Ranges are heuristic and uncalibrated; cold-start accuracy is not evaluated.

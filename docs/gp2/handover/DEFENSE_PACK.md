@@ -120,9 +120,10 @@ record, not on the team's configuration: each block can validate only one of the
 100 writes, one valid write per block), so the tenth waits ten block intervals, ≈ 5.5 s. We kept the single stock key
 because it is what makes reservation atomic. In a controlled experiment that changed only the orderer's batch timeout,
 100 ms brought the concurrent p95 to 1.7–1.9 s in four runs, with no double allocation. That is a measured result on a
-disposable single-host network; adopting it on the team network is a configuration decision we have documented, not
+disposable single-host network; adopting it on the recovered team network is a configuration decision we have documented, not
 taken, and it must be re-measured there. A re-run on 24 Dec 2026 with 100 committed operations per workload gave the same
-picture: sequential p95 578–597 ms, ten concurrent on one stock record 5.2–5.3 s, no operation lost.
+picture: sequential p95 578–597 ms, ten concurrent on one stock record 5.2–5.3 s, no operation lost. So did a clone of the
+recovered team network on 25 Dec: 593–641 ms and 5.4–5.6 s.
 بالعربي: المتتابع ناجح. المتزامن على نفس الصنف ما نجح بإعداد الفريق لأن كل بلوك يقبل عملية وحدة. جربنا تقصير مهلة
 البلوك إلى 100ms فنزل p95 تحت ثانيتين في أربع تجارب بدون أي حجز مزدوج. تطبيقه على شبكة الفريق قرار يحتاج موافقة وقياس.
 
@@ -156,8 +157,9 @@ not claim per-employee non-repudiation.
 **Q11. What did you test, and what is not tested?**
 EN: Automated: chaincode 179 tests including property tests, API suites per phase, frontend unit tests, browser E2E on
 three viewports, accessibility scans, database migration/restore, and Fabric runs on disposable networks (A–Z 111/111,
-integration 9/9, F-02 22/22, F-03 9/9, history 82/82). Not yet: usability with real volunteers, manual screen-reader checks, domain-expert validation, and the
-original team network, which is pending recovery and upgrade.
+integration 9/9, F-02 22/22, F-03 9/9, history 82/82). On 25 Dec the team's original network was recovered from its backup and upgraded; on it A–Z
+passed 16/16, F-02 6/6 and F-03 8/8, with every original block and database row preserved. Not yet: usability with real volunteers, manual
+screen-reader checks and domain-expert validation.
 
 **Q12. What did the supervisor ask and where is it?**
 EN: See FINAL_AUDIT_REGISTER §6: request origin and screens, A–Z story, status visibility, approval, stock and
@@ -176,8 +178,8 @@ explanation.
 
 Single-host Fabric; shared gateway identities; NFR-03 concurrent latency; RAF proxy data; heuristic forecast ranges;
 no human usability results yet; synthetic policies; three Could requirements deferred (FR-IN-08, FR-DL-11, FR-AU-02);
-the team's original network (blocks 0–67, chaincode before F-03) was deleted from its host on 24 Dec 2026. Its ledger was not
-permanently lost: the state of 23 Dec is recoverable from the backups (isolated rehearsal 18/18), and anything written after that backup is not. The final Fabric results (24 Dec) come from a disposable network.
+the team's original network was deleted from its host on 24 Dec 2026 and recovered from its backup on 25 Dec. The recovered
+state is that of 23 Dec, 05:26 Riyadh time (blocks 0–67); a transaction written after it, if there was one, is not in it. The final Fabric results (24 Dec) come from a disposable network.
 
 ## 6. Presentation draft (12–15 slides)
 

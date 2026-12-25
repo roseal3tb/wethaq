@@ -306,10 +306,25 @@ change. Pending the supervisor's confirmation.
 | PR #60 | Merged as `5b8ba41` (tree `44cae0c`, equal to its head `cc5edae`, CI 14/14). Code equals the validated `56aa927`. | Closed. | GitHub |
 
 ---
-## Recovery addendum (2026-12-24, evening) — original network
+## Recovery addendum (2026-12-24 to 25) — original network
 | Item | Finding | Status | Evidence |
 |---|---|---|---|
 | "The original ledger is lost" | **Corrected.** The running copy was deleted; blocks 0–67 and the matching database are complete in the 23 Dec backups. | [PROVEN — IE] isolated rehearsal on copies, 18 of 18 | `evidence/original-network-recovery-20261224/00-isolated-rehearsal.txt` |
 | Certificate mismatch (§15.1) | **Corrected.** Two network generations were compared with each other. The matching materials are in `~/wethaq-fresh`. | [PROVEN — IE] the restored peers and orderer start with them | same; `FABRIC_RECOVERY_PLAN.md` §10.1 |
 | Coverage of the backup | The recovered state is that of 23 Dec, 05:26 Riyadh time (height 68, projector at block 67). Transactions after it and before the deletion on 24 Dec, about 03:47, are not in it. Nothing indicates that there were any, but the files alone cannot rule it out. | [OPEN] limitation, cannot be closed from the files | `FABRIC_RECOVERY_PLAN.md` §10.2 |
-| Persistent recovery and upgrade | Scripted and tested end to end on a disposable network built with the original release (`e879e08`). | [OPEN] run on the team host | `fabric/recovered/README.md` |
+| Persistent recovery | Restored on the team host beside its current network: height 68 and the same last-block hash on both peers, blocks 0–67 byte for byte, Raft leader, five CAs with their original keys, projector at 67, 139 `ledger_state` rows, 48 shipments equal on both peers. | [PROVEN — IE] | files 01 to 04 |
+| Upgrade to `b7d1fb6` | Migrations 018–020, chaincode 1.2 at sequence 2, endorsement policy unchanged. 1,412 original rows: 0 missing, 11 changed as intended. Closes "team network not upgraded" (§13, §14, §15.1) for the recovered network. | [PROVEN — IE] | 05 |
+| Complete application | 14 services; dashboard, sign-in and portals 21 of 21. | [PROVEN — IE] over HTTP | 06 |
+| Acceptance on the recovered network | A–Z 16 of 16, F-02 on the original requests 6 of 6, F-03 8 of 8, read after write 10 of 10, forecast 5 of 5; after a full restart height 102, history unchanged. Its 31 blocks of labelled test records are permanent. | [PROVEN — IE]; not stakeholder acceptance | 09, 10 |
+| Load and full scenario, on a temporary clone (removed) | F-03 9 of 9, F-02 22 of 22, S0..S15 111 of 111, read after write 100 of 100, original workflow 31 of 31; 1,457 blocks replayed with 0 differences and 0 violations. | [PROVEN — IE] for a clone of the recovered network | 08, 08a to 08i |
+| NFR-03 on that clone | Sequential p95 593–641 ms and reads 8–16 ms: met. Ten concurrent: SubmitRequest 380 ms met; the four writes on one stock key 5,437–5,648 ms, **not met**; 0 failed operations. BatchTimeout 500 ms, target unchanged; on battery, beside the current network's containers. | **[OPEN]** partially met; decision with the team and supervisor | 08f to 08h |
+| Interruptions of the run | Docker stopped once and the laptop shut down once (cause not established). The run resumed; the interrupted evaluation was repeated from its start. Nine containers of the current network were started again as they were. | recorded | 02b (two files) |
+
+**Decisions proposed by the team on 25 Dec 2026 (rose).** **S12:** keep the current approvals. Management approves the need, Procurement approves
+the purchase and issues the order, and the supplier only executes it without changing quantities or terms; a second approval would repeat the
+first. [OPEN] the supervisor still has to confirm what the remark meant. **NFR-03:** try BatchTimeout 100 ms on the recovered network's clone, in
+repeated runs, with the 2,000 ms target, the endorsement policy and the double-allocation checks unchanged; adopt it only if the target is met
+consistently, otherwise NFR-03 stays partially met. [OPEN] the trial on the team host has not run yet. A rehearsal of it on a disposable network
+met the target in all 12 write groups (highest p95 1,553 ms); that is not evidence for the team host.
+
+Evidence files are in `evidence/original-network-recovery-20261224/`. Keys, certificates, dumps and ledger archives stay on the team host.
