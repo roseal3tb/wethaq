@@ -16,6 +16,8 @@
 #   ./recover.sh start | stop | status          the recovered environment, day to day
 #   ./recover.sh backup <name>                  a synchronized backup into ~/wethaq-recovered/backups
 #   ./recover.sh record-others "<reason>"        after Docker or the machine restarted the other containers: a new record of them
+#   ./recover.sh trial-batch-timeout 100ms 3    NFR-03 with another BatchTimeout, repeated, on a temporary clone
+#   ./recover.sh set-batch-timeout 100ms        that setting on the recovered network itself (backup first)
 #   ./recover.sh psql | peer <1|2> <args...>    database shell; peer CLI as an organization's admin
 #
 # It only reads the original folders and works on copies. It never runs up.sh, down.sh or restore.sh, and never touches a
@@ -330,27 +332,27 @@ cmd_backup2() { open_log 07-backup-after-the-upgrade "Synchronized backup of the
 
 # ---- 6. evaluation on a temporary clone ------------------------------------------------------------------------------------------
 clone_up() {
-  local from="$STATE/backups/2-upgraded"; use $MAIN; dc stop >/dev/null 2>&1    # nothing else of this project uses the machine while it is measured
+  local from="$STATE/backups/${CLONE_FROM:-2-upgraded}"; use $MAIN; dc stop >/dev/null 2>&1    # nothing else of this project uses the machine while it is measured
   use $EVAL; [ ! -e "$ENV_DIR" ] || die "the evaluation clone exists: remove it with recover.sh discard-clone"
-  (cd "$from" && sum -c SHA256SUMS >/dev/null) || die "backup 2 does not verify"
+  (cd "$from" && sum -c SHA256SUMS >/dev/null) || die "the backup does not verify"
   mkdir -p "$ENV_DIR/out"; tar xzf "$from/materials-PRIVATE.tgz" -C "$ENV_DIR"
   put ENV_DIR "$ENV_DIR"; put PROJECT "$EVAL"; put WEB_PORT "$(free_port 8280)"; put API_PORT "$(free_port 4200)"; put JWT_SECRET "$(openssl rand -hex 32)"
   load_volumes "$from"; start_fabric; restore_db "$from" wethaq-db.dump wethaq; restore_db "$from" baseline-db.dump baseline; start_all
 }
 clone_down() { use $EVAL; [ -f "$CONF" ] || return 0; dc --profile tools down -v --remove-orphans >/dev/null 2>&1; case "$ENV_DIR" in "$STATE"/eval) rm -rf "$ENV_DIR" ;; esac; use $MAIN; }
+summary() { if grep -q '"verdict": {' "$1"; then echo "targets met: $(sed -n '/"verdict": {/,$p' "$1" | grep -c ': true'), not met: $(sed -n '/"verdict": {/,$p' "$1" | grep ': false' | cut -d'"' -f2 | paste -sd';' - | sed 's/^$/none/')"
+  elif grep -q 'x10 concurrent' "$1"; then grep -E 'x10 concurrent.*[{] n:' "$1" | sed 's/^[0-9:.]* //' | paste -s -d';' -
+  elif grep -q '"ok": true' "$1"; then echo "$(grep -c '"ok": true' "$1") PASS, $(grep -c '"ok": false' "$1" || true) FAIL"; else grep -vE '^(exit=|#)' "$1" | grep -E 'PASS|FAIL|passed|target|differences|violations' | tail -1 | cut -c1-160; fi; }
+run_one() { # run_one <evidence name> <title> <command...>: its own file, one line in this log
+  local f="$EV/$1.txt" title="$2" code; shift 2; { echo "# $title"; echo "# $(now), application $(git -C "$APP_DIR" rev-parse HEAD), on the evaluation clone of the recovered network"; } > "$f"
+  if "$@" 2>&1 | clean >> "$f"; then code=0; else code=1; fi; echo "exit=$code" >> "$f"
+  say "$([ $code = 0 ] && echo "${DONE:-PASS}" || echo FAIL)  $title ($(basename "$f")): $(summary "$f")"; [ $code = 0 ] || FAILS=$((FAILS+1)); sleep "${PAUSE:-61}"; }
 cmd_evaluate() {
   open_log 08-evaluation-clone "Evaluation on a temporary clone restored from the backup of the upgraded environment"
   local h k T="tools -w /work/app/wethaq-api"
   clone_up
   h=$(info 1 | height); check "the clone starts at the upgraded height" "$h" "$((EXPECT_HEIGHT+3))"; check_blocks
   say "INFO  machine: $(docker info --format '{{.NCPU}} CPUs, {{.MemTotal}} bytes of memory for Docker, {{.OperatingSystem}}'); other running containers: $(docker ps --format '{{.Names}}' | grep -vc "^$EVAL")"
-  summary() { if grep -q '"verdict": {' "$1"; then echo "targets met: $(sed -n '/"verdict": {/,$p' "$1" | grep -c ': true'), not met: $(sed -n '/"verdict": {/,$p' "$1" | grep ': false' | cut -d'"' -f2 | paste -sd';' - | sed 's/^$/none/')"
-    elif grep -q 'x10 concurrent' "$1"; then grep -E 'x10 concurrent.*[{] n:' "$1" | sed 's/^[0-9:.]* //' | paste -s -d';' -
-    elif grep -q '"ok": true' "$1"; then echo "$(grep -c '"ok": true' "$1") PASS, $(grep -c '"ok": false' "$1" || true) FAIL"; else grep -vE '^(exit=|#)' "$1" | grep -E 'PASS|FAIL|passed|target|differences|violations' | tail -1 | cut -c1-160; fi; }
-  run_one() { # run_one <evidence name> <title> <command...>: its own file, one line in this log
-    local f="$EV/$1.txt" title="$2" code; shift 2; { echo "# $title"; echo "# $(now), application $(git -C "$APP_DIR" rev-parse HEAD), on the evaluation clone of the recovered network"; } > "$f"
-    if "$@" 2>&1 | clean >> "$f"; then code=0; else code=1; fi; echo "exit=$code" >> "$f"
-    say "$([ $code = 0 ] && echo "${DONE:-PASS}" || echo FAIL)  $title ($(basename "$f")): $(summary "$f")"; [ $code = 0 ] || FAILS=$((FAILS+1)); sleep "${PAUSE:-61}"; }
   run_one 08a-f03-separation-of-duties "F-03 separation of duties, all cases" $T tools node ../evaluation/upgrade/f03-fabric-checks.mjs SP-021
   run_one 08b-f02-request-history "F-02 request history read from Fabric" $T tools node ../evaluation/f02/probe-history.mjs
   dc stop forecast >/dev/null 2>&1       # the scenario runs the forecast service itself
@@ -374,6 +376,67 @@ cmd_evaluate() {
   # Last, because this demand is written to PostgreSQL only: it is on no ledger.
   PAUSE=0 run_one 08i-forecast-synthetic-demand "Forecast from 12 months of synthetic demand (loaded on the clone only)" forecast_synthetic
   clone_down; start_all; say "INFO  the clone was removed; the recovered environment is running again"; check_others
+  end_log
+}
+
+# ---- the orderer's batch timeout (NFR-03): a trial on a temporary clone, and the change itself -----------------------------------
+channel_config() { # channel_config <file>: the current channel configuration as JSON in $ENV_DIR/out
+  orderer_admin "peer channel fetch config /out/c.pb $OARGS -c $CHANNEL >/dev/null 2>&1 && configtxlator proto_decode --input /out/c.pb --type common.Block | jq -S .data.data[0].payload.data.config > /out/$1"; }
+orderer_admin() { # a command of the Fabric tools as the orderer organization's administrator, inside the isolated network
+  docker run --rm -i --network "${PROJECT}_fabric" -v "$ENV_DIR/organizations":/o:ro -v "$ENV_DIR/peercfg":/etc/hyperledger/peercfg:ro -v "$ENV_DIR/out":/out -e FABRIC_CFG_PATH=/etc/hyperledger/peercfg \
+    -e FABRIC_LOGGING_SPEC=ERROR -e CORE_PEER_TLS_ENABLED=true -e CORE_PEER_LOCALMSPID=OrdererMSP -e CORE_PEER_MSPCONFIGPATH=/o/ordererOrganizations/example.com/users/Admin@example.com/msp \
+    "hyperledger/fabric-tools:$FABRIC_VERSION" bash -c "set -eo pipefail; $1" </dev/null; }
+batch_timeout() { channel_config now.json && sed -n 's/.*"timeout": "\([0-9a-z]*\)".*/\1/p' "$ENV_DIR/out/now.json" | head -1; }
+set_batch_timeout() { # one signed channel configuration update that changes BatchTimeout and nothing else
+  local h; h=$(info 1 | height); channel_config before.json
+  orderer_admin "cd /out; jq -S '.channel_group.groups.Orderer.values.BatchTimeout.value.timeout=\"$1\"' before.json > wanted.json
+    for f in before wanted; do configtxlator proto_encode --input \$f.json --type common.Config --output \$f.pb; done
+    configtxlator compute_update --channel_id $CHANNEL --original before.pb --updated wanted.pb --output u.pb
+    configtxlator proto_decode --input u.pb --type common.ConfigUpdate | jq '{payload:{header:{channel_header:{channel_id:\"$CHANNEL\",type:2}},data:{config_update:.}}}' > e.json
+    configtxlator proto_encode --input e.json --type common.Envelope --output e.pb
+    peer channel update -f e.pb -c $CHANNEL $OARGS" >/dev/null 2>&1 || true
+  for _ in $(seq 1 30); do [ "$(info 1 | height)/$(info 2 | height)" = "$((h+1))/$((h+1))" ] && break; sleep 1; done
+  check "the configuration update is one new block on both peers" "$(info 1 | height)/$(info 2 | height)" "$((h+1))/$((h+1))"
+  check "BatchTimeout" "$(batch_timeout)" "$1"
+  check "nothing else in the channel configuration changed" "$(diff <(grep -v -e '"timeout"' -e '"version"' -e '"sequence"' "$ENV_DIR/out/before.json") <(grep -v -e '"timeout"' -e '"version"' -e '"sequence"' "$ENV_DIR/out/now.json") | grep -c '^[<>]' || true)" 0
+  check "endorsement policy is the original one ($CC_POLICY)" "$(committed | field validation_parameter)" "$(get POLICY_BEFORE)"
+}
+p95s() { grep -hE '^[0-9:.]+ .*[{] n:' "$1" | sed 's/^[0-9:.]* //'; }
+cmd_trial() { # cmd_trial <timeout> <repetitions>
+  open_log 11-batch-timeout-trial "NFR-03 with BatchTimeout $1, $2 repetitions, on a temporary clone (the same backup as the 500 ms evaluation)"
+  local T="tools -w /work/app/wethaq-api" k f h
+  [ ! -e "$STATE/eval" ] || die "the evaluation clone exists: remove it with recover.sh discard-clone"
+  clone_up; dc stop forecast >/dev/null 2>&1
+  h=$(info 1 | height); say "INFO  the clone starts at height $h with BatchTimeout $(batch_timeout); machine: $(docker info --format '{{.NCPU}} CPUs, {{.MemTotal}} bytes of memory for Docker'); other running containers: $(docker ps --format '{{.Names}}' | grep -vc "^$EVAL")"
+  set_batch_timeout "$1"
+  for k in $(seq 1 "$2"); do
+    q "INSERT INTO parts (part_id, name, demand_class, criticality, unit, serialized) VALUES ('P-31$k', 'NFR-03 trial part (synthetic)', 'Smooth', 'Standard', 'units', false)" >/dev/null
+    DONE=MEASURED PAUSE="${PAUSE:-20}" run_one "11-run$k-a-main" "Run $k: requests, approvals, reads; 100 each, then 10 concurrent" $T tools node ../evaluation/gf/gf-nfr03.mjs "P-31$k" 100
+    DONE=MEASURED PAUSE="${PAUSE:-20}" run_one "11-run$k-b-receive-supply" "Run $k: supplier receipt, 10 concurrent" $T tools node ../evaluation/gf/gf-nfr03-receive-supply.mjs "P-32$k"
+    DONE=MEASURED PAUSE="${PAUSE:-40}" run_one "11-run$k-c-dispatch-receipt" "Run $k: dispatch and unit receipt, 10 concurrent" $T tools node ../evaluation/gf/gf-nfr03-conc2.mjs "P-33$k"
+    DONE=MEASURED PAUSE="${PAUSE:-50}" run_one "11-run$k-d-throughput" "Run $k: throughput and double-allocation check on one stock key" $T -e "NETWORK=BatchTimeout $1" tools node ../evaluation/gf/nfr03-batch-experiment.mjs "P-34$k" 10 30
+  done
+  say "--- every measured group (milliseconds)"; for f in "$EV"/11-run*.txt; do case "$f" in *earlier*) continue ;; esac; p95s "$f" | sed "s/^/$(basename "$f" | cut -d- -f2)  /"; done | tee -a "$LOG"
+  local writes; writes=$(for f in "$EV"/11-run*-[abcd]-*.txt; do case "$f" in *earlier*) continue ;; esac; p95s "$f" | grep -v '^GET'; done | sed 's/.*p95: \([0-9]*\).*/\1/')
+  check "groups of writes measured" "$(echo "$writes" | grep -c .)" "$((12*$2))"
+  say "$([ "$(echo "$writes" | sort -n | tail -1)" -le 2000 ] && echo "TARGET MET     " || echo "TARGET NOT MET ") writes p95 <= 2,000 ms in every group: $(echo "$writes" | awk '$1<=2000' | grep -c . || true) of $(echo "$writes" | grep -c .), highest p95 $(echo "$writes" | sort -n | tail -1) ms"
+  check "runs with a failed operation" "$(cat "$EV"/11-run[0-9]-*.txt | grep -cE '"(http|rule)":|"failed": \{$' || true)" 0
+  check "runs without double allocation (reserved = approved, within stock)" "$(cat "$EV"/11-run[0-9]-d-*.txt | grep -cE '"(reservedEqualsApproved|reservedWithinOnHand)": true')" "$((2*$2))"
+  say "--- the clone after all of it"
+  run_one 11-z-acceptance "Acceptance scenario S0..S15 at BatchTimeout $1" $T tools node ../evaluation/gf/gf-az.mjs "${AZ_PART:-P-1042}"
+  check "the projector reached the last block" "$(wait_projector && echo yes || echo no)" yes
+  check "both peers have the same last block" "$(info 1 | bhash)" "$(info 2 | bhash)"
+  record "rebuild of ledger_state from every block (0 differences)" $T tools tsx src/cli/rebuild.ts
+  record "invariants after every block (0 violations)" $T tools tsx src/cli/blockcheck.ts
+  record "the original rows are still there" tools -w /work/kit tools node history.mjs
+  check_blocks; clone_down; start_all; say "INFO  the clone was removed; the recovered environment is running again, BatchTimeout $(batch_timeout)"; check_others
+  end_log
+}
+cmd_set_timeout() {
+  open_log 12-batch-timeout-change "BatchTimeout $1 on the recovered network"
+  say "INFO  BatchTimeout before: $(batch_timeout)"; backup_env "4-before-batch-timeout-$1"; start_all; set_batch_timeout "$1"
+  check "the projector reached the last block" "$(wait_projector && echo yes || echo no)" yes; check_blocks
+  record "the original rows are still there" tools -w /work/kit tools node history.mjs
   end_log
 }
 forecast_synthetic() {
@@ -424,6 +487,8 @@ case "${1:-}" in
   backup) [ -n "${2:-}" ] || { echo "Usage: recover.sh backup <name>" >&2; exit 2; }; open_log "backup-$2" "Synchronized backup $2"; backup_env "$2"; start_all; end_log ;;
   psql) dc exec postgres psql -U wethaq -d wethaq ;;
   peer) o=$2; shift 2; cli "$o" peer "$@" </dev/null ;;
+  trial-batch-timeout) cmd_trial "${2:-100ms}" "${3:-3}" ;;
+  set-batch-timeout) [ -n "${2:-}" ] || { echo "Usage: recover.sh set-batch-timeout <100ms|500ms>" >&2; exit 2; }; cmd_set_timeout "$2" ;;
   record-others) [ -n "${2:-}" ] || { echo 'Usage: recover.sh record-others "<what restarted them>"' >&2; exit 2; }; cmd_record_others "$2" ;;
   discard-clone) clone_down; start_all ;;
   discard) # only a recovery that was never accepted
@@ -432,5 +497,5 @@ case "${1:-}" in
     clone_down; use $MAIN; if [ -f "$CONF" ]; then dc --profile tools down -v --remove-orphans; fi; rm -rf "$STATE/env"
     for s in prepare baseline upgrade app backup2 evaluate final; do rm -f "$STATE/.done-$s"; done
     for b in 2-upgraded 3-accepted; do [ ! -d "$STATE/backups/$b" ] || mv "$STATE/backups/$b" "$STATE/backups/discarded-$(date +%m%d%H%M%S)-$b"; done ;;
-  *) sed -n '2,23p' "$0"; exit 2 ;;
+  *) sed -n '2,25p' "$0"; exit 2 ;;
 esac
