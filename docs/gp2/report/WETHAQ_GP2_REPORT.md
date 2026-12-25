@@ -400,7 +400,7 @@ LevelDB with history, D3 endorsement) with the chaincode built from `main` after
 (`docs/gp2/evidence/postmerge-2026-12-23/nfr03/az-100ms.log`). An earlier run on the same day failed two checks
 because the script still expected the pre-F-03 rule (a second manager approving a system need); the script was
 updated to accept the DBC-33 outcome, and that failed run is kept as evidence. On 24 December the scenario passed again,
-**111 PASS, 0 FAIL**, on a new disposable network with the final code (`docs/gp2/evidence/phase2-d3-20261224/`). 
+**111 PASS, 0 FAIL**, on a new disposable network with the final code (`docs/gp2/evidence/phase2-d3-20261224/`).
 
 **The team's original network.** It was deleted from its host on 24 December and recovered on 25 December from its backup of 23 December,
 beside the network then running there. Before any change, both peers reported height 68 and the recorded last-block hash, blocks 0–67 were
