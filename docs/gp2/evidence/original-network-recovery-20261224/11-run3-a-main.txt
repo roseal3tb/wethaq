@@ -1,0 +1,244 @@
+# Run 3: requests, approvals, reads; 100 each, then 10 concurrent
+# 2026-12-26T01:47:05Z, application b7d1fb6d2b7847fa8e5b44086838ae231ffdabb2, on the evaluation clone of the recovered network
+01:47:07.876 NFR-03 on Fabric, part P-313 n 100 {
+  cpus: 16,
+  cpuModel: 'Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz',
+  memGiB: 8,
+  platform: 'linux 7.0.14-linuxkit',
+  note: 'Local sandbox: Fabric test-network (2 peers, 1 orderer, Org3/Org4 CAs) in Docker, PostgreSQL in Docker, the API with tsx, all on this one machine (K03: "the local set-up")'
+}
+01:47:27.869 SubmitRequest { n: 100, mean: 196, p50: 191, p95: 219, max: 272 }
+01:47:52.381 ApproveRequest { n: 100, mean: 245, p50: 233, p95: 282, max: 582 }
+01:48:16.770 DispatchShipment { n: 100, mean: 244, p50: 221, p95: 342, max: 673 }
+01:48:36.377 RaisePurchaseNeed { n: 100, mean: 196, p50: 189, p95: 234, max: 306 }
+01:49:00.396 ConfirmReceipt { n: 100, mean: 222, p50: 217, p95: 262, max: 303 }
+01:49:04.467 SubmitRequest x10 concurrent { n: 100, mean: 343, p50: 347, p95: 441, max: 483 }
+01:49:26.803 ApproveRequest x10 concurrent { n: 94, mean: 1355, p50: 1351, p95: 2245, max: 2951 }
+01:49:27.463 GET /ops/inventory { n: 100, mean: 7, p50: 6, p95: 10, max: 10 }
+01:49:28.591 GET /ops/requests/{id} { n: 100, mean: 11, p50: 10, p95: 20, max: 36 }
+01:49:30.248 GET /unit/requests { n: 100, mean: 17, p50: 16, p95: 22, max: 33 }
+01:49:31.407 GET /ops/purchase-needs { n: 100, mean: 12, p50: 11, p95: 16, max: 18 }
+01:49:32.509 GET /ops/forecasts { n: 100, mean: 11, p50: 10, p95: 17, max: 19 }
+01:49:33.058 GET /ops/alerts { n: 100, mean: 5, p50: 5, p95: 8, max: 11 }
+01:49:33.825 GET /ops/shipments/{id} { n: 100, mean: 8, p50: 7, p95: 11, max: 11 }
+{
+ "machine": {
+  "cpus": 16,
+  "cpuModel": "Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz",
+  "memGiB": 8,
+  "platform": "linux 7.0.14-linuxkit",
+  "note": "Local sandbox: Fabric test-network (2 peers, 1 orderer, Org3/Org4 CAs) in Docker, PostgreSQL in Docker, the API with tsx, all on this one machine (K03: \"the local set-up\")"
+ },
+ "n": 100,
+ "writeStats": {
+  "SubmitRequest": {
+   "n": 100,
+   "mean": 196,
+   "p50": 191,
+   "p95": 219,
+   "max": 272
+  },
+  "ApproveRequest": {
+   "n": 100,
+   "mean": 245,
+   "p50": 233,
+   "p95": 282,
+   "max": 582
+  },
+  "DispatchShipment": {
+   "n": 100,
+   "mean": 244,
+   "p50": 221,
+   "p95": 342,
+   "max": 673
+  },
+  "RaisePurchaseNeed": {
+   "n": 100,
+   "mean": 196,
+   "p50": 189,
+   "p95": 234,
+   "max": 306
+  },
+  "ConfirmReceipt": {
+   "n": 100,
+   "mean": 222,
+   "p50": 217,
+   "p95": 262,
+   "max": 303
+  },
+  "SubmitRequest x10 concurrent": {
+   "n": 100,
+   "mean": 343,
+   "p50": 347,
+   "p95": 441,
+   "max": 483
+  },
+  "ApproveRequest x10 concurrent (one stock key)": {
+   "n": 94,
+   "mean": 1355,
+   "p50": 1351,
+   "p95": 2245,
+   "max": 2951
+  }
+ },
+ "readStats": {
+  "GET /ops/inventory": {
+   "n": 100,
+   "mean": 7,
+   "p50": 6,
+   "p95": 10,
+   "max": 10
+  },
+  "GET /ops/requests/{id}": {
+   "n": 100,
+   "mean": 11,
+   "p50": 10,
+   "p95": 20,
+   "max": 36
+  },
+  "GET /unit/requests": {
+   "n": 100,
+   "mean": 17,
+   "p50": 16,
+   "p95": 22,
+   "max": 33
+  },
+  "GET /ops/purchase-needs": {
+   "n": 100,
+   "mean": 12,
+   "p50": 11,
+   "p95": 16,
+   "max": 18
+  },
+  "GET /ops/forecasts": {
+   "n": 100,
+   "mean": 11,
+   "p50": 10,
+   "p95": 17,
+   "max": 19
+  },
+  "GET /ops/alerts": {
+   "n": 100,
+   "mean": 5,
+   "p50": 5,
+   "p95": 8,
+   "max": 11
+  },
+  "GET /ops/shipments/{id}": {
+   "n": 100,
+   "mean": 8,
+   "p50": 7,
+   "p95": 11,
+   "max": 11
+  }
+ },
+ "failed": {
+  "ApproveRequest x10 concurrent (one stock key)": [
+   {
+    "state": "failed",
+    "rule": "INTERNAL"
+   },
+   {
+    "state": "failed",
+    "rule": "INTERNAL"
+   },
+   {
+    "state": "failed",
+    "rule": "INTERNAL"
+   },
+   {
+    "state": "failed",
+    "rule": "INTERNAL"
+   },
+   {
+    "state": "failed",
+    "rule": "INTERNAL"
+   },
+   {
+    "state": "failed",
+    "rule": "INTERNAL"
+   }
+  ]
+ },
+ "mvcc": [
+  {
+   "kind": "ApproveRequest",
+   "mvcc": 423,
+   "ops": 202,
+   "attempts": 625
+  },
+  {
+   "kind": "ConfirmReceipt",
+   "mvcc": 0,
+   "ops": 100,
+   "attempts": 100
+  },
+  {
+   "kind": "DispatchShipment",
+   "mvcc": 0,
+   "ops": 101,
+   "attempts": 101
+  },
+  {
+   "kind": "RaisePurchaseNeed",
+   "mvcc": 0,
+   "ops": 100,
+   "attempts": 100
+  },
+  {
+   "kind": "RecordTransport",
+   "mvcc": 0,
+   "ops": 2,
+   "attempts": 2
+  },
+  {
+   "kind": "RegisterOpeningStock",
+   "mvcc": 0,
+   "ops": 1,
+   "attempts": 1
+  },
+  {
+   "kind": "RespondToAssignment",
+   "mvcc": 0,
+   "ops": 1,
+   "attempts": 1
+  },
+  {
+   "kind": "SetPolicy",
+   "mvcc": 0,
+   "ops": 1,
+   "attempts": 1
+  },
+  {
+   "kind": "SubmitRequest",
+   "mvcc": 0,
+   "ops": 201,
+   "attempts": 201
+  }
+ ],
+ "targets": {
+  "writeP95Ms": 2000,
+  "readP95Ms": 500
+ },
+ "verdict": {
+  "writes": {
+   "SubmitRequest": true,
+   "ApproveRequest": true,
+   "DispatchShipment": true,
+   "RaisePurchaseNeed": true,
+   "ConfirmReceipt": true,
+   "SubmitRequest x10 concurrent": true,
+   "ApproveRequest x10 concurrent (one stock key)": false
+  },
+  "reads": {
+   "GET /ops/inventory": true,
+   "GET /ops/requests/{id}": true,
+   "GET /unit/requests": true,
+   "GET /ops/purchase-needs": true,
+   "GET /ops/forecasts": true,
+   "GET /ops/alerts": true,
+   "GET /ops/shipments/{id}": true
+  }
+ }
+}
+exit=0

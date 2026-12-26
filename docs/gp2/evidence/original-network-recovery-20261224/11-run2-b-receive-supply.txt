@@ -1,0 +1,79 @@
+# Run 2: supplier receipt, 10 concurrent
+# 2026-12-26T01:42:21Z, application b7d1fb6d2b7847fa8e5b44086838ae231ffdabb2, on the evaluation clone of the recovered network
+01:42:23.811 NFR-03 concurrency for ReceiveSupply on Fabric, part P-322
+01:42:41.870 set-up done: PN-2026-000838 PO-2026-000003 100 inbound shipments of 1 unit
+01:43:01.983 ReceiveSupply x10 concurrent { n: 100, mean: 1168, p50: 1138, p95: 2000, max: 2103 }
+{
+ "part": "P-322",
+ "need": "PN-2026-000838",
+ "poId": "PO-2026-000003",
+ "writeStats": {
+  "ReceiveSupply x10 concurrent (one stock key)": {
+   "n": 100,
+   "mean": 1168,
+   "p50": 1138,
+   "p95": 2000,
+   "max": 2103
+  }
+ },
+ "failed": {},
+ "mvcc": {
+  "ReceiveSupply": {
+   "ops": 100,
+   "attempts": 550,
+   "mvcc": 450,
+   "mvcc_pct": "81.82",
+   "blocks": 100
+  }
+ },
+ "stockAfter": {
+  "on_hand": 100,
+  "reserved": 0
+ },
+ "expectedOnHandIncrease": 100,
+ "operations": [
+  {
+   "kind": "DecidePurchaseNeed",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "IssuePurchaseOrder",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "RaisePurchaseNeed",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "ReceiveSupply",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 100
+  },
+  {
+   "kind": "RespondToPurchaseOrder",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "SetPolicy",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "ShipPurchaseOrder",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 100
+  }
+ ]
+}
+exit=0

@@ -1,0 +1,60 @@
+# Run 3: throughput and double-allocation check on one stock key
+# 2026-12-26T01:53:01Z, application b7d1fb6d2b7847fa8e5b44086838ae231ffdabb2, on the evaluation clone of the recovered network
+01:53:03.993 NFR-03 experiment {
+  part: 'P-343',
+  rounds: 10,
+  sequential: 30,
+  network: 'BatchTimeout 100ms'
+}
+01:53:17.156 sequential ApproveRequest { n: 30, mean: 228, p50: 226, p95: 250, max: 261 }
+01:53:58.954 10 concurrent ApproveRequest (one stock key) { n: 100, mean: 1294, p50: 1304, p95: 2151, max: 2319 }
+{
+ "part": "P-343",
+ "network": "BatchTimeout 100ms",
+ "sequential": {
+  "n": 30,
+  "mean": 228,
+  "p50": 226,
+  "p95": 250,
+  "max": 261,
+  "wallMs": 6831,
+  "throughputPerS": 4.39,
+  "ledger": {
+   "ops": 30,
+   "attempts": 30,
+   "mvcc": 0,
+   "phantom": 0,
+   "blocks": 30
+  },
+  "failed": []
+ },
+ "concurrent10": {
+  "n": 100,
+  "mean": 1294,
+  "p50": 1304,
+  "p95": 2151,
+  "max": 2319,
+  "wallMs": 21802,
+  "throughputPerS": 4.59,
+  "ledger": {
+   "ops": 100,
+   "attempts": 537,
+   "mvcc": 437,
+   "phantom": 0,
+   "blocks": 100
+  },
+  "failed": []
+ },
+ "correctness": {
+  "onHand": 130,
+  "reserved": 130,
+  "approvedQty": 130,
+  "reservedEqualsApproved": true,
+  "reservedWithinOnHand": true
+ },
+ "target": {
+  "writeP95Ms": 2000,
+  "source": "Requirements Baseline V1.3, NFR-03"
+ }
+}
+exit=0
