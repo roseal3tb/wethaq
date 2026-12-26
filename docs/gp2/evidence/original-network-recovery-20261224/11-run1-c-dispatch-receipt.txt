@@ -1,0 +1,101 @@
+# Run 1: dispatch and unit receipt, 10 concurrent
+# 2026-12-26T01:36:14Z, application b7d1fb6d2b7847fa8e5b44086838ae231ffdabb2, on the evaluation clone of the recovered network
+01:36:16.950 NFR-03 concurrency for DispatchShipment and ConfirmReceipt on Fabric, part P-331
+01:36:42.317 set-up done: 100 approved requests
+01:37:00.319 DispatchShipment x10 concurrent { n: 100, mean: 1048, p50: 1036, p95: 1787, max: 1905 }
+01:37:09.146 carrier set-up done
+01:37:27.820 ConfirmReceipt x10 concurrent { n: 100, mean: 1089, p50: 1089, p95: 1856, max: 1934 }
+{
+ "part": "P-331",
+ "writeStats": {
+  "DispatchShipment x10 concurrent (one stock key)": {
+   "n": 100,
+   "mean": 1048,
+   "p50": 1036,
+   "p95": 1787,
+   "max": 1905
+  },
+  "ConfirmReceipt x10 concurrent": {
+   "n": 100,
+   "mean": 1089,
+   "p50": 1089,
+   "p95": 1856,
+   "max": 1934
+  }
+ },
+ "failed": {},
+ "mvcc": {
+  "DispatchShipment": {
+   "ops": 100,
+   "attempts": 542,
+   "mvcc": 442,
+   "mvcc_pct": "81.55",
+   "blocks": 100
+  },
+  "ConfirmReceipt": {
+   "ops": 100,
+   "attempts": 550,
+   "mvcc": 450,
+   "mvcc_pct": "81.82",
+   "blocks": 100
+  }
+ },
+ "invariants": {
+  "on_hand": 50,
+  "reserved": 0,
+  "sum_reserved": "0",
+  "inv1_broken": "0",
+  "received_requests": "100"
+ },
+ "operations": [
+  {
+   "kind": "ApproveRequest",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 100
+  },
+  {
+   "kind": "ConfirmReceipt",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 100
+  },
+  {
+   "kind": "DispatchShipment",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 100
+  },
+  {
+   "kind": "RecordTransport",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 200
+  },
+  {
+   "kind": "RegisterOpeningStock",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "RespondToAssignment",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 100
+  },
+  {
+   "kind": "SetPolicy",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 1
+  },
+  {
+   "kind": "SubmitRequest",
+   "state": "committed",
+   "projection_status": "applied",
+   "count": 100
+  }
+ ]
+}
+exit=0

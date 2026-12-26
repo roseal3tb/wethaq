@@ -14,5 +14,6 @@ output, with the home directory written as `~`. They hold no key, certificate, p
 | `05` to `07` | upgrade, complete application, backup after the upgrade |
 | `08`, `08a` to `08i` | acceptance and NFR-03 (BatchTimeout 500 ms) on a temporary clone, removed afterwards |
 | `09`, `10` | acceptance on the recovered network itself (its 31 blocks of labelled records are permanent); final state after a full restart |
+| `02b-*-1226-0431`, `11-*` | 26 December: NFR-03 with BatchTimeout 100 ms, three runs on a temporary clone; not adopted. "got '10'" in `11-batch-timeout-trial.txt` counts lines; 8 operations failed |
 
 Results and limits: `docs/gp2/handover/FABRIC_RECOVERY_PLAN.md` §10.

@@ -1,0 +1,148 @@
+# NFR-03 with BatchTimeout 100ms, 3 repetitions, on a temporary clone (the same backup as the 500 ms evaluation)
+# 2026-12-26T01:31:48Z, recover.sh 0b50b8f
+INFO  the clone starts at height 71 with BatchTimeout 500ms; machine: 16 CPUs, 8320892928 bytes of memory for Docker; other running containers: 12
+PASS  the configuration update is one new block on both peers: 72/72
+PASS  BatchTimeout: 100ms
+PASS  nothing else in the channel configuration changed: 0
+PASS  endorsement policy is the original one (AND('Org1MSP.peer','Org2MSP.peer')): CiwSDBIKCAISAggAEgIIARoNEgsKB09yZzFNU1AQAxoNEgsKB09yZzJNU1AQAw==
+MEASURED  Run 1: requests, approvals, reads; 100 each, then 10 concurrent (11-run1-a-main.txt): targets met: 13, not met: ApproveRequest x10 concurrent (one stock key)
+MEASURED  Run 1: supplier receipt, 10 concurrent (11-run1-b-receive-supply.txt): ReceiveSupply x10 concurrent { n: 100, mean: 1205, p50: 1163, p95: 2030, max: 2111 }
+MEASURED  Run 1: dispatch and unit receipt, 10 concurrent (11-run1-c-dispatch-receipt.txt): DispatchShipment x10 concurrent { n: 100, mean: 1048, p50: 1036, p95: 1787, max: 1905 };ConfirmReceipt x10 concurrent { n: 100, mean: 1089, p50: 1089, p95: 1856, max: 1934 }
+MEASURED  Run 1: throughput and double-allocation check on one stock key (11-run1-d-throughput.txt):  "target": {
+MEASURED  Run 2: requests, approvals, reads; 100 each, then 10 concurrent (11-run2-a-main.txt): targets met: 14, not met: 
+MEASURED  Run 2: supplier receipt, 10 concurrent (11-run2-b-receive-supply.txt): ReceiveSupply x10 concurrent { n: 100, mean: 1168, p50: 1138, p95: 2000, max: 2103 }
+MEASURED  Run 2: dispatch and unit receipt, 10 concurrent (11-run2-c-dispatch-receipt.txt): DispatchShipment x10 concurrent { n: 99, mean: 1123, p50: 1108, p95: 1979, max: 2363 };ConfirmReceipt x10 concurrent { n: 99, mean: 1154, p50: 1192, p95: 1979, max: 2149 }
+MEASURED  Run 2: throughput and double-allocation check on one stock key (11-run2-d-throughput.txt):  "target": {
+MEASURED  Run 3: requests, approvals, reads; 100 each, then 10 concurrent (11-run3-a-main.txt): targets met: 13, not met: ApproveRequest x10 concurrent (one stock key)
+MEASURED  Run 3: supplier receipt, 10 concurrent (11-run3-b-receive-supply.txt): ReceiveSupply x10 concurrent { n: 100, mean: 1450, p50: 1483, p95: 2461, max: 2757 }
+MEASURED  Run 3: dispatch and unit receipt, 10 concurrent (11-run3-c-dispatch-receipt.txt): DispatchShipment x10 concurrent { n: 100, mean: 1140, p50: 1163, p95: 1889, max: 2125 };ConfirmReceipt x10 concurrent { n: 100, mean: 1144, p50: 1164, p95: 1927, max: 2097 }
+MEASURED  Run 3: throughput and double-allocation check on one stock key (11-run3-d-throughput.txt):  "target": {
+--- every measured group (milliseconds)
+run1  SubmitRequest { n: 100, mean: 204, p50: 202, p95: 245, max: 296 }
+run1  ApproveRequest { n: 100, mean: 223, p50: 218, p95: 261, max: 314 }
+run1  DispatchShipment { n: 100, mean: 207, p50: 204, p95: 228, max: 256 }
+run1  RaisePurchaseNeed { n: 100, mean: 174, p50: 171, p95: 200, max: 253 }
+run1  ConfirmReceipt { n: 100, mean: 206, p50: 202, p95: 224, max: 277 }
+run1  SubmitRequest x10 concurrent { n: 100, mean: 283, p50: 280, p95: 379, max: 402 }
+run1  ApproveRequest x10 concurrent { n: 100, mean: 1203, p50: 1175, p95: 2030, max: 2132 }
+run1  GET /ops/inventory { n: 100, mean: 5, p50: 4, p95: 5, max: 7 }
+run1  GET /ops/requests/{id} { n: 100, mean: 7, p50: 7, p95: 10, max: 12 }
+run1  GET /unit/requests { n: 100, mean: 15, p50: 14, p95: 19, max: 43 }
+run1  GET /ops/purchase-needs { n: 100, mean: 6, p50: 6, p95: 7, max: 9 }
+run1  GET /ops/forecasts { n: 100, mean: 9, p50: 8, p95: 14, max: 17 }
+run1  GET /ops/alerts { n: 100, mean: 4, p50: 4, p95: 5, max: 6 }
+run1  GET /ops/shipments/{id} { n: 100, mean: 7, p50: 6, p95: 8, max: 9 }
+run1  ReceiveSupply x10 concurrent { n: 100, mean: 1205, p50: 1163, p95: 2030, max: 2111 }
+run1  DispatchShipment x10 concurrent { n: 100, mean: 1048, p50: 1036, p95: 1787, max: 1905 }
+run1  ConfirmReceipt x10 concurrent { n: 100, mean: 1089, p50: 1089, p95: 1856, max: 1934 }
+run1  sequential ApproveRequest { n: 30, mean: 221, p50: 218, p95: 257, max: 260 }
+run1  10 concurrent ApproveRequest (one stock key) { n: 100, mean: 1209, p50: 1257, p95: 2030, max: 2140 }
+run2  SubmitRequest { n: 100, mean: 183, p50: 184, p95: 201, max: 219 }
+run2  ApproveRequest { n: 100, mean: 214, p50: 213, p95: 226, max: 276 }
+run2  DispatchShipment { n: 100, mean: 205, p50: 202, p95: 224, max: 245 }
+run2  RaisePurchaseNeed { n: 100, mean: 169, p50: 167, p95: 185, max: 204 }
+run2  ConfirmReceipt { n: 100, mean: 203, p50: 201, p95: 219, max: 245 }
+run2  SubmitRequest x10 concurrent { n: 100, mean: 262, p50: 260, p95: 321, max: 371 }
+run2  ApproveRequest x10 concurrent { n: 100, mean: 1165, p50: 1150, p95: 1977, max: 2079 }
+run2  GET /ops/inventory { n: 100, mean: 5, p50: 5, p95: 5, max: 9 }
+run2  GET /ops/requests/{id} { n: 100, mean: 8, p50: 7, p95: 9, max: 11 }
+run2  GET /unit/requests { n: 100, mean: 14, p50: 14, p95: 16, max: 17 }
+run2  GET /ops/purchase-needs { n: 100, mean: 8, p50: 7, p95: 9, max: 16 }
+run2  GET /ops/forecasts { n: 100, mean: 10, p50: 8, p95: 14, max: 31 }
+run2  GET /ops/alerts { n: 100, mean: 4, p50: 4, p95: 5, max: 7 }
+run2  GET /ops/shipments/{id} { n: 100, mean: 6, p50: 6, p95: 8, max: 11 }
+run2  ReceiveSupply x10 concurrent { n: 100, mean: 1168, p50: 1138, p95: 2000, max: 2103 }
+run2  DispatchShipment x10 concurrent { n: 99, mean: 1123, p50: 1108, p95: 1979, max: 2363 }
+run2  ConfirmReceipt x10 concurrent { n: 99, mean: 1154, p50: 1192, p95: 1979, max: 2149 }
+run2  sequential ApproveRequest { n: 30, mean: 220, p50: 215, p95: 239, max: 271 }
+run2  10 concurrent ApproveRequest (one stock key) { n: 99, mean: 1230, p50: 1218, p95: 2152, max: 2575 }
+run3  SubmitRequest { n: 100, mean: 196, p50: 191, p95: 219, max: 272 }
+run3  ApproveRequest { n: 100, mean: 245, p50: 233, p95: 282, max: 582 }
+run3  DispatchShipment { n: 100, mean: 244, p50: 221, p95: 342, max: 673 }
+run3  RaisePurchaseNeed { n: 100, mean: 196, p50: 189, p95: 234, max: 306 }
+run3  ConfirmReceipt { n: 100, mean: 222, p50: 217, p95: 262, max: 303 }
+run3  SubmitRequest x10 concurrent { n: 100, mean: 343, p50: 347, p95: 441, max: 483 }
+run3  ApproveRequest x10 concurrent { n: 94, mean: 1355, p50: 1351, p95: 2245, max: 2951 }
+run3  GET /ops/inventory { n: 100, mean: 7, p50: 6, p95: 10, max: 10 }
+run3  GET /ops/requests/{id} { n: 100, mean: 11, p50: 10, p95: 20, max: 36 }
+run3  GET /unit/requests { n: 100, mean: 17, p50: 16, p95: 22, max: 33 }
+run3  GET /ops/purchase-needs { n: 100, mean: 12, p50: 11, p95: 16, max: 18 }
+run3  GET /ops/forecasts { n: 100, mean: 11, p50: 10, p95: 17, max: 19 }
+run3  GET /ops/alerts { n: 100, mean: 5, p50: 5, p95: 8, max: 11 }
+run3  GET /ops/shipments/{id} { n: 100, mean: 8, p50: 7, p95: 11, max: 11 }
+run3  ReceiveSupply x10 concurrent { n: 100, mean: 1450, p50: 1483, p95: 2461, max: 2757 }
+run3  DispatchShipment x10 concurrent { n: 100, mean: 1140, p50: 1163, p95: 1889, max: 2125 }
+run3  ConfirmReceipt x10 concurrent { n: 100, mean: 1144, p50: 1164, p95: 1927, max: 2097 }
+run3  sequential ApproveRequest { n: 30, mean: 228, p50: 226, p95: 250, max: 261 }
+run3  10 concurrent ApproveRequest (one stock key) { n: 100, mean: 1294, p50: 1304, p95: 2151, max: 2319 }
+PASS  groups of writes measured: 36
+TARGET NOT MET  writes p95 <= 2,000 ms in every group: 29 of 36, highest p95 2461 ms
+FAIL  runs with a failed operation: got '10', expected '0'
+PASS  runs without double allocation (reserved = approved, within stock): 6
+--- the clone after all of it
+PASS  Acceptance scenario S0..S15 at BatchTimeout 100ms (11-z-acceptance.txt): 01:55:22.813 GF A–Z: 111 PASS, 0 FAIL {
+PASS  the projector reached the last block: yes
+PASS  both peers have the same last block: aaa6a50f5b69ff1c376052cd70fa5ebfba2f61c41ac69a357ba85fa64d8c0bfb
+## rebuild of ledger_state from every block (0 differences)
+Rebuilt blocks 0..4581 (4582 blocks): 20648 keys, 0 differences, 0 typed-table differences
+PASS  rebuild of ledger_state from every block (0 differences), exit code: 0
+## invariants after every block (0 violations)
+Checked blocks 0..4581 (4582 blocks, 6080647 record checks): 0 violations
+PASS  invariants after every block (0 violations), exit code: 0
+## the original rows are still there
+table                      original  same  changed  missing  new
+alert_evaluations                 0     0        0        0   19
+alerts                           18    18        0        0   19
+app_settings                      9     9        0        0    0
+audit_log                        40    40        0        0   83
+carriers                          2     2        0        0    0
+discrepancies                     1     1        0        0    2
+event_checkpoints                 1     0        1        0    0
+fifo_waits                        1     1        0        0    0
+forecast_runs                     0     0        0        0    2
+forecast_values                   0     0        0        0  114
+gp2_content                      14    14        0        0 2909
+gp2_events                      102   102        0        0 17020
+gp2_shipments                     2     2        0        0  909
+gp2_stock                         6     6        0        0   20
+holds                            10    10        0        0 3197
+integrity_findings                0     0        0        0    1
+inventory                       180   180        0        0    0
+ledger_operations               125   125        0        0    0
+ledger_records                  131   131        0        0    0
+ledger_state                    139   139        0        0 20509
+locations                         3     3        0        0    0
+operation_attempts               34    34        0        0 13611
+operations                       34    34        0        0 5676
+organizations                     8     8        0        0    0
+parts                            89    89        0        0   12
+permission_changes                0     0        0        0   10
+policies                          6     6        0        0   13
+processed_events                174   174        0        0 13608
+purchase_needs                    1     1        0        0  307
+purchase_order_needs              1     1        0        0    6
+purchase_orders                   1     1        0        0    5
+quota_usage                       3     3        0        0   10
+reason_codes                      4     4        0        0    0
+receipts                          1     1        0        0  906
+revoked_tokens                    3     3        0        0    0
+roles                             7     7        0        0    0
+schema_migrations                17    17        0        0    3
+serial_movements                  4     4        0        0   44
+serial_numbers                    6     6        0        0   14
+serials                           6     6        0        0   14
+shipment_events                 120   120        0        0    0
+shipments                        48    48        0        0    0
+suppliers                         2     2        0        0    0
+supply_request_events             6     6        0        0    0
+supply_requests                   9     9        0        0 1295
+unit_authorizations               5     5        0        0    0
+user_roles                       19    19        0        0    0
+users                            20     5       15        0    0
+53 tables: 1412 original rows, 1396 identical, 16 changed, 0 missing; 80338 new rows; 0 table(s) with an unexpected difference
+PASS  the original rows are still there, exit code: 0
+PASS  peer0.org1: blocks 0-67 are byte for byte those of the original backup: bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+PASS  peer0.org2: blocks 0-67 are byte for byte those of the original backup: bb4c0b2f78dad8764f80ea342dda8e444cf2470bf383e2ec94e816de5a984f95
+INFO  the clone was removed; the recovered environment is running again, BatchTimeout 500ms
+PASS  the 12 containers of other environments (same ids, state and start time): unchanged
+RESULT: 1 check(s) failed

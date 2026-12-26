@@ -464,7 +464,13 @@ batch timeout creates more, smaller blocks (here one per write) and more orderer
 higher load or on slower disks the margin below 2 s may disappear. Changing the team network's channel configuration
 is a deployment decision that needs approval and a re-measurement on that network (runbook step 9). Until then NFR-03
 is **partially met**, against the unchanged target: concurrent writes on one key meet it on a disposable network at BatchTimeout 100 ms
-and do not at the 500 ms the project uses. **[PENDING]** Approval of a configuration change and re-measurement with it on the recovered team network.
+and do not at the 500 ms the project uses.
+
+**Repetition on the team's network (26 December 2026).** The 100 ms setting was measured three times on a clone of the recovered team network,
+for all main write types. Ten concurrent writes on one stock key had p95 1,787–2,461 ms; 29 of the 36 write groups met the 2 s target, and no
+run met it in all of them. Eight operations failed before ordering; at 500 ms none had. Their cause is not
+established. There was no double allocation, and 4,582 replayed blocks showed no difference. The team had set stable achievement of the target
+without lost transactions as the condition for adoption, so BatchTimeout stays at 500 ms.
 
 ### 7.5 Blockchain versus a centralized baseline (E-08)
 Baseline C runs the same API and the same rules with the ledger kept as tables in the same PostgreSQL database
@@ -547,7 +553,8 @@ never reorder, and the deployed method trades accuracy for coverage.
 - **Employee attribution.** Employees do not sign transactions; the gateway's `actorId` is trusted for separation of
   duties within a role.
 - **Performance.** Measured on one host with synthetic load; NFR-03 under concurrency depends on the batch timeout and
-  was re-measured at 500 ms on a clone of the recovered team network, with the same result; 100 ms has not been measured there.
+  was re-measured at 500 ms on a clone of the recovered team network, with the same result. At 100 ms it was close to the target but not
+  reliably within it, and eight operations failed (§7.4).
 - **Original network.** The running copy of the team's original ledger (blocks 0–67, height 68) was deleted from its host on 24 December
   2026 when the network was recreated. The ledger was not permanently lost: it was recovered from its backup of 23 December, 05:26 Riyadh
   time, and upgraded (§7.3). A transaction written after that backup and before the deletion would not

@@ -275,7 +275,7 @@ change. Pending the supervisor's confirmation.
 ### 15.4 Domain/synthetic assumptions still open
 - **[ASSUMPTION]** forecasting/demo data is synthetic; RAF is proxy data (FR-AI-06).
 - **[OPEN]** D-01 domain validation by a specialist (DOMAIN_VALIDATION_INSTRUMENT) — not done.
-- **[OPEN]** NFR-03 configuration decision (BatchTimeout 100 ms) — pending measurement on the team network.
+- **[CLOSED 26 Dec]** NFR-03 configuration: 100 ms measured on a clone of the recovered team network and not adopted (Recovery addendum).
 
 ### 15.5 Closure summary
 - **Issues found:** live Fabric TLS certificate mismatch (data intact); local copy was 12 PRs behind; 31 iCloud
@@ -317,14 +317,22 @@ change. Pending the supervisor's confirmation.
 | Complete application | 14 services; dashboard, sign-in and portals 21 of 21. | [PROVEN — IE] over HTTP | 06 |
 | Acceptance on the recovered network | A–Z 16 of 16, F-02 on the original requests 6 of 6, F-03 8 of 8, read after write 10 of 10, forecast 5 of 5; after a full restart height 102, history unchanged. Its 31 blocks of labelled test records are permanent. | [PROVEN — IE]; not stakeholder acceptance | 09, 10 |
 | Load and full scenario, on a temporary clone (removed) | F-03 9 of 9, F-02 22 of 22, S0..S15 111 of 111, read after write 100 of 100, original workflow 31 of 31; 1,457 blocks replayed with 0 differences and 0 violations. | [PROVEN — IE] for a clone of the recovered network | 08, 08a to 08i |
-| NFR-03 on that clone | Sequential p95 593–641 ms and reads 8–16 ms: met. Ten concurrent: SubmitRequest 380 ms met; the four writes on one stock key 5,437–5,648 ms, **not met**; 0 failed operations. BatchTimeout 500 ms, target unchanged; on battery, beside the current network's containers. | **[OPEN]** partially met; decision with the team and supervisor | 08f to 08h |
+| NFR-03 on that clone | Sequential p95 593–641 ms and reads 8–16 ms: met. Ten concurrent: SubmitRequest 380 ms met; the four writes on one stock key 5,437–5,648 ms, **not met**; 0 failed operations. BatchTimeout 500 ms, target unchanged; on battery, beside the current network's containers. | **[OPEN]** partially met; 100 ms tried and not adopted (below) | 08f to 08h |
 | Interruptions of the run | Docker stopped once and the laptop shut down once (cause not established). The run resumed; the interrupted evaluation was repeated from its start. Nine containers of the current network were started again as they were. | recorded | 02b (two files) |
 
 **Decisions proposed by the team on 25 Dec 2026 (rose).** **S12:** keep the current approvals. Management approves the need, Procurement approves
 the purchase and issues the order, and the supplier only executes it without changing quantities or terms; a second approval would repeat the
 first. [OPEN] the supervisor still has to confirm what the remark meant. **NFR-03:** try BatchTimeout 100 ms on the recovered network's clone, in
 repeated runs, with the 2,000 ms target, the endorsement policy and the double-allocation checks unchanged; adopt it only if the target is met
-consistently, otherwise NFR-03 stays partially met. [OPEN] the trial on the team host has not run yet. A rehearsal of it on a disposable network
-met the target in all 12 write groups (highest p95 1,553 ms); that is not evidence for the team host.
+consistently, otherwise NFR-03 stays partially met.
+
+**Result of the 100 ms trial (26 Dec 2026, team host, three runs on a temporary clone).** Contended p95 fell from 5.4–5.6 s to 1,787–2,461 ms and
+sequential p95 to 185–342 ms, but only 29 of 36 write groups met 2,000 ms and no run met it in every group. Eight of the concurrent operations
+failed (run 2: two, run 3: six); at 500 ms none had. No double allocation, 4,582 blocks replayed with 0 differences and 0 violations, acceptance
+scenario 111 of 111, endorsement policy unchanged. [PROVEN — IE] The condition is not met: **BatchTimeout stays 500 ms and NFR-03 stays partially
+met.** The failed operations stopped before ordering, so nothing of them was recorded (rule `INTERNAL`, from the code path). [ASSUMPTION] the two
+peers endorsed at different block heights, which short blocks make more likely; the clone's log was removed with it, so this is not
+established. The script's line "runs with a failed operation: got '10'" counts matching lines; the number of operations is 8. The disposable-network
+results in §12 and in the rehearsal (all under 2 s) did not carry over to the team host. Evidence: files `11-*` and `02b-*-1226-0431`.
 
 Evidence files are in `evidence/original-network-recovery-20261224/`. Keys, certificates, dumps and ledger archives stay on the team host.
