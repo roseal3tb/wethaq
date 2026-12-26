@@ -185,7 +185,7 @@ The ten observations in §6 stand. Two more concerns in the transcript are recor
 | # | Observation (meaning) | Where answered | Gap |
 |---|---|---|---|
 | S11 | "The matters are sensitive" — who may see what (military context) | Visibility matrix FR-SC-04; supplier and carrier see only their slice; synthetic data only | Real classification rules unknown → D-01 Q8 |
-| S12 | Transcript line 43, verbatim (speech-to-text): «الحين صار عندنا فور بلاش بورس. السبلاير مش بسارج مانجر نفسه. والرسيفر اللي هو مثلاً كليات اللي يتلبون. والمانجر نفسه اللي هو لو سبلاير ضغط طلب لازم ياخذ أطلوب من المانجر.» It follows line 41 «... طب دكتورة عندي سؤالس. أنت تحسين.», so it may be a **team member** summarising, not the supervisor. | Current design: Management approves needs before Procurement orders; supplier actions (accept, ship) need no manager approval | **Unresolved**: neither the speaker nor the meaning of "لو سبلاير ضغط طلب لازم ياخذ أطلوب من المانجر" can be established from the text. Ask the supervisor; record her answer; change nothing until then. **[DD ASSUMPTION] (2026-12-23):** keep the current supplier workflow as a team design decision — no new approval added, no code change; item stays **[RE][OPEN]** pending the supervisor. Note: F-03 does not prove a supplier↔manager separation rule (see §15). |
+| S12 | Transcript line 43, verbatim (speech-to-text): «الحين صار عندنا فور بلاش بورس. السبلاير مش بسارج مانجر نفسه. والرسيفر اللي هو مثلاً كليات اللي يتلبون. والمانجر نفسه اللي هو لو سبلاير ضغط طلب لازم ياخذ أطلوب من المانجر.» It follows line 41 «... طب دكتورة عندي سؤالس. أنت تحسين.», so it may be a **team member** summarising, not the supervisor. | Current design: Management approves needs before Procurement orders; supplier actions (accept, ship) need no manager approval | **Unresolved**: neither the speaker nor the meaning of "لو سبلاير ضغط طلب لازم ياخذ أطلوب من المانجر" can be established from the text. Ask the supervisor; record her answer; change nothing until then. **[DD ASSUMPTION] (2026-12-23):** keep the current supplier workflow as a team design decision — no new approval added, no code change; item stays **[RE][OPEN]** pending the supervisor. **[RE][CLOSED 26 Dec 2026]** the supervisor confirmed the current procedure (§15.3). Note: F-03 does not prove a supplier↔manager separation rule (see §15). |
 
 Distinctions kept: S1–S12 are the supervisor's questions (RE); D3, FIFO by sequence, BatchTimeout are team design
 decisions (DD); forecasting method choice is research evidence (SR); quotas, windows and approval levels are
@@ -272,6 +272,20 @@ Classified **[RE][OPEN]**: neither the speaker (not attributable to the supervis
 meaning is established. **[DD ASSUMPTION]** team decision: keep the current supplier workflow, no new approval, no code
 change. Pending the supervisor's confirmation.
 
+**[RE][CLOSED] The supervisor's answer, 26 Dec 2026 (relayed by rose in the project thread, not received directly):**
+
+> الإجراء الحالي كافٍ، ولا أرى حاجة لموافقة إضافية من المدير عند قبول المورّد أو الشحن، ما دام ينفّذ أمر شراء معتمدًا دون تعديل الكميات أو الأسعار أو الشروط. وفي حال طلب تعديل أي منها، فتُعاد للمشتريات للموافقة عليها قبل التنفيذ.
+
+No code change follows. How the system behaves (chaincode `supply/phase03.ts`, CC-17 and CC-18):
+
+| Point of the answer | Current behaviour |
+|---|---|
+| No extra approval at acceptance or shipping | None is asked; the order was approved when Procurement issued it |
+| Quantity | The supplier cannot change it: the whole order is accepted or declined, and shipments cannot exceed it (`QtyExceedsOrdered`) |
+| Prices | Not recorded in the system |
+| A requested change goes back to Procurement | There is no change request in the system. The supplier declines with a reason, the quantity returns to the need, and Procurement issues a new order |
+| Terms | One exception: on accepting, the supplier may enter another expected delivery date, without Procurement's approval. [DD ASSUMPTION] it is treated as an estimate, not a term. The supervisor's answer does not mention the date |
+
 ### 15.4 Domain/synthetic assumptions still open
 - **[ASSUMPTION]** forecasting/demo data is synthetic; RAF is proxy data (FR-AI-06).
 - **[OPEN]** D-01 domain validation by a specialist (DOMAIN_VALIDATION_INSTRUMENT) — not done.
@@ -285,10 +299,10 @@ change. Pending the supervisor's confirmation.
   a copy; tested restore separated from unverified live recovery; NFR-03 marked partial; single-host and centralized
   identity-custody limitations recorded; no supervisor approval implied.
 - **Evidence verified:** §15.2 above, from original logs.
-- **Remaining uncertainties:** S12 meaning/speaker [RE OPEN]; NFR-03 config [OPEN]; empirical cold-start accuracy
+- **Remaining uncertainties:** S12 [CLOSED 26 Dec, §15.3]; NFR-03 config [CLOSED 26 Dec, 500 ms kept]; empirical cold-start accuracy
   [OPEN]; cause of the certificate mismatch [ASSUMPTION].
 - **Tasks that require people:** team — review/merge this docs PR, the live upgrade (with approval + a recovery plan);
-  volunteers — E-04; domain specialist — D-01; supervisor — S12 and final acceptance.
+  volunteers — E-04; domain specialist — D-01; supervisor — final acceptance.
 - **Category separation:** **RE** (supervisor/requirements) = S1–S12, D-01, final acceptance. **SR** (source/reference
   benchmarks) = §7, unchanged. **DD** (design decisions) = keep supplier workflow (§15.3), D3/FIFO/BatchTimeout (§13).
   **IE** (implementation evidence) = §15.2 and RTM levels U/A/B/F; none is team-network deployment or acceptance.
@@ -322,7 +336,7 @@ change. Pending the supervisor's confirmation.
 
 **Decisions proposed by the team on 25 Dec 2026 (rose).** **S12:** keep the current approvals. Management approves the need, Procurement approves
 the purchase and issues the order, and the supplier only executes it without changing quantities or terms; a second approval would repeat the
-first. [OPEN] the supervisor still has to confirm what the remark meant. **NFR-03:** try BatchTimeout 100 ms on the recovered network's clone, in
+first. [CLOSED 26 Dec] the supervisor confirmed it (§15.3). **NFR-03:** try BatchTimeout 100 ms on the recovered network's clone, in
 repeated runs, with the 2,000 ms target, the endorsement policy and the double-allocation checks unchanged; adopt it only if the target is met
 consistently, otherwise NFR-03 stays partially met.
 
