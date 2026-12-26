@@ -60,8 +60,8 @@ p95 ≤ 500 ms. Every measured operation committed; none was refused or failed [
 
 Times in ms. Each same-key workload needed 550 attempts for 100 operations: 450 MVCC conflicts (82%), one valid write per block. No
 stock was allocated twice. GP1 (`npm run nfr`): 31/31, slowest average write 542 ms, 10/10 workflows, 20/20 concurrent [08]. The
-cause and the 100 ms BatchTimeout experiment are in `FINAL_AUDIT_REGISTER.md` §4 and §12. **Pending:** the team and supervisor
-decide between accepting the limit and changing BatchTimeout, which must then be measured on the recovered team network.
+cause and the 100 ms BatchTimeout experiment are in `FINAL_AUDIT_REGISTER.md` §4 and §12. 100 ms was then measured on a
+clone of the recovered team network (26 December) and not adopted; the limit is documented and BatchTimeout stays 500 ms.
 
 ## 4. Forecasting in Fabric mode
 

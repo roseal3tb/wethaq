@@ -120,12 +120,12 @@ record, not on the team's configuration: each block can validate only one of the
 100 writes, one valid write per block), so the tenth waits ten block intervals, ≈ 5.5 s. We kept the single stock key
 because it is what makes reservation atomic. In a controlled experiment that changed only the orderer's batch timeout,
 100 ms brought the concurrent p95 to 1.7–1.9 s in four runs, with no double allocation. That is a measured result on a
-disposable single-host network; adopting it on the recovered team network is a configuration decision we have documented, not
-taken, and it must be re-measured there. A re-run on 24 Dec 2026 with 100 committed operations per workload gave the same
+disposable single-host network. On 26 Dec we repeated it three times on a clone of the recovered team network: 1.8–2.5 s, 29 of 36 write groups
+within 2 s, and 8 operations that failed before ordering. Still no double allocation, but not stable, so we kept 500 ms and report NFR-03 as partially met. A re-run on 24 Dec 2026 with 100 committed operations per workload gave the same
 picture: sequential p95 578–597 ms, ten concurrent on one stock record 5.2–5.3 s, no operation lost. So did a clone of the
 recovered team network on 25 Dec: 593–641 ms and 5.4–5.6 s.
 بالعربي: المتتابع ناجح. المتزامن على نفس الصنف ما نجح بإعداد الفريق لأن كل بلوك يقبل عملية وحدة. جربنا تقصير مهلة
-البلوك إلى 100ms فنزل p95 تحت ثانيتين في أربع تجارب بدون أي حجز مزدوج. تطبيقه على شبكة الفريق قرار يحتاج موافقة وقياس.
+البلوك إلى 100ms فنزل p95 تحت ثانيتين في أربع تجارب بدون أي حجز مزدوج. ولما أعدناه ثلاث مرات على نسخة من شبكة الفريق طلع 1.8–2.5 ثانية وفشلت 8 عمليات، فما اعتمدناه وبقينا على 500ms.
 
 **Q6. Why this forecasting method? Is it the best?**
 EN: Demand for spare parts is intermittent. We compared naive, SES, Croston, SBA, TSB, a 12-month moving average and a
@@ -196,7 +196,7 @@ state is that of 23 Dec, 05:26 Riyadh time (blocks 0–67); a transaction writte
 | 9 | Forecasting | Regimes incl. manual estimate (Figure 09); decision support only |
 | 10 | Demo | §2.1–2.3 live, fallback recordings ready |
 | 11 | Evaluation | A–Z 111/0 on Fabric; security sweeps; E-08 vs centralized |
-| 12 | Performance | NFR-03 table: 500 ms vs 100 ms; cause; decision pending |
+| 12 | Performance | NFR-03 table: 500 ms vs 100 ms; cause; why 100 ms was not adopted |
 | 13 | Forecast results | Table of report §7.6; zero-forecast paradox; coverage |
 | 14 | Limitations | §5 of this pack; pending human evaluation |
 | 15 | Conclusion and future work | Report §9 |

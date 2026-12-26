@@ -420,7 +420,7 @@ cmd_trial() { # cmd_trial <timeout> <repetitions>
   local writes; writes=$(for f in "$EV"/11-run*-[abcd]-*.txt; do case "$f" in (*earlier*) continue ;; esac; p95s "$f" | grep -v '^GET'; done | sed 's/.*p95: \([0-9]*\).*/\1/')
   check "groups of writes measured" "$(echo "$writes" | grep -c .)" "$((12*$2))"
   say "$([ "$(echo "$writes" | sort -n | tail -1)" -le 2000 ] && echo "TARGET MET     " || echo "TARGET NOT MET ") writes p95 <= 2,000 ms in every group: $(echo "$writes" | awk '$1<=2000' | grep -c . || true) of $(echo "$writes" | grep -c .), highest p95 $(echo "$writes" | sort -n | tail -1) ms"
-  check "runs with a failed operation" "$(cat "$EV"/11-run[0-9]-*.txt | grep -cE '"(http|rule)":|"failed": \{$' || true)" 0
+  check "failed operations" "$(cat "$EV"/11-run[0-9]-*.txt | grep -cE '"(http|rule)":' || true)" 0
   check "runs without double allocation (reserved = approved, within stock)" "$(cat "$EV"/11-run[0-9]-d-*.txt | grep -cE '"(reservedEqualsApproved|reservedWithinOnHand)": true')" "$((2*$2))"
   say "--- the clone after all of it"
   run_one 11-z-acceptance "Acceptance scenario S0..S15 at BatchTimeout $1" $T tools node ../evaluation/gf/gf-az.mjs "${AZ_PART:-P-1042}"
