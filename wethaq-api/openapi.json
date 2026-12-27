@@ -8362,7 +8362,7 @@
     },
     "/v1/ops/purchase-orders/{id}/date-decision": {
       "post": {
-        "summary": "CC-27 DecideDeliveryDate: approval sets the offered date and accepts the order, a refusal keeps the order's date; proposedDate is the offer that was read (Procurement)",
+        "summary": "CC-27 DecideDeliveryDate: approval sets the offered date and accepts the order, a refusal keeps the order's date; proposalId and proposedDate name the offer that was read (Procurement)",
         "tags": [
           "GP2 procurement and supplier"
         ],
@@ -8432,6 +8432,9 @@
                     "minLength": 15,
                     "maxLength": 2000
                   },
+                  "proposalId": {
+                    "type": "string"
+                  },
                   "proposedDate": {
                     "type": "string",
                     "format": "date"
@@ -8442,6 +8445,7 @@
                 },
                 "required": [
                   "reason",
+                  "proposalId",
                   "proposedDate",
                   "approve"
                 ]

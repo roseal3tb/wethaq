@@ -303,34 +303,35 @@ export const PROPOSE_DELIVERY_DATE: WriteSpec<ProposeDateInput> = {
     const po = await tx.get<PurchaseOrderRecord>(pk);
     if (!po || po.supplierId !== op.scope.supplier) return OUT_OF_SCOPE;
     if (po.status !== 'Issued') return { reject: 'InvalidState', detail: { status: po.status } };
-    if (po.dateProposal) return { reject: 'DateProposalPending', detail: { proposedDate: po.dateProposal.date } };
+    if (po.dateProposal) return { reject: 'DateProposalPending', detail: { proposalId: po.dateProposal.proposalId, proposedDate: po.dateProposal.date } };
     if (i.proposedDate === po.expectedDate) return { reject: 'SameDate' };
-    po.dateProposal = { date: i.proposedDate, reasonHash: i.reasonHash, by: i.actorId, at: at(op) };
+    po.dateProposal = { proposalId: op.operationId, date: i.proposedDate, reasonHash: i.reasonHash, by: i.actorId, at: at(op) };
     tx.put(pk, po);
-    return { result: { poId: i.poId, status: po.status, expectedDate: po.expectedDate, proposedDate: i.proposedDate } };
+    return { result: { poId: i.poId, status: po.status, expectedDate: po.expectedDate, proposalId: op.operationId, proposedDate: i.proposedDate } };
   }
 };
 
-export interface DecideDateInput { operationId: string; actorId: string; poId: string; proposedDate: string; approve: boolean; decisionHash: string }
+export interface DecideDateInput { operationId: string; actorId: string; poId: string; proposalId: string; proposedDate: string; approve: boolean; decisionHash: string }
 
 export const DECIDE_DELIVERY_DATE: WriteSpec<DecideDateInput> = {
   fn: 'DecideDeliveryDate', event: 'DeliveryDateDecided',
   grants: [{ msp: ORG1, roles: ['procurement'] }],
-  schema: { poId: { type: 'id' }, proposedDate: { type: 'date' }, approve: { type: 'bool' }, decisionHash: { type: 'hash' } },
+  schema: { poId: { type: 'id' }, proposalId: { type: 'id' }, proposedDate: { type: 'date' }, approve: { type: 'bool' }, decisionHash: { type: 'hash' } },
   ref: i => i.poId,
   async execute(tx, i, op) {
     const pk = keys.po(tx, i.poId);
     const po = await tx.get<PurchaseOrderRecord>(pk);
     if (!po) return OUT_OF_SCOPE;
-    // The date decided on is part of the decision: one that was withdrawn or replaced meanwhile is never approved unseen.
-    if (!po.dateProposal || po.dateProposal.date !== i.proposedDate) return { reject: 'NoSuchDateProposal', detail: { proposedDate: po.dateProposal?.date ?? null } };
-    if (po.dateProposal.by === i.actorId) return { reject: 'SOD_VIOLATION' };                                // an account that moved to Procurement does not approve its own offer
-    const proposed = po.dateProposal.date;
+    // The decision names the offer it was made on, and its date. An offer closed or replaced meanwhile, even by one with the
+    // same date and another reason, is never decided unseen.
+    const offer = po.dateProposal;
+    if (!offer || offer.proposalId !== i.proposalId || offer.date !== i.proposedDate) return { reject: 'NoSuchDateProposal', detail: { proposalId: offer?.proposalId ?? null, proposedDate: offer?.date ?? null } };
+    if (offer.by === i.actorId) return { reject: 'SOD_VIOLATION' };                                // an account that moved to Procurement does not approve its own offer
     closeProposal(po, i.approve ? 'Approved' : 'Rejected', i.actorId, at(op), i.decisionHash);
-    if (i.approve) { po.expectedDate = proposed; po.supplierAccepted = true; }
+    if (i.approve) { po.expectedDate = offer.date; po.supplierAccepted = true; }
     po.status = derivePOStatus(po);
     tx.put(pk, po);
-    return { result: { poId: i.poId, status: po.status, expectedDate: po.expectedDate } };
+    return { result: { poId: i.poId, proposalId: offer.proposalId, status: po.status, expectedDate: po.expectedDate } };
   }
 };
 

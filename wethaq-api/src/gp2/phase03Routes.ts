@@ -44,6 +44,7 @@ function poDto(o: PoRow) {
   return {
     poId: o.po_id, supplierId: o.supplier_id, supplierName: o.supplier_name, partId: o.part_id, partName: o.part_name, serialized: o.serialized, locationId: o.location_id,
     ordered: o.ordered_qty, status: o.status, supplierAccepted: o.supplier_accepted, expectedDate: o.expected_date, proposedDate: o.date_proposal?.date ?? null,
+    dateOffer: o.date_proposal ? 'Waiting' : o.date_history.at(-1)?.outcome ?? null,                       // where the latest offered date stands
     quantities: { unshipped: o.unshipped_qty, inTransit: o.in_transit_qty, disputed: o.disputed_qty, accepted: o.accepted_qty, shortClosed: o.short_closed_qty, declined: o.declined_qty },
     open: o.unshipped_qty + o.in_transit_qty + o.disputed_qty,
     history: { shipped: o.shipped_total, rejected: o.rejected_total, shortDeclared: o.short_declared_total, found: o.found_total, replaced: o.replaced_total, closedShort: o.closed_short_total },
@@ -57,7 +58,7 @@ async function poDates(q: Queryable, o: PoRow, names: boolean) {
   if (all.length === 0) return { dateProposal: null, dateHistory: [] };
   const texts = new Map((await q.query<{ text: string }>("SELECT text FROM gp2_content WHERE ref_type = 'po' AND ref_id = $1 AND field IN ('date_reason', 'date_decision')", [o.po_id])).rows.map(x => [sha256(x.text), x.text]));
   const users = new Map(names ? (await q.query<{ user_id: string; name: string }>('SELECT user_id, name FROM users WHERE user_id = ANY($1)', [all.flatMap(x => [x.by, x.decidedBy ?? x.by])])).rows.map(u => [u.user_id, u.name]) : []);
-  const offer = (x: DateProposal) => ({ date: x.date, reason: texts.get(x.reasonHash) ?? null, at: iso(x.at), ...(names ? { by: users.get(x.by) ?? x.by } : {}) });
+  const offer = (x: DateProposal) => ({ proposalId: x.proposalId, date: x.date, reason: texts.get(x.reasonHash) ?? null, at: iso(x.at), ...(names ? { by: users.get(x.by) ?? x.by } : {}) });
   return {
     dateProposal: o.date_proposal ? offer(o.date_proposal) : null,
     dateHistory: o.date_history.map(x => ({ ...offer(x), previousDate: x.previousDate, outcome: x.outcome, decision: x.decisionHash ? texts.get(x.decisionHash) ?? null : null, decidedAt: iso(x.decidedAt),
@@ -333,6 +334,7 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     const key = c.idempotencyKey(req);
     const b = body(req);
     if (typeof b.approve !== 'boolean') fail(400, 'VALIDATION_FAILED', 'approve must be true or false', { field: 'approve' });
+    if (typeof b.proposalId !== 'string' || !ID.test(b.proposalId)) fail(400, 'VALIDATION_FAILED', 'proposalId must name the offer that was read', { field: 'proposalId' });
     const proposedDate = calendarDate(b.proposedDate, 'proposedDate');
     const reason = text(b, 'reason', { min: await minReason() }, fail)!;
     const o = await loadPo(String(req.params.id));
@@ -340,7 +342,7 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     await op(req, res, 'ops', {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'DecideDeliveryDate', refType: 'po', refId: o!.po_id, identity: identity('wq-procurement'),
       http: http(req, '/ops/purchase-orders/:id/date-decision'),
-      ledgerArgs: { poId: o!.po_id, proposedDate, approve: b.approve, decisionHash: sha256(reason) },
+      ledgerArgs: { poId: o!.po_id, proposalId: b.proposalId, proposedDate, approve: b.approve, decisionHash: sha256(reason) },
       tx1: content('po', o!.po_id, req.gp2!.id, [{ field: 'date_decision', text: reason }])
     });
   }));

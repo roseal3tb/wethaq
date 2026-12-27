@@ -59,21 +59,31 @@ if (MODE === 'old') {
   const n = await need(3); const a = await issue(n);
   committed(await post(sup, `/supplier/purchase-orders/${a}/date-proposal`, { proposedDate: D2, reason: LABEL }), `the supplier offers ${D2} for ${a}`);
   let o = await order(a); check(o.status === 'Issued' && o.expectedDate === D1 && o.dateProposal?.date === D2, 'the order keeps its date while Procurement has not decided', { status: o.status, date: o.expectedDate, offered: o.dateProposal?.date });
+  const first = o.dateProposal?.proposalId; check(/^[A-Za-z0-9_-]{8,64}$/.test(first ?? ''), 'the offer has its own id', first);
   refused(await post(sup, `/supplier/purchase-orders/${a}/shipments`, { qty: 1 }), 'InvalidState', 'nothing ships on an undecided date');
   refused(await post(sup, `/supplier/purchase-orders/${a}/date-proposal`, { proposedDate: D3, reason: LABEL }), 'DateProposalPending', 'one offer at a time');
-  for (const [who, name] of [[mgt, 'Management'], [wh, 'Warehouse'], [sup, 'the supplier']]) { const r = await post(who, `/ops/purchase-orders/${a}/date-decision`, { proposedDate: D2, approve: true, reason: LABEL }); check(r.http === 403, `${name} cannot decide`, { http: r.http }); }
-  refused(await post(proc, `/ops/purchase-orders/${a}/date-decision`, { proposedDate: D3, approve: true, reason: LABEL }), 'NoSuchDateProposal', 'a decision on a date that is not offered');
-  committed(await post(proc, `/ops/purchase-orders/${a}/date-decision`, { proposedDate: D2, approve: true, reason: LABEL }), 'Procurement approves');
+  for (const [who, name] of [[mgt, 'Management'], [wh, 'Warehouse'], [sup, 'the supplier']]) { const r = await post(who, `/ops/purchase-orders/${a}/date-decision`, { proposalId: first, proposedDate: D2, approve: true, reason: LABEL }); check(r.http === 403, `${name} cannot decide`, { http: r.http }); }
+  refused(await post(proc, `/ops/purchase-orders/${a}/date-decision`, { proposalId: first, proposedDate: D3, approve: true, reason: LABEL }), 'NoSuchDateProposal', 'a decision on a date that is not offered');
+  committed(await post(proc, `/ops/purchase-orders/${a}/date-decision`, { proposalId: first, proposedDate: D2, approve: true, reason: LABEL }), 'Procurement approves');
   o = await order(a); check(o.status === 'Accepted' && o.expectedDate === D2 && !o.dateProposal, `${a} is accepted with the approved date`, { status: o.status, date: o.expectedDate });
-  const l = (await onLedger(a)).dateHistory?.[0]; check(l?.outcome === 'Approved' && l.previousDate === D1 && l.date === D2 && l.by && l.decidedBy && l.by !== l.decidedBy && l.reasonHash && l.decisionHash, 'the ledger holds both dates, both accounts and both hashes', l);
+  const l = (await onLedger(a)).dateHistory?.[0]; check(l?.outcome === 'Approved' && l.proposalId === first && l.previousDate === D1 && l.date === D2 && l.by && l.decidedBy && l.by !== l.decidedBy && l.reasonHash && l.decisionHash, 'the ledger holds the offer id, both dates, both accounts and both hashes', l);
   committed(await post(sup, `/supplier/purchase-orders/${a}/shipments`, { qty: 1 }), 'then it ships');
   const b = await issue(n);
   committed(await post(sup, `/supplier/purchase-orders/${b}/date-proposal`, { proposedDate: D2, reason: LABEL }), `the supplier offers ${D2} for ${b}`);
-  committed(await post(proc, `/ops/purchase-orders/${b}/date-decision`, { proposedDate: D2, approve: false, reason: LABEL }), 'Procurement refuses');
+  const old = (await order(b)).dateProposal.proposalId;
+  committed(await post(proc, `/ops/purchase-orders/${b}/date-decision`, { proposalId: old, proposedDate: D2, approve: false, reason: LABEL }), 'Procurement refuses');
   o = await order(b); check(o.status === 'Issued' && o.expectedDate === D1 && o.dateHistory[0].outcome === 'Rejected', `${b} stays open with its own date`, { status: o.status, date: o.expectedDate });
+  // the same date offered again is another offer: a decision page that still shows the first one cannot approve it
+  committed(await post(sup, `/supplier/purchase-orders/${b}/date-proposal`, { proposedDate: D2, reason: `${LABEL}, second reason` }), `the supplier offers ${D2} again for ${b}`);
+  const again = (await order(b)).dateProposal?.proposalId; check(again && again !== old, 'the second offer has another id', { first: old, second: again });
+  refused(await post(proc, `/ops/purchase-orders/${b}/date-decision`, { proposalId: old, proposedDate: D2, approve: true, reason: LABEL }), 'NoSuchDateProposal', 'an approval that names the first offer does not close the second');
+  o = await order(b); check(o.status === 'Issued' && o.expectedDate === D1 && o.dateOffer === 'Waiting', 'the second offer still waits', { status: o.status, date: o.expectedDate, offer: o.dateOffer });
+  committed(await post(sup, `/supplier/purchase-orders/${b}/response`, { accept: false, reason: LABEL }), 'the supplier declines the order');
+  o = await order(b); const lb = (await onLedger(b)).dateHistory; check(o.status === 'Declined' && lb.map(x => `${x.proposalId} ${x.outcome}`).join() === `${old} Rejected,${again} Withdrawn`, 'the ledger holds both offers, each with its own outcome', lb.map(x => ({ id: x.proposalId, outcome: x.outcome })));
   // both at once: the ledger lets one of them win, never a mix
   const c = await issue(n); committed(await post(sup, `/supplier/purchase-orders/${c}/date-proposal`, { proposedDate: D2, reason: LABEL }), `the supplier offers ${D2} for ${c}`);
-  const [x, y] = await Promise.all([post(proc, `/ops/purchase-orders/${c}/date-decision`, { proposedDate: D2, approve: true, reason: LABEL }), post(sup, `/supplier/purchase-orders/${c}/response`, { accept: true, expectedDate: D1 })]);
+  const racing = (await order(c)).dateProposal.proposalId;
+  const [x, y] = await Promise.all([post(proc, `/ops/purchase-orders/${c}/date-decision`, { proposalId: racing, proposedDate: D2, approve: true, reason: LABEL }), post(sup, `/supplier/purchase-orders/${c}/response`, { accept: true, expectedDate: D1 })]);
   o = await order(c); const h = o.dateHistory; const won = [x, y].filter(r => r.state === 'committed').length;
   check(won === 1 && h.length === 1 && ((h[0].outcome === 'Approved' && o.expectedDate === D2) || (h[0].outcome === 'Withdrawn' && o.expectedDate === D1)), 'Procurement approves while the supplier accepts the original date: exactly one is recorded', { decision: brief(x), answer: brief(y), outcome: h[0]?.outcome, date: o.expectedDate });
 }

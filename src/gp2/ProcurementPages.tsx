@@ -5,14 +5,14 @@
  * (orders, respond, offer another delivery date, ship with serials, own shipments); P-03 decides an offered date (FR-PR-05). Every write is an operation recorded on the ledger.
  */
 import { atLeastNote, counterText, ofAtLeast, tooShort } from './reasonRule';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ErrorBanner, NotAvailable, OperationStatusCard, useListToolbar, TableRegion } from './components';
 import { openClosed, needClosed, orderClosed, shipmentClosed, discrepancyClosed } from './listFilters';
 import { hasRole, useMinChars, usePortal } from './context';
 import { OPEN_STATES } from './operation';
 import { fmtDate, parseSerials, useLoad } from './requests';
-import { PO_BUCKETS, dateOfferProblems, orderProblems, procurementApi, receiptProblems, type PoDetail, type PoView } from './procurement';
+import { PO_BUCKETS, dateOfferProblems, orderProblems, procurementApi, receiptProblems, supplierOfferStatus, type PoDetail, type PoView } from './procurement';
 import { SerialEntry } from './FulfilmentPages';
 import { useOperation, type OperationRun } from './useOperation';
 
@@ -236,7 +236,8 @@ export function PurchaseOrders({ supplier = false }: { supplier?: boolean }) {
           <TableRegion label="Purchase orders table"><table className="gp2-table" data-testid="orders-table"><caption className="gp2-sr">Purchase orders</caption>
             <thead><tr><th scope="col">Order</th>{!supplier && <th scope="col">Supplier</th>}<th scope="col">Part</th><th scope="col">Ordered</th><th scope="col">Open</th><th scope="col">Accepted</th><th scope="col">Expected</th><th scope="col">Status</th></tr></thead>
             <tbody>{controls.rows.map(o => <tr key={o.poId}><td><Link to={`${base}/${o.poId}`}>{o.poId}</Link></td>{!supplier && <td>{o.supplierId}</td>}<td>{o.partId}{o.serialized && <span className="gp2-badge">Serialized</span>}</td>
-              <td>{o.ordered}</td><td>{o.open}</td><td>{o.quantities.accepted}</td><td>{o.expectedDate}{o.proposedDate && <span className="gp2-badge">Offered: {o.proposedDate}</span>}</td><td>{o.status}</td></tr>)}</tbody>
+              <td>{o.ordered}</td><td>{o.open}</td><td>{o.quantities.accepted}</td><td>{o.expectedDate}{o.proposedDate ? <span className="gp2-badge">{supplier ? `Your date ${o.proposedDate}: waiting for Procurement` : `Offered: ${o.proposedDate}`}</span>
+                : supplier && o.dateOffer === 'Rejected' && o.status === 'Issued' && <span className="gp2-badge">Your date was refused: answer the order</span>}</td><td>{o.status}</td></tr>)}</tbody>
           </table></TableRegion>
         )}
       </section>
@@ -267,22 +268,26 @@ export function PurchaseOrderDetail({ supplier = false }: { supplier?: boolean }
   const showRespond = useSticky(`respond:${id}`, supplier && o.data?.status === 'Issued');
   const showOffer = useSticky(`offer:${id}`, supplier && o.data?.status === 'Issued' && !o.data.dateProposal);
   const showDecide = useSticky(`decide:${id}`, !supplier && !!o.data?.dateProposal && hasRole(user, 'Procurement'));
+  // Procurement's decision is not an event of the supplier's portal, so this page asks again while the supplier waits for it.
+  const { reload } = o; const waiting = supplier && !!o.data?.dateProposal;
+  useEffect(() => { if (!waiting) return; const t = setInterval(() => { if (!document.hidden) void reload(); }, 15_000); return () => clearInterval(t); }, [waiting, reload]);
   const showShip = useSticky(`ship:${id}`, supplier && !!o.data?.supplierAccepted && (o.data?.quantities.unshipped ?? 0) > 0);
   if (o.error) return o.error.status === 404 ? <NotAvailable /> : <ErrorBanner status={o.error.status} body={o.error.body} onRefresh={() => void o.reload()} />;
   if (!o.data) return <Loading />;
-  const d: PoDetail = o.data;
+  const d: PoDetail = o.data; const offered = supplier ? supplierOfferStatus(d) : null;
   return (
     <>
       <div className="gp2-title"><h1>Order {d.poId}</h1><p className="gp2-muted">{d.partId} · {d.partName} · {d.ordered} ordered · supplier {d.supplierId} · expected {d.expectedDate} · <strong>{d.status}</strong></p></div>
-      {d.dateProposal && <p className="gp2-note" data-testid="date-offer">{supplier ? 'You offered' : 'The supplier offers'} delivery on <strong>{d.dateProposal.date}</strong> instead of {d.expectedDate}. {supplier ? 'Procurement decides; the order keeps its date until then.' : 'The order keeps its date until Procurement decides.'}</p>}
+      {offered && <p className={`gp2-card gp2-tone-${offered.tone}`} role="status" data-testid="date-offer"><strong>{offered.title}</strong> {offered.text}</p>}
+      {!supplier && d.dateProposal && <p className="gp2-note" data-testid="date-offer">The supplier offers delivery on <strong>{d.dateProposal.date}</strong> instead of {d.expectedDate}. The order keeps its date until Procurement decides.</p>}
       {showDecide && <DecideDate po={d} />}
       {showRespond && <RespondOrder po={d} />}
       {showOffer && <OfferDate po={d} />}
       {showShip && <ShipOrder po={d} />}
       <OrderFacts o={d} />
       {d.dateHistory.length > 0 && <section className="gp2-panel" aria-labelledby="dh-title"><h2 id="dh-title">Delivery date offers</h2>
-        <TableRegion label="Delivery date offers"><table className="gp2-table" data-testid="date-history"><thead><tr><th scope="col">Order&apos;s date</th><th scope="col">Offered</th><th scope="col">Supplier&apos;s reason</th><th scope="col">Outcome</th><th scope="col">Procurement&apos;s note</th><th scope="col">Closed at</th></tr></thead>
-          <tbody>{d.dateHistory.map(x => <tr key={x.at}><td>{x.previousDate}</td><td>{x.date}</td><td>{x.reason ?? 'Text not available'}{x.by && <span className="gp2-muted"> · {x.by}</span>}</td><td>{x.outcome}</td>
+        <TableRegion label="Delivery date offers"><table className="gp2-table" data-testid="date-history"><thead><tr><th scope="col">Offer</th><th scope="col">Order&apos;s date</th><th scope="col">Offered</th><th scope="col">Supplier&apos;s reason</th><th scope="col">Outcome</th><th scope="col">Procurement&apos;s note</th><th scope="col">Closed at</th></tr></thead>
+          <tbody>{d.dateHistory.map(x => <tr key={x.proposalId}><td><code title={x.proposalId}>{x.proposalId.slice(-8)}</code></td><td>{x.previousDate}</td><td>{x.date}</td><td>{x.reason ?? 'Text not available'}{x.by && <span className="gp2-muted"> · {x.by}</span>}</td><td>{x.outcome}</td>
             <td>{x.outcome === 'Withdrawn' ? '—' : x.decision ?? 'Text not available'}{x.outcome !== 'Withdrawn' && x.decidedBy && <span className="gp2-muted"> · {x.decidedBy}</span>}</td><td>{fmtDate(x.decidedAt)}</td></tr>)}</tbody></table></TableRegion>
       </section>}
       {d.links && <section className="gp2-panel" aria-labelledby="ol-title"><h2 id="ol-title">Needs covered</h2>
@@ -309,11 +314,11 @@ function DecideDate({ po }: { po: PoDetail }) {
   const run = useOperation('ops', events);
   const [note, setNote] = useState(''); const [tried, setTried] = useState(false);
   const offer = po.dateProposal;
-  const send = (approve: boolean) => { setTried(true); if (offer && !tooShort(note, minChars)) void run.submit(`/ops/purchase-orders/${po.poId}/date-decision`, { proposedDate: offer.date, approve, reason: note.trim() }); };
+  const send = (approve: boolean) => { setTried(true); if (offer && !tooShort(note, minChars)) void run.submit(`/ops/purchase-orders/${po.poId}/date-decision`, { proposalId: offer.proposalId, proposedDate: offer.date, approve, reason: note.trim() }); };
   return (
     <section className="gp2-panel" aria-labelledby="dd-title"><h2 id="dd-title">Decide the delivery date</h2>
       {offer && <>
-        <dl className="gp2-facts"><dt>Order&apos;s date</dt><dd>{po.expectedDate}</dd><dt>Offered</dt><dd><strong>{offer.date}</strong></dd><dt>Supplier&apos;s reason</dt><dd>{offer.reason ?? 'Text not available'}</dd><dt>Offered by</dt><dd>{offer.by} · {fmtDate(offer.at)}</dd></dl>
+        <dl className="gp2-facts"><dt>Order&apos;s date</dt><dd>{po.expectedDate}</dd><dt>Offered</dt><dd><strong>{offer.date}</strong></dd><dt>Supplier&apos;s reason</dt><dd>{offer.reason ?? 'Text not available'}</dd><dt>Offered by</dt><dd>{offer.by} · {fmtDate(offer.at)}</dd><dt>Offer</dt><dd><code title={offer.proposalId}>{offer.proposalId.slice(-8)}</code></dd></dl>
         <p className="gp2-muted">Approving sets the offered date, and the order is then accepted. Refusing keeps {po.expectedDate}: the supplier accepts it, offers again or declines.</p>
         <div className="gp2-form gp2-form-grid">
           <ReasonField id="dd-note" label="Note" value={note} onChange={v => { setNote(v); if (run.operation || run.error) run.inputsChanged(); }} />

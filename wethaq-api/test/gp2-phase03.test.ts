@@ -281,7 +281,7 @@ describe('Parity: supplier directory, scoped profile, linked purchase orders', (
     const one = await order(2);
     const alone = await post('sup1', `/supplier/purchase-orders/${one}/response`, { accept: true, expectedDate: '2027-03-15' });   // what WA-16 found
     expect(alone.status).toBe(422); expect(alone.body.error).toMatchObject({ code: 'DATE_NOT_APPROVED', recordedOnLedger: true });
-    expect(await po(one)).toMatchObject({ status: 'Issued', expectedDate: '2027-02-01', proposedDate: null, dateProposal: null, dateHistory: [] });
+    expect(await po(one)).toMatchObject({ status: 'Issued', expectedDate: '2027-02-01', proposedDate: null, dateOffer: null, dateProposal: null, dateHistory: [] });
 
     const offer = { proposedDate: '2027-03-15', reason: 'The factory closes for maintenance in February' };
     expect((await post('sup1', `/supplier/purchase-orders/${one}/date-proposal`, { proposedDate: '2027-02-30', reason: offer.reason })).status).toBe(400);
@@ -290,15 +290,19 @@ describe('Parity: supplier directory, scoped profile, linked purchase orders', (
     expect((await post('proc', `/supplier/purchase-orders/${one}/date-proposal`, offer)).status).toBe(403);
     await ok('sup1', `/supplier/purchase-orders/${one}/date-proposal`, offer);
     expect(await po(one)).toMatchObject({ status: 'Issued', expectedDate: '2027-02-01', proposedDate: '2027-03-15', dateProposal: { date: '2027-03-15', reason: offer.reason, by: 'Supplier One' } });
-    expect((await get('proc', '/ops/purchase-orders')).body.items.find((o: { poId: string }) => o.poId === one)).toMatchObject({ proposedDate: '2027-03-15' });
+    expect((await get('proc', '/ops/purchase-orders')).body.items.find((o: { poId: string }) => o.poId === one)).toMatchObject({ proposedDate: '2027-03-15', dateOffer: 'Waiting' });
+    expect((await get('sup1', '/supplier/purchase-orders')).body.items.find((o: { poId: string }) => o.poId === one)).toMatchObject({ proposedDate: '2027-03-15', dateOffer: 'Waiting' });
+    const offerId = async (p: string) => (await po(p)).dateProposal.proposalId as string;
+    const first = await offerId(one);
 
-    const yes = { proposedDate: '2027-03-15', approve: true, reason: 'The stock on hand covers the unit until March' };
+    const yes = { proposalId: first, proposedDate: '2027-03-15', approve: true, reason: 'The stock on hand covers the unit until March' };
     for (const who of ['mgt', 'wh', 'sup1']) expect((await post(who, `/ops/purchase-orders/${one}/date-decision`, yes)).status, who).toBe(403);
+    expect((await post('proc', `/ops/purchase-orders/${one}/date-decision`, { ...yes, proposalId: undefined })).status).toBe(400);
     const unseen = await post('proc', `/ops/purchase-orders/${one}/date-decision`, { ...yes, proposedDate: '2027-03-16' });
     expect(unseen.status).toBe(422); expect(unseen.body.error.code).toBe('NO_SUCH_DATE_PROPOSAL');
     await ok('proc', `/ops/purchase-orders/${one}/date-decision`, yes);
     expect(await po(one)).toMatchObject({ status: 'Accepted', expectedDate: '2027-03-15', proposedDate: null, dateProposal: null,
-      dateHistory: [{ date: '2027-03-15', previousDate: '2027-02-01', outcome: 'Approved', reason: offer.reason, decision: yes.reason, by: 'Supplier One', decidedBy: 'Procurement Officer' }] });
+      dateOffer: 'Approved', dateHistory: [{ proposalId: first, date: '2027-03-15', previousDate: '2027-02-01', outcome: 'Approved', reason: offer.reason, decision: yes.reason, by: 'Supplier One', decidedBy: 'Procurement Officer' }] });
     const seen = await mine(one);
     expect(seen.dateHistory[0]).toMatchObject({ outcome: 'Approved', decision: yes.reason });
     expect(JSON.stringify(seen.dateHistory)).not.toContain('Procurement Officer');                          // staff names stay inside operations
@@ -306,10 +310,16 @@ describe('Parity: supplier directory, scoped profile, linked purchase orders', (
 
     const two = await order(1);
     await ok('sup1', `/supplier/purchase-orders/${two}/date-proposal`, offer);
-    await ok('proc', `/ops/purchase-orders/${two}/date-decision`, { proposedDate: '2027-03-15', approve: false, reason: 'The unit needs the part in February' });
-    expect(await mine(two)).toMatchObject({ status: 'Issued', expectedDate: '2027-02-01', dateHistory: [{ outcome: 'Rejected', decision: 'The unit needs the part in February' }] });
+    const refusal = { proposalId: await offerId(two), proposedDate: '2027-03-15', approve: false, reason: 'The unit needs the part in February' };
+    await ok('proc', `/ops/purchase-orders/${two}/date-decision`, refusal);
+    expect(await mine(two)).toMatchObject({ status: 'Issued', expectedDate: '2027-02-01', dateOffer: 'Rejected', dateHistory: [{ outcome: 'Rejected', decision: 'The unit needs the part in February' }] });
+    // the same date again is a new offer: the decision page that still shows the first one cannot approve it
+    await ok('sup1', `/supplier/purchase-orders/${two}/date-proposal`, { ...offer, reason: 'The carrier confirmed only the March flight' });
+    const stale = await post('proc', `/ops/purchase-orders/${two}/date-decision`, { ...refusal, approve: true });
+    expect(stale.status).toBe(422); expect(stale.body.error).toMatchObject({ code: 'NO_SUCH_DATE_PROPOSAL', recordedOnLedger: true });
+    expect(await mine(two)).toMatchObject({ status: 'Issued', expectedDate: '2027-02-01', dateOffer: 'Waiting' });
     await ok('sup1', `/supplier/purchase-orders/${two}/response`, { accept: true, expectedDate: '2027-02-01' });
-    expect(await po(two)).toMatchObject({ status: 'Accepted', expectedDate: '2027-02-01' });
+    expect(await mine(two)).toMatchObject({ status: 'Accepted', expectedDate: '2027-02-01', dateOffer: 'Withdrawn' });
 
     // the ledger object holds the hashes of both texts, the projection equals it, and an edited text is not shown as the recorded one
     const value = (await db.query<{ value: { dateHistory: { reasonHash: string; decisionHash: string }[] } }>("SELECT value FROM ledger_state WHERE object_type = 'po' AND attributes = ARRAY[$1]::text[]", [one])).rows[0].value;
@@ -343,7 +353,7 @@ describe('Parity: supplier directory, scoped profile, linked purchase orders', (
     const three=(await issue()).result.poId; const later=new Date(Date.now()+45*86400000).toISOString().slice(0,10);
     await ok('sup1',`/supplier/purchase-orders/${three}/date-proposal`,{proposedDate:later,reason:'Synthetic later delivery offer'});
     expect((await linked()).at(-1)).toEqual({poId:three,status:'Issued',expectedDate:null});
-    await ok('proc',`/ops/purchase-orders/${three}/date-decision`,{proposedDate:later,approve:true,reason:'Synthetic approval of the date'});
+    await ok('proc',`/ops/purchase-orders/${three}/date-decision`,{proposalId:(await po(three)).dateProposal.proposalId,proposedDate:later,approve:true,reason:'Synthetic approval of the date'});
     expect((await linked()).at(-1)).toEqual({poId:three,status:'Accepted',expectedDate:later});
     expect((await get('unit','/unit/requests/NOT-OWNED')).status).toBe(404);
     expect((await get('sup1',`/unit/requests/${rid}`)).status).toBe(403);
