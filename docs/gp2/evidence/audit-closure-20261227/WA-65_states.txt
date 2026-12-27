@@ -1,0 +1,15 @@
+Figure 7 of 2010bf5 (after PR 65)
+26 transitions in the contract, 22 arrows between states in the figure
+drawn, but the contract cannot make it: [('PartiallyReceived', 'InDelivery')]
+possible, but not drawn:
+   InDelivery -> AwaitingProcurement
+   InDelivery -> ClosedPartiallyFulfilled
+   InDelivery -> PartiallyReserved
+   InDelivery -> Reserved
+   PartiallyReserved -> ClosedSettled
+
+Figure 7 now
+26 transitions in the contract, 26 arrows between states in the figure
+drawn, but the contract cannot make it: none
+possible, but not drawn:
+   none

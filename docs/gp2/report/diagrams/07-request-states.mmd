@@ -1,4 +1,5 @@
-%% Request status (chaincode model.ts RequestStatus; derived per §2.10).
+%% Request status (chaincode model.ts RequestStatus; derived per §2.10). Once a unit has received a part, the
+%% status stays Partially Received until the request closes. Checked against the contract's moves: WA-65_states.py.
 stateDiagram-v2
   [*] --> Submitted
   Submitted --> Rejected: Management rejects (reason)
@@ -12,7 +13,6 @@ stateDiagram-v2
   Reserved --> InDelivery: dispatched
   PartiallyReserved --> InDelivery: part dispatched
   InDelivery --> PartiallyReceived: unit confirms part
-  PartiallyReceived --> InDelivery: more dispatched
   InDelivery --> ClosedFulfilled: received = approved
   PartiallyReceived --> ClosedFulfilled
   PartiallyReceived --> ClosedPartiallyFulfilled: approved cancellation of the rest
@@ -20,9 +20,14 @@ stateDiagram-v2
   AwaitingProcurement --> ClosedSettled: Management settles all of it
   Reserved --> ClosedSettled: rest cancelled after part was settled
   InDelivery --> ClosedSettled: discrepancy settled, nothing open
+  InDelivery --> ClosedPartiallyFulfilled: received, the rest was cancelled before
+  PartiallyReserved --> ClosedSettled: rest cancelled after part was settled
   Reserved --> Cancelled: approved cancellation of all of it
   PartiallyReserved --> Cancelled
   AwaitingProcurement --> Cancelled
+  InDelivery --> AwaitingProcurement: reissue after a discrepancy, no stock
+  InDelivery --> PartiallyReserved: reissue, stock covers part
+  InDelivery --> Reserved: reissue, stock covers it
   Rejected --> [*]
   Cancelled --> [*]
   ClosedFulfilled --> [*]

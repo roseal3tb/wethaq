@@ -483,8 +483,8 @@ is **partially met**, against the unchanged target: concurrent writes on one key
 and do not at the 500 ms the project uses.
 
 **Repetition on the team's network (26 December 2026).** The 100 ms setting was measured three times on a clone of the recovered team network,
-for all main write types. Ten concurrent writes on one stock key had p95 1,787–2,461 ms; 29 of the 36 write groups met the 2 s target, and no
-run met it in all of them. Eight operations failed before ordering; at 500 ms none had. Their cause is not
+for all main write types. Ten concurrent writes on one stock key had p95 1,787–2,461 ms. All 21 groups that were sequential or used
+independent keys met the 2 s target, and 8 of the 15 groups with ten concurrent writes on one key; no run met it in all of them. Eight operations failed before ordering; at 500 ms none had. Their cause is not
 established. There was no double allocation, and 4,582 replayed blocks showed no difference. The team had set stable achievement of the target
 without lost transactions as the condition for adoption, so BatchTimeout stays at 500 ms.
 
@@ -561,6 +561,14 @@ first demand, so an old demand of another part pulled down the forecast of a new
 the part's own first demand and starts SBA from the part's own mean interval. The change was made to repair new parts;
 the same RAF windows were used to check it, so its better row (MAE 2.754 to 2.527) is not an independent test.
 
+A second check asked the question that the repair was made for. In each window a random half of the RAF parts was treated as
+new: the models received only their last 6 to 24 months. The rules were written before the run. For these parts the
+total forecast of model 1.2 is 0.26 of the demand, of model 1.3 it is 1.89, and of the plain mean of the part's own months 1.29. The
+repair therefore removes a forecast that was far too low and replaces it with one that is too high, with larger errors (MAE 3.27
+against 1.52; naive 2.40). The reason is that a series which begins at the first demand always begins with a demand, so a short
+history looks busier than it is; the system does not store when a part was introduced. A part with demand in most months
+is not affected. We keep model 1.3, because its result for a part does not depend on other parts, and report the bias as a known limit.
+
 **Inventory simulation.** A separate simulation on a synthetic panel (periodic review, z = 1.645, unmet demand lost)
 compares five policies. The replenishment rule built into our own data generator, an assumption that allows one open
 order of a fixed size, reaches a fill rate of 82.6%. A fixed reorder point with safety stock and no forecast reaches
@@ -613,6 +621,16 @@ never reorder, and the deployed method trades accuracy for coverage.
   need, issues its order and receives it; or dispatches a shipment and later decides its shortage.
 - **One administrator.** The operator of the host can stop, replace or restore the whole network, and an application
   administrator can create accounts for others.
+- **Requester, receiver and purchasing.** The baseline allows one account to request and to confirm the receipt of its own request, and
+  allows the manager who approved a request to approve the purchase need that it creates. A manager may also raise a quota and then
+  approve against it. These are accepted rules, not faults of the program; the ledger or the policy log shows who did it.
+- **Detection on demand.** The comparison of PostgreSQL with the ledger runs when a person presses Verify on a request or an operator
+  runs the consistency command, which also covers orders, shipments and receipts. Nothing runs it by itself, and between two checks an
+  edited value is shown as it is.
+- **Automatic steps.** When the gateway continues an allocation by itself, the ledger names a warehouse employee and not the system.
+- **Exceptions of the process.** An order that the supplier never answers cannot be cancelled, a carrier that accepted and never came
+  cannot be replaced, and an opening stock cannot be corrected.
+- **Priority.** "Urgent" is shown to the approver; it does not change the order in which stock is given out.
 - **Certificate authorities.** The CAs of the prototype start with the default registrar secret of the Fabric samples;
   whoever reaches them can issue any role identity.
 - **Restore.** PostgreSQL and the ledger must be restored from the same moment. If PostgreSQL is older, the projection
@@ -627,8 +645,12 @@ never reorder, and the deployed method trades accuracy for coverage.
   time, and upgraded (§7.3). A transaction written after that backup and before the deletion would not
   be in the recovered state; nothing indicates that there was one, but the files alone cannot rule it out.
 - **Data.** RAF is a proxy; policies, quotas and approval levels are synthetic and not validated by a domain expert. **[PENDING]**
-- **Forecast uncertainty.** Ranges are heuristic and uncalibrated; cold-start and warm-up accuracy are not evaluated.
-- **Forecast input.** Demand is the approved quantity, so earlier refusals and reductions lower the forecast.
+- **Forecast uncertainty.** Ranges are heuristic and uncalibrated; cold-start and warm-up accuracy are not evaluated. Model 1.3 forecasts
+  too much for parts with a short, intermittent history (§7.6), and it keeps forecasting a part that nobody orders any more.
+- **Forecast input.** Demand is the approved quantity, so earlier refusals and reductions lower the forecast. A manual run counts the
+  current month as if it were complete.
+- **Model comparison.** The settings of the gradient-boosting model were chosen on the window of origin 72, which is one of the four windows
+  it is scored on. That favours it, by an amount that was not measured.
 - **Alert timing.** We tested that an alert is raised when the inventory position falls below the expected demand during
   the lead time. We did not measure how many shortages it announces early enough to order in time. The alert uses no safety
   stock and is simpler than the simulated policies.
@@ -696,8 +718,8 @@ checking each against the publisher's record; do not cite from memory.
 ---
 
 ## Appendices
-**A. Source version.** This report describes `main` at `c7a160e` (tree `59e3664`) plus the audit-fixes pull request of 27
-December 2026 (branch `claude/audit-fixes-2026-12-27`); the merge commit replaces this line before submission. The
+**A. Source version.** This report describes the program of `main` at `2010bf5` (tree `782e121`, 27 December 2026, merge of PR #65). Later commits change
+documents, analysis scripts and the recovery kit only. The
 contract is the same in all versions since `5b8ba41`. The Fabric and performance results of §7 were measured on the versions
 in this table:
 
@@ -706,7 +728,7 @@ in this table:
 | `436be86` (tree `542201a`) | merge of PR #53 | `docs/gp2/evidence/final-2026-12-23`, `postmerge-2026-12-23` |
 | `5b8ba41` (tree `44cae0c`) | merge of PR #60 | `docs/gp2/evidence/phase2-d3-20261224`, `phase2-laptop-20261224` |
 | `b7d1fb6` | code on the recovered team network | `docs/gp2/evidence/original-network-recovery-20261224` |
-| audit-fixes branch | fixes of 27 December | `docs/gp2/evidence/audit-fixes-20261227` |
+| `2010bf5` (tree `782e121`) | merge of PR #65, fixes of 27 December | `docs/gp2/evidence/audit-fixes-20261227` |
 **B. Requirements traceability matrix.** `docs/gp2/handover/RTM_FINAL.md` and `.csv` (64 requirements, acceptance
 criteria, implementation, evidence levels, status).
 **C. Supervisor observations.** `FINAL_AUDIT_REGISTER.md` §6.
