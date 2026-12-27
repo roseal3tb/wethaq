@@ -11,6 +11,12 @@ export interface Queryable {
 export interface Db extends Queryable {
   transaction<T>(fn: (q: Queryable) => Promise<T>): Promise<T>;
   close(): Promise<void>;
+  /**
+   * Takes a session advisory lock on a connection of its own, kept out of the pool until release (null: another session
+   * has it). Through query() the lock would belong to whichever pooled connection ran it: the next try, on another
+   * connection, is refused by the caller's own lock, and the lock goes when the pool closes that connection.
+   */
+  lock?(id: number, onLost: () => void): Promise<{ release(): void } | null>;
 }
 
 // Return BIGINT and NUMERIC as numbers (values in this schema stay well within the safe range).
@@ -37,6 +43,16 @@ export function postgres(connectionString: string): Db {
       } finally {
         client.release();
       }
+    },
+    async lock(id, onLost) {
+      const client = await pool.connect();
+      let ok = false;
+      try { ok = (await client.query('SELECT pg_try_advisory_lock($1) AS ok', [id])).rows[0].ok; } catch (err) { client.release(true); throw err; }
+      if (!ok) { client.release(); return null; }
+      let held = true;
+      const end = () => { if (!held) return false; held = false; client.release(true); return true; };   // closing the connection frees the lock
+      client.on('error', () => { if (end()) onLost(); });
+      return { release: () => { end(); } };
     },
     close: () => pool.end()
   };
