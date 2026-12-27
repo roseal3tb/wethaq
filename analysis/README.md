@@ -23,7 +23,7 @@ These scripts produce the forecasting and inventory results that the dashboard s
    python3 scripts/write_manifest.py results ~/path/to/Wethaq_Datasets scripts
    ```
 When only one result was produced again, `write_manifest.py --only <result> results <input file> scripts` updates that entry alone and records its own date, versions and input file.
-`scripts/check_manifest.py` (run in CI) also fails when `raf_walkforward_service.json` was made with another version of the service's `model.py`.
+`scripts/check_manifest.py` (run in CI) also fails when `raf_walkforward_service.json` was made with another version of the service's `model.py`, and when a generated table of report section 7.6 differs from the result files (`scripts/report_tables.py --check`; `--write` writes the tables).
 
 The datasets are not stored in this repository. The scripts read:
 
