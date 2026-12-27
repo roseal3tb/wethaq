@@ -6,8 +6,8 @@ King Saud University, College of Computer and Information Sciences, Department o
 > Draft status. The scientific and technical content is complete and reconciled with the implementation on `main`
 > (see Appendix A for the exact source version). University formatting (cover page, declarations, page numbering,
 > table of figures) waits for the official template. Sections marked **[PENDING]** depend on activities that have
-> not happened yet (volunteer usability sessions, manual screen-reader checks, domain-specialist validation, the
-> upgrade of the team's Fabric network) and must be completed with real results only.
+> not happened yet (volunteer usability sessions, manual screen-reader checks, domain-specialist validation) and must
+> be completed with real results only.
 
 ---
 
@@ -18,20 +18,21 @@ spreadsheets. Units cannot see the status of their requests, approvers do not se
 place, shortages are discovered late, and whoever administers the central database can change the record of what
 happened. WETHAQ is a web platform that turns the full loop — from a unit's request, through management approval,
 stock reservation, procurement, supplier fulfilment and delivery, to receipt confirmed by the receiving unit — into a
-sequence of transactions on a permissioned Hyperledger Fabric network whose endorsement policy requires two
-organisations. Business rules (roles, separation of duties, quotas, atomic reservation, first-in-first-out
+sequence of transactions on a permissioned Hyperledger Fabric network whose endorsement policy requires the peers of
+two organisations, which the prototype runs on one host. Business rules (roles, separation of duties, quotas, atomic reservation, first-in-first-out
 allocation, quantity invariants, serial matching) are enforced by the smart contract, and business rejections are
 committed with the rule that failed. A forecasting service estimates approved demand per part from the platform's own
 history and raises shortage alerts with a recommended quantity; a person always converts, approves and orders.
 
-The prototype implements 56 of 59 functional requirements (three low-priority requirements are deferred by
-documented scope) across four portals and nine roles. Evaluation on a local Fabric network shows sequential write
+The prototype implements 56 of 59 functional requirements, one of them partly (three low-priority requirements are
+deferred by documented scope), across four portals and nine roles; an adversarial audit found three requirements that the
+implementation contradicts in part, and Appendix B states where. Evaluation on a local Fabric network shows sequential write
 latency at the 95th percentile of about 0.6 s (target ≤ 2 s) and read latency below 50 ms, but ten concurrent writes
 on the same stock record reach 5 s because each block can validate only one of them; we explain this cost and report
 it as unmet rather than relax the consistency guarantees. Against a centralized baseline with identical rules, the
 Fabric design detected a consistent rewrite of history by a database administrator that the baseline could not
 detect, at the cost of roughly tenfold write latency. On 5,000 intermittent spare-parts series (RAF dataset),
-walk-forward evaluation shows the deployed method on par with naive forecasting on RMSSE and worse on MASE; we argue
+walk-forward evaluation shows the deployed method slightly better than naive forecasting on RMSSE and worse on MASE; we argue
 why error metrics alone cannot select an inventory policy. Usability and domain validation remain to be performed.
 
 **Keywords:** Hyperledger Fabric; permissioned blockchain; supply chain traceability; separation of duties;
@@ -60,7 +61,7 @@ How can a central supply organisation give each participant — requesting unit,
 supplier and carrier — a shared, verifiable record of every step of a spare-parts request, enforce the organisation's
 rules at the point of record rather than by convention, and anticipate shortages early enough to order in time,
 without letting any single administrator rewrite what happened and without delegating procurement decisions to an
-algorithm?
+algorithm? Section 8.2 states how far a prototype on one host can answer this question.
 
 ### 1.3 Objectives
 1. Implement the complete request-to-receipt loop across separate portals for units, operations, suppliers and
@@ -84,10 +85,11 @@ operational data, and production deployment. Three low-priority (Could) requirem
 adjustments (FR-IN-08), internal returns (FR-DL-11) and advanced audit reports (FR-AU-02).
 
 ### 1.5 Contributions
-- A working multi-portal prototype in which every state change of a supply request is a Fabric transaction endorsed by
-  two organisations, with business rules enforced by the chaincode and rejections committed with their rule.
+- A working multi-portal prototype in which every state change of a supply request in the GP2 portals is a Fabric
+  transaction endorsed by the peers of two organisations (both operated by the team on one host), with the quantity, state
+  and role rules enforced by the chaincode and business rejections committed with their rule.
 - A design that separates decision support (forecasting, alerts, recommended quantities) from authorisation
-  (management decides needs; procurement issues orders), enforced by database privileges and tested.
+  (management decides needs; procurement issues orders), enforced in the code paths and tested.
 - An evaluation that reports unfavourable results alongside favourable ones: concurrent-write latency above target
   with its measured cause, and forecasting accuracy that does not beat simple baselines on every metric.
 
@@ -178,7 +180,7 @@ supplier; P4 delivery and receipt; P5 forecasting), each closed by a gate with a
 architecture V1.3, database design V1.2, chaincode design V1.2, API design V1.1, UI/UX design V1) and reconciled by a
 consistency patch (FDP-01..FDP-12). Every change reached `main` through a pull request whose continuous-integration
 pipeline (14 jobs: type checking, unit and API tests, chaincode tests, migrations on PostgreSQL 16 with dump and
-restore, Docker builds, browser end-to-end tests on three viewports, dependency audits, secret scanning) had to pass.
+restore, Docker builds, browser tests of the GP1 dashboard at four screen sizes, dependency audits, secret scanning) had to pass.
 
 ### 4.2 Sources of requirements
 Requirements come from (a) the supervisor's review meeting (explicit questions and concerns, Appendix C), (b) the
@@ -227,10 +229,11 @@ then follows steps 4–6. The forecast never approves or orders anything.
 
 ### 4.5 Roles and visibility
 Nine roles in four portals: Requester and Receiver (unit portal); Management, Warehouse, Procurement, Auditor and
-Admin (operations portal); Supplier (supplier portal); Delivery (carrier portal). Each role sees only what it needs:
-a unit sees its own requests; a supplier sees its own orders and shipments, not the requests behind them; a carrier
+Admin (operations portal); Supplier (supplier portal); Delivery (carrier portal). Visibility follows the role (matrix in
+the requirements baseline): a unit sees its own requests; a supplier sees its own orders and shipments, not the requests behind them; a carrier
 sees destinations and quantities, not requests, serials or reasons; the auditor reads everything and writes nothing;
-the admin manages accounts and roles but cannot change its own roles, quotas or operational data.
+the admin manages accounts and roles but cannot change its own roles, quotas or operational data. In the current version
+Procurement and Warehouse can read all requests; the matrix limits them further.
 
 ---
 
@@ -243,10 +246,12 @@ into PostgreSQL; a PostgreSQL database holding the queryable projection of ledge
 (reason texts, serial lists, forecast records); a Hyperledger Fabric network running the `WethaqSupply` chaincode; and
 a forecasting service in Python with its own restricted database role.
 
-The ledger is the system of record for state transitions; PostgreSQL is a projection that can be rebuilt from the
-blocks and is checked against them (a "blockcheck" replays every block and verifies invariants; an integrity screen
-reports any field edited by hand). Off-chain texts are stored in PostgreSQL and their SHA-256 hashes on the ledger, so
-an edit is detectable without putting free text on the chain.
+The ledger is the system of record for state transitions. The ledger-derived tables of PostgreSQL can be recreated by
+replaying the blocks, and are compared with them: a "blockcheck" replays every block and verifies invariants, and the
+integrity check and the Verify button report any ledger-derived column that was edited (quantities, statuses, persons,
+dates, priority) and any row that the ledger does not have. Off-chain texts are stored in PostgreSQL and their SHA-256
+hashes on the ledger, so an edit is detectable without putting free text on the chain. Reason texts, readable serial
+numbers, the audit log, forecasts and accounts exist only in PostgreSQL and need their own backup.
 
 ### 5.2 Blockchain design
 **Organisations and identities** (Figure 3). Org1 is the central organisation (management, warehouse, procurement,
@@ -257,8 +262,9 @@ peers; the endorsement and lifecycle-endorsement policies are `AND('Org1MSP.peer
 **Trust boundary.** The Fabric identities are role identities held by the WETHAQ API gateway, not personal keys of
 employees. The gateway authenticates the employee and passes an `actorId` that the chaincode uses for
 separation-of-duties checks. The chaincode independently enforces the organisation, role attribute and scope of the
-signing identity, so a compromised gateway cannot, for example, issue a purchase order with a unit identity; but it
-could attribute an action to the wrong employee within a role. Per-employee non-repudiation is therefore not claimed.
+signing identity, so a purchase order cannot be issued with a unit identity. The gateway holds the identities of all
+roles, however, so a compromised gateway could act in any role and name any employee. Per-employee non-repudiation is
+therefore not claimed.
 
 **Chaincode rules.** Each function checks the caller's MSP and role, the allowed state transition, idempotency (an
 operation identifier is recorded once and a replay returns the original outcome), separation of duties, and the
@@ -279,9 +285,11 @@ PostgreSQL 16 holds three kinds of tables (Figure 8, `diagrams/08-erd.mmd`): typ
 (requests, needs, orders, shipments, stock, policies), each row carrying the block and transaction index it came from;
 operational tables of the API (operations and their attempts, idempotency, sessions, audit log); and forecasting
 tables (runs, values, manual estimates, alerts). Integrity rules live in the database too: the audit log and the
-manual-estimate history are append-only by trigger; check constraints bound quantities; dedicated roles separate the
-API (`wq_app`), the projector (`wq_projector`) and the forecast service (`wq_forecast`, which can read its inputs and
-write only its two tables). Twenty ordered migrations create the schema; each runs in its own transaction.
+manual-estimate history are append-only by trigger; check constraints bound quantities; dedicated roles for the API
+(`wq_app`), the projector (`wq_projector`) and the forecast service (`wq_forecast`, which can read its inputs and write
+only its two tables) are defined and tested in the schema. In the prototype the processes still connect with the owner
+account, and only the forecast service switches to its restricted role. Twenty-one ordered migrations create the schema;
+each runs in its own transaction.
 
 ### 5.4 Forecasting design
 The service forecasts approved quantity per part per month (not deliveries), from the platform's own records. For
@@ -293,7 +301,9 @@ warehouse or procurement with a lowest and highest likely value and a written ba
 forecast — never a zero. Ranges are a heuristic band (1.645 × residual or group spread); their empirical coverage has
 not been measured, so they are labelled "estimated range", not a 90% prediction interval. Each run's values are hashed
 (SHA-256 over a canonical text) so that the API can verify a stored run and the ledger can carry the hash when an
-alert becomes a purchase need.
+alert becomes a purchase need. Each part's series starts at its own first recorded demand, and SBA starts from the part's
+own mean interval; α is fixed at 0.1, and the choice between SES and SBA uses the interval between demands only, not how
+much their size varies.
 
 Runs are owned by the worker that claims them through a session-level PostgreSQL advisory lock, released by the server
 when the worker's connection ends; a run whose owner has gone is marked failed on the next pass, and only the owning
@@ -304,7 +314,10 @@ Authentication uses bcrypt password hashes (new passwords limited to bcrypt's 72
 to a portal and to the account's session version; any change of roles, scope, portal or status increments the session
 version in the database, which ends existing tokens. Every route checks the role and the scope (another unit's request
 returns "not found", so its existence is not disclosed). Sign-in is rate-limited. Separation of duties is checked in
-both the API and the chaincode. The Admin role cannot grant itself roles or act operationally.
+both the API and the chaincode. The Admin role cannot grant itself roles or act operationally. An administrator does,
+however, create accounts and receive their first password, so a dishonest administrator could act through another account;
+such changes are recorded in the permission log that the auditor reads. A second approval for privileged accounts is
+future work.
 
 ### 5.6 User interface design
 The portals follow one design system with light and dark themes, keyboard-reachable navigation, captions and scope
@@ -321,7 +334,7 @@ attributes on tables, and explicit status, loading, empty and error states (Sect
 | API and projector | Node.js 22, Express, `pg`, Fabric Gateway SDK | `wethaq-api` |
 | Smart contract | TypeScript chaincode (`fabric-contract-api`), contract `WethaqSupply` | `chaincode/shipment` |
 | Ledger | Hyperledger Fabric 2.5, etcdraft orderer, LevelDB state, history database | `fabric/` |
-| Database | PostgreSQL 16, 20 migrations | `wethaq-api/migrations` |
+| Database | PostgreSQL 16, 21 migrations | `wethaq-api/migrations` |
 | Forecasting | Python 3, standard library + `psycopg` | `forecast-service` |
 | Offline evaluation | Python (pandas, scikit-learn) with a checksum manifest | `analysis/` |
 | Tests | Vitest, Playwright with axe-core, Python `unittest` | `wethaq-api/test`, `chaincode/shipment/test`, `tests`, `e2e*`, `forecast-service/tests` |
@@ -363,10 +376,11 @@ should be taken from the release build after the post-merge changes (Appendix E 
 ### 7.1 Testing strategy
 Testing is layered, and each layer answers a different question. *Unit and property tests* of the chaincode (179
 tests, including seeded random sequences that check every invariant after each step) show that the rules hold in the
-contract code. *API tests* (319 tests, in-process PostgreSQL with the same chaincode run in-process as a local ledger)
-show that routes, roles, scope, idempotency and projections behave. *Forecasting tests* cover the model and, against a
-real PostgreSQL, the ownership and crash-recovery protocol. *Browser tests* (Playwright on three viewports, with
-axe-core accessibility scans in light and dark themes) exercise the portals. *Integration runs on Fabric* (a full
+contract code. *API tests* (370 run without a Fabric network, 9 more need one; in-process PostgreSQL with the same
+chaincode run in-process as a local ledger) show that routes, roles, scope, idempotency and projections behave. *Forecasting tests* cover the model and, against a
+real PostgreSQL, the ownership and crash-recovery protocol. *Browser tests* (Playwright): the GP1 dashboard at four screen
+sizes and a small live set run in continuous integration; the portal suite (59 tests, with axe-core accessibility scans
+in light and dark themes) runs against a prepared environment and is not part of continuous integration. *Integration runs on Fabric* (a full
 A-to-Z scenario, the ledger-history checks, performance runs) show that the same behaviour holds when every write is
 endorsed, ordered and validated by a real Fabric network. Passing an inner layer is not evidence for an outer one:
 a local-ledger API test does not show that Fabric validation succeeds, and none of the automated layers replaces
@@ -376,18 +390,20 @@ usability sessions with people.
 | Evidence | Environment | Result |
 |---|---|---|
 | Chaincode tests | Node, source at `main` | 179/179 |
-| API tests | PGlite + local ledger | 331 passed, 9 skipped (these need Fabric and passed there, next row) |
+| API tests | PGlite + local ledger, 27 Dec 2026 | 370 passed, 9 skipped (these need Fabric; see the next row) |
 | API integration tests on Fabric | disposable Fabric 2.5.12, D3 (24 Dec 2026) | 9/9 |
-| Forecast service tests | PostgreSQL 16 | 25 (model 13, recovery 12) |
-| Browser end-to-end (CI) | Chromium, mobile/tablet/desktop | all jobs passed on the merged head |
-| GP2 browser specs with fixtures | scratch install | forecasting 3/3, manual estimate 1/1, accessibility specs passed |
+| Forecast service tests | PostgreSQL 16 | 26 (model 14, recovery 12) |
+| GP1 browser end-to-end (CI) | Chromium, four screen sizes | all jobs passed on the merged head |
+| GP2 portal browser specs | scratch install with synthetic data, local ledger, 27 Dec 2026 | 55 of 59 passed. The other 4 need data that was not prepared (two stuck operations, a request with two linked orders, a request of a second unit). Two contrast scans failed twice when they ran during a page transition and passed with animations reduced; one test first failed because its account was missing from the test database |
 | Ledger history (F-02) | disposable Fabric 2.5.12, D3, chaincode from `main` | 82/82 checks; 22/22 in the 24 Dec re-run |
 | Separation of duties (F-03) | disposable Fabric 2.5.12, D3 (24 Dec 2026) | 9/9 |
 | Ledger replay against PostgreSQL | disposable Fabric 2.5.12, D3 (24 Dec 2026) | 0 differences over 1,349 blocks |
-| New objects after restoring an older PostgreSQL backup | disposable Fabric 2.5.12, D3 (24 Dec 2026) | defect found and fixed: 2 of 16 succeeded before, 16 of 16 after |
+| New objects after restoring an older PostgreSQL backup | disposable Fabric 2.5.12, D3 (24 Dec 2026) | defect found and fixed: 2 of 16 succeeded before, 16 of 16 after (all accounts existed in the backup) |
+| Restoring a backup that lacks a later account | PGlite + local ledger, 27 Dec 2026; disposable Fabric 2.5.12, 27 Dec 2026 | defect found and fixed: before, the unknown account stopped the projection; now it continues with a marked placeholder and the screens show "Unknown account" |
 | A-to-Z scenario on Fabric | disposable Fabric 2.5.12, D3, chaincode from `main` | see §7.3 |
 | Unauthorised calls (historical) | Fabric / API | 204/204 chaincode calls and 581/581 API calls refused |
 | Tampering (historical) | Fabric + PostgreSQL | 7/7 tampering cases detected; 0 violations over 2,349 blocks |
+| Tampering, every ledger-derived column | PGlite + local ledger, 27 Dec 2026; four of the columns also on disposable Fabric 2.5.12 | every column of the twelve projected tables edited once, plus invented and deleted rows: all detected. Before this version, edits of persons, dates and priority were not |
 
 ### 7.3 End-to-end scenario on Fabric
 The A-to-Z script (`evaluation/gf/gf-az.mjs`) drives the scenario S0–S15 of the implementation plan through the API on
@@ -416,7 +432,7 @@ projection) p95 ≤ 2,000 ms, measured with at least 100 sequential operations p
 concurrent operations; read p95 ≤ 500 ms.
 
 **Historical results (team-like environment, Docker test network, BatchTimeout 500 ms).** Sequential writes: p95
-581–688 ms for every type. Ten concurrent SubmitRequest (independent keys): p95 286 ms. Ten concurrent writes on one
+581–688 ms for submit, approve, dispatch and confirm receipt (receiving a supply was measured only under concurrency). Ten concurrent SubmitRequest (independent keys): p95 286 ms. Ten concurrent writes on one
 stock key (ApproveRequest, DispatchShipment, ConfirmReceipt, ReceiveSupply): p95 5.16–5.28 s. Reads p95 ≤ 41 ms.
 
 **Re-run on the final code (24 December 2026, disposable D3 network, BatchTimeout 500 ms, 100 committed operations per workload, none
@@ -489,36 +505,61 @@ proxy for intermittent spare-parts demand; it is not WETHAQ or military demand, 
 WETHAQ's own data, which in the prototype has only synthetic history.
 
 **Protocol.** Walk-forward evaluation at forecast origins 60, 66, 72 and 78 months with a six-month horizon; each
-model sees only data up to its origin, smoothing parameters are tuned only on earlier windows, and a leakage check
-confirms that changing any month after an origin does not change that origin's forecast (4/4) while changing an
-earlier month does. Results and scripts are covered by a checksum manifest that CI verifies, and a second run
-reproduces them byte for byte.
+model sees only data up to its origin, all smoothing methods use a fixed α of 0.1 in the first table, a separate run
+tunes α on the earlier windows and tests it on the last one (second table), and a leakage check confirms that changing
+any month after an origin does not change that origin's forecast (4/4) while changing an earlier month does. Results and
+scripts are covered by a checksum manifest that CI verifies, and a second run reproduces them byte for byte.
 
 **Results (mean over the four windows).**
 
 | Method | MAE | MASE | RMSSE | Bias | Coverage % |
 |---|---|---|---|---|---|
 | Zero (always 0) | 1.244 | 0.637 | 0.504 | −1.244 | 55.2 |
-| SES (α 0.05) | 2.333 | 1.052 | 0.594 | +0.058 | 66.6 |
-| TSB (α 0.05) | 2.365 | 1.059 | 0.595 | +0.103 | 68.1 |
+| SES (α 0.1) | 2.333 | 1.052 | 0.594 | +0.058 | 66.6 |
+| TSB (α 0.1) | 2.365 | 1.059 | 0.595 | +0.103 | 68.1 |
+| **WETHAQ service model 1.3 (SBA on these series, α 0.1)** | 2.527 | 1.118 | 0.601 | +0.315 | 70.4 |
 | Moving average 12 | 2.327 | 1.054 | 0.602 | +0.036 | 64.5 |
-| **WETHAQ service model (SBA on these series)** | 2.754 | 1.200 | 0.620 | +0.579 | 73.0 |
+| SBA as in the study (α 0.1; equal to service model 1.2) | 2.754 | 1.200 | 0.620 | +0.578 | 73.0 |
 | Naive | 2.250 | 1.024 | 0.626 | −0.154 | 58.1 |
-| Croston (α 0.3) | 2.836 | 1.230 | 0.627 | +0.674 | 73.9 |
+| Croston (α 0.1) | 2.836 | 1.230 | 0.627 | +0.674 | 73.9 |
 | Gradient boosting (Poisson) | 2.378 | 1.335 | 0.642 | +0.144 | 78.7 |
 
 Coverage is the share of series whose total forecast over the horizon is at least their total demand.
 
+**Tuned α (origin 78 only; α chosen on the three earlier windows).**
+
+| Method | RMSSE, α 0.1 | RMSSE, tuned α | Bias, α 0.1 | Bias, tuned α |
+|---|---|---|---|---|
+| SES (tuned 0.05) | 0.547 | 0.550 | −0.084 | +0.029 |
+| TSB (tuned 0.05) | 0.547 | 0.550 | −0.033 | +0.056 |
+| SBA as in the study (tuned 0.3) | 0.579 | 0.548 | +0.458 | +0.095 |
+| Croston (tuned 0.3) | 0.586 | 0.568 | +0.549 | +0.337 |
+
+Service model 1.3 with its fixed α of 0.1 has RMSSE 0.561 and bias +0.233 in this window.
+
 **Interpretation.** The forecast that always predicts zero has the best error scores, because most RAF months have no
 demand, yet it would never trigger replenishment: it covers demand only where there was none. Error metrics alone
-cannot choose an inventory policy [8], [9]. On these series the deployed method (SBA, because every RAF series is
-intermittent by the ADI ≥ 1.32 rule, with a fixed α of 0.1) is about level with naive on RMSSE, worse than SES and TSB
-with tuned α on every error metric, and biased upwards; its higher coverage is the consequence of that bias. The
-deployed method was chosen for transparency and its standard role for intermittent demand [3], [4], not because it
-scored best; replacing it with tuned SES or TSB is a justified future change that would need the same walk-forward
-evaluation. A separate inventory simulation on a synthetic panel (periodic review, z = 1.645) shows forecast-based
-reorder points (TSB, gradient boosting) at about 99.9% fill rate against 82.6% for the current-practice policy, with
-about 70% more average stock; this illustrates the trade-off, not real savings.
+cannot choose an inventory policy [8], [9]. With the same fixed α of 0.1 for all methods, the deployed method (SBA,
+because every RAF series is intermittent by the ADI ≥ 1.32 rule) is slightly better than naive on RMSSE (0.96 of it) and
+level with the 12-month average, worse than SES and TSB on MAE, MASE and RMSSE, and biased upwards; its higher coverage
+is the consequence of that bias. In the one window where α was tuned, SBA gained most and reached the same level as SES
+and TSB (RMSSE 0.548 against 0.550), with a much smaller bias than with the fixed value. Error metrics per period are
+known to be a weak basis for choosing a method for intermittent demand; Teunter and Duncan [12], who studied the same
+series, judged methods by service and stock and found Croston-type methods better than a moving average and SES. We
+therefore keep SBA, and list tuning of α and an evaluation by service level as the next steps.
+
+**Model 1.3.** An audit on 26 December found that model 1.2 filled a part's history with zeros back to the oldest part's
+first demand, so an old demand of another part pulled down the forecast of a newer one. Model 1.3 starts each series at
+the part's own first demand and starts SBA from the part's own mean interval. The change was made to repair new parts;
+the same RAF windows were used to check it, so its better row (MAE 2.754 to 2.527) is not an independent test.
+
+**Inventory simulation.** A separate simulation on a synthetic panel (periodic review, z = 1.645, unmet demand lost)
+compares five policies. The replenishment rule built into our own data generator, an assumption that allows one open
+order of a fixed size, reaches a fill rate of 82.6%. A fixed reorder point with safety stock and no forecast reaches
+99.87%, with 66% more average stock; forecast-based reorder points reach 99.89% (TSB, gradient boosting) and a reference
+that knows the true mean 99.87%. The gain comes from safety stock and from allowing more than one open order, not from the
+forecast. The simulated policies also differ from the alert rule of the prototype, which has no safety stock, and the
+system keeps unmet requests waiting instead of losing them; a backordering version of the simulation is future work.
 
 **Cold start.** The group estimate and the documented manual estimate are implemented and tested, but their accuracy
 is not evaluated: every RAF series has its own history at every origin, so there is no empirical cold-start test.
@@ -538,8 +579,14 @@ and checklist are in Appendix D. No usability result is reported.
 ## 8. Discussion
 
 ### 8.1 What the evaluation shows
-The request loop works end to end on Fabric with every rule enforced by the chaincode and every refusal recorded.
-Separation of duties holds even when the API is bypassed and the actor is forged, because the chaincode checks it.
+The request loop works end to end on Fabric. The chaincode enforces roles, organisations, scope, state transitions,
+idempotency, quantity limits and the separation-of-duties comparisons, and it records business rejections with their rule.
+A few rules, such as the repeat-request warning and the minimum length of a reason, are enforced by the API, and requests
+refused before submission appear in the API audit log, not on the ledger. Separation of duties compares employee
+identifiers supplied by the gateway: a direct call that names the requester as approver is refused, but a direct call that
+names an invented employee is accepted. It therefore protects against conflicting roles of authenticated users, not
+against a compromised gateway. One conflicting pair is not compared: a person who approved a request and later changes to
+the warehouse role can dispatch it (§8.2).
 The ledger earns its cost under one specific threat — an insider who controls the central database and wants to
 rewrite history consistently — and only to the extent that the endorsing organisations are truly independent.
 Forecasting is useful as a transparent trigger for human decisions, not as an accurate predictor: on real
@@ -552,6 +599,18 @@ never reorder, and the deployed method trades accuracy for coverage.
   requires separate hosts, administrators and key custody per organisation.
 - **Employee attribution.** Employees do not sign transactions; the gateway's `actorId` is trusted for separation of
   duties within a role.
+- **One conflicting pair.** The chaincode does not compare the approver of a request with the person who dispatches it.
+  One account cannot hold both roles at the same time, but an administrator can change its role between the two steps. The
+  check needs a chaincode upgrade and is future work. Two weaker cases also depend on such a role change: one person raises a
+  need, issues its order and receives it; or dispatches a shipment and later decides its shortage.
+- **One administrator.** The operator of the host can stop, replace or restore the whole network, and an application
+  administrator can create accounts for others.
+- **Certificate authorities.** The CAs of the prototype start with the default registrar secret of the Fabric samples;
+  whoever reaches them can issue any role identity.
+- **Restore.** PostgreSQL and the ledger must be restored from the same moment. If PostgreSQL is older, the projection
+  continues and shows accounts created after the backup as unknown until an administrator creates them again; texts,
+  forecasts and audit rows written after the backup are lost.
+- **Two generations.** The GP1 dashboard keeps its own stock table; GP2 figures come only from the portals.
 - **Performance.** Measured on one host with synthetic load; NFR-03 under concurrency depends on the batch timeout and
   was re-measured at 500 ms on a clone of the recovered team network, with the same result. At 100 ms it was close to the target but not
   reliably within it, and eight operations failed (§7.4).
@@ -560,7 +619,11 @@ never reorder, and the deployed method trades accuracy for coverage.
   time, and upgraded (§7.3). A transaction written after that backup and before the deletion would not
   be in the recovered state; nothing indicates that there was one, but the files alone cannot rule it out.
 - **Data.** RAF is a proxy; policies, quotas and approval levels are synthetic and not validated by a domain expert. **[PENDING]**
-- **Forecast uncertainty.** Ranges are heuristic and uncalibrated; cold-start accuracy is not evaluated.
+- **Forecast uncertainty.** Ranges are heuristic and uncalibrated; cold-start and warm-up accuracy are not evaluated.
+- **Forecast input.** Demand is the approved quantity, so earlier refusals and reductions lower the forecast.
+- **Alert timing.** We tested that an alert is raised when the inventory position falls below the expected demand during
+  the lead time. We did not measure how many shortages it announces early enough to order in time. The alert uses no safety
+  stock and is simpler than the simulated policies.
 - **Human evaluation.** No usability or manual accessibility results yet.
 - **Deferred scope.** Stock adjustments, internal returns and advanced audit reports are not implemented.
 
@@ -582,9 +645,11 @@ contention on shared stock costs block latency, tamper evidence depends on indep
 forecasting method is a transparent baseline rather than a superior model.
 
 Future work: deploy each organisation on its own infrastructure with its own keys and evaluate the trust properties
-there; per-employee signing for non-repudiation; tune or replace the forecasting method (SES or TSB with tuned
-smoothing, calibrated ranges) and evaluate cold start on real new parts; decide the batch-timeout configuration on the
-team network with a load test; implement the deferred requirements; complete usability and accessibility studies and
+there; per-employee signing for non-repudiation; compare the approver with the dispatcher in the chaincode; tune the
+smoothing constant of the deployed method, add a rule for parts without recent demand, calibrate the ranges, and evaluate
+methods by service level and stock with backordering; evaluate cold start on real new parts; reduce contention on one stock
+key (for example a queue per part in the API), since a shorter block time alone did not meet the target; implement the
+deferred requirements; complete usability and accessibility studies and
 domain validation.
 
 ---
@@ -623,10 +688,17 @@ checking each against the publisher's record; do not cite from memory.
 ---
 
 ## Appendices
-**A. Source version.** `main` at `436be86` (merge of PR #53, tree `542201a`) plus the post-merge remediation PR (see
-`docs/gp2/handover/FINAL_AUDIT_REGISTER.md` §10); evidence folders `docs/gp2/evidence/final-2026-12-23` and
-`docs/gp2/evidence/postmerge-2026-12-23`. Final code: `main` at `5b8ba41` (merge of PR #60, tree `44cae0c`); evidence
-`docs/gp2/evidence/phase2-d3-20261224` and `phase2-laptop-20261224`.
+**A. Source version.** This report describes `main` at `c7a160e` (tree `59e3664`) plus the audit-fixes pull request of 27
+December 2026 (branch `claude/audit-fixes-2026-12-27`); the merge commit replaces this line before submission. The
+contract is the same in all versions since `5b8ba41`. The Fabric and performance results of §7 were measured on the versions
+in this table:
+
+| Version | What it is | Evidence |
+|---|---|---|
+| `436be86` (tree `542201a`) | merge of PR #53 | `docs/gp2/evidence/final-2026-12-23`, `postmerge-2026-12-23` |
+| `5b8ba41` (tree `44cae0c`) | merge of PR #60 | `docs/gp2/evidence/phase2-d3-20261224`, `phase2-laptop-20261224` |
+| `b7d1fb6` | code on the recovered team network | `docs/gp2/evidence/original-network-recovery-20261224` |
+| audit-fixes branch | fixes of 27 December | `docs/gp2/evidence/audit-fixes-20261227` |
 **B. Requirements traceability matrix.** `docs/gp2/handover/RTM_FINAL.md` and `.csv` (64 requirements, acceptance
 criteria, implementation, evidence levels, status).
 **C. Supervisor observations.** `FINAL_AUDIT_REGISTER.md` §6.

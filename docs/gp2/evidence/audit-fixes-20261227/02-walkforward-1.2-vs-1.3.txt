@@ -1,0 +1,14 @@
+RAF walk-forward, 5,000 series, origins 60/66/72/78, horizon 6, mean over the four windows
+Command: analysis/README.md (walkforward_service.py). Run twice for 1.3: identical files.
+
+method                             MAE      RMSE     MASE    RMSSE     bias
+Service model 1.2 (before)       2.754    14.400    1.200    0.620   +0.578
+Service model 1.3 (after)        2.527    14.152    1.118    0.601   +0.315
+Moving average 12m               2.327    14.453    1.054    0.602   +0.036
+Naive                            2.250    18.633    1.024    0.626   -0.154
+Zero (always 0)                  1.244    14.284    0.637    0.504   -1.244
+
+Naive, moving average and Zero rows identical in both files: True (12 rows)
+model.py sha256 of 1.3: 442b6c7e97dd9016f3209a600f785516c60650250ec8cb17799dcaa54f214ebc
+
+The same windows were used to check the change, so the better row is not an independent test.

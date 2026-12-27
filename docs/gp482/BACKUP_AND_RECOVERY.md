@@ -51,6 +51,17 @@ Before this safeguard every new GP1 shipment and supply request failed after suc
 after the backup are not brought back by this: they stay on the ledger and are missing from the GP1 tables. Evidence:
 `docs/gp2/evidence/phase2-d3-20261224/12-restore-collision-fabric.txt`; tests `wethaq-api/test/ledger-identifiers.test.ts`.
 
+**Accounts created after the backup: executed (2026-12-27, disposable D3 network).** The ledger names the account that acted,
+but keeps nothing else about it. If the restored database does not have that account, the projector now adds an inactive
+placeholder called "Unknown account <id>" and continues (migration 021); before, that block and every later one were never
+applied. Nobody can sign in with a placeholder, and the real name does not come back: an administrator corrects the record
+from another source. An unknown reason code is handled the same way. An unknown part or location still stops the projector,
+because reference data must not be invented; `/api/health/ready` then answers 503 and its `projector` field says at which block and why.
+
+Always take the PostgreSQL dump and the Fabric backup at the same point and restore them together. The behaviour above is a
+safeguard for when that was not possible. Evidence: `docs/gp2/evidence/audit-fixes-20261227/`; tests
+`wethaq-api/test/projector-unknown-account.test.ts`.
+
 * An isolated dump and restore of the development database gave identical row counts and content checksums for
   every table ([evidence](evidence/completion-2026-11-27/postgres-init-backup-restore.txt)). The same file shows a
   clean initialization of an empty database: migrations applied twice (the second run does nothing), then seeded.
@@ -176,6 +187,7 @@ the renewed identity. It is a change to the channel, so it is the operator's dec
 | API crash or restart mid-operation | operation rows are written before submission. The reconciler resolves unknown outcomes with `qscc` | none | failure tests, Fabric browser test |
 | Orderer or a peer down | 502 or 503 with the reason. Unknown outcomes become *pending* and are reconciled | `./fabric/verify-network.sh`, restart the container | real outages (earlier evidence) |
 | PostgreSQL data lost | restore the latest dump (section 2). The event consumer catches up from the ledger | restore, start the API | executed |
+| The projector cannot apply a block (GP2) | `/health/ready` 503; the `projector` field gives the block, the ledger height, how long there was no progress and the last error. Reads keep working and show the last applied block | correct the cause named in the error (for example a part missing from the reference data); the projector retries by itself | API tests, disposable Fabric |
 | Ledger data lost | restore the Fabric backup (section 3), then the consistency check (section 4) | restore, check, decide | executed |
 | Identity key leaked | revoke (section 5), enroll a new identity | as described | drill executed |
 | Identity expiring | `verify-network.sh` warns 30 days before expiry | `renew-identities.sh` | renewal executed |

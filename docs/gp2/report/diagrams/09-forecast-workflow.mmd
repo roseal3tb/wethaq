@@ -1,9 +1,9 @@
-%% Forecast service pass (forecast-service/wethaq_forecast/service.py, model 1.2) and decision boundary (BR-14).
+%% Forecast service pass (forecast-service/wethaq_forecast/service.py, model 1.3) and decision boundary (BR-14).
 flowchart TD
   S0[Each pass] --> S1[Recover runs whose owner died<br/>advisory lock free + claimed_by set]
   S1 --> S2[Queue monthly run for last complete month, once]
   S2 --> S3[Claim oldest queued run:<br/>lock, claimed_by, running]
-  S3 --> S4[Inputs: approved demand per month,<br/>in-scope parts with group, latest manual estimates]
+  S3 --> S4[Inputs: approved demand per month from the part's own first demand,<br/>in-scope parts with group, latest manual estimates]
   S4 --> R{Part regime}
   R -- "own history >= 6 months" --> E1[Established: SES, or SBA if ADI >= 1.32]
   R -- "1..5 months" --> E2["Warm-up: alpha*own + (1-alpha)*group"]

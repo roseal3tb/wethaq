@@ -125,7 +125,7 @@ now asks for confirmation like `reset.sh` (it used to delete without asking).
 | Endpoint | Meaning |
 | --- | --- |
 | `GET /api/health/live` | the process answers (no dependencies checked) |
-| `GET /api/health/ready` | 200 only when PostgreSQL and the ledger both answer; 503 otherwise, with the reason |
+| `GET /api/health/ready` | 200 only when PostgreSQL and the ledger both answer and, where the GP2 projector runs, the database follows the ledger; 503 otherwise, with the reason |
 | `GET /api/admin/sync-status` (Admin) | event checkpoint, open ledger operations, last reconciliation |
 | `GET /api/admin/audit` (Admin) | audit log |
 
@@ -155,6 +155,7 @@ than the database (executed), and a table of failures and recovery steps.
 | `verify-network.sh`: chaincode does not answer | chaincode containers still starting, or CCAAS started without its id | re-run after 10 s; if it persists `./fabric/stop.sh && ./fabric/start.sh` |
 | API: `LEDGER_MODE=fabric but the API could not connect` | network down or identities missing | `./fabric/verify-network.sh`; `./fabric/enroll-identities.sh` |
 | `/health/ready` 503, `database: ok false` | PostgreSQL stopped | start it; the API reconnects by itself (no restart needed) |
+| `/health/ready` 503, `projector: ok false` | the database stopped following the ledger, for example a block that names a part this database does not have | read `lastError` in the same answer, correct the cause; the projector retries by itself |
 | Operation answered 202 *pending* | the ledger did not confirm in time | nothing to do: the reconciler applies or fails it; see *Admin → sync status* |
 | 502 *peers did not endorse* | a peer or chaincode container down | `./fabric/verify-network.sh`, then retry |
 | 409 *invalidated by the peers* | two updates of the same shipment at once | retry |

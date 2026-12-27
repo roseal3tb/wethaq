@@ -1,4 +1,5 @@
 %% Key PostgreSQL tables of GP2 (subset; columns abridged). Ledger-derived tables carry ledger_block/ledger_tx_index.
+%% ledger_state keeps the current value of every ledger key; the typed ledger-derived tables are filled from the same blocks.
 erDiagram
   users ||--o{ user_roles : has
   users ||--o{ operations : starts
@@ -9,7 +10,15 @@ erDiagram
   supply_requests ||--o{ purchase_needs : "shortfall raises"
   purchase_needs ||--o{ purchase_order_needs : "ordered via"
   purchase_orders ||--o{ purchase_order_needs : links
-  supply_requests ||--o{ shipments : "delivered by"
+  supply_requests ||--o{ gp2_shipments : "delivered by"
+  purchase_orders ||--o{ gp2_shipments : "supplied by"
+  gp2_shipments ||--o{ receipts : "received in"
+  gp2_shipments ||--o{ discrepancies : "reported on"
+  gp2_shipments ||--o{ serial_movements : moves
+  serials ||--o{ serial_movements : "history of"
+  parts ||--o{ serials : "identified by"
+  policies ||--o{ quota_usage : "used per month"
+  supply_requests |o--o| fifo_waits : "waits in"
   forecast_runs ||--o{ forecast_values : produces
   forecast_runs ||--o{ alerts : "basis of"
   alerts |o--o| purchase_needs : "converted to"
@@ -25,7 +34,14 @@ erDiagram
   supply_requests { text request_id PK  int requested_qty  int approved_qty  text status  text reason_hash }
   purchase_needs { text need_id PK  text source  int qty  text status  text raised_by  text decided_by }
   purchase_orders { text po_id PK  text supplier_id  int ordered_qty  text status }
-  shipments { text shipment_id PK  int dispatched_qty  int received_qty  text status }
+  gp2_shipments { text shipment_id PK  text direction  int shipped_qty  int accepted_qty  int rejected_qty  text status }
+  receipts { text shipment_id PK  int receipt_no PK  int accepted_qty  int damaged_qty  int shortage_qty }
+  discrepancies { text discrepancy_id PK  text type  int qty  int resolved_qty  text status }
+  serials { char sid PK  text custody_type  text custody_ref  text status }
+  serial_movements { bigint movement_id PK  char sid  text shipment_id  text event }
+  quota_usage { text unit_location_id PK  text part_id PK  char month PK  int approved_qty  int released_qty }
+  fifo_waits { text part_id PK  bigint approval_seq PK  text request_id }
+  ledger_state { text key PK  text object_type  jsonb value  bigint ledger_block }
   forecast_runs { text run_id PK  text state  text sha256  text claimed_by }
   forecast_values { text run_id FK  text part_id  text month  text method  numeric value }
   forecast_manual_estimates { bigint estimate_id PK  text part_id FK  numeric monthly_qty  numeric lower_qty  numeric upper_qty  text basis }

@@ -1,0 +1,117 @@
+GP2 portal browser tests (e2e-gp2), 27 Dec 2026, Chromium, against the API on a new local installation (migrations 001-021,
+synthetic data, local ledger). The sign-in limit was raised in a throwaway copy so that the suite can sign in often enough.
+Every run is listed, failed runs included. v passed, x failed, - skipped or not run.
+
+== new lost-reply tests
+   v lost-reply.spec.ts › WA-48: a wrong password says so, and too many attempts say so
+   v lost-reply.spec.ts › WA-47: the reply of a request is lost › after the server committed it: the page finds it by its key and shows it confirmed, once
+   v lost-reply.spec.ts › WA-47: the reply of a request is lost › before the server saw it: the page asks, says that nothing was recorded, and the same form can be sent again
+   v lost-reply.spec.ts › WA-47: the reply of a request is lost › and the server cannot be asked: the page says that it does not know
+   4 passed (16.9s)
+
+== main flows
+   x admin.spec.ts › Admin manages an account; Auditor reads the change
+   v delivery.spec.ts › delivery and receipt › W-04: the Warehouse assigns CAR-1 to a dispatched shipment
+   v delivery.spec.ts › delivery and receipt › D-01 / D-02: another carrier sees nothing; CAR-1 accepts and records Picked Up and In Transit
+   v delivery.spec.ts › delivery and receipt › U-05..U-07: the unit receives 2 + 1 damaged while In Transit; the discrepancy is listed
+   v delivery.spec.ts › delivery and receipt › M-05: Management resolves the outbound discrepancy as Found
+   v delivery.spec.ts › delivery and receipt › M-08: Management settles a request that waits for stock
+   v fulfilment.spec.ts › fulfilment and dispatch › W-02 -> W-03: the Warehouse dispatches part of a reserved request in four steps
+   v fulfilment.spec.ts › fulfilment and dispatch › W-04 lists the shipment and GP1 shipments as Legacy; W-01 shows in transit; the request shows its shipment
+   x fulfilment.spec.ts › fulfilment and dispatch › U-03: the unit sees the shipment on its request
+   - fulfilment.spec.ts › fulfilment and dispatch › W-03 SerialEntry: a serialized part needs one serial per unit
+   v portals.spec.ts › portal chooser and sign-in pages pass axe
+   v portals.spec.ts › an account without a role in the portal is refused with the role message
+   x portals.spec.ts › a unit user sees their portal, the Operation Center, and the same 404 for another portal page
+   - portals.spec.ts › Management voids a stuck operation: one operation for a double click, status card until confirmed
+   - portals.spec.ts › Check reports the ledger outcome, or which process still follows the operation
+   v procurement.spec.ts › procurement and supplier › W-06: the Warehouse raises a need; M-04: the same account cannot decide, a second manager approves
+   v procurement.spec.ts › procurement and supplier › P-01..P-03: Procurement sees the coverage and issues the order
+   v procurement.spec.ts › procurement and supplier › S-01..S-03: another supplier cannot see the order; SUP-1 accepts and ships
+   v procurement.spec.ts › procurement and supplier › W-05 / W-09: the Warehouse receives 2 + 1 damaged; M-05: Management closes the damaged unit short
+   v requests.spec.ts › request and approval › U-01: a requester submits a request and sees it confirmed on the ledger (U-03 detail)
+   v requests.spec.ts › request and approval › M-01/M-02: Management reviews (rules, warning) and approves; the QuantityBar shows the seven states
+   v requests.spec.ts › request and approval › M-03, M-06, M-07, W-01, W-02 load for Management and pass axe
+   3 failed
+   2 skipped
+   1 did not run
+   16 passed (1.6m)
+
+== accessibility, part 1
+   v gf-a11y.spec.ts › E-06 unit as unita@wethaq.demo
+   v gf-a11y.spec.ts › E-06 ops as management@wethaq.demo
+   v gf-a11y.spec.ts › E-06 ops as dispatcher@wethaq.demo
+   v gf-a11y.spec.ts › E-06 P-05 Forecast Evaluation (GP1 /forecasts) as management@wethaq.demo
+   4 passed (3.3m)
+
+== accessibility, part 2
+   v gf-a11y.spec.ts › E-06 ops as procurement@wethaq.demo
+   v gf-a11y.spec.ts › E-06 ops as auditor1@wethaq.demo
+   v gf-a11y.spec.ts › E-06 ops as admin@wethaq.demo
+   v gf-a11y.spec.ts › E-06 supplier as supplier1@wethaq.demo
+   v gf-a11y.spec.ts › E-06 delivery as carrier1@wethaq.demo
+   5 passed (3.2m)
+
+== the other files
+   v admin.spec.ts › Admin manages an account; Auditor reads the change
+   v forecast-manual-estimate.spec.ts › FR-AI-08: the forecast page asks for, records and shows a documented manual estimate (axe in both themes)
+   v forecasting.spec.ts › P-04 / P-05: the Warehouse runs a forecast and sees the run with its sha256 checked
+   v forecasting.spec.ts › W-07: the alert for the part is converted once to a purchase need
+   v forecasting.spec.ts › Management sees forecasts and alerts but cannot run a forecast or convert (BR-14)
+   v ledger-history.spec.ts › Ledger history panel: Auditor reads it; axe clean in both themes at 1440 and 320 px
+   v mobile-reflow.spec.ts › Mobile reflow and controls as dispatcher@wethaq.demo
+   v mobile-reflow.spec.ts › Mobile reflow and controls as procurement@wethaq.demo
+   v mobile-reflow.spec.ts › Mobile reflow and controls as management@wethaq.demo
+   v mobile-reflow.spec.ts › Mobile reflow and controls as supplier1@wethaq.demo
+   v parity.spec.ts › party profiles, scoped directories, catalog and filtered links
+   v parity.spec.ts › genuine operation notice, detail, read mark and next user isolation
+   v parity.spec.ts › each changed list has labelled controls and responsive screenshots
+   - parity.spec.ts › unit timeline lists two linked purchase orders and supplier dates
+   v sidebar-sage.spec.ts › unita@wethaq.demo: sage sidebar in light and dark, role links unchanged
+   v sidebar-sage.spec.ts › management@wethaq.demo: sage sidebar in light and dark, role links unchanged
+   v sidebar-sage.spec.ts › dispatcher@wethaq.demo: sage sidebar in light and dark, role links unchanged
+   v sidebar-sage.spec.ts › procurement@wethaq.demo: sage sidebar in light and dark, role links unchanged
+   v sidebar-sage.spec.ts › admin@wethaq.demo: sage sidebar in light and dark, role links unchanged
+   v sidebar-sage.spec.ts › auditor1@wethaq.demo: sage sidebar in light and dark, role links unchanged
+   v sidebar-sage.spec.ts › supplier1@wethaq.demo: sage sidebar in light and dark, role links unchanged
+   v sidebar-sage.spec.ts › carrier1@wethaq.demo: sage sidebar in light and dark, role links unchanged
+   v sidebar-sage.spec.ts › portal drawer at 390 px: sage, modal, Escape closes and focus returns
+   - sidebar-sage.spec.ts › a request detail page keeps "My requests" current, and New request stays separate
+   v table-accessibility.spec.ts › Read-only wide tables scroll by keyboard at 320 px, in both themes
+   2 skipped
+   23 passed (4.3m)
+
+== second run of fulfilment and portals
+   v fulfilment.spec.ts › fulfilment and dispatch › W-02 -> W-03: the Warehouse dispatches part of a reserved request in four steps
+   v fulfilment.spec.ts › fulfilment and dispatch › W-04 lists the shipment and GP1 shipments as Legacy; W-01 shows in transit; the request shows its shipment
+   x fulfilment.spec.ts › fulfilment and dispatch › U-03: the unit sees the shipment on its request
+   - fulfilment.spec.ts › fulfilment and dispatch › W-03 SerialEntry: a serialized part needs one serial per unit
+   v portals.spec.ts › portal chooser and sign-in pages pass axe
+   v portals.spec.ts › an account without a role in the portal is refused with the role message
+   x portals.spec.ts › a unit user sees their portal, the Operation Center, and the same 404 for another portal page
+   - portals.spec.ts › Management voids a stuck operation: one operation for a double click, status card until confirmed
+   - portals.spec.ts › Check reports the ledger outcome, or which process still follows the operation
+   2 failed
+   2 skipped
+   1 did not run
+   4 passed (19.5s)
+
+== third run of fulfilment and portals, page animations reduced
+   v fulfilment.spec.ts › fulfilment and dispatch › W-02 -> W-03: the Warehouse dispatches part of a reserved request in four steps
+   v fulfilment.spec.ts › fulfilment and dispatch › W-04 lists the shipment and GP1 shipments as Legacy; W-01 shows in transit; the request shows its shipment
+   v fulfilment.spec.ts › fulfilment and dispatch › U-03: the unit sees the shipment on its request
+   v fulfilment.spec.ts › fulfilment and dispatch › W-03 SerialEntry: a serialized part needs one serial per unit
+   v portals.spec.ts › portal chooser and sign-in pages pass axe
+   v portals.spec.ts › an account without a role in the portal is refused with the role message
+   v portals.spec.ts › a unit user sees their portal, the Operation Center, and the same 404 for another portal page
+   - portals.spec.ts › Management voids a stuck operation: one operation for a double click, status card until confirmed
+   - portals.spec.ts › Check reports the ledger outcome, or which process still follows the operation
+   2 skipped
+   7 passed (19.1s)
+
+Total: 59 tests, 55 passed in their last run, 4 not run because they need data that was not prepared
+(two stuck operations, a request with two linked purchase orders, a request of a second unit).
+
+The failures: the admin test needed the account auditor1, which was missing from the test database (added, then passed). The two
+others are contrast scans that ran while a link was still changing colour after a page change (audit finding WA-50); they passed
+with animations reduced. The product was not changed for them, and the test configuration was not changed.

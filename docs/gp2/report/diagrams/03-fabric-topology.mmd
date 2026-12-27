@@ -1,4 +1,5 @@
 %% Fabric organisations, identities and the D3 endorsement policy (fabric/role-identities.conf; fabric/lib.sh, client-orgs.sh).
+%% In the prototype every box below runs on one host that the team operates.
 flowchart LR
   subgraph O1["Org1MSP — central organisation (endorsing)"]
     p1["peer0.org1"]
@@ -19,3 +20,4 @@ flowchart LR
   p1 --- pol --- p2
   i1 & i2 & i3 & i4 -. "held by the Wethaq API gateway (trust boundary);<br/>employee = actorId from the gateway" .-> GW["API gateway"]
   GW --> p1 & p2 --> ord
+  host["Prototype: all of this runs on one host operated by the team"]
