@@ -28,6 +28,9 @@ function useSticky(key: string, cond: boolean) {
   return seen.current.has(key);
 }
 
+/** An action panel with no form left stays only for the outcome of what was sent from it. */
+const shows = (run: OperationRun) => run.sending || !!run.operation || !!run.error;
+
 function Outcome({ run, title }: { run: OperationRun; title: string }) {
   return (
     <>
@@ -278,7 +281,7 @@ export function PurchaseOrderDetail({ supplier = false }: { supplier?: boolean }
   return (
     <>
       <div className="gp2-title"><h1>Order {d.poId}</h1><p className="gp2-muted">{d.partId} · {d.partName} · {d.ordered} ordered · supplier {d.supplierId} · expected {d.expectedDate} · <strong>{d.status}</strong></p></div>
-      {offered && <p className={`gp2-card gp2-tone-${offered.tone}`} role="status" data-testid="date-offer"><strong>{offered.title}</strong> {offered.text}</p>}
+      {offered && <div className={`gp2-card gp2-tone-${offered.tone}`} role="status" data-testid="date-offer"><p className="gp2-card-title">{offered.title}</p><p className="gp2-card-detail">{offered.text}</p></div>}
       {!supplier && d.dateProposal && <p className="gp2-note" data-testid="date-offer">The supplier offers delivery on <strong>{d.dateProposal.date}</strong> instead of {d.expectedDate}. The order keeps its date until Procurement decides.</p>}
       {showDecide && <DecideDate po={d} />}
       {showRespond && <RespondOrder po={d} />}
@@ -342,6 +345,7 @@ function OfferDate({ po }: { po: PoDetail }) {
   const problems = dateOfferProblems({ proposedDate: date, expectedDate: po.expectedDate, today: today(), reason, minChars });
   const changed = () => { if (run.operation || run.error) run.inputsChanged(); };
   const open = po.status === 'Issued' && !po.dateProposal;
+  if (!open && !shows(run)) return null;
   return (
     <section className="gp2-panel" aria-labelledby="of-title"><h2 id="of-title">Offer another delivery date</h2>
       {open && <>
@@ -364,6 +368,7 @@ function RespondOrder({ po }: { po: PoDetail }) {
   const { events } = usePortal();
   const run = useOperation('supplier', events);
   const [reason, setReason] = useState(''); const [tried, setTried] = useState(false);
+  if (po.status !== 'Issued' && !shows(run)) return null;
   return (
     <section className="gp2-panel" aria-labelledby="ro-title"><h2 id="ro-title">Respond to this order</h2>
       {po.status === 'Issued' && <>
