@@ -181,6 +181,9 @@ explanation.
 - "Is RAF realistic for military parts?" It is a public spare-parts proxy with intermittent demand; it tests the
   method, not Wethaq's real demand. Domain validation is pending.
 
+Full answers to the four hardest questions (an administrator who creates a manager account, the value of the forecast, database changes that
+are not detected, no real user yet), in Arabic and English with their evidence, are in `AUDIT_CLOSURE_2026-12-27.md`.
+
 ## 5. Limitations to state before they are asked
 
 Single-host Fabric; shared gateway identities; NFR-03 concurrent latency; RAF proxy data; heuristic forecast ranges;

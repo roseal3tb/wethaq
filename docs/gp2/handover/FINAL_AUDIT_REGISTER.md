@@ -399,3 +399,7 @@ the counts in §15.2. NFR-03 stays partially met with its 2,000 ms target.
 and rose's approval. The code should not change between the first and the last E-04 session.
 
 Evidence: `evidence/audit-fixes-20261227/`.
+
+**After this addendum.** `AUDIT_CLOSURE_2026-12-27.md` gives the state of every finding, WA-01 to WA-67, and replaces the lists above where
+they differ. Two corrections to this addendum: figure 7 was still wrong after PR #65 (WA-65), and so was one sentence about NFR-03 in the
+report (WA-42). One new finding: forecast model 1.3 is too high for parts with a short history (WA-67).
