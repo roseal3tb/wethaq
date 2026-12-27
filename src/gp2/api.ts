@@ -36,15 +36,16 @@ export async function call<T>(portal: Portal | null, path: string, init: { metho
   if (token) headers.Authorization = `Bearer ${token}`;
   if (init.body !== undefined) headers['Content-Type'] = 'application/json';
   if (init.idempotencyKey) headers['Idempotency-Key'] = init.idempotencyKey;
-  let res: Response;
+  let res: Response; let text: string;
   try {
     res = await fetch(`${API_BASE}/api/v1${path}`, { method: init.method ?? 'GET', headers, body: init.body === undefined ? undefined : JSON.stringify(init.body), signal: init.signal });
+    text = await res.text();                              // the connection can also drop while the answer arrives
   } catch (err) {
     if ((err as Error).name === 'AbortError') throw err;
     throw new NetworkError((err as Error).message);
   }
-  const text = await res.text();
-  const json = text ? JSON.parse(text) : undefined;
+  let json;
+  try { json = text ? JSON.parse(text) : undefined; } catch { if (res.status < 400) throw new NetworkError('The answer could not be read'); }   // for example a proxy's own error page
   if (res.status >= 400) {
     if (res.status === 401 && portal) portalSession.clear(portal);
     const min = minFromError(json?.error);
@@ -68,6 +69,8 @@ export const portalApi = {
   async logout(portal: Portal) { try { await call(portal, '/auth/logout', { method: 'POST' }); } finally { portalSession.clear(portal); } },
   operations: (portal: Portal, state = 'open') => call<{ items: OperationView[] }>(portal, `/${portal}/operations?mine=true&state=${encodeURIComponent(state)}`).then(r => r.body.items),
   operation: (portal: Portal, id: string) => call<OperationView>(portal, `/${portal}/operations/${encodeURIComponent(id)}`).then(r => r.body),
+  /** The operation this Idempotency-Key created, or null when the server never recorded one (WA-47). */
+  operationByKey: (portal: Portal, key: string) => call<{ items: OperationView[] }>(portal, `/${portal}/operations?mine=true&idempotencyKey=${encodeURIComponent(key)}`).then(r => r.body.items[0] ?? null),
   reconciliation: () => call<{ items: (OperationView & { portal: Portal; userId: string; attempts: number })[] }>('ops', '/ops/reconciliation/operations').then(r => r.body.items),
   check: (id: string, key: string) => call<{ operationId: string; before: string; state: string; rule?: string; leaseHeldBy?: string }>('ops', `/ops/reconciliation/operations/${encodeURIComponent(id)}/check`, { method: 'POST', idempotencyKey: key }).then(r => r.body)
 };

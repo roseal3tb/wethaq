@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NetworkError, PortalApiError, call, portalApi, type PortalEvent } from './api';
-import { OPEN_STATES, newIdempotencyKey, nextKey, type ApiErrorBody, type OperationView, type Portal } from './operation';
+import { OPEN_STATES, afterLostReply, newIdempotencyKey, nextKey, outcomeUnknown, type ApiErrorBody, type OperationView, type Portal } from './operation';
 
 export interface OperationRun {
   key: string;
@@ -52,12 +52,13 @@ export function useOperation(portal: Portal, events: { subscribe(fn: (e: PortalE
         } catch (err) {
           // The request may have arrived: try again with the same key, which can never create a second operation.
           if (err instanceof NetworkError && attempt < 2) { await new Promise(r => setTimeout(r, 1000 * (attempt + 1))); continue; }
-          if (err instanceof PortalApiError) {
+          if (err instanceof PortalApiError && !outcomeUnknown(err.status, err.body)) {
             setError({ status: err.status, body: err.body });
             if (err.body?.operationId && err.body.state) setOperation({ operationId: err.body.operationId, state: err.body.state, rule: err.body.rule, result: err.body.details });
             return;
           }
-          setError({ status: 0, body: { code: 'NETWORK', message: 'The server could not be reached. Nothing new was sent.' } });
+          const r = await afterLostReply(() => portalApi.operationByKey(portal, key));
+          if ('operation' in r) setOperation(r.operation); else setError(r.error);
           return;
         }
       }

@@ -6,7 +6,7 @@
 | البوابة | البريد | الدور |
 |---|---|---|
 | Operations (ops) | procurement@wethaq.demo | المشتريات |
-| Operations (ops) | management2@wethaq.demo | مدير ثانٍ (للاعتماد المزدوج/فصل المهام) |
+| Operations (ops) | management2@wethaq.demo | مدير ثانٍ (لإثبات أن من يرفع الاحتياج لا يعتمده) |
 | Unit (unit) | receiver.ds@wethaq.demo | مستلم الوحدة DS |
 | Unit (unit) | receiver.dc@wethaq.demo | مستلم الوحدة DC |
 | Supplier (supplier) | supplier1@wethaq.demo | المورّد SUP-1 |

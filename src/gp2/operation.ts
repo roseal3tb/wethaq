@@ -108,7 +108,35 @@ export function errorText(status: number, body: ApiErrorBody | undefined): { tit
   if (status === 401) return { title: 'Your session has ended. Sign in again.', detail: '', recordedOnLedger: false, refresh: false };
   if (status === 503) return { title: 'Ledger unavailable. Nothing was sent.', detail: '', recordedOnLedger: false, refresh: false };
   if (status === 400 || status === 422) return { title: body?.message ?? 'Check the form and try again.', detail: '', recordedOnLedger: false, refresh: false };
-  return { title: 'Something went wrong. Nothing was changed by this page.', detail: body?.message ?? '', recordedOnLedger: false, refresh: false };
+  if (status === 429) return { title: 'Too many attempts. Wait a minute and try again.', detail: '', recordedOnLedger: false, refresh: false };
+  // The page cannot know whether a failed server saved anything, so it never says that nothing changed.
+  return { title: 'Something went wrong on the server.', detail: 'If you were saving something, check whether it was saved before you try again.', recordedOnLedger: false, refresh: false };
+}
+
+/** The sign-in form (WA-48): a wrong password is not an ended session, and the server says which case it is. */
+export function signInErrorText(status: number, body: ApiErrorBody | undefined): ReturnType<typeof errorText> {
+  const only = (title: string) => ({ title, detail: '', recordedOnLedger: false, refresh: false });
+  if (status === 401) return only(body?.message ?? 'Incorrect email or password');
+  if (status === 429) return only(body?.message ?? 'Too many sign-in attempts. Wait a minute and try again.');
+  if (status === 0) return only('The server could not be reached. Check your connection and try again.');
+  return errorText(status, body);
+}
+
+/** True when an answer does not say what happened to a write: the reply was lost, or the server or a proxy failed on the way. */
+export const outcomeUnknown = (status: number, body: ApiErrorBody | undefined) => status === 0 || (status >= 500 && !body?.operationId && body?.code !== 'LEDGER_UNAVAILABLE');
+
+/**
+ * WA-47: the reply of a write was lost, and the server may have recorded it. Ask by the form's Idempotency-Key before
+ * saying anything final. Sending the same form again keeps the key, so it can never record a second operation.
+ */
+export async function afterLostReply(lookup: () => Promise<OperationView | null>): Promise<{ operation: OperationView } | { error: { status: number; body: ApiErrorBody } }> {
+  try {
+    const operation = await lookup();
+    if (operation) return { operation };
+    return { error: { status: 0, body: { code: 'NOT_RECEIVED', message: 'The connection failed and the server has no record of this form. Nothing was recorded. You can send it again.' } } };
+  } catch {
+    return { error: { status: 0, body: { code: 'OUTCOME_UNKNOWN', message: 'We could not confirm the result. It may have been recorded, so check the list before you change anything or start a new form. Sending this same form again is safe: it is never recorded twice.' } } };
+  }
 }
 
 /**

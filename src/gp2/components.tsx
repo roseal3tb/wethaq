@@ -4,7 +4,7 @@ import { filterList, truncationNote, type ListOptions, type ListOrder } from './
 import type { ListRows } from './api';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, CircleSlash, Clock3, ShieldCheck, XCircle } from 'lucide-react';
-import { errorText, statusView, type ApiErrorBody, type OperationView, type Tone } from './operation';
+import { errorText, signInErrorText, statusView, type ApiErrorBody, type OperationView, type Tone } from './operation';
 
 const ICON: Record<Tone, React.ElementType> = { waiting: Clock3, success: CheckCircle2, danger: XCircle, neutral: CircleSlash, warning: AlertTriangle };
 const shortId = (id: string) => `${id.slice(0, 6)}…${id.slice(-4)}`;
@@ -35,8 +35,8 @@ export function OperationStatusCard({ title, operation, sending, canCheck, onAct
   );
 }
 
-export function ErrorBanner({ status, body, onRefresh }: { status: number; body?: ApiErrorBody; onRefresh?: () => void }) {
-  const e = status === 0 ? { title: body?.message ?? 'The server could not be reached.', detail: '', recordedOnLedger: false, refresh: false } : errorText(status, body);
+export function ErrorBanner({ status, body, onRefresh, signIn }: { status: number; body?: ApiErrorBody; onRefresh?: () => void; signIn?: boolean }) {
+  const e = signIn ? signInErrorText(status, body) : status === 0 ? { title: body?.message ?? 'The server could not be reached.', detail: '', recordedOnLedger: false, refresh: false } : errorText(status, body);
   return (
     <div className="gp2-error" role="alert" data-testid="error-banner">
       <AlertTriangle size={18} aria-hidden="true" />
