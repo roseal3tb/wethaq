@@ -1,0 +1,47 @@
+# Audit fixes checked on the recovered environment: old release b7d1fb6, running release 2010bf5
+# 2026-12-27T09:42:17Z, recover.sh -
+INFO  height 81
+PASS  the projector is at the last block: yes
+--- WA-20: a request edited by hand in PostgreSQL (on a copy)
+INFO  request RQ-AUDIT-MY4Y0YJI
+PASS  old release, before any edit: ledger and database: equal
+PASS  new release, before any edit: ledger and database: equal
+INFO  requested_by edited, old release: not found
+PASS  requested_by edited, new release: found, column named
+INFO  decided_by edited, old release: not found
+PASS  decided_by edited, new release: found, column named
+INFO  priority edited, old release: not found
+PASS  priority edited, new release: found, column named
+INFO  requested_at edited, old release: not found
+PASS  requested_at edited, new release: found, column named
+INFO  approved_at edited, old release: not found
+PASS  approved_at edited, new release: found, column named
+PASS  new release, with the values put back: ledger and database: equal
+--- WA-19: the database backup of 23 December restored under the ledger of today (on copies)
+Applied: 018_need_attribution.sql, 019_forecast_run_owner.sql, 020_manual_estimates.sql
+INFO  old release: projector at block 52 of 80; readiness 200 {"ok":true,"ledger":"fabric","database":{"ok":true,"detail":"PostgreSQL reachable"},"ledgerHealth":{"ok":true,"detail":"Connected to channel wethaq, chaincode wethaq","identities":[{"msp":"Org1MSP","subject":"C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=wethaq-app","expires":"2027-12-24T21:04:00.000Z","daysLeft":362},{"msp":"Org2MSP","subject":"C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=wethaq-app","expires":"2027-12-24T21:04:00.000Z","daysLeft":362}]}}
+Applied: 018_need_attribution.sql, 019_forecast_run_owner.sql, 020_manual_estimates.sql, 021_projection_integrity.sql
+INFO  new release: projector at block 80 of 80; readiness 200 {"ok":true,"ledger":"fabric","database":{"ok":true,"detail":"PostgreSQL reachable"},"ledgerHealth":{"ok":true,"detail":"Connected to channel wethaq, chaincode wethaq","identities":[{"msp":"Org1MSP","subject":"C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=wethaq-app","expires":"2027-12-24T21:04:00.000Z","daysLeft":362},{"msp":"Org2MSP","subject":"C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=wethaq-app","expires":"2027-12-24T21:04:00.000Z","daysLeft":362}]},"projector":{"ok":true,"detail":"The database follows the ledger","projectedBlock":80,"ledgerBlock":80,"lagBlocks":0,"n
+PASS  new release: the projector reached the last block: 80
+PASS  new release: readiness: 200
+INFO  accounts of the ledger that the old backup does not have: 2
+PASS  new release: ledger and the restored database, every column: equal
+--- WA-33: the forecast model
+PASS  model.py is the evaluated file: 442b6c7e97dd9016f3209a600f785516c60650250ec8cb17799dcaa54f214ebc
+PASS  version in the running worker: wethaq-forecast 1.3
+## model tests in the running image
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 0.002s
+
+OK
+PASS  model tests in the running image, exit code: 0
+--- nothing else changed
+PASS  peer0.org1 channel height: 81
+PASS  peer0.org1 last block hash: 973c3346b6716c1dc70c4ff35ea0b6f29526199644e2b92038f3b3d4eb508a48
+PASS  peer0.org2 channel height: 81
+PASS  peer0.org2 last block hash: 973c3346b6716c1dc70c4ff35ea0b6f29526199644e2b92038f3b3d4eb508a48
+PASS  requests in the live database: 14 bf9d0eec10567927e8d903ba70d41e02
+PASS  copies removed: 0
+RESULT: PASS
+exit 0

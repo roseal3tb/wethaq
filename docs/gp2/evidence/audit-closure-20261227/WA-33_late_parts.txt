@@ -1,0 +1,36 @@
+Run of WA-33_late_parts.py at commit 4bcb47c (rules committed before this run), 27 December 2026
+
+origin 60: 2500 late parts, 2012 with demand in their own months
+origin 66: 2500 late parts, 1977 with demand in their own months
+origin 72: 2500 late parts, 2079 with demand in their own months
+origin 78: 2500 late parts, 1928 with demand in their own months
+model 1.2 sha256 fedcbbe56be0f4e053c5ba55ba91b75d9607a0c4dad53f8ae3592b2750b39703
+model 1.3 sha256 442b6c7e97dd9016f3209a600f785516c60650250ec8cb17799dcaa54f214ebc
+RAF_long.csv sha256 b43b0112855ed0cc1f4e572327fe3f08ef137978b2d8227178aa3c51b17710d7
+
+Late parts only, 7996 forecasts of six months over four windows
+method                               MAE   RMSSE    bias  forecast/demand
+Service model 1.2                  1.523   0.546  -0.936             0.26
+Service model 1.3                  3.274   0.820  +1.114             1.89
+Naive                              2.398   0.626  -0.009             0.99
+Mean of the part's own months      2.615   0.595  +0.359             1.29
+
+MAE of 1.3 minus MAE of 1.2: +1.751, 95 % interval +1.597 to +1.928
+
+Looked at afterwards, to find the reason (forecast total / demand total of the same late parts):
+
+months since the part's first demand      parts   model 1.3 rule   mean since first demand   mean of the part's own months
+up to 5                                    1769             5.48                      5.72                            1.44
+6 to 12                                    3179             1.72                      1.82                            1.22
+13 to 24                                   3048             1.45                      1.50                            1.29
+all                                        7996             2.27                      2.38                            1.29
+
+(The first column is the own estimate alone; for up to 5 months the service blends it with the group mean, which gives the 1.89 above.)
+
+What it means
+- The repaired fault is real: 1.2 forecast 26 % of the demand of parts introduced later.
+- 1.3 has a cost: it forecasts 189 % of it, and its errors (MAE, RMSSE) are larger than those of 1.2, naive and the plain mean.
+  A series that starts at its first demand always starts with a demand, so a short history of an intermittent part looks busier than
+  it is. The months between the introduction and the first demand are missing, and the system does not store when a part was introduced.
+- For a part with demand in most months the effect is small (test_model.py: 10 a month stays 10).
+- Not changed here. A repair needs the introduction month of a part (a new field) or a rule for short histories, and its own evaluation.

@@ -33,3 +33,6 @@ network is running, upgrades the restored copy to the approved release, and chec
 | `portals.mjs` | dashboard, sign-in on every portal, separation of roles, every shipment against the ledger |
 | `live-checks.mjs` | original request histories from Fabric (F-02), F-03, read after write, forecasting |
 | `ui-check.mjs` | optional browser check of the same pages |
+| `update-app.sh` | updates only the application (same contract, same ledger) with a backup before it, and goes back with `rollback` |
+| `check-fixes.sh` | shows the faults WA-19 and WA-20 with the old release and their repair with the running one, on copies of the database that it removes afterwards; checks the forecast model (WA-33) |
+| `check-messages.mjs` | browser check of the corrected messages (WA-47, WA-48); writes nothing |

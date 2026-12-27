@@ -1,0 +1,73 @@
+The probes of the audit, repeated on the merged version 2010bf5, 27 December 2026
+Disposable copies only: PGlite or PostgreSQL 16 with the local ledger, and (marked Fabric) the rehearsal network with real Fabric 2.5.12.
+"accepted" means that the system did what the finding describes: the finding is still true.
+
+WA-01  the approver of a request dispatches it after a role change
+       HTTP 201, committed; decidedBy = dispatchedBy = USR-903
+WA-02  one person raises a need, issues its order (H2a) and receives it (H2b)
+       HTTP 201, committed; HTTP 201, committed
+WA-04  a requester who is also receiver confirms the receipt of their own request
+       HTTP 201, committed
+WA-05  the approver of a request decides the purchase need that it created
+       HTTP 200, committed
+WA-10  the dispatcher, now a manager, settles a shortage of the own shipment
+       HTTP 200, committed
+WA-11  a manager raises the quota and approves against it
+       HTTP 200, committed
+WA-12  opening stock of 999,999 units; then a correction
+       HTTP 201, committed; HTTP 409, ALREADY_EXISTS
+WA-13  a second order for a need whose order is unanswered
+       HTTP 422, NEED_NOT_APPROVED
+WA-14  another carrier after the first accepted and never came
+       HTTP 409, INVALID_STATE
+WA-16  the supplier changes the date on acceptance
+       2020-01-01 -> 2031-12-31; order Accepted
+WA-03  one administrator creates a requester and a manager, submits as one and approves as the other
+       submit HTTP 201, approve HTTP 200, committed
+WA-06  (Fabric) an approval with an invented employee, signed by the management identity
+       approval by the requester: SOD_VIOLATION recorded; approval by an invented employee: VALID and committed
+WA-08  Procurement and Warehouse read a submitted request of a unit with its reason, an outbound shipment and its serial numbers
+       HTTP 200 for both roles
+WA-15  order dates 2020-01-01 and 2031-12-31
+       accepted
+WA-17  GP1 dispatch of 3 units of a part with 5 units in GP2
+       GP1 stock 40 to 37, GP2 stock stays 5
+WA-18  serial numbers in one opening stock: 500, 1,000, 3,000
+       HTTP 201, HTTP 400 without a reason, HTTP 500
+WA-21  (Fabric) replay of all 88 blocks into an empty database
+       122 of 122 ledger objects and every ledger-derived table equal; reason texts, operations, audit log, permission log, alerts and forecasts are not reproduced
+WA-23  two projectors after 11.5 seconds without a query
+       both run (each block is still stored once)
+WA-25  (Fabric) a transaction endorsed by one organisation only
+       ENDORSEMENT_POLICY_FAILURE (code 10), nothing changes. Both peers run on one host.
+WA-33  a part with 10 a month beside a part with one old demand
+       forecast 10.0 (10.0 alone; 1.01 with model 1.2)
+WA-35  a manual run on the first day of a month, steady demand of 10
+       forecast 9.0 (10.0 in the monthly run)
+WA-36  24 months without demand
+       forecast 0.8521 a month (after one month: 1.9585)
+WA-37  an erratic part (CV² 1.892) and a smooth one (0.001)
+       both SES
+WA-45  30 wrong passwords with a changing X-Forwarded-For header, API reached directly
+       HTTP 401 thirty times, never 429; from one address 429 after 10
+WA-46  a date filter 2026-13-99; a body over 32 KB
+       HTTP 500; HTTP 500
+
+WA-20, edits made by hand in PostgreSQL (one after another without undoing them; the test that edits every column alone is
+wethaq-api/test/projection-tampering.test.ts). "Verify does not cover it": the button checks one request; other tables are checked only
+when an operator runs the consistency command. Nothing runs it by itself.
+       supply_requests.received_qty -1, settled_qty +1 (states still sum): Verify: received, settled; consistency command: found
+       supply_requests.requested_qty: Verify: requestedQty; consistency command: found
+       supply_requests.decided_by: Verify: decidedBy; consistency command: found
+       supply_requests.requested_by: Verify: requestedBy; consistency command: found
+       supply_requests.priority: Verify: priority; consistency command: found
+       purchase_orders.expected_date: Verify does not cover it; consistency command: found
+       purchase_orders.issued_by: Verify does not cover it; consistency command: found
+       receipts.received_by: Verify does not cover it; consistency command: found
+       receipts.damaged_qty: Verify does not cover it; consistency command: found
+       gp2_shipments.dispatched_by: Verify does not cover it; consistency command: found
+       supply_requests: fabricated row (copy with a new id): Verify does not cover it; consistency command: found
+       ledger_state (the database's copy of the ledger), decidedBy: Verify says verified, rightly: it reads the ledger itself, and the row on the screen was not edited; consistency command: found
+       gp2_content.text (reason): Verify: the text does not match its hash; the consistency command does not read this table
+       audit_log row deleted: refused by a trigger (the owner account of the database could remove the trigger, WA-22)
+       permission_changes row altered: refused by the same kind of trigger
