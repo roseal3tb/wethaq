@@ -60,10 +60,10 @@ cmd_up() { # cmd_up <commit> <version>
   say "INFO  height $h, contract $(committed | field version), sequence $seq"
   say "--- backup"; backup_env "before-contract-$tag-$STAMP"; [ $FAILS -eq 0 ] || die "the backup is not good; the application is stopped and unchanged: recover.sh start"
   printf "COMMIT=%s\nTAG=%s\nVERSION=%s\nPACKAGE=%s\nIMAGE=%s\nBACKUP_NAME=%s\n" "$old" "$(get APP_TAG)" "$(committed | field version)" "$(get CC_PACKAGE_ID)" "$(get CC_IMAGE)" "before-contract-$tag-$STAMP" > "$PREV"
-  back() { [ $? -eq 0 ] || echo "The upgrade did not finish. Back to the state of the backup: KIT=$KIT $0 restore before-contract-$tag-$STAMP --yes"; }; trap back EXIT
+  back() { [ $? -eq 0 ] || echo "The upgrade did not finish. Back to the state of the backup: KIT=$KIT $0 restore $BACK_TO --yes"; }; BACK_TO="before-contract-$tag-$STAMP"; trap back EXIT
   dc stop api forecast web >/dev/null 2>&1 || true
   say "--- code and images"; checkout "$new"; put APP_TAG "$tag"
-  images "$tag" || { docker build -q --network "$BUILD_NETWORK" -t "wethaq-recovered-cc:$tag" --build-arg NODE_IMAGE="$NODE_IMAGE" "$APP_DIR/chaincode/shipment" >/dev/null; dc --profile tools build -q api web tools 2>&1 | tail -5; }
+  images "$tag" || { docker build -q --network "$(get BUILD_NETWORK)" -t "wethaq-recovered-cc:$tag" --build-arg NODE_IMAGE="$(get NODE_IMAGE)" "$APP_DIR/chaincode/shipment" >/dev/null; dc --profile tools build -q api web tools 2>&1 | tail -5; }
   check "images of $tag" "$(images "$tag" && echo ready || echo missing)" ready; [ $FAILS -eq 0 ] || die "the application is stopped"
   say "--- database"; record "migrations" tools -w /work/app/wethaq-api tools tsx src/cli/migrate.ts; [ $FAILS -eq 0 ] || die "the application is stopped"
   say "--- contract $2, sequence $((seq+1))"
