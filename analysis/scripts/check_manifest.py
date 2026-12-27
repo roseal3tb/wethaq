@@ -1,6 +1,6 @@
 """Checks analysis/results against results/MANIFEST.json without the datasets (used in CI): every result file must
-have the recorded SHA-256, and every script that produced it must be unchanged since. The walk-forward result must also
-come from the forecast service's current model.py (audit finding WA-41), and the tables of the report must equal the
+have the recorded SHA-256, and every script that produced it must be unchanged since. The walk-forward result and the simulation
+with waiting demand must also come from the forecast service's current model.py (audit findings WA-41 and WA-31), and the tables of the report must equal the
 result files (report_tables.py, audit finding WA-29). Exit code 1 otherwise.
 Usage: python3 check_manifest.py [results dir] [scripts dir]"""
 import hashlib, json, os, subprocess, sys
@@ -17,10 +17,11 @@ for name, entry in manifest['results'].items():
     for script in entry.get('scripts', []):
         if sha(os.path.join(scripts, script)) != manifest['scripts'][script]:
             problems.append(f'{name}: {script} changed after these results were produced (run run_all.sh again and rewrite the manifest)')
-service = os.path.join(results, 'raf_walkforward_service.json')
 model = os.path.join(here, '..', '..', 'forecast-service', 'wethaq_forecast', 'model.py')
-if os.path.isfile(service) and os.path.isfile(model) and json.load(open(service, encoding='utf-8'))['model']['model_py_sha256'] != sha(model):
-    problems.append('raf_walkforward_service.json: evaluates another version of forecast-service/wethaq_forecast/model.py (run walkforward_service.py again)')
+for name, key, script in (('raf_walkforward_service.json', 'model', 'walkforward_service.py'), ('inventory_backorder.json', 'service_model', 'inventory_backorder.py')):
+    path = os.path.join(results, name)
+    if os.path.isfile(path) and os.path.isfile(model) and json.load(open(path, encoding='utf-8'))[key]['model_py_sha256'] != sha(model):
+        problems.append(f'{name}: uses another version of forecast-service/wethaq_forecast/model.py (run {script} again)')
 if len(sys.argv) == 1:
     tables = subprocess.run([sys.executable, '-I', os.path.join(here, 'report_tables.py'), '--check'], capture_output=True, text=True)
     print((tables.stdout + tables.stderr).strip())

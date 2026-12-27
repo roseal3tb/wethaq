@@ -6,7 +6,7 @@ typed by hand (audit finding WA-29: the constants in the first version of the ta
     python3 report_tables.py --check    exit code 1 if a block in the report differs (check_manifest.py runs this in CI)
 
 Sources: raf_rolling.json (study), raf_walkforward_service.json (the service's own model.py), inventory_sim.json (unmet
-demand is lost) and, once it exists, inventory_backorder.json (unmet demand waits). The smoothing constant in the labels
+demand is lost) and inventory_backorder.json (unmet demand waits). The smoothing constant in the labels
 is read from the scripts that computed the rows; check_manifest.py proves that they did not change since."""
 import json, os, re, sys
 from decimal import ROUND_HALF_EVEN, Decimal
@@ -71,15 +71,34 @@ def tuned():
 
 
 NAMES = {'Current policy': "Rule of our data generator (one open order, no forecast)", 'Fixed threshold': 'Fixed reorder point with safety stock (no forecast)', 'Forecast: TSB': 'Reorder point from the TSB forecast',
-         'Forecast: GB': 'Reorder point from the gradient-boosting forecast', 'Oracle mean (reference)': 'Reference: the true mean is known'}
+         'Forecast: GB': 'Reorder point from the gradient-boosting forecast', 'Oracle mean (reference)': 'Reference: the true mean is known',
+         "Generator's rule, overlapping orders": 'Extra: the generator\'s rule with overlapping orders', 'Alert rule of the system': '**Extra: the alert rule of the prototype, ordered exactly**'}
+span = lambda pair, digits: f'{num(pair[0], digits)} to {num(pair[1], digits)}'
 
 
 def inventory():
-    return table(['Policy (unmet demand is lost)', 'Fill rate %', 'Months with a shortage %', 'Average stock', 'Orders per series and year'],
-                 [[NAMES[r['policy']], num(r['fill_rate_pct'], 2), num(r['stockout_months_pct'], 1), num(r['avg_stock_units'], 1), num(r['orders_per_series_year'], 1)] for r in load('inventory_sim.json')['headline']])
+    run = load('inventory_backorder.json')
+    published = {r['policy']: r for r in load('inventory_sim.json')['headline']}
+    lost, rows = {r['policy']: r for r in run['lost']}, []
+    if set(NAMES) != set(lost) or set(NAMES) != {r['policy'] for r in run['waiting']}: sys.exit('inventory: other policies than expected')
+    for name, r in published.items():   # the control of the protocol: the run with lost demand is the published one
+        if any(lost[name][k] != r[k] for k in ('fill_rate_pct', 'stockout_months_pct', 'avg_stock_units', 'orders_per_series_year', 'lost_units')): sys.exit(f'inventory: {name} differs from the published run')
+    for r in run['waiting']:
+        rows.append([NAMES[r['policy']], num(lost[r['policy']]['fill_rate_pct'], 2), num(r['fill_rate_pct'], 2), span(r['intervals_95']['fill_rate_pct'], 2),
+                     num(r['mean_wait_months'], 2), num(r['waiting_at_end_units'], 0), num(r['avg_stock_units'], 1)])
+    return table(['Policy', 'Fill rate %, demand lost', 'Fill rate %, demand waits', '95% interval', 'Mean wait, months', 'Units waiting at the end', 'Average stock'], rows)
 
 
-BLOCKS = {'forecast-rolling': rolling, 'forecast-tuned': tuned}
+def value():
+    rows = []
+    for r in load('inventory_backorder.json')['differences']['waiting']:
+        if r['policy'] in ('Forecast: TSB', 'Forecast: GB', 'Alert rule of the system'):
+            f, s = r['fill_rate_pct'], r['avg_stock_units']
+            rows.append([NAMES[r['policy']].replace('*', ''), num(f['difference'], 3, True), span(f['interval_95'], 3), num(s['difference'], 2, True), span(s['interval_95'], 2)])
+    return table(['Minus the fixed reorder point without a forecast', 'Fill rate, points', '95% interval', 'Average stock', '95% interval'], rows)
+
+
+BLOCKS = {'forecast-rolling': rolling, 'forecast-tuned': tuned, 'inventory': inventory, 'inventory-value': value}
 
 
 def apply(text):

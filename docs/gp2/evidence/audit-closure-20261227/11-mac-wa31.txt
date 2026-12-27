@@ -1,0 +1,17 @@
+WA-31: the simulation with waiting demand on the project's own panel. 27 December 2026, on the team's Mac, run once, exit code 0.
+
+Command (rules and script committed before, 0ca3859 and WA-31_PROTOCOL.md):
+  python inventory_backorder.py obj1_synthetic_demand.csv forecast.py generate_obj1_synthetic_demand.py <out> <out> analysis/results/inventory_sim.json
+Python 3.13.18, numpy 2.5.5, pandas 3.1.1, scikit-learn 1.9.1. Result written 2026-12-27T19:08:48Z.
+Panel: a copy of the original file, SHA-256 570ec2bcecf8e8e756e5cc5ab4645652a680a7943d6a0341c6370405e023c64b, the one in MANIFEST.json.
+
+Control of the protocol: "published lost-demand run reproduced: yes, every number".
+Result: analysis/results/inventory_backorder.json, 28188 bytes, SHA-256 9232e0316891a2c7da3ac880429e220f23329f27c6cd29c95e32ff8df76ce873 on the Mac and
+in the repository. The table in section 7.6 of the report is generated from it. The full log stays on the Mac (5932 bytes, SHA-256
+9407e7f9d58b493d72a07200cbfad71c4afb637c904d6b23ca38967c4f2081ca).
+
+Read by the rules of the protocol:
+  1. Order: the policies with safety stock stay together at 99.87 to 99.89 %; the generator's rule falls from 82.57 to 29.13 %.
+  2. Value of the forecast: TSB minus fixed +0.014 points [0.000, 0.049], gradient boosting minus fixed +0.014 [0.000, 0.050].
+     The intervals touch 0: not distinguishable. TSB also holds 0.26 units more stock per series [0.07, 0.46].
+  3. Alert rule of the system, ordered exactly: 64.13 % [61.82, 66.40], mean wait 0.40 months, 304 units waiting at the end.

@@ -401,9 +401,10 @@ and rose's approval. The code should not change between the first and the last E
 Evidence: `evidence/audit-fixes-20261227/`.
 
 **After this addendum.** `AUDIT_CLOSURE_2026-12-27.md` gives the state of every finding and replaces the lists and counts above where they differ.
-The total is now 68: the 66 of the audit and two found while closing it. WA-67: forecast model 1.3 is too high for parts with a short history.
+The total is now 69: the 66 of the audit and three found while closing it. WA-67: forecast model 1.3 is too high for parts with a short history.
 WA-68: some content that has a value or hash on the ledger is not compared by any program (movement history and readable numbers of serials, texts
-of needs and discrepancies; a forecast run only against the hash stored beside it).
+of needs and discrepancies; a forecast run only against the hash stored beside it). WA-69: after a stop the projector could wait for a lock that its
+own idle connection held, and not continue by itself; fixed in PR #66 with a connection kept for the lock, which also ends WA-23.
 
 Corrections to this addendum:
 

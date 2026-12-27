@@ -185,7 +185,9 @@ explanation.
 Full answers to the four hardest questions (an administrator who creates a manager account, the value of the forecast, database changes that
 are not detected, no real user yet), in Arabic and English with their evidence, are in `AUDIT_CLOSURE_2026-12-27.md`.
 
-Fill rates of 99.87% and 99.89% are **provisional** until the simulation is repeated with waiting demand (WA-31). Do not quote them without that word.
+Fill rates of 99.87% (fixed reorder point) and 99.89% (with a forecast) are confirmed: the simulation was repeated on the original panel with demand that waits (WA-31), and
+both stayed the same. Always say three things with them: the demand is synthetic; the difference of 0.014 points cannot be told from zero, so we do not claim
+that the forecast raises the fill rate; and the alert rule of the prototype, ordered exactly, serves only 64%, because it has no safety stock (WA-32).
 
 ## 5. Limitations to state before they are asked
 
@@ -211,5 +213,5 @@ state is that of 23 Dec, 05:26 Riyadh time (blocks 0–67); a transaction writte
 | 11 | Evaluation | A–Z 111/0 on Fabric; security sweeps; E-08 vs centralized |
 | 12 | Performance | NFR-03 table: 500 ms vs 100 ms; cause; why 100 ms was not adopted |
 | 13 | Forecast results | Table of report §7.6; zero-forecast paradox; coverage |
-| 14 | Limitations | §5 of this pack; pending human evaluation; audit: 68 findings, 66 of the audit plus WA-67 and WA-68 found while closing it; states from `AUDIT_CLOSURE_2026-12-27.md` |
+| 14 | Limitations | §5 of this pack; pending human evaluation; audit: 69 findings, 66 of the audit plus WA-67, WA-68 and WA-69 found while closing it; states from `AUDIT_CLOSURE_2026-12-27.md` |
 | 15 | Conclusion and future work | Report §9 |

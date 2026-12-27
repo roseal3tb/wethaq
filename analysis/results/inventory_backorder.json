@@ -1,0 +1,1265 @@
+{
+ "title": "Inventory policies on the synthetic aviation panel: unmet demand lost (published) and waiting (as in the system)",
+ "note": "Synthetic demand of the supervisor's generator: 60 parts x 3 locations, 2022 warm-up, 2023 measured. It says nothing about real demand.",
+ "panel_sha256": "570ec2bcecf8e8e756e5cc5ab4645652a680a7943d6a0341c6370405e023c64b",
+ "service_model": {
+  "version": "wethaq-forecast 1.3",
+  "model_py_sha256": "442b6c7e97dd9016f3209a600f785516c60650250ec8cb17799dcaa54f214ebc"
+ },
+ "lost": [
+  {
+   "policy": "Current policy",
+   "fill_rate_pct": 82.57,
+   "stockout_months_pct": 12.5,
+   "avg_stock_units": 8.355,
+   "orders_per_series_year": 3.183,
+   "lost_units": 1241.0,
+   "intervals_95": {
+    "fill_rate_pct": [
+     80.152,
+     85.51
+    ],
+    "avg_stock_units": [
+     6.915,
+     9.832
+    ]
+   },
+   "by_class": {
+    "fast_moving": {
+     "fill_rate_pct": 78.503,
+     "stockout_months_pct": 33.333,
+     "avg_stock_units": 3.096,
+     "orders_per_series_year": 7.167,
+     "lost_units": 1183.0
+    },
+    "slow_moving": {
+     "fill_rate_pct": 95.788,
+     "stockout_months_pct": 4.167,
+     "avg_stock_units": 5.826,
+     "orders_per_series_year": 2.15,
+     "lost_units": 58.0
+    },
+    "intermittent": {
+     "fill_rate_pct": 100.0,
+     "stockout_months_pct": 0.0,
+     "avg_stock_units": 16.142,
+     "orders_per_series_year": 0.233,
+     "lost_units": 0.0
+    }
+   }
+  },
+  {
+   "policy": "Fixed threshold",
+   "fill_rate_pct": 99.874,
+   "stockout_months_pct": 0.231,
+   "avg_stock_units": 13.904,
+   "orders_per_series_year": 4.494,
+   "lost_units": 9.0,
+   "intervals_95": {
+    "fill_rate_pct": [
+     99.719,
+     99.974
+    ],
+    "avg_stock_units": [
+     12.256,
+     15.594
+    ]
+   },
+   "by_class": {
+    "fast_moving": {
+     "fill_rate_pct": 100.0,
+     "stockout_months_pct": 0.0,
+     "avg_stock_units": 22.443,
+     "orders_per_series_year": 7.25,
+     "lost_units": 0.0
+    },
+    "slow_moving": {
+     "fill_rate_pct": 99.855,
+     "stockout_months_pct": 0.139,
+     "avg_stock_units": 8.558,
+     "orders_per_series_year": 5.533,
+     "lost_units": 2.0
+    },
+    "intermittent": {
+     "fill_rate_pct": 97.083,
+     "stockout_months_pct": 0.556,
+     "avg_stock_units": 10.711,
+     "orders_per_series_year": 0.7,
+     "lost_units": 7.0
+    }
+   }
+  },
+  {
+   "policy": "Forecast: TSB",
+   "fill_rate_pct": 99.888,
+   "stockout_months_pct": 0.231,
+   "avg_stock_units": 14.158,
+   "orders_per_series_year": 4.278,
+   "lost_units": 8.0,
+   "intervals_95": {
+    "fill_rate_pct": [
+     99.743,
+     99.976
+    ],
+    "avg_stock_units": [
+     12.525,
+     15.852
+    ]
+   },
+   "by_class": {
+    "fast_moving": {
+     "fill_rate_pct": 100.0,
+     "stockout_months_pct": 0.0,
+     "avg_stock_units": 22.729,
+     "orders_per_series_year": 7.117,
+     "lost_units": 0.0
+    },
+    "slow_moving": {
+     "fill_rate_pct": 99.927,
+     "stockout_months_pct": 0.139,
+     "avg_stock_units": 8.847,
+     "orders_per_series_year": 5.117,
+     "lost_units": 1.0
+    },
+    "intermittent": {
+     "fill_rate_pct": 97.083,
+     "stockout_months_pct": 0.556,
+     "avg_stock_units": 10.899,
+     "orders_per_series_year": 0.6,
+     "lost_units": 7.0
+    }
+   }
+  },
+  {
+   "policy": "Forecast: GB",
+   "fill_rate_pct": 99.888,
+   "stockout_months_pct": 0.231,
+   "avg_stock_units": 13.932,
+   "orders_per_series_year": 4.522,
+   "lost_units": 8.0,
+   "intervals_95": {
+    "fill_rate_pct": [
+     99.755,
+     99.975
+    ],
+    "avg_stock_units": [
+     12.278,
+     15.637
+    ]
+   },
+   "by_class": {
+    "fast_moving": {
+     "fill_rate_pct": 100.0,
+     "stockout_months_pct": 0.0,
+     "avg_stock_units": 22.535,
+     "orders_per_series_year": 7.217,
+     "lost_units": 0.0
+    },
+    "slow_moving": {
+     "fill_rate_pct": 99.855,
+     "stockout_months_pct": 0.139,
+     "avg_stock_units": 8.532,
+     "orders_per_series_year": 5.65,
+     "lost_units": 2.0
+    },
+    "intermittent": {
+     "fill_rate_pct": 97.5,
+     "stockout_months_pct": 0.556,
+     "avg_stock_units": 10.731,
+     "orders_per_series_year": 0.7,
+     "lost_units": 6.0
+    }
+   }
+  },
+  {
+   "policy": "Oracle mean (reference)",
+   "fill_rate_pct": 99.874,
+   "stockout_months_pct": 0.278,
+   "avg_stock_units": 13.768,
+   "orders_per_series_year": 4.567,
+   "lost_units": 9.0,
+   "intervals_95": {
+    "fill_rate_pct": [
+     99.727,
+     99.97
+    ],
+    "avg_stock_units": [
+     12.147,
+     15.438
+    ]
+   },
+   "by_class": {
+    "fast_moving": {
+     "fill_rate_pct": 99.982,
+     "stockout_months_pct": 0.139,
+     "avg_stock_units": 22.158,
+     "orders_per_series_year": 7.25,
+     "lost_units": 1.0
+    },
+    "slow_moving": {
+     "fill_rate_pct": 99.927,
+     "stockout_months_pct": 0.139,
+     "avg_stock_units": 8.442,
+     "orders_per_series_year": 5.767,
+     "lost_units": 1.0
+    },
+    "intermittent": {
+     "fill_rate_pct": 97.083,
+     "stockout_months_pct": 0.556,
+     "avg_stock_units": 10.704,
+     "orders_per_series_year": 0.683,
+     "lost_units": 7.0
+    }
+   }
+  },
+  {
+   "policy": "Generator's rule, overlapping orders",
+   "fill_rate_pct": 82.57,
+   "stockout_months_pct": 12.5,
+   "avg_stock_units": 8.355,
+   "orders_per_series_year": 3.183,
+   "lost_units": 1241.0,
+   "intervals_95": {
+    "fill_rate_pct": [
+     80.152,
+     85.51
+    ],
+    "avg_stock_units": [
+     6.915,
+     9.832
+    ]
+   },
+   "by_class": {
+    "fast_moving": {
+     "fill_rate_pct": 78.503,
+     "stockout_months_pct": 33.333,
+     "avg_stock_units": 3.096,
+     "orders_per_series_year": 7.167,
+     "lost_units": 1183.0
+    },
+    "slow_moving": {
+     "fill_rate_pct": 95.788,
+     "stockout_months_pct": 4.167,
+     "avg_stock_units": 5.826,
+     "orders_per_series_year": 2.15,
+     "lost_units": 58.0
+    },
+    "intermittent": {
+     "fill_rate_pct": 100.0,
+     "stockout_months_pct": 0.0,
+     "avg_stock_units": 16.142,
+     "orders_per_series_year": 0.233,
+     "lost_units": 0.0
+    }
+   }
+  },
+  {
+   "policy": "Alert rule of the system",
+   "fill_rate_pct": 71.489,
+   "stockout_months_pct": 26.528,
+   "avg_stock_units": 4.365,
+   "orders_per_series_year": 5.967,
+   "lost_units": 2030.0,
+   "intervals_95": {
+    "fill_rate_pct": [
+     69.544,
+     73.238
+    ],
+    "avg_stock_units": [
+     3.176,
+     5.644
+    ]
+   },
+   "by_class": {
+    "fast_moving": {
+     "fill_rate_pct": 73.051,
+     "stockout_months_pct": 42.639,
+     "avg_stock_units": 1.951,
+     "orders_per_series_year": 10.733,
+     "lost_units": 1483.0
+    },
+    "slow_moving": {
+     "fill_rate_pct": 62.818,
+     "stockout_months_pct": 33.889,
+     "avg_stock_units": 0.992,
+     "orders_per_series_year": 6.65,
+     "lost_units": 512.0
+    },
+    "intermittent": {
+     "fill_rate_pct": 85.417,
+     "stockout_months_pct": 3.056,
+     "avg_stock_units": 10.151,
+     "orders_per_series_year": 0.517,
+     "lost_units": 35.0
+    }
+   }
+  }
+ ],
+ "waiting": [
+  {
+   "policy": "Current policy",
+   "fill_rate_pct": 29.129,
+   "stockout_months_pct": 31.713,
+   "avg_stock_units": 7.392,
+   "orders_per_series_year": 3.506,
+   "mean_backorder_units": 8.083,
+   "mean_wait_months": 2.209,
+   "waiting_at_end_units": 1796.0,
+   "intervals_95": {
+    "fill_rate_pct": [
+     20.445,
+     40.721
+    ],
+    "avg_stock_units": [
+     5.713,
+     9.1
+    ],
+    "mean_backorder_units": [
+     5.118,
+     11.275
+    ],
+    "mean_wait_months": [
+     1.773,
+     2.572
+    ]
+   },
+   "by_class": {
+    "fast_moving": {
+     "fill_rate_pct": 9.486,
+     "stockout_months_pct": 90.417,
+     "avg_stock_units": 0.26,
+     "orders_per_series_year": 8.017,
+     "mean_backorder_units": 24.153,
+     "mean_wait_months": 2.846,
+     "waiting_at_end_units": 1795.0
+    },
+    "slow_moving": {
+     "fill_rate_pct": 95.28,
+     "stockout_months_pct": 4.722,
+     "avg_stock_units": 5.775,
+     "orders_per_series_year": 2.267,
+     "mean_backorder_units": 0.096,
+     "mean_wait_months": 0.049,
+     "waiting_at_end_units": 1.0
+    },
+    "intermittent": {
+     "fill_rate_pct": 100.0,
+     "stockout_months_pct": 0.0,
+     "avg_stock_units": 16.142,
+     "orders_per_series_year": 0.233,
+     "mean_backorder_units": 0.0,
+     "mean_wait_months": 0.0,
+     "waiting_at_end_units": 0.0
+    }
+   }
+  },
+  {
+   "policy": "Fixed threshold",
+   "fill_rate_pct": 99.874,
+   "stockout_months_pct": 0.231,
+   "avg_stock_units": 13.902,
+   "orders_per_series_year": 4.5,
+   "mean_backorder_units": 0.005,
+   "mean_wait_months": 0.001,
+   "waiting_at_end_units": 3.0,
+   "intervals_95": {
+    "fill_rate_pct": [
+     99.719,
+     99.974
+    ],
+    "avg_stock_units": [
+     12.254,
+     15.592
+    ],
+    "mean_backorder_units": [
+     0.001,
+     0.009
+    ],
+    "mean_wait_months": [
+     0.0,
+     0.003
+    ]
+   },
+   "by_class": {
+    "fast_moving": {
+     "fill_rate_pct": 100.0,
+     "stockout_months_pct": 0.0,
+     "avg_stock_units": 22.443,
+     "orders_per_series_year": 7.25,
+     "mean_backorder_units": 0.0,
+     "mean_wait_months": 0.0,
+     "waiting_at_end_units": 0.0
+    },
+    "slow_moving": {
+     "fill_rate_pct": 99.855,
+     "stockout_months_pct": 0.139,
+     "avg_stock_units": 8.556,
+     "orders_per_series_year": 5.533,
+     "mean_backorder_units": 0.003,
+     "mean_wait_months": 0.001,
+     "waiting_at_end_units": 0.0
+    },
+    "intermittent": {
+     "fill_rate_pct": 97.083,
+     "stockout_months_pct": 0.556,
+     "avg_stock_units": 10.708,
+     "orders_per_series_year": 0.717,
+     "mean_backorder_units": 0.011,
+     "mean_wait_months": 0.033,
+     "waiting_at_end_units": 3.0
+    }
+   }
+  },
+  {
+   "policy": "Forecast: TSB",
+   "fill_rate_pct": 99.888,
+   "stockout_months_pct": 0.231,
+   "avg_stock_units": 14.162,
+   "orders_per_series_year": 4.283,
+   "mean_backorder_units": 0.004,
+   "mean_wait_months": 0.001,
+   "waiting_at_end_units": 3.0,
+   "intervals_95": {
+    "fill_rate_pct": [
+     99.743,
+     99.976
+    ],
+    "avg_stock_units": [
+     12.53,
+     15.855
+    ],
+    "mean_backorder_units": [
+     0.001,
+     0.008
+    ],
+    "mean_wait_months": [
+     0.0,
+     0.003
+    ]
+   },
+   "by_class": {
+    "fast_moving": {
+     "fill_rate_pct": 100.0,
+     "stockout_months_pct": 0.0,
+     "avg_stock_units": 22.729,
+     "orders_per_series_year": 7.117,
+     "mean_backorder_units": 0.0,
+     "mean_wait_months": 0.0,
+     "waiting_at_end_units": 0.0
+    },
+    "slow_moving": {
+     "fill_rate_pct": 99.927,
+     "stockout_months_pct": 0.139,
+     "avg_stock_units": 8.846,
+     "orders_per_series_year": 5.117,
+     "mean_backorder_units": 0.001,
+     "mean_wait_months": 0.001,
+     "waiting_at_end_units": 0.0
+    },
+    "intermittent": {
+     "fill_rate_pct": 97.083,
+     "stockout_months_pct": 0.556,
+     "avg_stock_units": 10.91,
+     "orders_per_series_year": 0.617,
+     "mean_backorder_units": 0.011,
+     "mean_wait_months": 0.033,
+     "waiting_at_end_units": 3.0
+    }
+   }
+  },
+  {
+   "policy": "Forecast: GB",
+   "fill_rate_pct": 99.888,
+   "stockout_months_pct": 0.231,
+   "avg_stock_units": 13.931,
+   "orders_per_series_year": 4.528,
+   "mean_backorder_units": 0.004,
+   "mean_wait_months": 0.001,
+   "waiting_at_end_units": 2.0,
+   "intervals_95": {
+    "fill_rate_pct": [
+     99.755,
+     99.975
+    ],
+    "avg_stock_units": [
+     12.275,
+     15.633
+    ],
+    "mean_backorder_units": [
+     0.001,
+     0.008
+    ],
+    "mean_wait_months": [
+     0.0,
+     0.003
+    ]
+   },
+   "by_class": {
+    "fast_moving": {
+     "fill_rate_pct": 100.0,
+     "stockout_months_pct": 0.0,
+     "avg_stock_units": 22.535,
+     "orders_per_series_year": 7.217,
+     "mean_backorder_units": 0.0,
+     "mean_wait_months": 0.0,
+     "waiting_at_end_units": 0.0
+    },
+    "slow_moving": {
+     "fill_rate_pct": 99.855,
+     "stockout_months_pct": 0.139,
+     "avg_stock_units": 8.529,
+     "orders_per_series_year": 5.65,
+     "mean_backorder_units": 0.003,
+     "mean_wait_months": 0.001,
+     "waiting_at_end_units": 0.0
+    },
+    "intermittent": {
+     "fill_rate_pct": 97.5,
+     "stockout_months_pct": 0.556,
+     "avg_stock_units": 10.728,
+     "orders_per_series_year": 0.717,
+     "mean_backorder_units": 0.01,
+     "mean_wait_months": 0.029,
+     "waiting_at_end_units": 2.0
+    }
+   }
+  },
+  {
+   "policy": "Oracle mean (reference)",
+   "fill_rate_pct": 99.874,
+   "stockout_months_pct": 0.278,
+   "avg_stock_units": 13.767,
+   "orders_per_series_year": 4.572,
+   "mean_backorder_units": 0.005,
+   "mean_wait_months": 0.001,
+   "waiting_at_end_units": 3.0,
+   "intervals_95": {
+    "fill_rate_pct": [
+     99.727,
+     99.97
+    ],
+    "avg_stock_units": [
+     12.141,
+     15.437
+    ],
+    "mean_backorder_units": [
+     0.001,
+     0.009
+    ],
+    "mean_wait_months": [
+     0.0,
+     0.003
+    ]
+   },
+   "by_class": {
+    "fast_moving": {
+     "fill_rate_pct": 99.982,
+     "stockout_months_pct": 0.139,
+     "avg_stock_units": 22.158,
+     "orders_per_series_year": 7.25,
+     "mean_backorder_units": 0.001,
+     "mean_wait_months": 0.0,
+     "waiting_at_end_units": 0.0
+    },
+    "slow_moving": {
+     "fill_rate_pct": 99.927,
+     "stockout_months_pct": 0.139,
+     "avg_stock_units": 8.44,
+     "orders_per_series_year": 5.767,
+     "mean_backorder_units": 0.001,
+     "mean_wait_months": 0.001,
+     "waiting_at_end_units": 0.0
+    },
+    "intermittent": {
+     "fill_rate_pct": 97.083,
+     "stockout_months_pct": 0.556,
+     "avg_stock_units": 10.701,
+     "orders_per_series_year": 0.7,
+     "mean_backorder_units": 0.011,
+     "mean_wait_months": 0.033,
+     "waiting_at_end_units": 3.0
+    }
+   }
+  },
+  {
+   "policy": "Generator's rule, overlapping orders",
+   "fill_rate_pct": 78.89,
+   "stockout_months_pct": 14.491,
+   "avg_stock_units": 8.363,
+   "orders_per_series_year": 3.928,
+   "mean_backorder_units": 0.762,
+   "mean_wait_months": 0.227,
+   "waiting_at_end_units": 158.0,
+   "intervals_95": {
+    "fill_rate_pct": [
+     75.503,
+     82.74
+    ],
+    "avg_stock_units": [
+     6.931,
+     9.836
+    ],
+    "mean_backorder_units": [
+     0.492,
+     1.056
+    ],
+    "mean_wait_months": [
+     0.182,
+     0.266
+    ]
+   },
+   "by_class": {
+    "fast_moving": {
+     "fill_rate_pct": 73.869,
+     "stockout_months_pct": 38.75,
+     "avg_stock_units": 3.171,
+     "orders_per_series_year": 9.283,
+     "mean_backorder_units": 2.189,
+     "mean_wait_months": 0.281,
+     "waiting_at_end_units": 157.0
+    },
+    "slow_moving": {
+     "fill_rate_pct": 95.28,
+     "stockout_months_pct": 4.722,
+     "avg_stock_units": 5.775,
+     "orders_per_series_year": 2.267,
+     "mean_backorder_units": 0.096,
+     "mean_wait_months": 0.049,
+     "waiting_at_end_units": 1.0
+    },
+    "intermittent": {
+     "fill_rate_pct": 100.0,
+     "stockout_months_pct": 0.0,
+     "avg_stock_units": 16.142,
+     "orders_per_series_year": 0.233,
+     "mean_backorder_units": 0.0,
+     "mean_wait_months": 0.0,
+     "waiting_at_end_units": 0.0
+    }
+   }
+  },
+  {
+   "policy": "Alert rule of the system",
+   "fill_rate_pct": 64.129,
+   "stockout_months_pct": 29.491,
+   "avg_stock_units": 4.261,
+   "orders_per_series_year": 6.517,
+   "mean_backorder_units": 1.332,
+   "mean_wait_months": 0.397,
+   "waiting_at_end_units": 304.0,
+   "intervals_95": {
+    "fill_rate_pct": [
+     61.819,
+     66.4
+    ],
+    "avg_stock_units": [
+     3.061,
+     5.555
+    ],
+    "mean_backorder_units": [
+     1.023,
+     1.655
+    ],
+    "mean_wait_months": [
+     0.37,
+     0.427
+    ]
+   },
+   "by_class": {
+    "fast_moving": {
+     "fill_rate_pct": 64.347,
+     "stockout_months_pct": 49.861,
+     "avg_stock_units": 1.707,
+     "orders_per_series_year": 11.533,
+     "mean_backorder_units": 2.938,
+     "mean_wait_months": 0.379,
+     "waiting_at_end_units": 233.0
+    },
+    "slow_moving": {
+     "fill_rate_pct": 59.55,
+     "stockout_months_pct": 35.556,
+     "avg_stock_units": 0.926,
+     "orders_per_series_year": 7.467,
+     "mean_backorder_units": 0.993,
+     "mean_wait_months": 0.506,
+     "waiting_at_end_units": 61.0
+    },
+    "intermittent": {
+     "fill_rate_pct": 85.417,
+     "stockout_months_pct": 3.056,
+     "avg_stock_units": 10.149,
+     "orders_per_series_year": 0.55,
+     "mean_backorder_units": 0.065,
+     "mean_wait_months": 0.175,
+     "waiting_at_end_units": 10.0
+    }
+   }
+  }
+ ],
+ "differences": {
+  "lost": [
+   {
+    "policy": "Fixed threshold",
+    "minus": "Current policy",
+    "fill_rate_pct": {
+     "difference": 17.304,
+     "interval_95": [
+      14.316,
+      19.757
+     ]
+    },
+    "avg_stock_units": {
+     "difference": 5.549,
+     "interval_95": [
+      2.915,
+      8.256
+     ]
+    }
+   },
+   {
+    "policy": "Forecast: TSB",
+    "minus": "Fixed threshold",
+    "fill_rate_pct": {
+     "difference": 0.014,
+     "interval_95": [
+      0.0,
+      0.049
+     ]
+    },
+    "avg_stock_units": {
+     "difference": 0.254,
+     "interval_95": [
+      0.065,
+      0.455
+     ]
+    }
+   },
+   {
+    "policy": "Forecast: GB",
+    "minus": "Fixed threshold",
+    "fill_rate_pct": {
+     "difference": 0.014,
+     "interval_95": [
+      0.0,
+      0.05
+     ]
+    },
+    "avg_stock_units": {
+     "difference": 0.028,
+     "interval_95": [
+      -0.121,
+      0.194
+     ]
+    }
+   },
+   {
+    "policy": "Generator's rule, overlapping orders",
+    "minus": "Current policy",
+    "fill_rate_pct": {
+     "difference": 0.0,
+     "interval_95": [
+      0.0,
+      0.0
+     ]
+    },
+    "avg_stock_units": {
+     "difference": 0.0,
+     "interval_95": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   {
+    "policy": "Alert rule of the system",
+    "minus": "Fixed threshold",
+    "fill_rate_pct": {
+     "difference": -28.385,
+     "interval_95": [
+      -30.314,
+      -26.64
+     ]
+    },
+    "avg_stock_units": {
+     "difference": -9.539,
+     "interval_95": [
+      -11.681,
+      -7.516
+     ]
+    }
+   }
+  ],
+  "waiting": [
+   {
+    "policy": "Fixed threshold",
+    "minus": "Current policy",
+    "fill_rate_pct": {
+     "difference": 70.745,
+     "interval_95": [
+      59.1,
+      79.463
+     ]
+    },
+    "avg_stock_units": {
+     "difference": 6.51,
+     "interval_95": [
+      3.57,
+      9.539
+     ]
+    },
+    "mean_backorder_units": {
+     "difference": -8.078,
+     "interval_95": [
+      -11.271,
+      -5.111
+     ]
+    },
+    "mean_wait_months": {
+     "difference": -2.208,
+     "interval_95": [
+      -2.57,
+      -1.771
+     ]
+    }
+   },
+   {
+    "policy": "Forecast: TSB",
+    "minus": "Fixed threshold",
+    "fill_rate_pct": {
+     "difference": 0.014,
+     "interval_95": [
+      0.0,
+      0.049
+     ]
+    },
+    "avg_stock_units": {
+     "difference": 0.26,
+     "interval_95": [
+      0.069,
+      0.46
+     ]
+    },
+    "mean_backorder_units": {
+     "difference": -0.001,
+     "interval_95": [
+      -0.001,
+      0.0
+     ]
+    },
+    "mean_wait_months": {
+     "difference": 0.0,
+     "interval_95": [
+      -0.0,
+      0.0
+     ]
+    }
+   },
+   {
+    "policy": "Forecast: GB",
+    "minus": "Fixed threshold",
+    "fill_rate_pct": {
+     "difference": 0.014,
+     "interval_95": [
+      0.0,
+      0.05
+     ]
+    },
+    "avg_stock_units": {
+     "difference": 0.029,
+     "interval_95": [
+      -0.121,
+      0.194
+     ]
+    },
+    "mean_backorder_units": {
+     "difference": -0.001,
+     "interval_95": [
+      -0.001,
+      0.0
+     ]
+    },
+    "mean_wait_months": {
+     "difference": 0.0,
+     "interval_95": [
+      -0.001,
+      0.0
+     ]
+    }
+   },
+   {
+    "policy": "Generator's rule, overlapping orders",
+    "minus": "Current policy",
+    "fill_rate_pct": {
+     "difference": 49.761,
+     "interval_95": [
+      40.611,
+      56.961
+     ]
+    },
+    "avg_stock_units": {
+     "difference": 0.971,
+     "interval_95": [
+      0.621,
+      1.344
+     ]
+    },
+    "mean_backorder_units": {
+     "difference": -7.321,
+     "interval_95": [
+      -10.271,
+      -4.593
+     ]
+    },
+    "mean_wait_months": {
+     "difference": -1.982,
+     "interval_95": [
+      -2.325,
+      -1.573
+     ]
+    }
+   },
+   {
+    "policy": "Alert rule of the system",
+    "minus": "Fixed threshold",
+    "fill_rate_pct": {
+     "difference": -35.745,
+     "interval_95": [
+      -38.035,
+      -33.463
+     ]
+    },
+    "avg_stock_units": {
+     "difference": -9.641,
+     "interval_95": [
+      -11.807,
+      -7.591
+     ]
+    },
+    "mean_backorder_units": {
+     "difference": 1.327,
+     "interval_95": [
+      1.018,
+      1.652
+     ]
+    },
+    "mean_wait_months": {
+     "difference": 0.396,
+     "interval_95": [
+      0.368,
+      0.425
+     ]
+    }
+   }
+  ]
+ },
+ "waiting_curve": [
+  {
+   "policy": "Fixed threshold",
+   "z": 0.0,
+   "fill_rate_pct": 98.034,
+   "stockout_months_pct": 3.38,
+   "avg_stock_units": 9.451,
+   "orders_per_series_year": 4.367,
+   "mean_backorder_units": 0.073,
+   "mean_wait_months": 0.021,
+   "waiting_at_end_units": 14.0
+  },
+  {
+   "policy": "Fixed threshold",
+   "z": 0.5,
+   "fill_rate_pct": 99.129,
+   "stockout_months_pct": 1.62,
+   "avg_stock_units": 10.779,
+   "orders_per_series_year": 4.517,
+   "mean_backorder_units": 0.032,
+   "mean_wait_months": 0.009,
+   "waiting_at_end_units": 7.0
+  },
+  {
+   "policy": "Fixed threshold",
+   "z": 1.0,
+   "fill_rate_pct": 99.522,
+   "stockout_months_pct": 0.926,
+   "avg_stock_units": 12.131,
+   "orders_per_series_year": 4.467,
+   "mean_backorder_units": 0.017,
+   "mean_wait_months": 0.005,
+   "waiting_at_end_units": 4.0
+  },
+  {
+   "policy": "Fixed threshold",
+   "z": 1.28,
+   "fill_rate_pct": 99.803,
+   "stockout_months_pct": 0.417,
+   "avg_stock_units": 12.943,
+   "orders_per_series_year": 4.5,
+   "mean_backorder_units": 0.007,
+   "mean_wait_months": 0.002,
+   "waiting_at_end_units": 3.0
+  },
+  {
+   "policy": "Fixed threshold",
+   "z": 1.645,
+   "fill_rate_pct": 99.874,
+   "stockout_months_pct": 0.231,
+   "avg_stock_units": 13.902,
+   "orders_per_series_year": 4.5,
+   "mean_backorder_units": 0.005,
+   "mean_wait_months": 0.001,
+   "waiting_at_end_units": 3.0
+  },
+  {
+   "policy": "Fixed threshold",
+   "z": 2.0,
+   "fill_rate_pct": 99.874,
+   "stockout_months_pct": 0.231,
+   "avg_stock_units": 14.866,
+   "orders_per_series_year": 4.467,
+   "mean_backorder_units": 0.004,
+   "mean_wait_months": 0.001,
+   "waiting_at_end_units": 3.0
+  },
+  {
+   "policy": "Fixed threshold",
+   "z": 2.5,
+   "fill_rate_pct": 99.944,
+   "stockout_months_pct": 0.093,
+   "avg_stock_units": 16.254,
+   "orders_per_series_year": 4.55,
+   "mean_backorder_units": 0.002,
+   "mean_wait_months": 0.001,
+   "waiting_at_end_units": 3.0
+  },
+  {
+   "policy": "Forecast: TSB",
+   "z": 0.0,
+   "fill_rate_pct": 98.104,
+   "stockout_months_pct": 3.333,
+   "avg_stock_units": 9.656,
+   "orders_per_series_year": 4.183,
+   "mean_backorder_units": 0.07,
+   "mean_wait_months": 0.02,
+   "waiting_at_end_units": 12.0
+  },
+  {
+   "policy": "Forecast: TSB",
+   "z": 0.5,
+   "fill_rate_pct": 99.284,
+   "stockout_months_pct": 1.435,
+   "avg_stock_units": 11.017,
+   "orders_per_series_year": 4.189,
+   "mean_backorder_units": 0.027,
+   "mean_wait_months": 0.008,
+   "waiting_at_end_units": 4.0
+  },
+  {
+   "policy": "Forecast: TSB",
+   "z": 1.0,
+   "fill_rate_pct": 99.677,
+   "stockout_months_pct": 0.833,
+   "avg_stock_units": 12.378,
+   "orders_per_series_year": 4.25,
+   "mean_backorder_units": 0.012,
+   "mean_wait_months": 0.003,
+   "waiting_at_end_units": 3.0
+  },
+  {
+   "policy": "Forecast: TSB",
+   "z": 1.28,
+   "fill_rate_pct": 99.803,
+   "stockout_months_pct": 0.463,
+   "avg_stock_units": 13.129,
+   "orders_per_series_year": 4.244,
+   "mean_backorder_units": 0.007,
+   "mean_wait_months": 0.002,
+   "waiting_at_end_units": 3.0
+  },
+  {
+   "policy": "Forecast: TSB",
+   "z": 1.645,
+   "fill_rate_pct": 99.888,
+   "stockout_months_pct": 0.231,
+   "avg_stock_units": 14.162,
+   "orders_per_series_year": 4.283,
+   "mean_backorder_units": 0.004,
+   "mean_wait_months": 0.001,
+   "waiting_at_end_units": 3.0
+  },
+  {
+   "policy": "Forecast: TSB",
+   "z": 2.0,
+   "fill_rate_pct": 99.916,
+   "stockout_months_pct": 0.139,
+   "avg_stock_units": 15.109,
+   "orders_per_series_year": 4.283,
+   "mean_backorder_units": 0.003,
+   "mean_wait_months": 0.001,
+   "waiting_at_end_units": 2.0
+  },
+  {
+   "policy": "Forecast: TSB",
+   "z": 2.5,
+   "fill_rate_pct": 99.958,
+   "stockout_months_pct": 0.093,
+   "avg_stock_units": 16.573,
+   "orders_per_series_year": 4.283,
+   "mean_backorder_units": 0.001,
+   "mean_wait_months": 0.0,
+   "waiting_at_end_units": 2.0
+  },
+  {
+   "policy": "Forecast: GB",
+   "z": 0.0,
+   "fill_rate_pct": 98.118,
+   "stockout_months_pct": 3.148,
+   "avg_stock_units": 9.467,
+   "orders_per_series_year": 4.478,
+   "mean_backorder_units": 0.069,
+   "mean_wait_months": 0.02,
+   "waiting_at_end_units": 18.0
+  },
+  {
+   "policy": "Forecast: GB",
+   "z": 0.5,
+   "fill_rate_pct": 99.101,
+   "stockout_months_pct": 1.667,
+   "avg_stock_units": 10.813,
+   "orders_per_series_year": 4.467,
+   "mean_backorder_units": 0.032,
+   "mean_wait_months": 0.009,
+   "waiting_at_end_units": 9.0
+  },
+  {
+   "policy": "Forecast: GB",
+   "z": 1.0,
+   "fill_rate_pct": 99.663,
+   "stockout_months_pct": 0.694,
+   "avg_stock_units": 12.184,
+   "orders_per_series_year": 4.489,
+   "mean_backorder_units": 0.013,
+   "mean_wait_months": 0.004,
+   "waiting_at_end_units": 4.0
+  },
+  {
+   "policy": "Forecast: GB",
+   "z": 1.28,
+   "fill_rate_pct": 99.761,
+   "stockout_months_pct": 0.509,
+   "avg_stock_units": 12.925,
+   "orders_per_series_year": 4.489,
+   "mean_backorder_units": 0.008,
+   "mean_wait_months": 0.003,
+   "waiting_at_end_units": 3.0
+  },
+  {
+   "policy": "Forecast: GB",
+   "z": 1.645,
+   "fill_rate_pct": 99.888,
+   "stockout_months_pct": 0.231,
+   "avg_stock_units": 13.931,
+   "orders_per_series_year": 4.528,
+   "mean_backorder_units": 0.004,
+   "mean_wait_months": 0.001,
+   "waiting_at_end_units": 2.0
+  },
+  {
+   "policy": "Forecast: GB",
+   "z": 2.0,
+   "fill_rate_pct": 99.916,
+   "stockout_months_pct": 0.231,
+   "avg_stock_units": 14.913,
+   "orders_per_series_year": 4.594,
+   "mean_backorder_units": 0.003,
+   "mean_wait_months": 0.001,
+   "waiting_at_end_units": 2.0
+  },
+  {
+   "policy": "Forecast: GB",
+   "z": 2.5,
+   "fill_rate_pct": 99.972,
+   "stockout_months_pct": 0.046,
+   "avg_stock_units": 16.301,
+   "orders_per_series_year": 4.539,
+   "mean_backorder_units": 0.001,
+   "mean_wait_months": 0.0,
+   "waiting_at_end_units": 2.0
+  },
+  {
+   "policy": "Oracle mean (reference)",
+   "z": 0.0,
+   "fill_rate_pct": 98.174,
+   "stockout_months_pct": 3.194,
+   "avg_stock_units": 9.407,
+   "orders_per_series_year": 4.467,
+   "mean_backorder_units": 0.068,
+   "mean_wait_months": 0.019,
+   "waiting_at_end_units": 18.0
+  },
+  {
+   "policy": "Oracle mean (reference)",
+   "z": 0.5,
+   "fill_rate_pct": 99.143,
+   "stockout_months_pct": 1.435,
+   "avg_stock_units": 10.627,
+   "orders_per_series_year": 4.489,
+   "mean_backorder_units": 0.031,
+   "mean_wait_months": 0.009,
+   "waiting_at_end_units": 7.0
+  },
+  {
+   "policy": "Oracle mean (reference)",
+   "z": 1.0,
+   "fill_rate_pct": 99.649,
+   "stockout_months_pct": 0.694,
+   "avg_stock_units": 11.998,
+   "orders_per_series_year": 4.561,
+   "mean_backorder_units": 0.013,
+   "mean_wait_months": 0.004,
+   "waiting_at_end_units": 4.0
+  },
+  {
+   "policy": "Oracle mean (reference)",
+   "z": 1.28,
+   "fill_rate_pct": 99.761,
+   "stockout_months_pct": 0.509,
+   "avg_stock_units": 12.752,
+   "orders_per_series_year": 4.583,
+   "mean_backorder_units": 0.008,
+   "mean_wait_months": 0.003,
+   "waiting_at_end_units": 3.0
+  },
+  {
+   "policy": "Oracle mean (reference)",
+   "z": 1.645,
+   "fill_rate_pct": 99.874,
+   "stockout_months_pct": 0.278,
+   "avg_stock_units": 13.767,
+   "orders_per_series_year": 4.572,
+   "mean_backorder_units": 0.005,
+   "mean_wait_months": 0.001,
+   "waiting_at_end_units": 3.0
+  },
+  {
+   "policy": "Oracle mean (reference)",
+   "z": 2.0,
+   "fill_rate_pct": 99.944,
+   "stockout_months_pct": 0.139,
+   "avg_stock_units": 14.781,
+   "orders_per_series_year": 4.572,
+   "mean_backorder_units": 0.002,
+   "mean_wait_months": 0.001,
+   "waiting_at_end_units": 2.0
+  },
+  {
+   "policy": "Oracle mean (reference)",
+   "z": 2.5,
+   "fill_rate_pct": 99.972,
+   "stockout_months_pct": 0.046,
+   "avg_stock_units": 16.109,
+   "orders_per_series_year": 4.617,
+   "mean_backorder_units": 0.001,
+   "mean_wait_months": 0.0,
+   "waiting_at_end_units": 2.0
+  }
+ ]
+}

@@ -14,6 +14,8 @@ comes from the team's Mac yet. The state of each finding is in `docs/gp2/handove
 | `08-not-compared.txt`, `WA-68_not_compared.sh` | WA-68: content with a value or hash on the ledger whose edit is **not** found by `2010bf5` |
 | `09-missing-part-or-account.txt` | WA-19 on the throwaway network, in two cases: a backup without a later **part** stops the projector (still so on `2010bf5`, reported with 503, continues when the part is put back), and one without a later **account** (fixed) |
 | `05-probes-repeated.txt` | the audit's probes again: which findings still happen |
-| `WA-31_PROTOCOL.md` | rules of the simulation with waiting demand, written before the run. **The run on the project's data is not done yet** |
+| `WA-31_PROTOCOL.md` | rules of the simulation with waiting demand, written before the run |
+| `11-mac-wa31.txt` | WA-31 on the team's Mac with the original panel: the published figures were reproduced, then demand waited. Result file `analysis/results/inventory_backorder.json` |
+| `10-stays-stopped.txt`, `WA-69_lock.mts` | WA-69: after a stop the projector could wait for its own lock and not continue; before and after PR #66 |
 | `WA-33_late_parts.py`, `.txt` | model 1.2 against 1.3 on parts introduced later. 1.3 is worse there (WA-67) |
 | `WA-65_states.py`, `.txt` | figure 7 against the transitions in the contract |
