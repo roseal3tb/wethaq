@@ -230,6 +230,81 @@ describe('CC-17 RespondToPurchaseOrder and CC-18 ShipPurchaseOrder', () => {
   });
 });
 
+describe('FR-PR-05: the supplier offers a date, Procurement decides (CC-17, CC-26, CC-27)', () => {
+  const propose = (proposedDate: string, id: Identity = ids.supplier1) => call(id, 'ProposeDeliveryDate', { ...sp, poId: 'PO-1', proposedDate, reasonHash: H('late') });
+  const decide = (proposedDate: string, approve: boolean, id: Identity = ids.procurement) => call(id, 'DecideDeliveryDate', { ...pr, poId: 'PO-1', proposedDate, approve, decisionHash: H('dec') });
+  const order = async () => { await setup(); const a = await shortfall('R1', 10); expect((await issue('PO-1', [{ needId: a, qty: 10 }])).outcome).toBe('Committed'); };
+
+  it('WA-16: an acceptance cannot change the date; the order\'s own date, or none, accepts it', async () => {
+    await order();
+    expect((await rejected(ids.supplier1, 'RespondToPurchaseOrder', { ...sp, poId: 'PO-1', accept: true, expectedDate: '2027-06-01' })).rule).toBe('DateNotApproved');
+    expect(po('PO-1')).toMatchObject({ status: 'Issued', expectedDate: '2026-12-30', supplierAccepted: false });
+    await ok(ids.supplier1, 'RespondToPurchaseOrder', { ...sp, poId: 'PO-1', accept: true, expectedDate: '2026-12-30' });
+    expect(po('PO-1')).toMatchObject({ status: 'Accepted', expectedDate: '2026-12-30' });
+    expect(po('PO-1').dateHistory).toBeUndefined();
+    expect((await rejected(ids.supplier1, 'ProposeDeliveryDate', { ...sp, poId: 'PO-1', proposedDate: '2027-01-05', reasonHash: H('late') })).rule).toBe('InvalidState');
+    consistent();
+  });
+
+  it('a proposal changes nothing until Procurement approves it; the approval sets the date, accepts the order and records both sides', async () => {
+    await order();
+    const before = po('PO-1');
+    expect((await propose('2027-01-10')).outcome).toBe('Committed');
+    const { dateProposal, ...rest } = po('PO-1');
+    expect(rest).toEqual(before);
+    expect(dateProposal).toMatchObject({ date: '2027-01-10', reasonHash: H('late'), by: 'u-sup-1' });
+    expect((await ship('PO-1', 'IS-1', 1)).rule).toBe('InvalidState');                                      // nothing ships on an undecided date
+    expect((await decide('2027-01-10', true)).result).toMatchObject({ status: 'Accepted', expectedDate: '2027-01-10' });
+    expect(po('PO-1')).toMatchObject({ status: 'Accepted', supplierAccepted: true, expectedDate: '2027-01-10',
+      dateHistory: [{ date: '2027-01-10', previousDate: '2026-12-30', outcome: 'Approved', by: 'u-sup-1', decidedBy: 'u-proc-1', reasonHash: H('late'), decisionHash: H('dec') }] });
+    expect(po('PO-1').dateProposal).toBeUndefined();
+    expect((await ship('PO-1', 'IS-1', 10)).outcome).toBe('Committed');
+    consistent();
+  });
+
+  it('a refusal keeps the date and the order open: the supplier proposes again, accepts the original date or declines', async () => {
+    await order();
+    await propose('2027-01-10');
+    expect((await decide('2027-01-10', false)).outcome).toBe('Committed');
+    expect(po('PO-1')).toMatchObject({ status: 'Issued', supplierAccepted: false, expectedDate: '2026-12-30', dateHistory: [{ outcome: 'Rejected' }] });
+    expect((await propose('2027-01-03')).outcome).toBe('Committed');
+    await ok(ids.supplier1, 'RespondToPurchaseOrder', { ...sp, poId: 'PO-1', accept: true, expectedDate: '2026-12-30' });   // withdraws the second offer
+    expect(po('PO-1')).toMatchObject({ status: 'Accepted', expectedDate: '2026-12-30', dateHistory: [{ outcome: 'Rejected' }, { outcome: 'Withdrawn', date: '2027-01-03', decidedBy: 'u-sup-1' }] });
+    expect(po('PO-1').dateProposal).toBeUndefined();
+    expect((await rejected(ids.procurement, 'DecideDeliveryDate', { ...pr, poId: 'PO-1', proposedDate: '2027-01-03', approve: true, decisionHash: H('d') })).rule).toBe('NoSuchDateProposal');
+    consistent();
+  });
+
+  it('a decline while a proposal waits closes both and returns the need', async () => {
+    await order();
+    await propose('2027-01-10');
+    await ok(ids.supplier1, 'RespondToPurchaseOrder', { ...sp, poId: 'PO-1', accept: false, declineReasonHash: H('no') });
+    expect(po('PO-1')).toMatchObject({ status: 'Declined', dateHistory: [{ outcome: 'Withdrawn' }] });
+    expect(pn('PN-R1')).toMatchObject({ unordered: 10, onOrder: 0 });
+    consistent();
+  });
+
+  it('one proposal at a time, another date than the order\'s, and a decision only on the date that was seen', async () => {
+    await order();
+    expect((await rejected(ids.supplier1, 'ProposeDeliveryDate', { ...sp, poId: 'PO-1', proposedDate: '2026-12-30', reasonHash: H('r') })).rule).toBe('SameDate');
+    expect((await rejected(ids.procurement, 'DecideDeliveryDate', { ...pr, poId: 'PO-1', proposedDate: '2027-01-10', approve: true, decisionHash: H('d') })).rule).toBe('NoSuchDateProposal');
+    await propose('2027-01-10');
+    expect((await rejected(ids.supplier1, 'ProposeDeliveryDate', { ...sp, poId: 'PO-1', proposedDate: '2027-01-11', reasonHash: H('r') })).rule).toBe('DateProposalPending');
+    expect((await rejected(ids.procurement, 'DecideDeliveryDate', { ...pr, poId: 'PO-1', proposedDate: '2027-01-11', approve: true, decisionHash: H('d') })).rule).toBe('NoSuchDateProposal');
+    expect(await throws(ids.supplier1, 'ProposeDeliveryDate', { ...sp, poId: 'PO-1', proposedDate: '2027-02-30', reasonHash: H('r') })).toMatch(/^INVALID_INPUT/);
+  });
+
+  it('only the order\'s supplier proposes and only Procurement decides', async () => {
+    await order();
+    expect((await rejected(ids.supplier2, 'ProposeDeliveryDate', { ...sp, poId: 'PO-1', proposedDate: '2027-01-10', reasonHash: H('r') })).rule).toBe('NOT_FOUND_OR_OUT_OF_SCOPE');
+    expect(await throws(ids.procurement, 'ProposeDeliveryDate', { ...pr, poId: 'PO-1', proposedDate: '2027-01-10', reasonHash: H('r') })).toMatch(/^UNAUTHORIZED_IDENTITY/);
+    await propose('2027-01-10');
+    for (const id of [ids.supplier1, ids.management, ids.warehouse])
+      expect(await throws(id, 'DecideDeliveryDate', { ...pr, poId: 'PO-1', proposedDate: '2027-01-10', approve: true, decisionHash: H('d') })).toMatch(/^UNAUTHORIZED_IDENTITY/);
+    expect(po('PO-1')).toMatchObject({ expectedDate: '2026-12-30', status: 'Issued' });
+  });
+});
+
 describe('CC-22 ReceiveSupply and CC-24 inbound (FDP-01, FDP-06)', () => {
   it('accepts 40 and quarantines 5: Available excludes the 5, a Damaged discrepancy, the order stays open (CT-22-1, CT-22-6)', async () => {
     await setup();

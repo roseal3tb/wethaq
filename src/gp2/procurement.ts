@@ -18,12 +18,16 @@ export interface PoQuantities { unshipped: number; inTransit: number; disputed: 
 export interface PoHistory { shipped: number; rejected: number; shortDeclared: number; found: number; replaced: number; closedShort: number }
 export interface PoView {
   poId: string; supplierId: string; supplierName: string; partId: string; partName: string; serialized: boolean; locationId: string; ordered: number; status: string;
-  supplierAccepted: boolean; expectedDate: string; quantities: PoQuantities; open: number; history: PoHistory; issuedBy?: string | null; issuedAt: string;
+  supplierAccepted: boolean; expectedDate: string; proposedDate: string | null; quantities: PoQuantities; open: number; history: PoHistory; issuedBy?: string | null; issuedAt: string;
 }
 export interface InboundShipment { shipmentId: string; poId: string; partId: string; partName: string; supplierId: string; to: string; shipped: number; accepted: number; rejected: number; shortDeclared: number; awaiting: number; status: string; serialized: boolean; shippedAt: string }
 export interface SerialTrace { serialNo: string | null; events: string[]; status: string | null }
 export interface DiscrepancyRow { discrepancyId: string; direction: string; type: string; qty: number; resolved: number; open: number; shipmentId: string; poId: string | null; requestId?: string | null; supplierId: string | null; partId: string; partName: string; serialized: boolean; locationId: string; status: string; lastResolution: string | null; raisedAt: string }
+/** FR-PR-05: a delivery date the supplier offered. Names are shown inside operations only. A null text is not the one on the ledger, or is missing. */
+export interface DateOffer { date: string; reason: string | null; at: string; by?: string }
+export interface ClosedDateOffer extends DateOffer { previousDate: string; outcome: 'Approved' | 'Rejected' | 'Withdrawn'; decision: string | null; decidedAt: string; decidedBy?: string }
 export interface PoDetail extends PoView {
+  dateProposal: DateOffer | null; dateHistory: ClosedDateOffer[];
   links?: { needId: string; qty: number; delivered: number; returned: number; open: number; needStatus: string; source: string; requestId: string | null }[];
   shipments: InboundShipment[]; discrepancies: DiscrepancyRow[];
 }
@@ -72,6 +76,16 @@ export function orderProblems(input: { qty: number; unordered: number; orderable
   else if (input.qty > input.orderableNow) p.push(`Only ${input.orderableNow} is still uncovered now; the ledger would refuse more.`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.expectedDate)) p.push('Enter the expected delivery date.');
   else if (input.expectedDate < input.today) p.push('The expected date is in the past.');
+  return p;
+}
+
+/** The supplier's offer of another delivery date (FR-PR-05). */
+export function dateOfferProblems(input: { proposedDate: string; expectedDate: string; today: string; reason: string; minChars: MinChars }) {
+  const p: string[] = [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.proposedDate)) p.push('Enter the date you can deliver.');
+  else if (input.proposedDate < input.today) p.push('The offered date is in the past.');
+  else if (input.proposedDate === input.expectedDate) p.push('This is already the order\'s date: accept the order instead.');
+  if (tooShort(input.reason, input.minChars)) p.push(`Give a reason ${atLeastNote(input.minChars)}.`);
   return p;
 }
 

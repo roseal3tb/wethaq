@@ -87,9 +87,17 @@ export class SupplyContract extends Contract {
   @Transaction() @Returns('string')
   public async RejectPurchase(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P3.RejectPurchase, envelope); }
 
-  /** CC-17. {poId, accept, expectedDate?, declineReasonHash?}. Org3 Supplier of the order. */
+  /** CC-17. {poId, accept, expectedDate?, declineReasonHash?}. Org3 Supplier of the order. expectedDate, if sent, must be the order's date. */
   @Transaction() @Returns('string')
   public async RespondToPurchaseOrder(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P3.RespondToPurchaseOrder, envelope); }
+
+  /** CC-26. {poId, proposedDate, reasonHash}. Org3 Supplier of the order, before it answers. The order's date does not change. */
+  @Transaction() @Returns('string')
+  public async ProposeDeliveryDate(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P3.ProposeDeliveryDate, envelope); }
+
+  /** CC-27. {poId, proposedDate, approve, decisionHash}. Org1 Procurement. Approval sets the date and accepts the order. */
+  @Transaction() @Returns('string')
+  public async DecideDeliveryDate(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P3.DecideDeliveryDate, envelope); }
 
   /** CC-18. {poId, shipmentId, qty, sids?, serialListHash?}. Org3 Supplier of the order. */
   @Transaction() @Returns('string')

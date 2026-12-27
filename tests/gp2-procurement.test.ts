@@ -1,6 +1,6 @@
 // Phase 03 form checks (P3-11): what the issue and receipt forms say before sending. The chaincode decides.
 import { describe, expect, it } from 'vitest';
-import { PO_BUCKETS, orderProblems, receiptProblems } from '../src/gp2/procurement';
+import { PO_BUCKETS, dateOfferProblems, orderProblems, receiptProblems } from '../src/gp2/procurement';
 
 describe('orderProblems (CR-01 coverage on the Issue order form)', () => {
   const base = { qty: 6, unordered: 6, orderableNow: 6, supplierId: 'SUP-1', expectedDate: '2027-01-20', today: '2026-12-15' };
@@ -26,4 +26,14 @@ describe('receiptProblems (FDP-06 receipt core on the Receive form)', () => {
     expect(receiptProblems({ ...base, accepted: 6, damaged: 0, final: true, note: '' })).toEqual([]);
   });
   it('lists the six order buckets in the order of an order\'s life', () => expect(PO_BUCKETS.map(b => b.key)).toEqual(['unshipped', 'inTransit', 'disputed', 'accepted', 'shortClosed', 'declined']));
+});
+
+describe('dateOfferProblems (FR-PR-05: the supplier offers, Procurement decides)', () => {
+  const base = { proposedDate: '2027-03-15', expectedDate: '2027-02-01', today: '2026-12-27', reason: 'The factory closes in February', minChars: 15 };
+  it('accepts another date with a reason', () => expect(dateOfferProblems(base)).toEqual([]));
+  it('refuses the order\'s own date, a past date, no date and no reason', () => {
+    expect(dateOfferProblems({ ...base, proposedDate: '2027-02-01' })).toEqual(['This is already the order\'s date: accept the order instead.']);
+    expect(dateOfferProblems({ ...base, proposedDate: '2026-12-01' })).toEqual(['The offered date is in the past.']);
+    expect(dateOfferProblems({ ...base, proposedDate: '', reason: '' })).toEqual(['Enter the date you can deliver.', 'Give a reason (at least 15 characters).']);
+  });
 });

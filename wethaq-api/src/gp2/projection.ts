@@ -102,16 +102,17 @@ export async function applyTyped(q: Queryable, type: string, attrs: string[], va
       const h = (value.history ?? {}) as Record<string, number>;
       await q.query(`INSERT INTO purchase_orders (po_id, supplier_id, part_id, location_id, ordered_qty, unshipped_qty, in_transit_qty, disputed_qty, accepted_qty, short_closed_qty,
           declined_qty, shipped_total, rejected_total, short_declared_total, found_total, replaced_total, closed_short_total, supplier_accepted, links, expected_date, status,
-          issued_by, issued_at, ledger_block, ledger_tx_index)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
+          issued_by, issued_at, ledger_block, ledger_tx_index, date_proposal, date_history)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27)
         ON CONFLICT (po_id) DO UPDATE SET unshipped_qty = EXCLUDED.unshipped_qty, in_transit_qty = EXCLUDED.in_transit_qty, disputed_qty = EXCLUDED.disputed_qty,
           accepted_qty = EXCLUDED.accepted_qty, short_closed_qty = EXCLUDED.short_closed_qty, declined_qty = EXCLUDED.declined_qty, shipped_total = EXCLUDED.shipped_total,
           rejected_total = EXCLUDED.rejected_total, short_declared_total = EXCLUDED.short_declared_total, found_total = EXCLUDED.found_total, replaced_total = EXCLUDED.replaced_total,
           closed_short_total = EXCLUDED.closed_short_total, supplier_accepted = EXCLUDED.supplier_accepted, expected_date = EXCLUDED.expected_date, status = EXCLUDED.status,
-          ledger_block = EXCLUDED.ledger_block, ledger_tx_index = EXCLUDED.ledger_tx_index`,
+          date_proposal = EXCLUDED.date_proposal, date_history = EXCLUDED.date_history, ledger_block = EXCLUDED.ledger_block, ledger_tx_index = EXCLUDED.ledger_tx_index`,
       [value.poId, value.supplierId, value.partId, value.loc, value.ordered, num(value.unshipped), num(value.inTransit), num(value.disputed), num(value.accepted),
         num(value.shortClosed), num(value.declined), num(h.shippedTotal), num(h.rejectedTotal), num(h.shortDeclaredTotal), num(h.foundTotal), num(h.replacedTotal),
-        num(h.closedShortTotal), value.supplierAccepted === true, value.links ?? [], value.expectedDate, value.status, value.issuedBy, value.issuedAt, ...pos]);
+        num(h.closedShortTotal), value.supplierAccepted === true, value.links ?? [], value.expectedDate, value.status, value.issuedBy, value.issuedAt, ...pos,
+        value.dateProposal ? JSON.stringify(value.dateProposal) : null, JSON.stringify(value.dateHistory ?? [])]);
       return;
     }
     case 'pol': {
@@ -278,7 +279,8 @@ export const TYPED_TABLES: TypedTable[] = [
       accepted_qty: n('accepted'), short_closed_qty: n('shortClosed'), declined_qty: n('declined'),
       ...Object.fromEntries([['shipped_total', 'shippedTotal'], ['rejected_total', 'rejectedTotal'], ['short_declared_total', 'shortDeclaredTotal'], ['found_total', 'foundTotal'], ['replaced_total', 'replacedTotal'],
         ['closed_short_total', 'closedShortTotal']].map(([c, k]) => [c, `COALESCE((s.value->'history'->>'${k}')::int, 0)`])),
-      supplier_accepted: b('supplierAccepted'), links: list('links'), expected_date: `(${t('expectedDate')})::date`, status: t('status'), issued_by: t('issuedBy'), issued_at: at('issuedAt') } },
+      supplier_accepted: b('supplierAccepted'), links: list('links'), expected_date: `(${t('expectedDate')})::date`, status: t('status'), issued_by: t('issuedBy'), issued_at: at('issuedAt'),
+      date_proposal: "s.value->'dateProposal'", date_history: "COALESCE(s.value->'dateHistory', '[]'::jsonb)" } },
   { type: 'pol', table: 'purchase_order_needs', key: { po_id: attr(1), need_id: attr(2) }, columns: { qty: nn('qty'), delivered_qty: n('delivered'), returned_qty: n('returned') } },
   { type: 'rcv', table: 'receipts', key: { shipment_id: attr(1), receipt_no: `${attr(2)}::int` },
     columns: { accepted_qty: n('accepted'), damaged_qty: n('damaged'), shortage_qty: n('shortage'), mismatch_qty: n('mismatch'), total_qty: nn('total'), final: b('final'), discrepancy_ids: list('discrepancyIds'),

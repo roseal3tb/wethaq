@@ -96,11 +96,16 @@ export interface SerialRecord { custodyType: 'location' | 'shipment'; custodyRef
  * counters only grow. links = the needs in issue order (FDP-02), each with a pol~poId~needId record.
  */
 export const PO_BUCKETS = ['unshipped', 'inTransit', 'disputed', 'accepted', 'shortClosed', 'declined'] as const;
+/** A delivery date the supplier offers instead of the order's (FR-PR-05): it changes nothing until Procurement decides. */
+export interface DateProposal { date: string; reasonHash: string; by: string; at: string }
+/** One closed proposal: the order's date when it closed, and who closed it (Procurement, or the supplier's own answer). */
+export interface DateDecision extends DateProposal { previousDate: string; outcome: 'Approved' | 'Rejected' | 'Withdrawn'; decisionHash?: string; decidedBy: string; decidedAt: string }
 export interface PurchaseOrderRecord {
   poId: string; supplierId: string; partId: string; loc: string; ordered: number;
   unshipped: number; inTransit: number; disputed: number; accepted: number; shortClosed: number; declined: number;
   history: { shippedTotal: number; rejectedTotal: number; shortDeclaredTotal: number; foundTotal: number; replacedTotal: number; closedShortTotal: number };
   supplierAccepted: boolean; links: string[]; expectedDate: string; status: string; issuedBy: string; issuedAt: string;
+  dateProposal?: DateProposal; dateHistory?: DateDecision[];
 }
 /** pol~poId~needId (FDP-02): open = qty - delivered - returned. */
 export interface PoLinkRecord { poId: string; needId: string; qty: number; delivered: number; returned: number }

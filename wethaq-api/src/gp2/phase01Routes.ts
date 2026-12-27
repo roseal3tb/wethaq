@@ -218,7 +218,7 @@ export function phase01Routes(router: Router, c: Phase01Context) {
           CASE WHEN o.supplier_accepted AND EXISTS (
             SELECT 1 FROM operations op WHERE op.kind = 'RespondToPurchaseOrder' AND op.ref_type = 'po' AND op.ref_id = o.po_id
               AND op.state = 'committed' AND op.ledger_args->>'accept' = 'true' AND op.ledger_args ? 'expectedDate'
-          ) THEN o.expected_date::text ELSE NULL END AS expected_date
+          ) OR o.date_history @> '[{"outcome": "Approved"}]' THEN o.expected_date::text ELSE NULL END AS expected_date
         FROM purchase_needs n JOIN purchase_order_needs l ON l.need_id = n.need_id
         JOIN purchase_orders o ON o.po_id = l.po_id
         WHERE n.request_id = $1 ORDER BY o.po_id`, [r.request_id])).rows;

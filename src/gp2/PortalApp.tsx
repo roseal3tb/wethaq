@@ -7,7 +7,7 @@
 import { startRulesRefresh, type MinChars } from './reasonRule';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { type LucideIcon, ArrowRight, Bell, Boxes, ChartLine, ChevronRight, CircleX, ClipboardCheck, ClipboardList, FilePlus2, LayoutGrid, ListTodo, LogOut, PackageCheck, PackageOpen, Radio, Scale, ScrollText, Settings2, ShieldCheck, ShoppingCart, TriangleAlert, Truck, Users } from 'lucide-react';
+import { type LucideIcon, ArrowRight, Bell, Boxes, CalendarClock, ChartLine, ChevronRight, CircleX, ClipboardCheck, ClipboardList, FilePlus2, LayoutGrid, ListTodo, LogOut, PackageCheck, PackageOpen, Radio, Scale, ScrollText, Settings2, ShieldCheck, ShoppingCart, TriangleAlert, Truck, Users } from 'lucide-react';
 import { PortalApiError, portalApi, portalSession, subscribeEvents, type PortalEvent, type PortalUser } from './api';
 import { ErrorBanner, NotAvailable, OperationCenter, OperationStatusCard, TableRegion } from './components';
 import { ForecastAlertPage, ForecastAlerts, ForecastRunPage, Forecasts } from './ForecastPages';
@@ -401,7 +401,7 @@ function portalKpis(portal: Portal, user: PortalUser): Kpi[] {
     { label: 'Awaiting receipt', note: 'Shipments with units still to count', icon: Truck, to: `${b}/shipments`, count: () => deliveryApi.unitShipments().then(awaiting), show: true },
     { label: 'Open discrepancies', note: 'Short, damaged or wrong units', icon: TriangleAlert, to: `${b}/discrepancies`, count: () => deliveryApi.unitDiscrepancies().then(openOnes), show: true }
   ] : portal === 'supplier' ? [
-    { label: 'Orders to answer', note: 'Issued, waiting for accept or decline', icon: ClipboardList, to: `${b}/purchase-orders`, count: () => procurementApi.supplierOrders().then(x => x.filter(o => o.status === 'Issued').length), show: true },
+    { label: 'Orders to answer', note: 'Issued, waiting for accept or decline', icon: ClipboardList, to: `${b}/purchase-orders`, count: () => procurementApi.supplierOrders().then(x => x.filter(o => o.status === 'Issued' && !o.proposedDate).length), show: true },
     { label: 'Open orders', note: 'Units still to deliver', icon: ShoppingCart, to: `${b}/purchase-orders`, count: () => procurementApi.supplierOrders().then(openOnes), show: true },
     { label: 'Shipments awaiting receipt', note: 'Sent, not yet fully counted', icon: Truck, to: `${b}/shipments`, count: () => procurementApi.supplierShipments().then(awaiting), show: true }
   ] : portal === 'delivery' ? [
@@ -412,6 +412,7 @@ function portalKpis(portal: Portal, user: PortalUser): Kpi[] {
     { label: 'Cancellation requests', note: 'Waiting for a decision', icon: CircleX, to: `${b}/cancellations`, count: () => requestsApi.opsList({ pendingAction: 'true' }).then(r => r.length), show: hasRole(user, 'Management') },
     { label: 'Ready to fulfil', note: 'Approved requests in the queue', icon: PackageCheck, to: `${b}/fulfilment`, count: () => requestsApi.fulfilment().then(x => x.length), show: hasRole(user, 'Warehouse', 'Management') },
     { label: 'Awaiting receipt', note: 'Shipments still to be counted', icon: Truck, to: `${b}/shipments`, count: () => requestsApi.shipments().then(awaiting), show: hasRole(user, ...ANY_OPS) },
+    { label: 'Delivery dates to decide', note: 'Offered by a supplier', icon: CalendarClock, to: `${b}/purchase-orders`, count: () => procurementApi.orders().then(x => x.filter(o => o.proposedDate).length), show: hasRole(user, 'Procurement') },
     { label: 'Open purchase orders', note: 'Units still to arrive', icon: ShoppingCart, to: `${b}/purchase-orders`, count: () => procurementApi.orders().then(openOnes), show: hasRole(user, ...ANY_OPS) },
     { label: 'Open discrepancies', note: 'Inbound and outbound', icon: TriangleAlert, to: `${b}/discrepancies`, count: () => procurementApi.discrepancies().then(openOnes), show: hasRole(user, ...ANY_OPS) },
     { label: 'Open forecast alerts', note: 'Shortage expected within lead time', icon: Bell, to: `${b}/alerts`, count: () => forecastApi.alerts('Open').then(x => x.length), show: hasRole(user, ...ANY_OPS) }
