@@ -1,0 +1,14 @@
+# Disposable Fabric network with synthetic data, 27 December 2026. Both portals in Chromium, commit 228730c
+order PO-2026-000010
+PASS supplier sees that the offer waits "Waiting for Procurement\n\nYou offered 2027-04-10 instead of 2027-03-01. Nothing is needed from you now. Until Procurement decides, the order keeps 2027-03-01 and nothing ships."
+PASS and in the list of orders 
+PASS the open supplier page shows the refusal without a reload {"seconds":14,"text":"Procurement refused your date\n\n2027-04-10 was refused: The unit needs the part in March. The order waits for your answer: accept 2027-03-01, offer another date or decline."}
+PASS an old decision page cannot approve the second offer of the same date 
+PASS the second offer still waits 
+PASS approved: the order is accepted and no accept button is left "Procurement approved your date\n\nDelivery is now on 2027-04-10. The approval accepted the order: no other confirmation is needed."
+OFFER | ORDER'S DATE | OFFERED | SUPPLIER'S REASON | OUTCOME | PROCUREMENT'S NOTE | CLOSED AT
+W2V8QH3B | 2027-03-01 | 2027-04-10 | The factory closes for maintenance in March | Rejected | The unit needs the part in March | Dec 27, 2026, 09:46 PM
+2Q47P59G | 2027-03-01 | 2027-04-10 | The carrier confirmed only the April flight | Approved | The stock on hand covers the unit until April | Dec 27, 2026, 09:46 PM
+PASS no sideways scroll on a phone 
+PASS no page errors (the test itself blocks the live updates of one page, and one 422 is the refused old decision)
+8 passed, 0 failed

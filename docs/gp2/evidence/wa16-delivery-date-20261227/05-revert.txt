@@ -1,12 +1,12 @@
 # Disposable Fabric network with synthetic data, 27 December 2026. Checksums of private backup archives are left out.
 # Back to contract 1.2 and application 207eb4752a0f6d6823e7e9f26f0447580d0935d6 on the same ledger
-# 2026-12-27T20:21:33Z, recover.sh f5dd581
+# 2026-12-27T21:46:47Z, recover.sh 228730c
 PASS  the projector is at the last block: yes
 PASS  operations without a final result: 0
 --- backup
-PASS  both peers and PostgreSQL are at the same block: 183/183/183
+PASS  both peers and PostgreSQL are at the same block: 194/194/194
 PASS  archives and dumps can be read back: readable
-Backup before-revert-1227-2021 at height 183 (kept in ~/wethaq-recovered/backups; it holds private keys):
+Backup before-revert-1227-2146 at height 194 (kept in ~/wethaq-recovered/backups; it holds private keys):
 --- contract 1.2, sequence 4
 --- after
 PASS  the projector is at the last block: yes
@@ -14,25 +14,25 @@ PASS  committed version and sequence: 1.2 4
 PASS  endorsement policy is the original one (AND('Org1MSP.peer','Org2MSP.peer')): CiwSDBIKCAISAggAEgIIARoNEgsKB09yZzFNU1AQAxoNEgsKB09yZzJNU1AQAw==
 PASS  running application: wethaq-recovered-api:207eb47
 PASS  running contract: wethaq-recovered-cc:b7d1fb6 wethaq-recovered-cc:b7d1fb6
-PASS  both peers have the same last block: 957fc442f05801291d0897ff22c629b52b1c9828c95bd0fd9b57ac467f89ee3f
+PASS  both peers have the same last block: cc5e08fb2719fc81ebe9d495197a2479b3e2916e127522bb2d65db33ca9dda5a
 PASS  peer0.org1: blocks 0-67 are byte for byte those of the original backup: fd923a97a26bf36963f1eadcada7a8bc164d52deb32ba6838ade208e8532aec6
 PASS  peer0.org2: blocks 0-67 are byte for byte those of the original backup: fd923a97a26bf36963f1eadcada7a8bc164d52deb32ba6838ade208e8532aec6
 PASS  services running: 14
 SERVICE                  STATUS
 api                      Up 5 seconds (health: starting)
-ca_orderer               Up 26 seconds
+ca_orderer               Up 28 seconds
 ca_org1                  Up 27 seconds
 ca_org2                  Up 27 seconds
-ca_org3                  Up 26 seconds
+ca_org3                  Up 27 seconds
 ca_org4                  Up 27 seconds
-forecast                 Up 4 seconds
-orderer.example.com      Up 27 seconds
+forecast                 Up 5 seconds
+orderer.example.com      Up 28 seconds
 peer0.org1.example.com   Up 27 seconds
 peer0.org2.example.com   Up 27 seconds
 peer0org1_wethaq_ccaas   Up 6 seconds
-peer0org2_wethaq_ccaas   Up 6 seconds
-postgres                 Up 7 minutes (healthy)
-web                      Up 4 seconds
+peer0org2_wethaq_ccaas   Up 7 seconds
+postgres                 Up 9 minutes (healthy)
+web                      Up 5 seconds
 PASS  confirmed shipments in PostgreSQL: 51
 PASS  shipments whose state on peer0.org1 equals PostgreSQL: 51
 PASS  shipments whose state on peer0.org2 equals PostgreSQL: 51
@@ -41,15 +41,15 @@ table                      original  same  changed  missing  new
 alert_evaluations                 0     0        0        0    5
 alerts                           18    18        0        0    7
 app_settings                      9     9        0        0    0
-audit_log                        13    13        0        0  179
+audit_log                        13    13        0        0  185
 carriers                          2     2        0        0    0
 discrepancies                     0     0        0        0    2
 event_checkpoints                 1     0        1        0    1
 fifo_waits                        2     2        0        0    0
 forecast_runs                     0     0        0        0    2
 forecast_values                   0     0        0        0   30
-gp2_content                       3     3        0        0   37
-gp2_events                       27    27        0        0  291
+gp2_content                       3     3        0        0   47
+gp2_events                       27    27        0        0  324
 gp2_shipments                     0     0        0        0   11
 gp2_stock                         2     2        0        0    6
 holds                             4     4        0        0   14
@@ -57,18 +57,18 @@ integrity_findings                0     0        0        0    1
 inventory                       180   178        2        0    0
 ledger_operations               125   125        0        0   12
 ledger_records                  131   131        0        0   13
-ledger_state                     44    43        1        0  430
+ledger_state                     44    43        1        0  464
 locations                         3     3        0        0    0
-operation_attempts                9     9        0        0   98
-operations                        9     9        0        0   97
+operation_attempts                9     9        0        0  109
+operations                        9     9        0        0  108
 organizations                     8     8        0        0    0
 parts                            83    83        0        0    0
 permission_changes                0     0        0        0   13
 policies                          2     2        0        0    3
-processed_events                149   149        0        0  144
-purchase_needs                    2     2        0        0    7
-purchase_order_needs              1     1        0        0    9
-purchase_orders                   1     1        0        0    8
+processed_events                149   149        0        0  155
+purchase_needs                    2     2        0        0    8
+purchase_order_needs              1     1        0        0   10
+purchase_orders                   1     1        0        0    9
 quota_usage                       2     2        0        0    3
 reason_codes                      4     4        0        0    0
 receipts                          0     0        0        0    9
@@ -83,13 +83,15 @@ suppliers                         2     2        0        0    0
 supply_request_events             6     6        0        0    0
 supply_requests                   6     6        0        0   16
 unit_authorizations               5     5        0        0    0
-53 tables: 1084 original rows, 1063 identical, 21 changed, 0 missing; 1541 new rows; 0 table(s) with an unexpected difference
+user_roles                       19    18        1        0    0
+users                            20     4       16        0    2
+53 tables: 1084 original rows, 1063 identical, 21 changed, 0 missing; 1660 new rows; 0 table(s) with an unexpected difference
 PASS  the original rows are still there, exit code: 0
 ## rebuild of every block, every column compared (0 differences)
-Rebuilt blocks 0..185 (186 blocks): 474 keys, 0 differences, 0 typed-table differences
+Rebuilt blocks 0..196 (197 blocks): 508 keys, 0 differences, 0 typed-table differences
 PASS  rebuild of every block, every column compared (0 differences), exit code: 0
 ## invariants after every block (0 violations)
-Checked blocks 0..185 (186 blocks, 4573 record checks): 0 violations
+Checked blocks 0..196 (197 blocks, 5195 record checks): 0 violations
 PASS  invariants after every block (0 violations), exit code: 0
 ## dashboard and portals
 PASS the dashboard page is served 200
@@ -112,7 +114,7 @@ PASS a wrong password is refused 401
 PASS a portal-only account cannot sign in to the original screens (F-01) 403
 PASS the original screens: the planner signs in and reads shipments {"total":51}
 PASS the planner cannot run the administrator check
-PASS every shipment in PostgreSQL equals the ledger (administrator consistency check) {"ledgerHeight":186,"shipments":51,"verified":51,"mismatch":0,"notFound":0,"pending":0,"failed":0,"unavailable":0,"recordsMissingOnLedger":0,"recordsMissingInDatabase":0,"orphanRecordsChecked":7,"orphanRecordsMissingOnLedger":0}
+PASS every shipment in PostgreSQL equals the ledger (administrator consistency check) {"ledgerHeight":197,"shipments":51,"verified":51,"mismatch":0,"notFound":0,"pending":0,"failed":0,"unavailable":0,"recordsMissingOnLedger":0,"recordsMissingInDatabase":0,"orphanRecordsChecked":7,"orphanRecordsMissingOnLedger":0}
 Portals: 21 PASS, 0 FAIL
 PASS  dashboard and portals, exit code: 0
 PASS  containers of other environments: unchanged
