@@ -221,6 +221,59 @@ describe('P1-10 cancellation (API-AC-26) and scope', () => {
     expect(v2.body).toMatchObject({ verified: false, reason: { status: 'Integrity Mismatch' } });
     expect((await db.query(`SELECT kind FROM integrity_findings WHERE ref_id = $1`, [id])).rows).toEqual([{ kind: 'Integrity Mismatch' }]);
   });
+
+  it('Verify finds a changed person, date, priority, quantity or shown reason, and records each once (WA-20)', async () => {
+    const id = await submit(2, 'SP-002');
+    const findings = async () => (await db.query<{ field: string; kind: string }>('SELECT field, kind FROM integrity_findings WHERE ref_id = $1 ORDER BY finding_id', [id])).rows;
+    const verify = async () => (await get('mgt', `/ops/requests/${id}/verify`)).body;
+    const clean = await verify();
+    expect(clean).toMatchObject({ verified: true, onLedger: true, catchingUp: false });
+    expect(clean.checks.map((c: { field: string }) => c.field)).toEqual(expect.arrayContaining(['status', 'approvedQty', 'reserved', 'inTransit', 'pendingAction', 'requestedBy', 'decidedBy', 'priority', 'requestedAt']));
+    for (const [column, value, field] of [['requested_by', "'USR-MGT-2'", 'requestedBy'], ['decided_by', "'USR-MGT-2'", 'decidedBy'], ['priority', "'Urgent'", 'priority'], ['requested_qty', '40', 'requestedQty'],
+      ['requested_at', "now() - interval '9 days'", 'requestedAt'], ['reason', "'A different reason on the screen'", 'reason']]) {
+      const old = (await db.query<{ v: unknown }>(`SELECT ${column} AS v FROM supply_requests WHERE request_id = $1`, [id])).rows[0].v;
+      await db.query(`UPDATE supply_requests SET ${column} = ${value} WHERE request_id = $1`, [id]);
+      const v = await verify(); await verify();
+      expect(v.verified, column).toBe(false);
+      if (field === 'reason') expect(v.reason.status).toBe('Integrity Mismatch');
+      else expect(v.checks.filter((c: { ok: boolean }) => !c.ok).map((c: { field: string }) => c.field), column).toEqual([field]);
+      expect((await findings()).at(-1)).toEqual({ field, kind: 'Integrity Mismatch' });
+      await db.query(`UPDATE supply_requests SET ${column} = $2 WHERE request_id = $1`, [id, old]);
+    }
+    expect(await findings()).toHaveLength(6);
+    expect(await verify()).toMatchObject({ verified: true });
+  });
+
+  it('Verify says that an invented request is not on the ledger, and only labels the synthetic history (WA-20)', async () => {
+    const id = await submit(1, 'SP-002');
+    const copy = (to: string, block: string) => db.query(`INSERT INTO supply_requests (request_id, part_id, requested_qty, location_id, priority, reason, status, requested_by, ledger_kind, warehouse_id, reason_code, reason_hash, ledger_block, ledger_tx_index)
+      SELECT $2, part_id, requested_qty, location_id, priority, reason, status, requested_by, ledger_kind, warehouse_id, reason_code, reason_hash, ${block}, ledger_tx_index FROM supply_requests WHERE request_id = $1`, [id, to]);
+    try {
+      await copy('RQ-2026-990001', 'ledger_block'); await copy('RQ-HX-SP002-202601', '0');
+      const v = await get('mgt', '/ops/requests/RQ-2026-990001/verify');
+      expect(v.status, JSON.stringify(v.body)).toBe(200);
+      expect(v.body).toMatchObject({ verified: false, onLedger: false, demoHistory: false, catchingUp: false, checks: [], reason: { status: 'Not On Ledger' } });
+      expect((await get('unit', '/unit/requests/RQ-2026-990001/verify')).body).toMatchObject({ verified: false, onLedger: false });
+      expect((await get('mgt', '/ops/requests/RQ-HX-SP002-202601/verify')).body).toMatchObject({ verified: false, onLedger: false, demoHistory: true });
+      expect((await db.query("SELECT ref_id, field, kind, onchain_hash FROM integrity_findings WHERE kind = 'Not On Ledger'")).rows).toEqual([{ ref_id: 'RQ-2026-990001', field: 'request', kind: 'Not On Ledger', onchain_hash: null }]);
+      const list = await get('mgt', '/ops/audit/integrity-findings?refId=RQ-2026-990001');
+      expect(list.body.items[0]).toMatchObject({ kind: 'Not On Ledger', onchainHash: null });
+      expect((await verifyTypedProjection(db)).map(d => d.key)).toEqual(['RQ-2026-990001']);
+    } finally { await db.query("DELETE FROM supply_requests WHERE request_id IN ('RQ-2026-990001', 'RQ-HX-SP002-202601')"); }
+  });
+
+  it('Verify does not call it a difference while the projection is behind the ledger (WA-20)', async () => {
+    const id = await submit(1, 'SP-002');
+    projector.stop();
+    try {
+      const c = await post('unit', `/unit/requests/${id}/cancel`, { reason: 'No longer needed for this month' });
+      expect(c.status, JSON.stringify(c.body)).toBeLessThan(300);
+      expect((await get('mgt', `/ops/requests/${id}/verify`)).body).toMatchObject({ verified: false, onLedger: true, catchingUp: true });
+      expect((await db.query('SELECT 1 FROM integrity_findings WHERE ref_id = $1', [id])).rows).toEqual([]);
+    } finally { projector = startProjector(db, supply, { retryMs: 50, useLock: false }); }
+    for (let i = 0; i < 100 && !(await get('mgt', `/ops/requests/${id}/verify`)).body.verified; i++) await new Promise(r => setTimeout(r, 20));
+    expect((await get('mgt', `/ops/requests/${id}/verify`)).body).toMatchObject({ verified: true, catchingUp: false });
+  });
 });
 
 describe('P1-11 projection and settings', () => {

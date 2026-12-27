@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { approvalProblems, dispatchProblems, parseSerials, cancelOptions, progress, sevenStateSegments, statusLabel, type Quantities } from '../src/gp2/requests';
+import { approvalProblems, checkLabel, dispatchProblems, parseSerials, cancelOptions, progress, sevenStateSegments, statusLabel, verifyTitle, type Quantities } from '../src/gp2/requests';
 import { ruleText } from '../src/gp2/operation';
 
 const q = (o: Partial<Quantities> = {}): Quantities => ({ unallocated: 0, reserved: 0, inTransit: 0, disputed: 0, received: 0, settled: 0, cancelled: 0, ...o });
@@ -71,4 +71,15 @@ describe('W-03 dispatch form and SerialEntry', () => {
     expect(dispatchProblems({ ...base, serialized: true })).toEqual(['Enter exactly 3 serial numbers (0 entered).']);
     expect(dispatchProblems({ ...base, serialized: true, serialsText: 'A-1 A-2 A-3' })).toEqual([]);
   });
+});
+
+describe('Verify texts (WA-20)', () => {
+  it('claims a recorded difference only when it is one', () => {
+    expect(verifyTitle({ verified: true })).toMatch(/^Verified: every stored field/);
+    expect(verifyTitle({ verified: false, onLedger: true })).toMatch(/^Differences found/);
+    expect(verifyTitle({ verified: false, onLedger: false })).toMatch(/no such request/);
+    expect(verifyTitle({ verified: false, onLedger: false, demoHistory: true })).toMatch(/never on a ledger/);
+    expect(verifyTitle({ verified: false, onLedger: true, catchingUp: true })).toMatch(/not final/);
+  });
+  it('names the fields in words', () => expect(['status', 'approvedQty', 'inTransit', 'requestedBy'].map(checkLabel)).toEqual(['Status', 'Approved qty', 'In transit', 'Requested by']));
 });

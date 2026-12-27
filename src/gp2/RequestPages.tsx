@@ -11,7 +11,7 @@ import { hasRole, useMinChars, usePortal } from './context';
 import { tooShort } from './reasonRule';
 import { OPEN_STATES, statusView, type ApiErrorBody, type Portal } from './operation';
 import {
-  cancelOptions, fmtDate, ledgerName, pendingLabel, progress, requestsApi, sevenStateSegments, statusLabel, useLoad,
+  cancelOptions, checkLabel, fmtDate, ledgerName, pendingLabel, progress, requestsApi, sevenStateSegments, statusLabel, useLoad, verifyTitle,
   type LedgerHistory, type RequestDetail, type RequestView, type TimelineEntry, type VerifyResult
 } from './requests';
 import { useOperation } from './useOperation';
@@ -67,19 +67,25 @@ export function VerifyPanel({ portal, requestId }: { portal: Portal; requestId: 
     catch (err) { setError(err instanceof PortalApiError ? { status: err.status, body: err.body } : { status: 0 }); }
     finally { setBusy(false); }
   };
+  const different = result?.checks.filter(c => !c.ok) ?? [];
   return (
     <section className="gp2-panel" aria-labelledby="verify-title">
       <h2 id="verify-title">Verify on ledger</h2>
-      <p className="gp2-muted" data-testid="verify-source">Reads the request's current state from the ledger this system is connected to and checks the view and the stored reasons against it. It does not read the ledger's history of the request.</p>
+      <p className="gp2-muted" data-testid="verify-source">Reads the request's current state from the ledger this system is connected to and compares every stored field and the reason text with it: quantities, status, people, dates and priority. It does not read the ledger's history of the request.</p>
       <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void run()} disabled={busy}><ShieldCheck size={15} aria-hidden="true" /> {busy ? 'Verifying…' : 'Verify'}</button>
       {error && <ErrorBanner status={error.status} body={error.body} />}
-      {result && <div className={`gp2-card gp2-tone-${result.verified ? 'success' : 'danger'}`} role="status" data-testid="verify-result">
-        <p className="gp2-card-title">{result.verified ? 'Verified: the view and the reason match the ledger.' : 'Differences found. They are recorded for the auditor.'}</p>
+      {result && <div className={`gp2-card gp2-tone-${result.verified ? 'success' : result.demoHistory || result.catchingUp ? 'warning' : 'danger'}`} role="status" data-testid="verify-result">
+        <p className="gp2-card-title">{verifyTitle(result)}</p>
         <p className="gp2-muted" data-testid="verify-ledger">{ledgerName(result.ledgerKind)}</p>
-        <ul className="gp2-checks">
-          {result.checks.map(c => <li key={c.field}>{c.ok ? '✓' : '✗'} {c.field}{c.ok ? '' : `: ledger ${String(c.ledger)}, view ${String(c.projection)}`}</li>)}
-          <li>{result.reason.status === 'Verified' ? '✓' : '✗'} Reason text: {result.reason.status}</li>
-        </ul>
+        {result.checks.length > 0 && <>
+          <ul className="gp2-checks">
+            {different.map(c => <li key={c.field}>✗ {checkLabel(c.field)}: ledger {String(c.ledger ?? '—')}, view {String(c.projection ?? '—')}</li>)}
+            <li>{result.reason.status === 'Verified' ? '✓' : '✗'} Reason text: {result.reason.status}</li>
+          </ul>
+          <details data-testid="verify-fields"><summary>{result.checks.length - different.length} of {result.checks.length} stored fields equal the ledger</summary>
+            <ul className="gp2-checks">{result.checks.filter(c => c.ok).map(c => <li key={c.field}>✓ {checkLabel(c.field)}</li>)}</ul>
+          </details>
+        </>}
       </div>}
     </section>
   );

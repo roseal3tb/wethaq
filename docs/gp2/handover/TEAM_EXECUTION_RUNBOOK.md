@@ -76,11 +76,14 @@ This rehearsal does not replace the team execution; it shows the order of steps 
 - Acceptance: the scratch restore has the same row counts as the source (use the query in step 4).
 - Failure: stop; do not migrate without a verified backup. Evidence: dump size, checksum (`sha256sum`), count comparison.
 
-## 4. Apply migrations 019 and 020
+## 4. Apply migrations 019, 020 and 021
 - Prerequisite: step 3 done; workers stopped; `SELECT run_id FROM forecast_runs WHERE state IN ('queued','running')`
   returns nothing (if a run is `running`, see step 5 operator rule first).
-- Command: `npm run migrate` → expect `Applied: 019_forecast_run_owner.sql, 020_manual_estimates.sql`; run again →
-  `Database is up to date`.
+- Command: `npm run migrate` → expect `Applied: 019_forecast_run_owner.sql, 020_manual_estimates.sql,
+  021_projection_integrity.sql` (only 021 on a database that already has 020); run again → `Database is up to date`.
+- 021 (27 Dec 2026) adds no table and changes no row: two functions for the projector and wider checks on
+  `reason_codes` and `integrity_findings`. Run `npx tsx src/cli/rebuild.ts` afterwards → expect 0 differences and
+  0 typed-table differences.
 - Checks: row counts unchanged for every existing table; new table `forecast_manual_estimates`; column
   `forecast_runs.claimed_by`; `has_table_privilege('wq_forecast','forecast_manual_estimates','SELECT')` = true and
   `'INSERT'` = false; `has_table_privilege('wq_app','forecast_manual_estimates','INSERT')` = true.
@@ -99,7 +102,7 @@ This rehearsal does not replace the team execution; it shows the order of steps 
 - After migrating: start one new worker on a **direct** PostgreSQL connection (not a transaction-pooling proxy):
   `cd forecast-service && DATABASE_URL="$DB" python3 -m wethaq_forecast.service` (or `--once` to test).
 - Expected: log lines `queued monthly run ...` or nothing to do; a manual run from the Forecasts page succeeds; the run
-  shows model `wethaq-forecast 1.2` and a `claimed_by`.
+  shows model `wethaq-forecast 1.3` and a `claimed_by`.
 - Failure: `relation "forecast_manual_estimates" does not exist` → migration 020 missing (step 4).
 
 ## 6. Upgrade the team Fabric chaincode

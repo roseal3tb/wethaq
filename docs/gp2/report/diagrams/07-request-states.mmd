@@ -6,7 +6,7 @@ stateDiagram-v2
   Submitted --> Reserved: approved, stock covers it
   Submitted --> PartiallyReserved: approved, stock covers part
   Submitted --> AwaitingProcurement: approved, no stock
-  PartiallyReserved --> Reserved: receipt allocated (FIFO)
+  PartiallyReserved --> Reserved: receipt allocated (FIFO), or the open rest settled or cancelled
   AwaitingProcurement --> PartiallyReserved: receipt allocated
   AwaitingProcurement --> Reserved
   Reserved --> InDelivery: dispatched
@@ -17,6 +17,12 @@ stateDiagram-v2
   PartiallyReceived --> ClosedFulfilled
   PartiallyReceived --> ClosedPartiallyFulfilled: approved cancellation of the rest
   PartiallyReceived --> ClosedSettled: Management settles the rest
+  AwaitingProcurement --> ClosedSettled: Management settles all of it
+  Reserved --> ClosedSettled: rest cancelled after part was settled
+  InDelivery --> ClosedSettled: discrepancy settled, nothing open
+  Reserved --> Cancelled: approved cancellation of all of it
+  PartiallyReserved --> Cancelled
+  AwaitingProcurement --> Cancelled
   Rejected --> [*]
   Cancelled --> [*]
   ClosedFulfilled --> [*]

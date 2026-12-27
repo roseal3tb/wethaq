@@ -12,8 +12,12 @@ criticality) and lead time. Output: one flat forecast per part for each of the n
                history, FR-AI-08). With no group estimate the part gets no forecast at all: no zero is stored as a
                forecast (CR-17).
 
-Each series starts at the first month of the data (the first month with any approved demand), with zeros before and
-between a part's demands, as in analysis/scripts/forecast.py; a part's own history k counts from its first demand.
+Each series starts at the part's own first demand, with zeros between and after its demands; k counts from the same
+month. SBA's first inter-demand interval is the mean interval of the part's own series (ADI), because the wait before
+the first demand is not known. Up to version 1.2 every series started at the first month of any part, as the evaluated
+baselines in analysis/scripts/forecast.py do: the demand of an older, unrelated part then lowered the forecast of a new
+one (audit finding WA-33). Moving only the start is not enough: with the interval still starting at 1 the errors on the
+RAF data grow. analysis/scripts/walkforward_service.py evaluates exactly this file.
 Everything here is deterministic: the same input gives the same rows and the same sha256 (NFR-05).
 """
 from __future__ import annotations
@@ -26,7 +30,7 @@ from dataclasses import dataclass
 SMOOTHING = 0.1          # SES / SBA constant, the same as the evaluated baselines (analysis/scripts/forecast.py)
 ADI_CUTOFF = 1.32        # Syntetos-Boylan: intermittent or lumpy at or above this average inter-demand interval
 Z90 = 1.645              # normal-style multiplier for a nominal two-sided 90 % band; coverage not validated (heuristic range)
-MODEL_VERSION = "wethaq-forecast 1.2"
+MODEL_VERSION = "wethaq-forecast 1.3"
 
 
 @dataclass(frozen=True)
@@ -75,14 +79,15 @@ def ses(y: list[float], a: float = SMOOTHING) -> tuple[float, list[float]]:
     return level, fits
 
 
-def sba(y: list[float], a: float = SMOOTHING) -> tuple[float, list[float]]:
-    """Syntetos-Boylan approximation of Croston (as forecast.py): z / p * (1 - a/2), and one-step fits."""
+def sba(y: list[float], a: float = SMOOTHING, first_interval: float | None = None) -> tuple[float, list[float]]:
+    """Syntetos-Boylan approximation of Croston: z / p * (1 - a/2), and one-step fits. The interval p starts at
+    first_interval, or (as in forecast.py) at the number of months up to the first demand."""
     fits: list[float] = []
     z = p = None; q = 1
     for v in y:
         fits.append(0.0 if z is None else z / p * (1 - a / 2))
         if v > 0:
-            if z is None: z, p = v, float(q)
+            if z is None: z, p = v, float(q) if first_interval is None else first_interval
             else: z += a * (v - z); p += a * (q - p)
             q = 1
         else:
@@ -90,18 +95,16 @@ def sba(y: list[float], a: float = SMOOTHING) -> tuple[float, list[float]]:
     return (0.0 if z is None else z / p * (1 - a / 2)), fits
 
 
-def classify(y: list[float]) -> str:
-    nz = [v for v in y if v > 0]
-    if not nz:
-        return "none"
-    adi = len(y) / len(nz)
-    return "intermittent" if adi >= ADI_CUTOFF else "smooth"
+def mean_interval(y: list[float]) -> float:
+    """ADI: months per month with demand. The series of a part with history always holds a demand."""
+    return len(y) / sum(1 for v in y if v > 0)
 
 
 def own_estimate(y: list[float]) -> tuple[str, float, float]:
-    """(method, forecast, residual sd) from the own series."""
-    if classify(y) == "intermittent":
-        f, fits = sba(y); method = "SBA"
+    """(method, forecast, residual sd) from the own series, which starts at the part's first demand."""
+    adi = mean_interval(y)
+    if adi >= ADI_CUTOFF:
+        f, fits = sba(y, first_interval=adi); method = "SBA"
     else:
         f, fits = ses(y); method = "SES"
     res = [v - fv for v, fv in zip(y[1:], fits[1:])]
@@ -118,19 +121,12 @@ def forecast(demand: dict[str, dict[str, int]], parts: dict[str, str], cutoff: s
     """demand: part -> {month: approved qty} (months <= cutoff are used); parts: part -> group key, the parts to forecast.
     manual: part -> (monthly value, lower, upper), the latest documented manual estimate (FR-AI-08). It is used only
     for a part with no own history and no group to borrow from; a part with neither and no estimate gets no forecast."""
-    # Every series starts at the first month with any approved demand (the start of the data), so months before a part's
-    # first demand count as zeros, as in the evaluated baselines (analysis/scripts/forecast.py). k, the part's own
-    # history, counts from its first demand and decides the regime.
+    # A part's series and its own history k both start at its first demand, so no other part can change them.
     used = {p: sorted(m for m, q in demand.get(p, {}).items() if m <= cutoff and q > 0) for p in parts}
-    firsts = [ms[0] for ms in used.values() if ms]
     series: dict[str, list[float]] = {}
-    own: dict[str, int] = {}
-    if firsts:
-        start = min(firsts); n = months_between(start, cutoff)
-        for part in sorted(parts):
-            if used[part]:
-                series[part] = [float(demand[part].get(month_add(start, i), 0)) for i in range(n)]
-                own[part] = months_between(used[part][0], cutoff)
+    for part in sorted(parts):
+        if used[part]:
+            series[part] = [float(demand[part].get(month_add(used[part][0], i), 0)) for i in range(months_between(used[part][0], cutoff))]
 
     def group_estimate(part: str) -> tuple[float, float] | None:
         means = [sum(y) / len(y) for p, y in series.items() if p != part and parts.get(p) == parts[part]]
@@ -142,7 +138,7 @@ def forecast(demand: dict[str, dict[str, int]], parts: dict[str, str], cutoff: s
 
     rows: list[dict] = []
     for part in sorted(parts):
-        y = series.get(part); k = own.get(part, 0)
+        y = series.get(part); k = len(y) if y else 0
         grp = group_estimate(part)
         alpha = None
         if k >= params.warm_up_months:

@@ -179,6 +179,21 @@ describe('P0-18 operations and events', () => {
     expect(open.body.items.every((i: { state: string }) => ['pending', 'in_flight', 'unknown', 'needs_reconciliation'].includes(i.state))).toBe(true);
   });
 
+  it('WA-47: the Idempotency-Key finds the one operation it created, for its own user only', async () => {
+    const stuck = await stuckOperation('T-ROUTE-KEY'); const k = key();
+    const sent = await request(app).post(`/api/v1/ops/reconciliation/operations/${stuck}/void`).set(bearer('mgt')).set('Idempotency-Key', k).send({ reason: 'The reply of this one is lost on the way' });
+    expect(sent.status).toBe(200);
+    const find = (who: string, value: string) => request(app).get('/api/v1/ops/operations').query({ mine: 'true', idempotencyKey: value }).set(bearer(who));
+    const found = await find('mgt', k);
+    expect(found.status).toBe(200);
+    expect(found.body.items).toHaveLength(1);
+    expect(found.body.items[0]).toMatchObject({ operationId: sent.body.operationId, state: 'committed' });
+    expect((await find('mgt', key())).body.items).toEqual([]);           // a key the server never saw
+    expect((await find('wh', k)).body.items).toEqual([]);                // another user's key says nothing about it
+    const bad = await find('mgt', 'a b');
+    expect([bad.status, bad.body.error.code]).toEqual([400, 'INVALID_FILTER']);
+  });
+
   it('API-AC-32: SSE resumes from Last-Event-ID; another user does not receive the events (API-AC-20)', async () => {
     const server = app.listen(0); const port = (server.address() as AddressInfo).port;
     const read = async (who: string, lastId: string, until: (t: string) => boolean) => {

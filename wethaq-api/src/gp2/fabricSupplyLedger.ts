@@ -170,6 +170,15 @@ export async function fabricSupplyLedger(cfg: FabricSupplyConfig): Promise<Suppl
       })();
       return () => { stopped = true; iterable?.close(); };
     },
+    async lastBlock() {
+      try {
+        const info = common.BlockchainInfo.deserializeBinary(await reader.getContract('qscc').evaluateTransaction('GetChainInfo', cfg.channel));
+        return Number(info.getHeight()) - 1;
+      } catch (err) {
+        if (unavailable(err)) throw new LedgerUnavailable(`Fabric is not reachable: ${detailText(err)}`);
+        throw err;
+      }
+    },
     async close() { for (const g of gateways.values()) g.close(); client.close(); }
   };
 }

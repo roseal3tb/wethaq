@@ -14,6 +14,7 @@ import { enqueueContinueAllocation } from './phase02Routes.js';
 import { evaluateForecastAlerts } from './forecasting.js';
 import { logger } from '../logger.js';
 import { startProjector } from './projector.js';
+import { watchProjector } from './projectorHealth.js';
 import { PORTALS } from './routes.js';
 import type { Portal } from './operations.js';
 
@@ -42,9 +43,10 @@ export async function startGp2(config: Config, db: Db, env: NodeJS.ProcessEnv = 
   } : undefined;
   const resumer = startResumer({ db, ledger, settings }, { portals, reconcileAlertMs: config.reconcileAlertMs, intervalMs: config.resumeIntervalMs, beforePass });
   const projector = portals.includes('ops') ? startProjector(db, ledger) : null;
-  const options: Gp2AppOptions = { ledger, identities: all, portals, settings, reconcileAlertMs: config.reconcileAlertMs, serialPepper: env.SERIAL_PEPPER || null };
+  const health = projector ? watchProjector(db, ledger, projector.state) : null;
+  const options: Gp2AppOptions = { ledger, identities: all, portals, settings, reconcileAlertMs: config.reconcileAlertMs, serialPepper: env.SERIAL_PEPPER || null, projectorHealth: health?.check };
   return {
     options, ledger, resumer, projector,
-    async stop() { resumer.stop(); projector?.stop(); await ledger.close(); }
+    async stop() { resumer.stop(); health?.stop(); projector?.stop(); await ledger.close(); }
   };
 }

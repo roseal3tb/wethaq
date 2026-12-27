@@ -207,6 +207,7 @@ export async function localSupplyLedger(opts: { identities: Map<string, RoleIden
       listeners.add(deliver);
       return () => { stopped = true; listeners.delete(deliver); };
     },
+    async lastBlock() { return blocks.at(-1)?.block ?? -1; },
     async close() { closed = true; if (timer) clearTimeout(timer); listeners.clear(); },
     setAutoCut(on) { autoCut = on; if (on && queue.length) schedule(); },
     cut,

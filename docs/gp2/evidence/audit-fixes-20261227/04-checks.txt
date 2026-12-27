@@ -1,0 +1,20 @@
+Final checks on the branch, 27 Dec 2026 (cloud container, 4 CPUs, Node 22, PostgreSQL 16, Chromium)
+
+API tests (wethaq-api, npm test)          370 passed, 9 skipped of 379 (the 9 need Fabric: fabric.integration.test.ts)
+Chaincode tests (chaincode/shipment)      179 passed of 179 (source unchanged)
+Forecast service tests                    26 passed: 14 model, 12 recovery on PostgreSQL
+Web unit tests                            91 passed of 91
+Type checks (web, API)                    no errors
+ESLint                                    0 errors, 131 warnings
+Production build, CSP hash check          ok
+openapi.json                              equal to a new generation from scripts/openapi.py
+Analysis results against MANIFEST.json    6 files ok (check_manifest.py)
+Leakage check (analysis)                  4 passed, 0 failed
+Dashboard browser tests (e2e)             60 passed, 8 skipped by design (4 screen sizes)
+Live-mode browser tests (e2e-live)        19 passed, 2 skipped (the same two were skipped before the change)
+
+Failures on the way, all resolved before this run
+- API tests, first full run: 1 failed. integrity.test.ts lists every migration and did not know 021 yet; the list was extended.
+- Dashboard and live-mode tests, first start: every test failed at once because the browser program was not found
+  (a setting of this container); started again with the installed browser.
+- Portal tests: see 03-portal-browser-tests.txt.

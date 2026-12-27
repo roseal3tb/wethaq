@@ -5,6 +5,7 @@
  *   GET  /auth/me, POST /auth/logout
  *   GET  /{portal}/health
  *   GET  /{portal}/operations?mine=true&state=open|<state,...>   only the caller's own operations (API-AC-31)
+ *        &idempotencyKey=<key>                                 the one operation that this key created, or none (WA-47)
  *   GET  /{portal}/operations/{operationId}                       404 for another user's operation
  *   GET  /{portal}/events                                         SSE, resumes with Last-Event-ID (API-AC-32)
  *   GET  /ops/reconciliation/operations?state=...                 Management, Auditor, Admin
@@ -187,9 +188,11 @@ export function gp2Router(o: Gp2Options) {
     router.get(`${base}/operations`, wrap(async (req, res) => {
       if (req.query.mine !== undefined && req.query.mine !== 'true') throw new ApiError(400, 'INVALID_FILTER', 'Only mine=true is supported; open operations of others are under /ops/reconciliation');
       const states = parseStates(req.query.state);
+      const key = req.query.idempotencyKey;
+      if (key !== undefined && (typeof key !== 'string' || !IDEMPOTENCY_KEY.test(key))) throw new ApiError(400, 'INVALID_FILTER', 'idempotencyKey must be 8-128 characters: letters, digits, . _ : -');
       const rows = (await db.query<OperationRow>(`SELECT operation_id, user_id, portal, kind, ref_type, ref_id, fabric_identity, ledger_args, ledger_payload_hash, request_payload_hash,
-          state, rule, result, projection_status, created_at, resolved_at FROM operations WHERE user_id = $1 AND portal = $2 AND ($3::text[] IS NULL OR state = ANY($3)) ORDER BY created_at DESC LIMIT 100`,
-      [req.gp2!.id, portal, states])).rows;
+          state, rule, result, projection_status, created_at, resolved_at FROM operations WHERE user_id = $1 AND portal = $2 AND ($3::text[] IS NULL OR state = ANY($3)) AND ($4::text IS NULL OR idempotency_key = $4) ORDER BY created_at DESC LIMIT 100`,
+      [req.gp2!.id, portal, states, key ?? null])).rows;
       res.json({ items: rows.map(r => ({ ...view(r), createdAt: new Date(r.created_at).toISOString() })) });
     }));
 

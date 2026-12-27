@@ -350,3 +350,52 @@ established. The script's line "runs with a failed operation: got '10'" counts m
 results in §12 and in the rehearsal (all under 2 s) did not carry over to the team host. Evidence: files `11-*` and `02b-*-1226-0431`.
 
 Evidence files are in `evidence/original-network-recovery-20261224/`. Keys, certificates, dumps and ledger archives stay on the team host.
+
+---
+
+## Audit addendum (2026-12-26 to 27) — adversarial audit of `c7a160e` and its fixes
+
+An adversarial audit of `main` at `c7a160e` recorded 66 findings (WA-01 to WA-66): none critical, 14 high, 32 medium, 18 low and 2 observations.
+rose decided on 27 Dec 2026 to correct the texts and make five small code fixes, with **no chaincode upgrade**. Requirement, acceptance and
+performance targets are unchanged.
+
+**Fixed in code (branch `claude/audit-fixes-2026-12-27`)**
+
+| Finding | Before | Now | Evidence |
+|---|---|---|---|
+| WA-19 | One valid ledger transaction by an account that PostgreSQL does not have (for example after restoring an older backup) stopped the projection for good, while readiness said "ok". | The projector adds an inactive "Unknown account" placeholder and continues (migration 021). Readiness also reports whether the database follows the ledger and answers 503 when it does not. An unknown part or location still stops it, and readiness says so. | `projector-unknown-account.test.ts`; `evidence/audit-fixes-20261227/01` (Fabric) |
+| WA-20 | Verify and the replay comparison did not see edits of persons, dates or priority in PostgreSQL, nor invented rows. | Both compare every column that comes from the ledger. The replay comparison also finds invented and deleted rows. | `projection-tampering.test.ts`; `evidence/audit-fixes-20261227/01` (Fabric, four columns) |
+| WA-33 | A new part's history was filled with zeros back to the oldest part's first demand, which lowered its forecast. | Model 1.3: each part starts at its own first demand and SBA starts from the part's own mean interval. | `test_model.py`; `evidence/audit-fixes-20261227/02` |
+| WA-41 | The stored walk-forward result had an old model label. | Produced again with 1.3; CI fails when the result and `model.py` do not belong together. | `check_manifest.py` |
+| WA-47 | After a lost reply the form said "Nothing new was sent" although the request was on the ledger. | The form asks for the operation by its idempotency key, then shows its result, says that nothing was recorded, or says that the outcome is not known. | `gp2-operation.test.ts`, `gp2-routes.test.ts`, `e2e-gp2/lost-reply.spec.ts` |
+| WA-48 | A wrong password showed "Your session has ended". | It says that the email or password is wrong. | `e2e-gp2/lost-reply.spec.ts` |
+
+**Corrected in the texts.** The report, defense pack, one-pager, supervisor memo, RTM and five figures. The main ones: an invented `actorId`
+is accepted by the chaincode, because the gateway holds the role identities (WA-06); Table 7.6 had wrong smoothing constants (WA-29); the
+99.9% fill rate comes from the ordering rule, and a fixed threshold without any forecast reaches 99.87% (WA-30); the simulation loses unmet
+demand while the system keeps it waiting (WA-31); what one administrator of all organizations could do (WA-25).
+
+**Known and not changed in code [OPEN]**
+
+| Finding | Limit | Why it stays |
+|---|---|---|
+| WA-01 | The person who approved a request can dispatch it after an administrator changes their role. FR-SC-02 and NFR-01 are "Contradicted in part". | Needs a chaincode upgrade. A one-line rule was tried in a throwaway copy only. |
+| WA-10 | A dispatcher who later becomes a manager can settle a shortage on their own shipment. | Same. |
+| WA-02, WA-03 | Role changes, or one administrator who creates two accounts, can bring separated duties to one person. The permission log records it; nothing prevents it. | Needs a design decision (a second confirmation for privileged accounts). |
+| WA-08 | Procurement and Warehouse see more than the visibility matrix allows. | Filter the routes, or change the matrix with a recorded decision. |
+| WA-34 | Warm-up and cold start were not evaluated: every RAF series is already established at the first origin. | Needs its own evaluation. |
+| WA-35 | Demand is the approved quantity, so past refusals lower the forecast; a manual run counts the unfinished month. | Documented limit. |
+| WA-62 | A serial mismatch creates a discrepancy but no alert (FR-DL-07 is partially met). | Documented limit. |
+| WA-16 | A supplier may propose another delivery date when accepting an order. | **[OPEN]** question to the supervisor: is the date one of the "terms"? |
+| WA-61 | No evidence from people yet. | E-04, E-06, D-01 and final acceptance. |
+
+The findings not named here are texts, documented limits or future work.
+
+**Requirement counts now (RTM_FINAL).** 64 rows: 52 Implemented and verified, 3 Implemented with incomplete verification (FR-AI-09, FR-SC-03,
+FR-BC-02), 3 Contradicted in part (FR-SC-02, FR-SC-04, NFR-01), 2 Partially met (FR-DL-07, NFR-03), 3 Deferred, 1 Blocked (NFR-04). They replace
+the counts in §15.2. NFR-03 stays partially met with its 2,000 ms target.
+
+**Not covered.** The recovered team network was not touched: it runs `b7d1fb6`, and an update would add migration 021 only, with a backup first
+and rose's approval. The code should not change between the first and the last E-04 session.
+
+Evidence: `evidence/audit-fixes-20261227/`.

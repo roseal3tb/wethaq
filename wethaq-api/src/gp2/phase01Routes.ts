@@ -30,6 +30,8 @@ import { runOperation, view, type Deps, type Portal } from './operations.js';
 import { seqId } from './ids.js';
 import { decodeCursor, HISTORY_MAX_LIMIT, HistoryCursorError, requestHistory } from './ledgerHistory.js';
 import { EndorseError, LedgerUnavailable } from './ledger.js';
+import { compareRequest, type FieldCheck } from './projection.js';
+import { readCheckpoint } from './projector.js';
 
 export type Role = 'Requester' | 'Receiver' | 'Management' | 'Warehouse' | 'Procurement' | 'Admin' | 'Auditor' | 'Supplier' | 'Delivery';
 export interface User { id: string; name: string; portal: Portal; roles: Role[]; scope: { unit?: string } }
@@ -520,12 +522,14 @@ export function phase01Routes(router: Router, c: Phase01Context) {
   // Read with an identity of the caller's own portal (each portal process holds only its organization's identities, DBC-05).
   const verify = async (r: RequestRow, reader: string) => {
     if (!c.ledger) fail(503, 'LEDGER_UNAVAILABLE', 'The supply ledger is not available in this process');
-    let onChain: Record<string, unknown>;
-    try { onChain = (JSON.parse(await c.ledger!.evaluate(identity(reader), 'GetObject', ['req', JSON.stringify([r.request_id])])) as { value: Record<string, unknown> }).value; } catch {
-      return fail(502, 'LEDGER_READ_FAILED', 'The ledger could not be read');
-    }
+    const read = async (): Promise<Record<string, unknown> | null> => {
+      try { return (JSON.parse(await c.ledger!.evaluate(identity(reader), 'GetObject', ['req', JSON.stringify([r.request_id])])) as { value: Record<string, unknown> }).value; } catch (e) {
+        if (e instanceof EndorseError && e.code === 'NOT_FOUND_OR_OUT_OF_SCOPE') return null;   // a row the ledger does not explain (WA-20)
+        return fail(502, 'LEDGER_READ_FAILED', 'The ledger could not be read');
+      }
+    };
     // F-02: say which ledger answered (the object that made the read), so a local development read is never shown as Fabric.
-    return { ...(await verifyRequest(db, r, onChain)), ledgerKind: c.ledger!.kind };
+    return { ...(await verifyRequest(db, r, read, () => c.ledger!.lastBlock())), ledgerKind: c.ledger!.kind };
   };
   router.get('/unit/requests/:id/verify', roles('Requester', 'Receiver'), wrap(async (req, res) => { const r = await ownRequest(req); res.json(await verify(r, `wq-requester-${r.location_id}`)); }));
   router.get('/ops/requests/:id/verify', roles('Management', 'Auditor'), wrap(async (req, res) => res.json(await verify(await anyRequest(req), 'wq-auditor'))));
@@ -553,33 +557,51 @@ export function phase01Routes(router: Router, c: Phase01Context) {
   }));
 }
 
+/** The names Verify answers with: the ledger's own names for the seven quantity states, camel case for the rest. */
+const checkName = (column: string) => (/^(unallocated|reserved|in_transit|disputed|received|settled|cancelled)_qty$/.test(column) ? column.slice(0, -4) : column).replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+
 /**
- * Verify (CC-R3 through GetObject; Database Design §9.2): compares the request on the ledger with the projection and
- * the reason text with its on-chain hash. A text that is missing or does not match is recorded once in
- * integrity_findings (Missing Content / Integrity Mismatch); the content is never changed.
+ * Verify (CC-R3 through GetObject; Database Design §9.2): compares every projected column of the request with the value
+ * just read from the ledger (WA-20), and the reason text, both the kept one and the one on the screens, with its on-chain
+ * hash. What does not match is recorded once per field in integrity_findings; the content is never changed.
+ * The projection may be a moment behind the ledger. A difference counts, and is recorded, only when no block was
+ * committed or applied between the reads; otherwise the comparison is repeated, and at last answered as "catchingUp".
  */
-export async function verifyRequest(db: Db, r: RequestRow, onChain: Record<string, unknown>) {
-  const q = (onChain.qty ?? {}) as Record<string, number>;
-  const checks = [
-    { field: 'status', ledger: onChain.status, projection: r.status },
-    { field: 'approvedQty', ledger: onChain.approvedQty ?? null, projection: r.approved_qty },
-    { field: 'reserved', ledger: q.reserved ?? 0, projection: r.reserved_qty },
-    { field: 'unallocated', ledger: q.unallocated ?? 0, projection: r.unallocated_qty },
-    { field: 'cancelled', ledger: q.cancelled ?? 0, projection: r.cancelled_qty },
-    { field: 'pendingAction', ledger: onChain.pendingAction ?? null, projection: r.pending_action }
-  ].map(c => ({ ...c, ok: c.ledger === c.projection }));
+export async function verifyRequest(db: Db, r: RequestRow, readLedger: () => Promise<Record<string, unknown> | null>, lastBlock: () => Promise<number>, { retries = 4, waitMs = 400 } = {}) {
+  let onChain: Record<string, unknown> | null = null; let checks: FieldCheck[] = []; let settled = false;
+  for (let i = 0; ; i++) {
+    const before = await readCheckpoint(db);
+    onChain = await readLedger();
+    const last = await lastBlock().catch(() => null);
+    checks = onChain ? ((await compareRequest(db, r.request_id, onChain)) ?? []).map(c => ({ ...c, field: checkName(c.field) })) : [];
+    const after = await readCheckpoint(db);
+    settled = !!before?.complete && !!after?.complete && before.block === after.block && last === before.block;
+    if ((onChain && checks.every(c => c.ok)) || settled || i >= retries) break;
+    await new Promise(resolve => setTimeout(resolve, waitMs));
+  }
+  const ledger = { block: Number(r.ledger_block), txIndex: r.ledger_tx_index };
+  const find = (field: string, kind: string, onchainHash: string | null, offchainHash: string | null) => db.query(`INSERT INTO integrity_findings (ref_type, ref_id, field, kind, onchain_hash, offchain_hash, detected_by)
+      SELECT 'req', $1, $2, $3, $4, $5, 'verify' WHERE NOT EXISTS (SELECT 1 FROM integrity_findings WHERE ref_type = 'req' AND ref_id = $1 AND field = $2 AND kind = $3 AND status = 'Open')`,
+  [r.request_id, field, kind, onchainHash, offchainHash]);
+
+  if (!onChain) {
+    // Synthetic history of the demonstration (demo-env/fixtures/historical-demand.sql) is labelled, not reported as a finding.
+    const demo = r.request_id.startsWith('RQ-HX-') && ledger.block === 0;
+    if (settled && !demo) await find('request', 'Not On Ledger', null, null);
+    return { requestId: r.request_id, verified: false, onLedger: false, demoHistory: demo, catchingUp: !settled && !demo, ledger, checks: [], reason: { status: 'Not On Ledger' as const } };
+  }
+  if (settled) for (const c of checks) if (!c.ok) await find(c.field, 'Integrity Mismatch', sha256(JSON.stringify(c.ledger)), sha256(JSON.stringify(c.projection)));
+
   const texts = (await db.query<{ field: string; text: string; text_hash: string }>(`SELECT field, text, text_hash FROM gp2_content WHERE ref_type = 'req' AND ref_id = $1 AND field = 'reason'`, [r.request_id])).rows;
   const hash = String(onChain.reasonHash);
-  const current = texts.find(t => t.text_hash === hash);
+  const current = texts.find(x => x.text_hash === hash);
+  const shownWrong = r.reason !== null && sha256(r.reason) !== hash;       // supply_requests.reason is the copy the screens show
   let reason: { status: 'Verified' | 'Missing Content' | 'Integrity Mismatch'; onChainHash: string; textHash?: string };
-  if (current && sha256(current.text) === hash) reason = { status: 'Verified', onChainHash: hash, textHash: hash };
+  if (shownWrong) reason = { status: 'Integrity Mismatch', onChainHash: hash, textHash: sha256(r.reason!) };
+  else if (current && sha256(current.text) === hash) reason = { status: 'Verified', onChainHash: hash, textHash: hash };
   else if (!texts.length) reason = { status: 'Missing Content', onChainHash: hash };
   else reason = { status: 'Integrity Mismatch', onChainHash: hash, textHash: sha256((current ?? texts[0]).text) };
-  if (reason.status !== 'Verified') {
-    await db.query(`INSERT INTO integrity_findings (ref_type, ref_id, field, kind, onchain_hash, offchain_hash, detected_by)
-      SELECT 'req', $1, 'reason', $2, $3, $4, 'verify' WHERE NOT EXISTS (SELECT 1 FROM integrity_findings WHERE ref_type = 'req' AND ref_id = $1 AND field = 'reason' AND kind = $2 AND status = 'Open')`,
-    [r.request_id, reason.status, hash, reason.textHash ?? null]);
-  }
-  const ok = checks.every(c => c.ok) && reason.status === 'Verified';
-  return { requestId: r.request_id, verified: ok, ledger: { block: Number(r.ledger_block), txIndex: r.ledger_tx_index }, checks, reason };
+  if (reason.status !== 'Verified') await find('reason', reason.status, hash, reason.textHash ?? null);
+  const same = checks.length > 0 && checks.every(c => c.ok);
+  return { requestId: r.request_id, verified: same && reason.status === 'Verified', onLedger: true, demoHistory: false, catchingUp: !same && !settled, ledger, checks, reason };
 }

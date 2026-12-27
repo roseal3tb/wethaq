@@ -59,7 +59,7 @@ Use a table "measure / method / target / result / verdict" like the benchmarks, 
 | Recovery: identifiers after restoring an older PostgreSQL backup | defect found and fixed: 2 of 16 creations succeeded before, 16 of 16 after | evidence/phase2-d3-20261224, 12 |
 | Reads p95 | ≤ 41 ms ≤ 500 ms: met | GF E-08 table |
 | Fabric vs centralized (E-08) | centralized faster (writes p95 61–71 ms); consistent history rewrite by the DB admin detected only with Fabric | GF §4 |
-| Forecast walk-forward (RAF, 5,000 series, origins 60/66/72/78, h = 6) | service RMSSE 0.620 vs naive 0.626; MAE 2.754 vs 2.250; zero forecast RMSSE 0.504 | analysis/results, AI evidence |
+| Forecast walk-forward (RAF, 5,000 series, origins 60/66/72/78, h = 6) | model 1.2: service RMSSE 0.620 vs naive 0.626; MAE 2.754 vs 2.250; zero forecast RMSSE 0.504. Model 1.3 (27 Dec 2026): service RMSSE 0.601, MAE 2.527, MASE 1.118 | analysis/results, AI evidence |
 | Reproducibility | same inputs → same SHA-256; leakage check 4/4 | cl-04, cl-05 |
 | Ledger history on Fabric (F-02) | 82/82 checks on a disposable Fabric 2.5.12 D3 network | PR #52 evidence |
 | Forecast crash recovery | reproduced on main, fixed; 7 PostgreSQL tests in CI | PR #53 |

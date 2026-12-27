@@ -13,11 +13,12 @@ by whoever controls the database.
 **What Wethaq does.** One traceable loop from a unit's request to its verified receipt: eligibility and monthly
 quota, management approval with reasons, atomic stock reservation, automatic purchase needs for shortages,
 procurement and supplier fulfilment, delivery, and receipt confirmed only by the receiving unit. Every state change
-is a Hyperledger Fabric transaction that two organisations must endorse. A forecast warns before stock runs out; a
-person always decides.
+in the portals is a Hyperledger Fabric transaction endorsed by the peers of two organisations, which in the prototype run on
+one host. A forecast warns before stock runs out; a person always decides.
 
 **بالعربي:** وثاق يربط الجهة الطالبة بالمستودع والإدارة والمشتريات والمورد والناقل في حلقة واحدة. كل خطوة مسجلة
-على Fabric بتوقيع منظمتين، فلا أحد يقدر يغيّر التاريخ وحده. والذكاء الاصطناعي ينبّه فقط، ما يعتمد ولا يشتري.
+على Fabric بتوقيع طرفين. أي تعديل في قاعدة البيانات على الكميات أو الحالات أو الأشخاص أو التواريخ أو المبررات ينكشف.
+ولأن الشبكة في النموذج على جهاز واحد نديره نحن، فاستقلال الجهتين تصميم لم يُطبّق بعد. والذكاء الاصطناعي ينبّه فقط، ما يعتمد ولا يشتري.
 
 ## 2. Demonstration script (fresh install, synthetic data)
 
@@ -62,7 +63,8 @@ are the seeded demo accounts (password from your local `.env`, never on a slide)
 - Try to approve your own request → refused in the API and in the chaincode (SOD_VIOLATION).
 - Call an ops route with the unit token → 403. Another unit's request → 404 (no information leak).
 - Show a committed business rejection (e.g. over quota) in the ledger history with its rule.
-- Explain the E-08 result: an administrator who edits the projection is detected in both designs; an administrator
+- Explain the E-08 result: an administrator who edits a ledger-derived field or a reason text in the
+  projection is detected in both designs; an administrator
   who rewrites history consistently is detected only with Fabric, because blocks live on the peers and need two
   organisations' endorsement.
 
@@ -89,11 +91,12 @@ PostgreSQL projection, Fabric D3, forecast service) · 5. Blockchain design and 
 EN: Under our threat model the risk is an insider with database control rewriting history. With an audit table, the
 same administrator can rewrite the table, the history and the projection consistently; our E-08 test showed that the
 centralized baseline does not detect this. On Fabric the history is on the peers of two organisations and a write
-needs both endorsements, so one administrator cannot do it alone. The cost is latency (sequential p95 ≈ 0.6 s vs
+needs both endorsements. If the two organisations are really independent, one administrator cannot rewrite history alone. In
+our prototype we operate both, so we show the mechanism, not the independence. The cost is latency (sequential p95 ≈ 0.6 s vs
 ≈ 0.07 s). We do not claim blockchain is the only option: an independently anchored append-only log is an
 alternative we did not evaluate (D-01, open).
 بالعربي: الخطر اللي نحميه منه: شخص عنده صلاحية القاعدة يعدّل التاريخ. بقاعدة مركزية يقدر يعدّل كل شيء بشكل
-متسق وما ينكشف. على Fabric يحتاج موافقة منظمتين. التكلفة: أبطأ. وما نقول إنه الحل الوحيد.
+متسق وما ينكشف. على Fabric يحتاج موافقة منظمتين، وهذا يفيد فقط إذا كانتا مستقلتين فعلًا؛ في نموذجنا نشغّل الاثنتين، فنعرض الآلية لا الاستقلال. التكلفة: أبطأ. وما نقول إنه الحل الوحيد.
 
 **Q2. Is the system decentralized?**
 EN: Partly, and we say exactly how. Endorsement requires Org1 and Org2 peers (D3 policy); Org3/Org4 are client
@@ -120,8 +123,8 @@ record, not on the team's configuration: each block can validate only one of the
 100 writes, one valid write per block), so the tenth waits ten block intervals, ≈ 5.5 s. We kept the single stock key
 because it is what makes reservation atomic. In a controlled experiment that changed only the orderer's batch timeout,
 100 ms brought the concurrent p95 to 1.7–1.9 s in four runs, with no double allocation. That is a measured result on a
-disposable single-host network. On 26 Dec we repeated it three times on a clone of the recovered team network: 1.8–2.5 s, 29 of 36 write groups
-within 2 s, and 8 operations that failed before ordering. Still no double allocation, but not stable, so we kept 500 ms and report NFR-03 as partially met. A re-run on 24 Dec 2026 with 100 committed operations per workload gave the same
+disposable single-host network. On 26 Dec we repeated it three times on a clone of the recovered team network: 1.8–2.5 s on the contended key; all 21
+sequential or independent groups and 8 of 15 contended groups within 2 s, and 8 operations that failed before ordering. Still no double allocation, but not stable, so we kept 500 ms and report NFR-03 as partially met. A re-run on 24 Dec 2026 with 100 committed operations per workload gave the same
 picture: sequential p95 578–597 ms, ten concurrent on one stock record 5.2–5.3 s, no operation lost. So did a clone of the
 recovered team network on 25 Dec: 593–641 ms and 5.4–5.6 s.
 بالعربي: المتتابع ناجح. المتزامن على نفس الصنف ما نجح بإعداد الفريق لأن كل بلوك يقبل عملية وحدة. جربنا تقصير مهلة
@@ -130,11 +133,12 @@ recovered team network on 25 Dec: 593–641 ms and 5.4–5.6 s.
 **Q6. Why this forecasting method? Is it the best?**
 EN: Demand for spare parts is intermittent. We compared naive, SES, Croston, SBA, TSB, a 12-month moving average and a
 gradient-boosting model with walk-forward evaluation on the RAF dataset (5,000 series). The deployed method selects
-SES or SBA by demand pattern; it is slightly better than naive on RMSSE (0.620 vs 0.626) and worse on MASE and MAE. An
+SES or SBA by demand pattern; it is slightly better than naive on RMSSE (0.601 vs 0.626) and worse on MASE and MAE. An
 all-zero forecast scores best on error metrics because most months are zero — which is why error metrics alone do not
 choose an inventory policy. RAF is proxy data, not Wethaq demand. We claim a transparent, reproducible baseline, not
-the best model.
-بالعربي: ما ندّعي أفضل نموذج. اخترنا طريقة واضحة وقابلة لإعادة الإنتاج، والتقييم على بيانات RAF البديلة.
+the best model. In the inventory simulation a fixed reorder point with safety stock does as well as the forecast-based ones. We
+use the forecast as an early warning, and we do not claim that it improves service.
+بالعربي: ما ندّعي أفضل نموذج. اخترنا طريقة واضحة وقابلة لإعادة الإنتاج، والتقييم على بيانات RAF البديلة. وفي محاكاة المخزون، حد ثابت مع مخزون أمان أعطى نفس نتيجة الحدود المبنية على التنبؤ، فالتنبؤ عندنا إنذار مبكر ولا ندّعي أنه يحسّن الخدمة.
 
 **Q7. What is the "90% range"?**
 EN: It is a heuristic range (1.645 × residual or group spread), now labelled "Estimated range". We did not measure its
@@ -146,8 +150,8 @@ forecast is shown (never a zero) and Warehouse or Procurement records a document
 next run uses it, labelled as manual. Its accuracy is not evaluated.
 
 **Q9. Can the AI buy something?**
-EN: No. The forecast service's database role cannot touch purchase, request or alert tables, and no forecast route
-approves or orders; both are tested.
+EN: No. No forecast route approves or orders anything, and the service works under a restricted database role that it takes
+after connecting; both are tested. Separate logins are future work.
 
 **Q10. Who checks the person behind an action?**
 EN: Login and roles in the API; the chaincode checks the Fabric identity's organisation, role attribute and scope and
@@ -155,8 +159,8 @@ compares the gateway-supplied `actorId` for conflicting duties. Individual emplo
 not claim per-employee non-repudiation.
 
 **Q11. What did you test, and what is not tested?**
-EN: Automated: chaincode 179 tests including property tests, API suites per phase, frontend unit tests, browser E2E on
-three viewports, accessibility scans, database migration/restore, and Fabric runs on disposable networks (A–Z 111/111,
+EN: Automated: chaincode 179 tests including property tests, API suites per phase, frontend unit tests, browser tests of the
+GP1 dashboard at four screen sizes, the portal suite on a prepared environment, accessibility scans, database migration/restore, and Fabric runs on disposable networks (A–Z 111/111,
 integration 9/9, F-02 22/22, F-03 9/9, history 82/82). On 25 Dec the team's original network was recovered from its backup and upgraded; on it A–Z
 passed 16/16, F-02 6/6 and F-03 8/8, with every original block and database row preserved. Not yet: usability with real volunteers, manual
 screen-reader checks and domain-expert validation.
@@ -169,6 +173,9 @@ explanation.
 **Hard follow-ups**
 - "Your peers run on one machine — so one person controls everything?" Yes, in this prototype; the design separates
   organisations, the deployment does not. Production would need separate hosts and key custody per organisation.
+- "Can someone who approved a request also dispatch it?" Not with one account: the two roles cannot be held together. If an
+  administrator moves that person to the warehouse role in between, the contract does not stop it. We found this in our own
+  audit; the check needs a chaincode upgrade, so it is listed as a limit (report §8.2).
 - "Couldn't the API forge an `actorId`?" Yes, the gateway is trusted for employee attribution (CR-22). The chaincode
   still enforces organisation, role and scope of the identity that signs.
 - "Is RAF realistic for military parts?" It is a public spare-parts proxy with intermittent demand; it tests the
@@ -189,7 +196,7 @@ state is that of 23 Dec, 05:26 Riyadh time (blocks 0–67); a transaction writte
 | 2 | Problem | Phone/paper requests; no status for units; no eligibility view; editable records (supervisor S1–S3, S8) |
 | 3 | Objectives and scope | Five objectives (report §1.3); out of scope: payment, IoT, real data, production |
 | 4 | Related work | Comparison table (report §3.2): Farm-to-Fork, TrustDose, WETHAQ |
-| 5 | Requirements | 59 FR / 5 NFR; 56 FR implemented, 3 Could deferred; RTM levels |
+| 5 | Requirements | 59 FR / 5 NFR; 56 FR implemented (one partly), 3 Could deferred; status after the audit from the RTM |
 | 6 | Process | Figure 04 (reactive and proactive loops) |
 | 7 | Architecture | Figures 02 and 03 (trust boundary at the gateway) |
 | 8 | Blockchain design | D3 policy, rules on chain, committed rejections, history |

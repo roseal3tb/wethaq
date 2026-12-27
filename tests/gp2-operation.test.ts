@@ -1,7 +1,7 @@
 // P0-19: GP2 operation texts, Idempotency-Key policy (FDP-09) and colour contrast of the GP2 tokens (UI-AC-14).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { TONES, contrast, errorText, nextKey, statusView, type OperationView } from '../src/gp2/operation';
+import { TONES, afterLostReply, contrast, errorText, nextKey, outcomeUnknown, signInErrorText, statusView, type OperationView } from '../src/gp2/operation';
 
 const op = (state: OperationView['state'], extra: Partial<OperationView> = {}): OperationView => ({ operationId: '01M9VFWXCW8J2MD8Z9J6B6KAG0', state, ...extra });
 
@@ -43,6 +43,43 @@ describe('error texts (UI/UX §4.5, UI-AC-05/06)', () => {
     expect(e.title).toBe('Choose your own password first.');
     expect(e.detail).toContain('Wethaq sign-in page');
     expect(e.refresh).toBe(false);
+  });
+});
+
+describe('sign-in form texts (WA-48)', () => {
+  it('says what the server said for a wrong or an expired password, not that a session ended', () => {
+    expect(signInErrorText(401, { code: 'UNAUTHENTICATED', message: 'Incorrect email or password' }).title).toBe('Incorrect email or password');
+    expect(signInErrorText(401, { code: 'UNAUTHENTICATED', message: 'Your temporary password has expired. Ask an administrator to issue a new one.' }).title).toMatch(/^Your temporary password has expired/);
+    expect(signInErrorText(401, undefined).title).toBe('Incorrect email or password');
+    expect(errorText(401, { code: 'TOKEN_REVOKED' }).title).toBe('Your session has ended. Sign in again.');       // on every other page
+  });
+  it('names too many attempts, and keeps the other answers', () => {
+    expect(signInErrorText(429, { code: 'RATE_LIMITED', message: 'Too many sign-in attempts. Wait a minute and try again.' }).title).toMatch(/^Too many sign-in attempts/);
+    expect(errorText(429, undefined).title).toBe('Too many attempts. Wait a minute and try again.');
+    expect(signInErrorText(403, { code: 'PASSWORD_CHANGE_REQUIRED' }).title).toBe('Choose your own password first.');
+    expect(signInErrorText(403, { code: 'WRONG_PORTAL' }).title).toBe('This page belongs to another portal.');
+    expect(signInErrorText(0, undefined).title).toMatch(/could not be reached/);
+  });
+});
+
+describe('a write whose reply was lost (WA-47)', () => {
+  it('shows the recorded operation when the server has it', async () => {
+    expect(await afterLostReply(async () => op('committed'))).toEqual({ operation: op('committed') });
+  });
+  it('says nothing was recorded only when the server answered that it has no record', async () => {
+    expect(await afterLostReply(async () => null)).toMatchObject({ error: { status: 0, body: { code: 'NOT_RECEIVED', message: expect.stringMatching(/Nothing was recorded/) } } });
+    const lost = await afterLostReply(async () => { throw new Error('offline'); }) as { error: { body: { code: string; message: string } } };
+    expect(lost.error.body.code).toBe('OUTCOME_UNKNOWN');
+    expect(lost.error.body.message).toMatch(/could not confirm the result/);
+    expect(lost.error.body.message).not.toMatch(/nothing/i);
+  });
+  it('looks up the outcome after a server or proxy failure too, but not after a clear answer', () => {
+    expect([[0], [500], [502], [504]].map(([s]) => outcomeUnknown(s, undefined))).toEqual([true, true, true, true]);
+    expect(outcomeUnknown(500, { code: 'INTERNAL' })).toBe(true);
+    expect(outcomeUnknown(503, { code: 'LEDGER_UNAVAILABLE' })).toBe(false);
+    expect(outcomeUnknown(500, { code: 'INTERNAL', operationId: 'x', state: 'failed' })).toBe(false);
+    expect(outcomeUnknown(422, { code: 'QuotaExceeded' })).toBe(false);
+    expect(errorText(500, { code: 'INTERNAL' }).title + errorText(500, { code: 'INTERNAL' }).detail).not.toMatch(/nothing/i);
   });
 });
 

@@ -59,7 +59,7 @@ pip install -r forecast-service/requirements.txt -r analysis/requirements.txt
 ```bash
 cd wethaq-api
 npm run db:up                            # PostgreSQL في Docker (ينتظر حتى تجهز القاعدة)
-npm run migrate                          # الترحيلات 001..018
+npm run migrate                          # الترحيلات 001..021
 npm run seed                             # بيانات GP1 التجريبية وإعادة تشغيل تاريخها على السجل
 docker exec -i wethaq-api-db psql -v ON_ERROR_STOP=1 -U wethaq -d wethaq < ../evaluation/demo/gp2-demo-reference.sql   # الموردون والناقلون وحسابات GP2
 docker exec -i wethaq-api-db psql -v ON_ERROR_STOP=1 -U wethaq -d wethaq < ../evaluation/gf/gf-demo.sql                 # unita (Requester + Receiver) و auditor1
@@ -127,7 +127,7 @@ npm run dev:live                         # الواجهة: GP2 على /portal، 
 | الحالة | ما تفعلينه |
 | --- | --- |
 | **تثبيت جديد** (الطريق الموصى به للفريق) | `./fabric/up.sh` (سجل فارغ)، ثم migrate وseed وبيانات العرض وضبط المستودع (القسم 4). القاعدة والسجل يبدآن معًا. |
-| **استعادة بيئة موجودة** | `./fabric/restore.sh <archive>` لأرشيف `fabric/backup.sh`، و`pg_restore` لنسخة PostgreSQL أُخذت في نفس اللحظة (والشبكة والـ API موقوفان). ثم تحققي بـ `npx tsx src/cli/blockcheck.ts` و`npx tsx src/cli/rebuild.ts`: المطلوب 0 مخالفات و0 اختلافات. إذا كانت القاعدة متقدمة على السجل (عمليات بعد النسخة)، أعيدي النسختين معًا ولا تكمّلي عليها. |
+| **استعادة بيئة موجودة** | `./fabric/restore.sh <archive>` لأرشيف `fabric/backup.sh`، و`pg_restore` لنسخة PostgreSQL أُخذت في نفس اللحظة (والشبكة والـ API موقوفان). ثم تحققي بـ `npx tsx src/cli/blockcheck.ts` و`npx tsx src/cli/rebuild.ts`: المطلوب 0 مخالفات و0 اختلافات. إذا كانت القاعدة متقدمة على السجل (عمليات بعد النسخة)، أعيدي النسختين معًا ولا تكمّلي عليها. وإذا كانت القاعدة أقدم من السجل، فالحسابات التي أُنشئت بعد النسخة تظهر باسم "Unknown account" وغير نشطة، ولا يرجع اسمها من السجل. |
 | **قاعدة PostgreSQL فقط** | لا تُستخدم مع سجل آخر. تصلح فقط مع `LEDGER_MODE=local`، وهذا للمقارنة (Baseline C) وليس للاختبارات الرسمية. |
 
 أرشيف Fabric يحتوي مفاتيح خاصة، فلا يُرسل ولا يُرفع للمستودع. لذلك لا تُنقل بيئة Claude التجريبية (لقطة p00b-e04-frozen) إلى أجهزة الفريق، والتثبيت الجديد هو الطريق.

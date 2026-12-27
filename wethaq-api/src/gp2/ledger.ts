@@ -39,6 +39,8 @@ export interface SupplyLedger {
   lookup(txId: string): Promise<TxLookup>;
   /** Delivers every block from fromBlock on, in order, then follows new ones. Returns a stop function. */
   blocks(fromBlock: number, onBlock: BlockHandler, onError?: (err: Error) => void): () => void;
+  /** The number of the last block on the ledger, or -1 when it has none. */
+  lastBlock(): Promise<number>;
   close(): Promise<void>;
 }
 

@@ -236,7 +236,7 @@ function IntegrityFindings({ events }: { events: ReturnType<typeof usePortal>['e
   const list = useLoad(() => adminApi.findings(all), events, [all]);
   const short = (h: string | null) => h ? <code title={h}>{h.slice(0, 12)}…</code> : '—';
   return <section className="gp2-panel" aria-labelledby="if-title"><h2 id="if-title">Integrity findings</h2>
-    <p className="gp2-muted">A finding means the hash on the ledger does not match the stored content, or the content is missing. The content is kept as found.</p>
+    <p className="gp2-muted">A finding means a stored value or text does not match the ledger, a text is missing, or a row is not on the ledger at all. The content is kept as found.</p>
     <fieldset className="gp2-radios"><legend>Show</legend>
       <label className="gp2-check"><input type="radio" name="if-status" checked={!all} onChange={() => setAll(false)} /> Open</label>
       <label className="gp2-check"><input type="radio" name="if-status" checked={all} onChange={() => setAll(true)} /> All</label>

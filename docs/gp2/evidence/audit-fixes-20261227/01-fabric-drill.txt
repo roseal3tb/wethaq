@@ -1,0 +1,21 @@
+PASS  migration on a populated copy: Applied: 021_projection_integrity.sql
+PASS  readiness on Fabric knows the ledger height (qscc) and the projector follows it: {"ok":true,"detail":"The database follows the ledger","projectedBlock":78,"ledgerBlock":78,"lagBlocks":0,"noProgressSince":null,"lastError":null}
+PASS  rebuild and comparison of every column: Rebuilt blocks 0..78 (79 blocks): 99 keys, 0 differences, 0 typed-table differences
+PASS  backup taken and restored into another database: pg_dump, pg_restore
+PASS  the new account submits a request that Fabric commits: RQ-2026-000005 by USR-011
+PASS  Verify on the untouched request: {"verified":true,"onLedger":true,"fields":36}
+PASS  edited requested_by is found by Verify: ["requestedBy"]
+PASS  edited priority is found by Verify: ["priority"]
+PASS  edited requested_at is found by Verify: ["requestedAt"]
+INFO  edit quantity: no such column
+PASS  edited reason is found by Verify: []
+PASS  after putting the values back Verify is clean again
+PASS  the replay comparison finds the same edit and exits non-zero: Rebuilt blocks 0..79 (80 blocks): 103 keys, 0 differences, 1 typed-table differences | {"type":"req","key":"RQ-2026-000005","detail":"supply_requests differs in priority","fields":["priority"]}
+PASS  the restored database does not know the account: USR-011
+PASS  the projection passes the block and catches up: {"ok":true,"detail":"The database follows the ledger","projectedBlock":79,"ledgerBlock":79,"lagBlocks":0,"noProgressSince":null,"lastError":null}
+PASS  the account is a marked, inactive placeholder: Unknown account USR-011|f|ORG-UNKNOWN
+PASS  the request is readable in the portal: RQ-2026-000005
+PASS  nobody can sign in as the placeholder: 401
+PASS  new requests are committed and projected after the restore: RQ-2026-000006
+PASS  rebuild after the restore: Rebuilt blocks 0..80 (81 blocks): 107 keys, 0 differences, 0 typed-table differences
+19 passed, 0 failed

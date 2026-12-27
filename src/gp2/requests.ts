@@ -46,7 +46,12 @@ export interface StockRow {
   inTransit: number; ip: number; waitingRequests: number; allocationPending: boolean; openingBalance: { qty: number; synthetic: boolean } | null;
 }
 /** ledgerKind: which ledger answered this read (F-02); 'local' is the development ledger, never Fabric evidence. */
-export interface VerifyResult { requestId: string; verified: boolean; ledgerKind?: 'local' | 'fabric'; ledger: { block: number; txIndex: number }; checks: { field: string; ledger: unknown; projection: unknown; ok: boolean }[]; reason: { status: string } }
+export interface VerifyResult {
+  requestId: string; verified: boolean; ledgerKind?: 'local' | 'fabric'; ledger: { block: number; txIndex: number };
+  /** false: the ledger has no such request. demoHistory: synthetic history that was never on a ledger. catchingUp: blocks are being applied, try again. */
+  onLedger?: boolean; demoHistory?: boolean; catchingUp?: boolean;
+  checks: { field: string; ledger: unknown; projection: unknown; ok: boolean }[]; reason: { status: string };
+}
 
 const q = (o: Record<string, string | undefined>) => {
   const s = Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v!)}`).join('&');
@@ -172,6 +177,17 @@ export function dispatchProblems(input: { qty: number; dispatchable: number; ser
 /** The ledger that answered Verify, named from the server's ledgerKind only (F-02). */
 export const ledgerName = (kind: VerifyResult['ledgerKind']) =>
   kind === 'fabric' ? 'Read from: Hyperledger Fabric.' : kind === 'local' ? 'Read from: the local development ledger (not Hyperledger Fabric).' : 'Read from: the ledger (the server did not say which).';
+
+/** What Verify found, in one sentence. A difference while blocks are still being applied is not a finding yet. */
+export function verifyTitle(r: Pick<VerifyResult, 'verified' | 'onLedger' | 'demoHistory' | 'catchingUp'>): string {
+  if (r.verified) return 'Verified: every stored field and the reason match the ledger.';
+  if (r.demoHistory) return 'Synthetic demonstration history. It was written straight into the database and was never on a ledger.';
+  if (r.catchingUp) return 'The database is still applying new blocks, so the comparison is not final. Try again in a moment.';
+  if (r.onLedger === false) return 'The ledger has no such request. This is recorded for the auditor.';
+  return 'Differences found. They are recorded for the auditor.';
+}
+/** approvedQty -> Approved qty */
+export const checkLabel = (field: string) => { const s = field.replace(/([A-Z])/g, ' $1').toLowerCase(); return s[0].toUpperCase() + s.slice(1); };
 
 /** F-02: one committed version of an object's key (raw ledger key history). */
 export interface LedgerKeyVersion { object: string; objectType: string; objectId: string; txId: string; timestamp: string; fn: string | null; ref: string | null; isDelete: boolean; withheld: boolean; value: Record<string, unknown> | null }

@@ -67,7 +67,7 @@ function EntryBrand() {
       <img src="/brand/wethaq-logo-light.png" alt="Wethaq" />
       <div>
         <div className="gp2-entry-eyebrow">REQUEST TO RECEIPT / GP2</div>
-        <h1>Every movement <em>on the ledger</em></h1>
+        <h1>Every stock movement, <em>on the ledger</em></h1>
         <p>Four portals, one shared record: each organization signs in to its own portal and sees only its own work.</p>
       </div>
       <p className="gp2-entry-eyebrow">ACADEMIC PROTOTYPE · SYNTHETIC DATA · KING SAUD UNIVERSITY</p>
@@ -119,7 +119,7 @@ function PortalLogin() {
           <input id="gp2-email" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
           <label htmlFor="gp2-password">Password</label>
           <input id="gp2-password" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} />
-          {error && <ErrorBanner status={error.status} body={error.body} />}
+          {error && <ErrorBanner status={error.status} body={error.body} signIn />}
           {error?.body?.code === 'PASSWORD_CHANGE_REQUIRED' && <Link to="/login" className="gp2-link">Choose a new password on the Wethaq sign-in page</Link>}
           <button type="submit" className="gp2-btn gp2-btn-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
           <Link to="/portal" className="gp2-link">Choose another portal</Link>
