@@ -1,0 +1,27 @@
+# Disposable Fabric network with synthetic data, 27 December 2026. Checksums of private backup archives are left out.
+# check-dates.mjs new, on contract 1.3, commit f5dd581
+PASS PO-2026-000006, issued on the old contract: an acceptance cannot change its date {"http":422,"state":"rejected","rule":"DateNotApproved"}
+PASS PO-2026-000006: the supplier accepts its own date {"http":200,"state":"committed"}
+PASS a need of 3 {"http":201,"state":"committed"}
+PASS management approves PN-2026-000011 {"http":200,"state":"committed"}
+PASS an order for 2027-03-01 {"http":201,"state":"committed"}
+PASS the supplier offers 2027-04-10 for PO-2026-000007 {"http":200,"state":"committed"}
+PASS the order keeps its date while Procurement has not decided {"status":"Issued","date":"2027-03-01","offered":"2027-04-10"}
+PASS nothing ships on an undecided date {"http":409,"state":"rejected","rule":"InvalidState"}
+PASS one offer at a time {"http":422,"state":"rejected","rule":"DateProposalPending"}
+PASS Management cannot decide {"http":403}
+PASS Warehouse cannot decide {"http":403}
+PASS the supplier cannot decide {"http":403}
+PASS a decision on a date that is not offered {"http":422,"state":"rejected","rule":"NoSuchDateProposal"}
+PASS Procurement approves {"http":200,"state":"committed"}
+PASS PO-2026-000007 is accepted with the approved date {"status":"Accepted","date":"2027-04-10"}
+PASS the ledger holds both dates, both accounts and both hashes {"at":"2026-12-27T20:21:26.316Z","by":"USR-SUP-1","date":"2027-04-10","outcome":"Approved","decidedAt":"2026-12-27T20:21:28.488Z","decidedBy":"USR-PROC-1","reasonHash":"04e0359c05b2c469421287b860f5f7564eb1692c70c35904c22ebac3507bd934","decisionHash":"04e0359c05b2c469421287b860f5f7564eb1692c70c35904c22ebac3507bd934","previousDate":"2027-03-01"}
+PASS then it ships {"http":201,"state":"committed"}
+PASS an order for 2027-03-01 {"http":201,"state":"committed"}
+PASS the supplier offers 2027-04-10 for PO-2026-000008 {"http":200,"state":"committed"}
+PASS Procurement refuses {"http":200,"state":"committed"}
+PASS PO-2026-000008 stays open with its own date {"status":"Issued","date":"2027-03-01"}
+PASS an order for 2027-03-01 {"http":201,"state":"committed"}
+PASS the supplier offers 2027-04-10 for PO-2026-000009 {"http":200,"state":"committed"}
+PASS Procurement approves while the supplier accepts the original date: exactly one is recorded {"decision":{"http":200,"state":"committed"},"answer":{"http":409,"state":"rejected","rule":"InvalidState"},"outcome":"Approved","date":"2027-04-10"}
+24 passed, 0 failed
