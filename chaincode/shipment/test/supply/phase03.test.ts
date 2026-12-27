@@ -301,6 +301,7 @@ describe('FR-PR-05: the supplier offers a date, Procurement decides (CC-17, CC-2
     await propose('2027-01-10');
     for (const id of [ids.supplier1, ids.management, ids.warehouse])
       expect(await throws(id, 'DecideDeliveryDate', { ...pr, poId: 'PO-1', proposedDate: '2027-01-10', approve: true, decisionHash: H('d') })).toMatch(/^UNAUTHORIZED_IDENTITY/);
+    expect((await rejected(ids.procurement, 'DecideDeliveryDate', { actorId: 'u-sup-1', poId: 'PO-1', proposedDate: '2027-01-10', approve: true, decisionHash: H('d') })).rule).toBe('SOD_VIOLATION');
     expect(po('PO-1')).toMatchObject({ expectedDate: '2026-12-30', status: 'Issued' });
   });
 });

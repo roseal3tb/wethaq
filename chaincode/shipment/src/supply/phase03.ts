@@ -324,6 +324,7 @@ export const DECIDE_DELIVERY_DATE: WriteSpec<DecideDateInput> = {
     if (!po) return OUT_OF_SCOPE;
     // The date decided on is part of the decision: one that was withdrawn or replaced meanwhile is never approved unseen.
     if (!po.dateProposal || po.dateProposal.date !== i.proposedDate) return { reject: 'NoSuchDateProposal', detail: { proposedDate: po.dateProposal?.date ?? null } };
+    if (po.dateProposal.by === i.actorId) return { reject: 'SOD_VIOLATION' };                                // an account that moved to Procurement does not approve its own offer
     const proposed = po.dateProposal.date;
     closeProposal(po, i.approve ? 'Approved' : 'Rejected', i.actorId, at(op), i.decisionHash);
     if (i.approve) { po.expectedDate = proposed; po.supplierAccepted = true; }
