@@ -34,6 +34,13 @@ touched; there is no timeout. The monthly run is queued again on the next pass; 
 connection (session locks do not survive a transaction-pooling proxy). Before upgrading, stop workers of the previous
 version: their claims hold no lock. Integration tests: `tests/test_recovery.py` (needs WETHAQ_FORECAST_TEST_DATABASE_URL).
 
+## Model 1.3 (27 Dec 2026)
+
+A part's history now starts at its own first month with demand, not at the first month of any part. Before, a new part
+next to an old one was given years of zero months, which pushed its forecast towards zero. For SBA the first interval is
+now the mean interval of the part itself, because its series no longer begins with a gap. Runs made with 1.2 keep their stored values and version;
+the next run uses 1.3. No migration is needed. Walk-forward results of both versions: `analysis/README.md`.
+
 ## Upgrading (migrations 019 and 020, model 1.2)
 
 1. Stop every forecast worker. Check that no run is `running` (`SELECT run_id, state, claimed_by FROM forecast_runs WHERE state IN ('queued','running')`).

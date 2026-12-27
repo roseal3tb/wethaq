@@ -3,12 +3,16 @@ produced it and of the input datasets, with the Python and package versions of t
 label each served result as verified, modified (the file changed after the manifest was written) or outdated
 (a script changed after the results were produced). Usage:
     python3 write_manifest.py <results dir> <Wethaq_Datasets folder> <scripts dir>
+    python3 write_manifest.py --only <result file> <results dir> <its input dataset> <scripts dir>
+The second form is for one result that was produced again alone: every other entry stays as it was, and the entry says
+when it was produced, with which versions and from which input file.
 Result files are looked up in <results dir> and in <results dir>/sprint4 (the layout of run_all.sh's out/)."""
 import hashlib, json, os, platform, sys
 from datetime import datetime, timezone
 from importlib import metadata
 
-results_dir, data_dir, scripts_dir = sys.argv[1:4]
+only = sys.argv[2] if sys.argv[1] == '--only' else None
+results_dir, data_dir, scripts_dir = sys.argv[3:6] if only else sys.argv[1:4]
 sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
 RESULTS = {
     'assessment.json': ['assess.py'],
@@ -32,6 +36,18 @@ def find(name):
 def version(pkg):
     try: return metadata.version(pkg)
     except metadata.PackageNotFoundError: return None
+
+if only:
+    out = os.path.join(results_dir, 'MANIFEST.json')
+    manifest = json.load(open(out))
+    for s in RESULTS[only]:
+        if manifest['scripts'][s] != sha(os.path.join(scripts_dir, s)): sys.exit(f'{s} also changed: the other results it produces must be run again too')
+    manifest['results'][only] = {'sha256': sha(find(only)), 'bytes': os.path.getsize(find(only)), 'scripts': RESULTS[only],
+        'producedAt': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'python': platform.python_version(), 'packages': {p: version(p) for p in ('pandas', 'numpy')},
+        'input': {'file': os.path.basename(data_dir), 'sha256': sha(data_dir)}}
+    json.dump(manifest, open(out, 'w'), indent=2)
+    print(f'updated {only} in {out}')
+    sys.exit(0)
 
 manifest = {
     'writtenAt': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),

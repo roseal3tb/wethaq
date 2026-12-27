@@ -22,6 +22,8 @@ These scripts produce the forecasting and inventory results that the dashboard s
    ```
    python3 scripts/write_manifest.py results ~/path/to/Wethaq_Datasets scripts
    ```
+When only one result was produced again, `write_manifest.py --only <result> results <input file> scripts` updates that entry alone and records its own date, versions and input file.
+`scripts/check_manifest.py` (run in CI) also fails when `raf_walkforward_service.json` was made with another version of the service's `model.py`.
 
 The datasets are not stored in this repository. The scripts read:
 
@@ -60,15 +62,23 @@ on the 5,000 RAF series, origins 60, 66, 72 and 78, six months ahead, mean over 
 
 | Method | MASE | RMSSE | Bias (ME) |
 |---|---|---|---|
-| Wethaq service model | 1.200 | 0.620 | +0.578 |
+| Wethaq service model 1.3 | 1.118 | 0.601 | +0.315 |
 | Naive | 1.024 | 0.626 | -0.154 |
 | Moving average 12m | 1.054 | 0.602 | +0.036 |
 | Zero (always 0) | 0.637 | 0.504 | -1.244 |
 
-The service model is about level with Naive on RMSSE (0.99 of Naive) and worse on MASE (1.17 of Naive); it over-forecasts on
-average. On intermittent demand, MASE and RMSSE favour forecasts near zero (Zero has the best scores but never covers
+The service model is slightly better than Naive on RMSSE (0.96 of Naive, level with the 12-month average) and worse on MASE
+(1.09 of Naive); it over-forecasts on average. On intermittent demand, MASE and RMSSE favour forecasts near zero (Zero has the best scores but never covers
 demand), so these scores are read with the bias. **RAF series are not Wethaq parts**: this shows how the method behaves on
 real intermittent spare-parts demand, not how well it forecasts Wethaq demand, which in the demonstration has one month of
 synthetic history. The result is reproduced byte for byte by a second run, and `MANIFEST.json` records its checksum.
+
+This row was produced again on 27 December 2026 for model 1.3. Model 1.2 gave MASE 1.200, RMSSE 0.620 and bias +0.578: it
+padded a part's history with zeros back to the oldest part's first demand, which pulled down the forecast of a newer part
+(audit finding WA-33). Model 1.3 starts each part at its own first demand and starts SBA from the part's own mean interval.
+Neither uses data after the forecast origin. The change was made to repair new parts, and these windows were also used to
+check it, so the better RAF row is not an independent test. The input was the public copy of the same RAF panel
+(`canerturkmen/gluon-ts`, branch `intermittent-datasets`) in the layout of `RAF_long.csv`; with it, all twelve Naive,
+moving-average and Zero rows equal the earlier ones exactly.
 
 All results apply only to these datasets and assumptions. The synthetic panel shows how the policies behave, not real-world savings.

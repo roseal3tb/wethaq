@@ -69,12 +69,22 @@
       ]
     },
     "raf_walkforward_service.json": {
-      "sha256": "8523859b9a1d68a928d177b8fac8e992aebf4ad0fd4ff67714413bc6c0a3de2a",
+      "sha256": "bbe297b8aa55b99075235153c2ac7a1d543a39e044e55b7fe5cc4a3e8ffc6fad",
       "bytes": 6173,
       "scripts": [
         "walkforward_service.py",
         "forecast.py"
-      ]
+      ],
+      "producedAt": "2026-12-27T09:06:20Z",
+      "python": "3.13.18",
+      "packages": {
+        "pandas": "3.1.1",
+        "numpy": "2.5.5"
+      },
+      "input": {
+        "file": "RAF_long.csv",
+        "sha256": "b43b0112855ed0cc1f4e572327fe3f08ef137978b2d8227178aa3c51b17710d7"
+      }
     }
   }
 }

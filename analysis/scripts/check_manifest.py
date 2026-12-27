@@ -1,5 +1,6 @@
 """Checks analysis/results against results/MANIFEST.json without the datasets (used in CI): every result file must
-have the recorded SHA-256, and every script that produced it must be unchanged since. Exit code 1 otherwise.
+have the recorded SHA-256, and every script that produced it must be unchanged since. The walk-forward result must also
+come from the forecast service's current model.py (audit finding WA-41). Exit code 1 otherwise.
 Usage: python3 check_manifest.py [results dir] [scripts dir]"""
 import hashlib, json, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
@@ -15,6 +16,10 @@ for name, entry in manifest['results'].items():
     for script in entry.get('scripts', []):
         if sha(os.path.join(scripts, script)) != manifest['scripts'][script]:
             problems.append(f'{name}: {script} changed after these results were produced (run run_all.sh again and rewrite the manifest)')
+service = os.path.join(results, 'raf_walkforward_service.json')
+model = os.path.join(here, '..', '..', 'forecast-service', 'wethaq_forecast', 'model.py')
+if os.path.isfile(service) and os.path.isfile(model) and json.load(open(service, encoding='utf-8'))['model']['model_py_sha256'] != sha(model):
+    problems.append('raf_walkforward_service.json: evaluates another version of forecast-service/wethaq_forecast/model.py (run walkforward_service.py again)')
 for p in problems: print('PROBLEM', p)
 print(f"{len(manifest['results'])} result files checked against MANIFEST.json written {manifest.get('writtenAt')}: {'ok' if not problems else f'{len(problems)} problems'}")
 sys.exit(1 if problems else 0)
