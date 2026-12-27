@@ -40,6 +40,8 @@ A part's history now starts at its own first month with demand, not at the first
 next to an old one was given years of zero months, which pushed its forecast towards zero. For SBA the first interval is
 now the mean interval of the part itself, because its series no longer begins with a gap. Runs made with 1.2 keep their stored values and version;
 the next run uses 1.3. No migration is needed. Walk-forward results of both versions: `analysis/README.md`.
+Known limit: a part with a short, intermittent history is forecast too high (1.89 times its demand in
+`docs/gp2/evidence/audit-closure-20261227/WA-33_late_parts.txt`), because the introduction month of a part is not stored.
 
 ## Upgrading (migrations 019 and 020, model 1.2)
 

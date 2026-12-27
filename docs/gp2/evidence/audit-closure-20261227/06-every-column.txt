@@ -1,0 +1,79 @@
+# Audit fixes checked on the recovered environment: old release b7d1fb6, running release 2010bf5
+# 2026-12-27T16:27:04Z, recover.sh -
+INFO  height 157
+PASS  the projector is at the last block: yes
+--- WA-20: a request edited by hand in PostgreSQL (on a copy)
+INFO  request RQ-2026-000015
+PASS  old release, before any edit: ledger and database: equal
+PASS  new release, before any edit: ledger and database: equal
+INFO  requested_by edited, old release: not found
+PASS  requested_by edited, new release: found, column named
+INFO  decided_by edited, old release: not found
+PASS  decided_by edited, new release: found, column named
+INFO  priority edited, old release: not found
+PASS  priority edited, new release: found, column named
+INFO  requested_at edited, old release: not found
+PASS  requested_at edited, new release: found, column named
+INFO  approved_at edited, old release: not found
+PASS  approved_at edited, new release: found, column named
+PASS  new release, with the values put back: ledger and database: equal
+PASS  new release, both copies in the database edited the same way: against the blocks: different
+--- WA-20: every column of the 12 tables derived from the ledger, one at a time (on a copy)
+old release b7d1fb6:
+      policies: 9 columns edited, 4 found; not found: valid_from, valid_to, set_by, ledger_block, ledger_tx_index
+      quota_usage: 7 columns edited, 5 found; not found: ledger_block, ledger_tx_index
+      gp2_stock: 11 columns edited, 7 found; not found: opening_qty, opening_tx_id, ledger_block, ledger_tx_index
+      fifo_waits: 6 columns edited, 4 found; not found: ledger_block, ledger_tx_index
+      purchase_needs: 20 columns edited, 13 found; not found: close_reason, source, request_id, source_alert_id, forecast_hash, ledger_block, ledger_tx_index
+      serials: 7 columns edited, 3 found; not found: part_id, custody_type, ledger_block, ledger_tx_index
+      supply_requests: 41 columns edited, 18 found; not found: priority, reason, requested_by, requested_at, decided_by, decided_at, decision_note, shipment_id, last_tx_id, request_group_id, reason_code, pending_cancel_qty, cancel_requested_by, cancel_requested_at, approved_at, approval_month, repeat_warning_required, repeat_warning_acknowledged, repeat_warning_reason_hash, reduction_reason_hash, decision_hash, ledger_block, ledger_tx_index
+      gp2_shipments: 25 columns edited, 15 found; not found: short_declared_qty, serialized, serial_list_hash, delivery_confirmed_by_carrier, dispatched_by, dispatched_at, ledger_block, ledger_tx_index, carrier_actor, carrier_declines
+      purchase_orders: 25 columns edited, 14 found; not found: rejected_total, short_declared_total, found_total, closed_short_total, supplier_accepted, links, expected_date, issued_by, issued_at, ledger_block, ledger_tx_index
+      purchase_order_needs: 7 columns edited, 4 found; not found: qty, ledger_block, ledger_tx_index
+      receipts: 13 columns edited, 4 found; not found: damaged_qty, shortage_qty, mismatch_qty, final, discrepancy_ids, received_by, received_at, ledger_block, ledger_tx_index
+      discrepancies: 18 columns edited, 3 found; not found: direction, type, qty, shipment_id, po_id, request_id, part_id, location_id, expected_serials, presented_serials, last_resolution, raised_by, raised_at, ledger_block, ledger_tx_index
+      APART serial_movements: 9 columns edited, 0 found; not found: movement_id, sid, part_id, shipment_id, from_ref, to_ref, event, ledger_block, ledger_tx_index; a removed row: not found
+      TOTAL 189 columns edited, 94 found, 95 not found, 0 tables without a row
+new release 2010bf5:
+      policies: 9 columns edited, 9 found
+      quota_usage: 7 columns edited, 7 found
+      gp2_stock: 11 columns edited, 11 found
+      fifo_waits: 6 columns edited, 6 found
+      purchase_needs: 20 columns edited, 20 found
+      serials: 7 columns edited, 7 found
+      supply_requests: 41 columns edited, 41 found
+      gp2_shipments: 25 columns edited, 25 found
+      purchase_orders: 25 columns edited, 25 found
+      purchase_order_needs: 7 columns edited, 7 found
+      receipts: 13 columns edited, 13 found
+      discrepancies: 18 columns edited, 18 found
+      APART serial_movements: 9 columns edited, 3 found; not found: movement_id, from_ref, to_ref, event, ledger_block, ledger_tx_index; a removed row: not found
+      TOTAL 189 columns edited, 189 found, 0 not found, 0 tables without a row
+PASS  new release: edits not found: 0
+--- WA-19: the database backup of 23 December restored under the ledger of today (on copies)
+Applied: 018_need_attribution.sql, 019_forecast_run_owner.sql, 020_manual_estimates.sql
+INFO  old release: projector at block 52 of 156; readiness 200 {"ok":true,"ledger":"fabric","database":{"ok":true,"detail":"PostgreSQL reachable"},"ledgerHealth":{"ok":true,"detail":"Connected to channel wethaq, chaincode wethaq","identities":[{"msp":"Org1MSP","subject":"C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=wethaq-app","expires":"2027-12-24T21:04:00.000Z","daysLeft":362},{"msp":"Org2MSP","subject":"C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=wethaq-app","expires":"2027-12-24T21:04:00.000Z","daysLeft":362}]}}
+Applied: 018_need_attribution.sql, 019_forecast_run_owner.sql, 020_manual_estimates.sql, 021_projection_integrity.sql
+INFO  new release: projector at block 156 of 156; readiness 200 {"ok":true,"ledger":"fabric","database":{"ok":true,"detail":"PostgreSQL reachable"},"ledgerHealth":{"ok":true,"detail":"Connected to channel wethaq, chaincode wethaq","identities":[{"msp":"Org1MSP","subject":"C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=wethaq-app","expires":"2027-12-24T21:04:00.000Z","daysLeft":362},{"msp":"Org2MSP","subject":"C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=wethaq-app","expires":"2027-12-24T21:04:00.000Z","daysLeft":362}]},"projector":{"ok":true,"detail":"The database follows the ledger","projectedBlock":156,"ledgerBlock":156,"lagBlocks":0,
+PASS  new release: the projector reached the last block: 156
+PASS  new release: readiness: 200
+INFO  accounts of the ledger that the old backup does not have: 2
+PASS  new release: ledger and the restored database, every column: equal
+--- WA-33: the forecast model
+PASS  model.py is the evaluated file: 442b6c7e97dd9016f3209a600f785516c60650250ec8cb17799dcaa54f214ebc
+PASS  version in the running worker: wethaq-forecast 1.3
+## model tests in the running image
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 0.002s
+
+OK
+PASS  model tests in the running image, exit code: 0
+--- nothing else changed
+PASS  peer0.org1 channel height: 157
+PASS  peer0.org1 last block hash: 7462f8c5c38620bdf11ae68c172efa9753fc030dd37e1717907274cb407495c7
+PASS  peer0.org2 channel height: 157
+PASS  peer0.org2 last block hash: 7462f8c5c38620bdf11ae68c172efa9753fc030dd37e1717907274cb407495c7
+PASS  requests in the live database: 22 e6ab42717e14bafa958c558ed4da59de
+PASS  copies removed: 0
+RESULT: PASS

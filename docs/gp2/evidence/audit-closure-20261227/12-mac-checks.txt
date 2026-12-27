@@ -1,0 +1,80 @@
+The team's Mac, recovered network (height 345), 27 December 2026. Result lines of the logs; lines that differ only by peer or column are merged and marked.
+The complete logs and the backups (private keys) stay on the Mac. The copies of the database that the checks used were removed afterwards.
+
+=== A. update 2010bf5 -> 207eb47 (update-app.sh, 22:14 Riyadh), backup before-app-207eb47-1227-2214, checksums OK
+PASS  the commit is on the repository's main branch: yes
+PASS  the chaincode is the same in both commits: yes
+PASS  the working copy has no local changes: 0
+PASS  existing migrations are unchanged: 0
+PASS  the projector is at the last block: yes
+PASS  operations without a final result: 0
+PASS  both peers and PostgreSQL are at the same block: 345/345/345
+PASS  archives and dumps can be read back: readable
+PASS  images of 207eb47: ready
+PASS  migrations, exit code: 0
+PASS  row counts of every table are unchanged (52 tables): 0
+PASS  the projector is at the last block: yes
+PASS  running application: wethaq-recovered-api:207eb47
+INFO  readiness: The database follows the ledger, projectedBlock 344, ledgerBlock 344, lagBlocks 0, lastError null
+PASS  committed chaincode (version, sequence, policy): unchanged
+PASS  both peers: channel height 345, last block hash cc0686bdb4780a5dc9a795a55fddd594f1e2e5d411367c90ca4a37183142f47c (4 lines)
+PASS  both peers: blocks 0-67 are byte for byte those of the original backup (2 lines)
+PASS  services running: 14
+PASS  the original rows are still there, exit code: 0
+PASS  rebuild of every block, every column compared (0 differences), exit code: 0
+PASS  invariants after every block (0 violations), exit code: 0
+Portals: 21 PASS, 0 FAIL (consistency check: 48 shipments, 48 verified, 0 mismatch)
+PASS  containers of other environments: unchanged
+RESULT: PASS
+Database content before the update and after all checks: every table identical except audit_log (161 to 177 rows: 15 sign-ins and one consistency
+check, made by the checks) and users (only last_seen of the accounts used by the checks).
+
+=== B. check-fixes.sh, old release b7d1fb6 against 207eb47
+INFO  height 345
+PASS  old release, before any edit: ledger and database: equal
+PASS  new release, before any edit: ledger and database: equal
+      requested_by, decided_by, priority, requested_at, approved_at, each edited:
+INFO  old release: not found (5 lines)
+PASS  new release: found, column named (5 lines)
+PASS  new release, with the values put back: ledger and database: equal
+PASS  new release, both copies in the database edited the same way: against the blocks: different
+      TOTAL old release: 189 columns edited, 94 found, 95 not found, 0 tables without a row
+      TOTAL new release: 189 columns edited, 189 found, 0 not found, 0 tables without a row
+PASS  new release: edits not found: 0
+      APART, new release: serial_movements: 9 columns edited, 3 found; not found: movement_id, from_ref, to_ref, event, ledger_block, ledger_tx_index;
+      a removed row: not found (WA-68)
+INFO  named by the ledger and not in the backup of 23 December: 27 parts; locations -; accounts -
+INFO  new release, the backup as it is: block, readiness: 106 503 Stopped before block 107 for 31 s; 238 block(s) wait
+PASS  new release, the backup as it is: the stop is reported: 503 Stopped before block 107
+INFO  new release, after the missing parts are put into the copy, API not restarted: block, readiness: 344 200 The database follows the ledger
+PASS  new release, reference data put back: the projector reached the last block: 344
+PASS  new release, reference data put back: readiness: 200
+PASS  new release, reference data put back: ledger and the restored database, every column, every block: equal
+INFO  new release: one account that later requests name is taken out of the copy
+INFO  new release, an account is missing: block, readiness: 344 200 The database follows the ledger; placeholders 1
+PASS  new release, an account is missing: the projector reached the last block: 344
+PASS  new release, an account is missing: readiness: 200
+PASS  new release, an account is missing: ledger and the restored database, every column, every block: equal
+INFO  old release, the backup as it is: block, readiness: 106 200 nothing about the projector
+INFO  old release, after the missing parts are put into the copy, API not restarted: block, readiness: 344 200 nothing about the projector
+INFO  old release, an account is missing: block, readiness: 78 200 nothing about the projector; placeholders 0
+PASS  model.py is the evaluated file: 442b6c7e97dd9016f3209a600f785516c60650250ec8cb17799dcaa54f214ebc
+PASS  version in the running worker: wethaq-forecast 1.3
+PASS  model tests in the running image, exit code: 0 (14 tests)
+PASS  both peers: channel height 345, last block hash as above (4 lines)
+PASS  requests in the live database: 56, unchanged
+PASS  copies removed: 0
+RESULT: PASS
+Note: b7d1fb6 also went on once the parts were back, so this run alone does not show what 207eb47 changed. The runs with 2010bf5 are in C.
+
+=== C. The same check earlier that day, when the Mac ran 2010bf5
+Update b7d1fb6 -> 2010bf5 (update-app.sh, 21:12 Riyadh): RESULT: PASS. Backup before-app-2010bf5-1227-2112. Migration 021 applied, rows of 52 tables
+unchanged, rebuild of 1,255 keys with 0 differences, 21,374 record checks with 0 violations, portals 21/21. Of 1,412 original rows 1,395 are identical and
+17 changed as intended (15 accounts, the projector's position, one ledger row); none is missing.
+Run 1 of check-fixes.sh: FAIL. The new release did not reach the last block, because the backup of 23 December lacks 27 parts, a case that the script did not
+      separate from a missing account. The sentence in the report that said the projection goes on in this case was wrong and was corrected.
+Run 2, with the two cases separated: FAIL (3 lines).
+      missing parts, backup as it is: 106, 503 "Stopped before block 107": reported (PASS)
+      missing parts put back, API not restarted: 2010bf5 stayed at 106 (3 FAIL lines); b7d1fb6 reached 344. This is WA-69, fixed in PR #66
+      missing account: 2010bf5 reached 344 with 1 placeholder, equal to the ledger (PASS); b7d1fb6 stopped at 78 while readiness said 200
+In both runs WA-20 (189 of 189, before 94) and WA-33 passed, and the ledger and the live database did not change.

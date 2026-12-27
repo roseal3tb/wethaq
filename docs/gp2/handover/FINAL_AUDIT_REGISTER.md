@@ -363,7 +363,7 @@ performance targets are unchanged.
 
 | Finding | Before | Now | Evidence |
 |---|---|---|---|
-| WA-19 | One valid ledger transaction by an account that PostgreSQL does not have (for example after restoring an older backup) stopped the projection for good, while readiness said "ok". | The projector adds an inactive "Unknown account" placeholder and continues (migration 021). Readiness also reports whether the database follows the ledger and answers 503 when it does not. An unknown part or location still stops it, and readiness says so. | `projector-unknown-account.test.ts`; `evidence/audit-fixes-20261227/01` (Fabric) |
+| WA-19 | One valid ledger transaction by an account that PostgreSQL does not have (for example after restoring an older backup) stopped the projection for good, while readiness said "ok". | The projector adds an inactive "Unknown account" placeholder and continues (migration 021). Readiness also reports whether the database follows the ledger and answers 503 when it does not. An unknown part or location still stops it, and readiness says so. **The project's own backup of 23 December meets this case** (stops at block 106 of 344), so WA-19 is fixed for accounts and reason codes only. | `projector-unknown-account.test.ts`; `evidence/audit-fixes-20261227/01` (Fabric); `evidence/audit-closure-20261227/09` |
 | WA-20 | Verify and the replay comparison did not see edits of persons, dates or priority in PostgreSQL, nor invented rows. | Both compare every column that comes from the ledger. The replay comparison also finds invented and deleted rows. | `projection-tampering.test.ts`; `evidence/audit-fixes-20261227/01` (Fabric, four columns) |
 | WA-33 | A new part's history was filled with zeros back to the oldest part's first demand, which lowered its forecast. | Model 1.3: each part starts at its own first demand and SBA starts from the part's own mean interval. | `test_model.py`; `evidence/audit-fixes-20261227/02` |
 | WA-41 | The stored walk-forward result had an old model label. | Produced again with 1.3; CI fails when the result and `model.py` do not belong together. | `check_manifest.py` |
@@ -399,3 +399,17 @@ the counts in §15.2. NFR-03 stays partially met with its 2,000 ms target.
 and rose's approval. The code should not change between the first and the last E-04 session.
 
 Evidence: `evidence/audit-fixes-20261227/`.
+
+**After this addendum.** `AUDIT_CLOSURE_2026-12-27.md` gives the state of every finding and replaces the lists and counts above where they differ.
+The total is now 69: the 66 of the audit and three found while closing it. WA-67: forecast model 1.3 is too high for parts with a short history.
+WA-68: some content that has a value or hash on the ledger is not compared by any program (movement history and readable numbers of serials, texts
+of needs and discrepancies; a forecast run only against the hash stored beside it). WA-69: after a stop the projector could wait for a lock that its
+own idle connection held, and not continue by itself; fixed in PR #66 with a connection kept for the lock, which also ends WA-23.
+The recovered team network runs `207eb47` since 27 December, updated with a backup first and with rose's approval.
+
+Corrections to this addendum:
+
+- WA-20: "every column that comes from the ledger" means the twelve tables that mirror ledger objects (189 of 189 edited columns found). WA-68 is the rest.
+- Requirement counts: 49 Implemented and verified, 4 with incomplete verification, 3 Contradicted in part, 4 Partially met, 3 Deferred, 1 Blocked.
+  The audit had wrongly confirmed FR-BC-04 and FR-AI-05, and NFR-02 was marked as fixed; WA-68 lowers all three.
+- Figure 7 was still wrong after PR #65 (WA-65), and so was one sentence about NFR-03 in the report (WA-42).

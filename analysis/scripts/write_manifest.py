@@ -20,6 +20,7 @@ RESULTS = {
     'raf-forecasts.json': ['raf_export.py', 'forecast.py'],
     'raf_rolling.json': ['rolling_raf.py', 'forecast.py'],
     'inventory_sim.json': ['inventory_sim.py', 'forecast.py'],
+    'inventory_backorder.json': ['inventory_backorder.py', 'inventory_sim.py', 'forecast.py'],
     'raf_walkforward_service.json': ['walkforward_service.py', 'forecast.py'],
 }
 DATASETS = [
@@ -41,7 +42,7 @@ if only:
     out = os.path.join(results_dir, 'MANIFEST.json')
     manifest = json.load(open(out))
     for s in RESULTS[only]:
-        if manifest['scripts'][s] != sha(os.path.join(scripts_dir, s)): sys.exit(f'{s} also changed: the other results it produces must be run again too')
+        if manifest['scripts'].setdefault(s, sha(os.path.join(scripts_dir, s))) != sha(os.path.join(scripts_dir, s)): sys.exit(f'{s} also changed: the other results it produces must be run again too')
     manifest['results'][only] = {'sha256': sha(find(only)), 'bytes': os.path.getsize(find(only)), 'scripts': RESULTS[only],
         'producedAt': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'python': platform.python_version(), 'packages': {p: version(p) for p in ('pandas', 'numpy')},
         'input': {'file': os.path.basename(data_dir), 'sha256': sha(data_dir)}}

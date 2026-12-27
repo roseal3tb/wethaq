@@ -1,0 +1,39 @@
+WA-69: after an error the projector could stay stopped although the cause was gone. 27 December 2026, cloud, synthetic data.
+
+1. Found on the team's Mac by the second run of check-fixes.sh (12-mac-checks.txt, copies of the database backup of 23 December under the ledger of 345 blocks):
+   the missing parts were put back into the copy, API not restarted. About 28 s later b7d1fb6 was at block 344 and 2010bf5 still at 106.
+
+2. Repeated on the disposable Fabric network (157 blocks; block 99 names a part that the copy does not have). Each run has its own copy and
+   its own API container with WETHAQ_PROJECTOR_DEBUG=1. "poll": the readiness address was asked every 3 s. Limit: about 2 minutes.
+   new1-poll 2010bf5 poll: stopped at 98, part back at 18:51:26, after 135 s at block 98; lock refused 54, taken 7
+   new1-quiet 2010bf5 quiet: stopped at 98, part back at 18:51:21, after 126 s at block 98; lock refused 47, taken 9
+   new2-poll 2010bf5 poll: stopped at 98, part back at 18:51:26, after 4 s at block 156; lock refused 3, taken 14
+   new2-quiet 2010bf5 quiet: stopped at 98, part back at 18:51:22, after 32 s at block 156; lock refused 17, taken 8
+   old1-poll b7d1fb6 poll: stopped at 98, part back at 18:51:24, after 4 s at block 156; lock refused 5, taken 12
+   old1-quiet b7d1fb6 quiet: stopped at 98, part back at 18:51:22, after 3 s at block 156; lock refused 7, taken 8
+   old2-poll b7d1fb6 poll: stopped at 98, part back at 18:51:24, after 4 s at block 156; lock refused 6, taken 11
+   old2-quiet b7d1fb6 quiet: stopped at 98, part back at 18:51:22, after 3 s at block 156; lock refused 7, taken 8
+
+3. The same measurement with the correction (2010bf5 with db.ts and projector.ts of PR 66 put into the container):
+   fix1-poll 2010bf5 poll: stopped at 98, part back at 18:59:07, after 4 s at block 156; lock refused 0, taken 16
+   fix1-quiet 2010bf5 quiet: stopped at 98, part back at 18:59:03, after 3 s at block 156; lock refused 0, taken 15
+   fix2-poll 2010bf5 poll: stopped at 98, part back at 18:59:06, after 5 s at block 156; lock refused 0, taken 16
+   fix2-quiet 2010bf5 quiet: stopped at 98, part back at 18:59:02, after 4 s at block 156; lock refused 0, taken 15
+   fix3-poll 2010bf5 poll: stopped at 98, part back at 18:59:07, after 4 s at block 156; lock refused 0, taken 17
+   fix3-quiet 2010bf5 quiet: stopped at 98, part back at 18:59:02, after 4 s at block 156; lock refused 0, taken 15
+
+4. Cause alone, without Fabric (WA-69_lock.mts on PostgreSQL 16: the projector, the API's timers, a block that fails for 25 s; 12 runs each).
+   Seconds until the projector went on after the cause was removed:
+   projector of 2010bf5, no health check (as b7d1fb6):  2 2 2 2 2 2 >60 >60 >60 >60 >60 >60
+   projector of 2010bf5 with its 10 s health check:     2 17 17 17 >60 >60 >60 >60 >60 >60 >60 >60
+   with the correction, no health check:                2 2 2 2 2 2 2 2 2 2 2 2
+   with the correction and the health check:            2 2 2 2 2 2 2 2 2 2 2 2
+   A first version of this test without the API's timers did not show the fault (40 of 40 went on after 2 s): two queries at the same moment
+   every 10 s are what keeps the lock's connection open.
+
+Cause: the advisory lock was taken through the connection pool and belonged to one pooled connection. A retry on another connection was
+refused by the projector's own lock. The fault is older than PR 65; its health check made it more likely in this test.
+
+5. WA-23 (the lock could go when its connection was idle), same day, PostgreSQL 16 without Fabric: two projectors, each with its own connection
+   pool; the first takes the lock, then nothing uses its pool for 25 s. Does the second one follow blocks as well?
+   projector of 2010bf5: yes, both run at the same time.   projector of 207eb47: no, only the first.

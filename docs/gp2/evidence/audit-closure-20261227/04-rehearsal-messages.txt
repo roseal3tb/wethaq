@@ -1,0 +1,22 @@
+Messages after a lost reply and a wrong password, in a browser, on the rehearsal network (real Fabric 2.5.12, app 2010bf5), 27 December 2026
+
+1. fabric/recovered/check-messages.mjs (writes nothing; the same script is meant for the recovered network)
+PASS  WA-48: a wrong password is called a wrong password: Incorrect email or password
+PASS  requests of the unit before: 12
+PASS  WA-47: the server never got the form, and the page says so after asking it
+PASS  WA-47: no connection at all, and the page says that it does not know
+PASS  the old message "Nothing new was sent" is not shown
+PASS  forms dropped in the browser: 6
+PASS  requests of the unit afterwards: 12
+RESULT: PASS
+
+2. e2e-gp2/lost-reply.spec.ts (writes three requests to the rehearsal ledger)
+  ✓  1 e2e-gp2/lost-reply.spec.ts:32:1 › WA-48: a wrong password says so, and too many attempts say so (1.4s)
+  ✓  2 e2e-gp2/lost-reply.spec.ts:45:3 › WA-47: the reply of a request is lost › after the server committed it: the page finds it by its key and shows it confirmed, once (5.6s)
+  ✓  3 e2e-gp2/lost-reply.spec.ts:68:3 › WA-47: the reply of a request is lost › before the server saw it: the page asks, says that nothing was recorded, and the same form can be sent again (5.7s)
+  ✓  4 e2e-gp2/lost-reply.spec.ts:81:3 › WA-47: the reply of a request is lost › and the server cannot be asked: the page says that it does not know (5.4s)
+  4 passed (18.6s)
+
+3. the ledger afterwards
+Rebuilt blocks 0..90 (91 blocks): 134 keys, 0 differences, 0 typed-table differences
+Checked blocks 0..90 (91 blocks, 707 record checks): 0 violations

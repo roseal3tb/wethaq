@@ -34,6 +34,9 @@ python3 "$S/rolling_raf.py" "$RAF" "$S/forecast.py" "$OUT" "$OUT/sprint4"
 echo "6/8 Inventory policy simulation (Sprint 4)"
 python3 "$S/inventory_sim.py" "$SYN" "$S/forecast.py" "$GEN" "$OUT" "$OUT/sprint4"
 
+echo "6b/8 The same simulation when unmet demand waits, as in the system (audit finding WA-31)"
+python3 "$S/inventory_backorder.py" "$SYN" "$S/forecast.py" "$GEN" "$OUT" "$OUT/sprint4" "$HERE/results/inventory_sim.json" > "$OUT/inventory_backorder.log"
+
 echo "7/8 Export inventory results for the dashboard"
 python3 "$S/inventory_export.py" "$OUT/sprint4/inventory_sim.json" "$OUT/inventory-sim.json"
 
