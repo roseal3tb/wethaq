@@ -400,6 +400,14 @@ and rose's approval. The code should not change between the first and the last E
 
 Evidence: `evidence/audit-fixes-20261227/`.
 
-**After this addendum.** `AUDIT_CLOSURE_2026-12-27.md` gives the state of every finding, WA-01 to WA-67, and replaces the lists above where
-they differ. Two corrections to this addendum: figure 7 was still wrong after PR #65 (WA-65), and so was one sentence about NFR-03 in the
-report (WA-42). One new finding: forecast model 1.3 is too high for parts with a short history (WA-67).
+**After this addendum.** `AUDIT_CLOSURE_2026-12-27.md` gives the state of every finding and replaces the lists and counts above where they differ.
+The total is now 68: the 66 of the audit and two found while closing it. WA-67: forecast model 1.3 is too high for parts with a short history.
+WA-68: some content that has a value or hash on the ledger is not compared by any program (movement history and readable numbers of serials, texts
+of needs and discrepancies; a forecast run only against the hash stored beside it).
+
+Corrections to this addendum:
+
+- WA-20: "every column that comes from the ledger" means the twelve tables that mirror ledger objects (189 of 189 edited columns found). WA-68 is the rest.
+- Requirement counts: 49 Implemented and verified, 4 with incomplete verification, 3 Contradicted in part, 4 Partially met, 3 Deferred, 1 Blocked.
+  The audit had wrongly confirmed FR-BC-04 and FR-AI-05, and NFR-02 was marked as fixed; WA-68 lowers all three.
+- Figure 7 was still wrong after PR #65 (WA-65), and so was one sentence about NFR-03 in the report (WA-42).

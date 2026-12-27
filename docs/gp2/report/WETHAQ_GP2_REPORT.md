@@ -24,7 +24,7 @@ allocation, quantity invariants, serial matching) are enforced by the smart cont
 committed with the rule that failed. A forecasting service estimates approved demand per part from the platform's own
 history and raises shortage alerts with a recommended quantity; a person always converts, approves and orders.
 
-The prototype implements 56 of 59 functional requirements, one of them partly (three low-priority requirements are
+The prototype implements 56 of 59 functional requirements, two of them partly (three low-priority requirements are
 deferred by documented scope), across four portals and nine roles; an adversarial audit found three requirements that the
 implementation contradicts in part, and Appendix B states where. Evaluation on a local Fabric network shows sequential write
 latency at the 95th percentile of about 0.6 s (target ≤ 2 s) and read latency below 50 ms, but ten concurrent writes
@@ -247,11 +247,12 @@ into PostgreSQL; a PostgreSQL database holding the queryable projection of ledge
 a forecasting service in Python with its own restricted database role.
 
 The ledger is the system of record for state transitions. The ledger-derived tables of PostgreSQL can be recreated by
-replaying the blocks, and are compared with them: a "blockcheck" replays every block and verifies invariants, and the
-integrity check and the Verify button report any ledger-derived column that was edited (quantities, statuses, persons,
-dates, priority) and any row that the ledger does not have. Off-chain texts are stored in PostgreSQL and their SHA-256
-hashes on the ledger, so an edit is detectable without putting free text on the chain. Reason texts, readable serial
-numbers, the audit log, forecasts and accounts exist only in PostgreSQL and need their own backup.
+replaying the blocks, and are compared with them: a "blockcheck" replays every block and verifies invariants, and a
+consistency command reports any edited column (quantities, statuses, persons, dates, priority) of the twelve tables that
+mirror ledger objects, and any row that the ledger does not have. The Verify button does the same for one request and
+compares its reason text with the hash on the ledger. Other off-chain content also has a hash on the ledger, which makes an
+edit provable, but no program compares it yet (§8.2). Reason texts, readable serial numbers, the audit log, forecasts and
+accounts exist only in PostgreSQL and need their own backup.
 
 ### 5.2 Blockchain design
 **Organisations and identities** (Figure 3). Org1 is the central organisation (management, warehouse, procurement,
@@ -264,7 +265,8 @@ employees. The gateway authenticates the employee and passes an `actorId` that t
 separation-of-duties checks. The chaincode independently enforces the organisation, role attribute and scope of the
 signing identity, so a purchase order cannot be issued with a unit identity. The gateway holds the identities of all
 roles, however, so a compromised gateway could act in any role and name any employee. Per-employee non-repudiation is
-therefore not claimed.
+therefore not claimed. For the same reason the contract does not show that two different people acted: it guarantees that
+the employee identifiers it receives for two conflicting steps are different.
 
 **Chaincode rules.** Each function checks the caller's MSP and role, the allowed state transition, idempotency (an
 operation identifier is recorded once and a replay returns the original outcome), separation of duties, and the
@@ -300,8 +302,8 @@ same demand class and criticality); and, when no such group exists, a *documente
 warehouse or procurement with a lowest and highest likely value and a written basis. A part with none of these gets no
 forecast — never a zero. Ranges are a heuristic band (1.645 × residual or group spread); their empirical coverage has
 not been measured, so they are labelled "estimated range", not a 90% prediction interval. Each run's values are hashed
-(SHA-256 over a canonical text) so that the API can verify a stored run and the ledger can carry the hash when an
-alert becomes a purchase need. Each part's series starts at its own first recorded demand, and SBA starts from the part's
+(SHA-256 over a canonical text). The run page computes the hash again and compares it with the one stored beside the run, and
+the ledger carries the hash when an alert becomes a purchase need; the two are not compared automatically (§8.2). Each part's series starts at its own first recorded demand, and SBA starts from the part's
 own mean interval; α is fixed at 0.1, and the choice between SES and SBA uses the interval between demands only, not how
 much their size varies.
 
@@ -403,7 +405,9 @@ usability sessions with people.
 | A-to-Z scenario on Fabric | disposable Fabric 2.5.12, D3, chaincode from `main` | see §7.3 |
 | Unauthorised calls (historical) | Fabric / API | 204/204 chaincode calls and 581/581 API calls refused |
 | Tampering (historical) | Fabric + PostgreSQL | 7/7 tampering cases detected; 0 violations over 2,349 blocks |
-| Tampering, every ledger-derived column | PGlite + local ledger, 27 Dec 2026; four of the columns also on disposable Fabric 2.5.12 | every column of the twelve projected tables edited once, plus invented and deleted rows: all detected. Before this version, edits of persons, dates and priority were not |
+| Tampering, every column of the twelve projected tables | version `2010bf5` against `b7d1fb6`, on a database filled from the blocks of a disposable Fabric 2.5.12 network, 27 Dec 2026 | 189 columns edited one at a time: 189 found by `2010bf5`, 94 by the version before it |
+| Tampering, invented and deleted rows | PGlite + local ledger, `2010bf5`, 27 Dec 2026 | found in each of the twelve tables |
+| Tampering, other content with a value or hash on the ledger | disposable Fabric 2.5.12, `2010bf5`, 27 Dec 2026 | **not found**: serial movement history, readable serial numbers, texts of purchase needs and discrepancies; a forecast run only if its stored hash is left unchanged (§8.2) |
 
 ### 7.3 End-to-end scenario on Fabric
 The A-to-Z script (`evaluation/gf/gf-az.mjs`) drives the scenario S0–S15 of the implementation plan through the API on
@@ -569,13 +573,14 @@ against 1.52; naive 2.40). The reason is that a series which begins at the first
 history looks busier than it is; the system does not store when a part was introduced. A part with demand in most months
 is not affected. We keep model 1.3, because its result for a part does not depend on other parts, and report the bias as a known limit.
 
-**Inventory simulation.** A separate simulation on a synthetic panel (periodic review, z = 1.645, unmet demand lost)
+**Inventory simulation. [PROVISIONAL]** The figures of this paragraph are provisional. They come from a simulation that deletes demand it
+cannot serve, while the system keeps it waiting. The run with waiting demand on the project's original panel has its rules and script
+fixed in advance but has not been made; its result will confirm or replace these figures. A separate simulation on a synthetic panel (periodic review, z = 1.645, unmet demand lost)
 compares five policies. The replenishment rule built into our own data generator, an assumption that allows one open
 order of a fixed size, reaches a fill rate of 82.6%. A fixed reorder point with safety stock and no forecast reaches
 99.87%, with 66% more average stock; forecast-based reorder points reach 99.89% (TSB, gradient boosting) and a reference
 that knows the true mean 99.87%. The gain comes from safety stock and from allowing more than one open order, not from the
-forecast. The simulated policies also differ from the alert rule of the prototype, which has no safety stock, and the
-system keeps unmet requests waiting instead of losing them; a backordering version of the simulation is future work.
+forecast. The simulated policies also differ from the alert rule of the prototype, which has no safety stock.
 
 **Cold start.** The group estimate and the documented manual estimate are implemented and tested, but their accuracy
 is not evaluated: every RAF series has its own history at every origin, so there is no empirical cold-start test.
@@ -600,8 +605,8 @@ idempotency, quantity limits and the separation-of-duties comparisons, and it re
 A few rules, such as the repeat-request warning and the minimum length of a reason, are enforced by the API, and requests
 refused before submission appear in the API audit log, not on the ledger. Separation of duties compares employee
 identifiers supplied by the gateway: a direct call that names the requester as approver is refused, but a direct call that
-names an invented employee is accepted. It therefore protects against conflicting roles of authenticated users, not
-against a compromised gateway. One conflicting pair is not compared: a person who approved a request and later changes to
+names an invented employee is accepted. The guarantee is that the identifiers differ, not that two different people acted. It
+therefore protects against conflicting roles of authenticated users, not against a compromised gateway or one person with two accounts. One conflicting pair is not compared: a person who approved a request and later changes to
 the warehouse role can dispatch it (§8.2).
 The ledger earns its cost under one specific threat — an insider who controls the central database and wants to
 rewrite history consistently — and only to the extent that the endorsing organisations are truly independent.
@@ -627,6 +632,12 @@ never reorder, and the deployed method trades accuracy for coverage.
 - **Detection on demand.** The comparison of PostgreSQL with the ledger runs when a person presses Verify on a request or an operator
   runs the consistency command, which also covers orders, shipments and receipts. Nothing runs it by itself, and between two checks an
   edited value is shown as it is.
+- **Content that is hashed but not compared.** An edit of the following is not reported: the history of serial movements shown on the
+  shipment page (event, origin, destination, or a removed serial), the readable serial numbers, and the texts of purchase needs and
+  discrepancies. The current place and status of each serial are compared. A forecast run is checked against the hash stored in
+  the same database, so somebody who changes both is not noticed, although the ledger holds the original hash of a run that led to a
+  purchase need. The baseline requires these checks, so FR-BC-04 and NFR-02 are met in part and FR-AI-05 is not fully verified. The
+  remedy is a program that recomputes these hashes against the ledger; it needs no chaincode change and is future work.
 - **Automatic steps.** When the gateway continues an allocation by itself, the ledger names a warehouse employee and not the system.
 - **Exceptions of the process.** An order that the supplier never answers cannot be cancelled, a carrier that accepted and never came
   cannot be replaced, and an opening stock cannot be corrected.
@@ -677,7 +688,7 @@ forecasting method is a transparent baseline rather than a superior model.
 Future work: deploy each organisation on its own infrastructure with its own keys and evaluate the trust properties
 there; per-employee signing for non-repudiation; compare the approver with the dispatcher in the chaincode; tune the
 smoothing constant of the deployed method, add a rule for parts without recent demand, calibrate the ranges, and evaluate
-methods by service level and stock with backordering; evaluate cold start on real new parts; reduce contention on one stock
+methods by service level and stock; compare the remaining hashed content with the ledger; evaluate cold start on real new parts; reduce contention on one stock
 key (for example a queue per part in the API), since a shorter block time alone did not meet the target; implement the
 deferred requirements; complete usability and accessibility studies and
 domain validation.
@@ -731,7 +742,10 @@ in this table:
 | `2010bf5` (tree `782e121`) | merge of PR #65, fixes of 27 December | `docs/gp2/evidence/audit-fixes-20261227` |
 **B. Requirements traceability matrix.** `docs/gp2/handover/RTM_FINAL.md` and `.csv` (64 requirements, acceptance
 criteria, implementation, evidence levels, status).
-**C. Supervisor observations.** `FINAL_AUDIT_REGISTER.md` §6.
+**C. Supervisor observations and audit.** `FINAL_AUDIT_REGISTER.md` §6 for the observations. The adversarial audit of 26 December has 68 findings:
+66 found by the audit (WA-01 to WA-66) and two found while closing it, WA-67 (model 1.3 forecasts too much for parts with a short
+history) and WA-68 (content that is hashed on the ledger but not compared). The state and evidence of each are in
+`AUDIT_CLOSURE_2026-12-27.md`. The audit is not closed.
 **D. Evaluation instruments.** `E04_SESSION_KIT.md` (consent, tasks, forms, scoring), `E06_ACCESSIBILITY_CHECKLIST.md`,
 `DOMAIN_VALIDATION_INSTRUMENT.md`.
 **E. Diagrams (editable Mermaid sources).** `docs/gp2/report/diagrams/`: 01 context, 02 architecture, 03 Fabric

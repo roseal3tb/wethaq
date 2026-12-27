@@ -1,0 +1,17 @@
+# WA-68 on release 2010bf5, 2026-12-27T16:30:58Z, copy of the disposable network's database
+no edit: 0 differences, 0 typed-table differences
+--- not compared
+movement history, event of a received serial changed to Held (1 row(s)): 0 differences, 0 typed-table differences
+movement history, one serial removed from a shipment's list (1 row(s)): 0 differences, 0 typed-table differences
+readable serial number changed (1 row(s)): 0 differences, 0 typed-table differences
+decision text of a purchase need (1 row(s)): 0 differences, 0 typed-table differences
+reason text of a discrepancy (1 row(s)): 0 differences, 0 typed-table differences
+--- compared (control)
+priority of a request (1 row(s)): 0 differences, 1 typed-table differences
+reason of a request, as the screens show it (1 row(s)): 0 differences, 1 typed-table differences
+current status of a serial (1 row(s)): 0 differences, 1 typed-table differences
+--- a forecast run whose hash is on the ledger: the check of the run page (canonicalRun of this release)
+no edit: run page: matches; the need on the ledger names this hash: yes
+values edited: run page: does not match; the need on the ledger names this hash: yes
+values and the stored hash edited together: run page: matches; the need on the ledger names this hash: no
+consistency command after both edits: 0 differences, 0 typed-table differences

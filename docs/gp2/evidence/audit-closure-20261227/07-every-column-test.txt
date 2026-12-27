@@ -1,0 +1,40 @@
+# wethaq-api/test/projection-tampering.test.ts on a clean checkout of 2010bf5948bad198791d4d6eee3727d0392b52d2, tree 782e121077cc1105ad499861e4238e5194df18c9, 2026-12-27T16:33:25Z
+# working copy changes: 0
+
+ RUN  v4.1.12 ./wethaq-api
+
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > projects one object of every type and finds nothing to report 31ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > has a rule for every column of every typed table 1ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds a change of any column of policies 175ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds a change of any column of quota_usage 138ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds a change of any column of gp2_stock 206ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds a change of any column of fifo_waits 112ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds a change of any column of purchase_needs 352ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds a change of any column of serials 146ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds a change of any column of supply_requests 663ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds a change of any column of gp2_shipments 425ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds a change of any column of purchase_orders 414ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds a change of any column of purchase_order_needs 124ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds a change of any column of receipts 223ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds a change of any column of discrepancies 298ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds an invented and a removed row in policies 30ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds an invented and a removed row in quota_usage 32ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds an invented and a removed row in gp2_stock 30ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds an invented and a removed row in fifo_waits 35ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds an invented and a removed row in purchase_needs 30ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds an invented and a removed row in serials 34ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds an invented and a removed row in supply_requests 30ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds an invented and a removed row in gp2_shipments 33ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds an invented and a removed row in purchase_orders 30ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds an invented and a removed row in purchase_order_needs 33ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds an invented and a removed row in receipts 30ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds an invented and a removed row in discrepancies 33ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > finds a GP2 request that is hidden as an old request, and an invented serial movement 31ms
+ ✓ test/projection-tampering.test.ts > the projection against the ledger, column by column (WA-20) > counts the synthetic demonstration history apart from the ledger data, and only that 52ms
+ ✓ test/projection-tampering.test.ts > Verify against the value read from the ledger (WA-20) > compares every column of the request and names the one that was changed 108ms
+
+ Test Files  1 passed (1)
+      Tests  29 passed (29)
+   Start at  16:33:26
+   Duration  6.06s (transform 359ms, setup 0ms, import 563ms, tests 5.39s, environment 0ms)
+

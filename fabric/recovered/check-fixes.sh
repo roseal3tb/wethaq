@@ -45,6 +45,16 @@ for edit in "requested_by|$(other)" "decided_by|$(other)" "priority|CASE WHEN r.
   q "UPDATE supply_requests r SET $col = k.$col FROM keep k WHERE r.request_id = k.request_id" >/dev/null; q "DROP TABLE keep" >/dev/null
 done
 check "new release, with the values put back: ledger and database" "$(same "$NEW_TAG" fixcheck_edit)" equal
+q "UPDATE supply_requests SET requested_qty = requested_qty + 1 WHERE request_id = '$ID'" >/dev/null   # the request and the database's own copy of the ledger value, together
+q "UPDATE ledger_state SET value = jsonb_set(value, '{requestedQty}', to_jsonb((value->>'requestedQty')::int + 1)) WHERE object_type = 'req' AND attributes[1] = '$ID'" >/dev/null
+check "new release, both copies in the database edited the same way: against the blocks" "$(same "$NEW_TAG" fixcheck_edit)" different
+
+say "--- WA-20: every column of the 12 tables derived from the ledger, one at a time (on a copy)"
+copy_db wethaq fixcheck_edit
+columns() { DATABASE_URL="$(url fixcheck_edit)" APP_TAG="$1" dc run --rm -T --no-deps -v "$KIT/check-columns.mts:/tmp/check-columns.mts:ro" -e DATABASE_URL api node_modules/.bin/tsx /tmp/check-columns.mts </dev/null 2>&1 | clean; }
+say "old release $OLD_TAG:"; columns "$OLD_TAG" | sed 's/^/      /' | tee -a "$LOG"
+say "new release $NEW_TAG:"; OUT=$(columns "$NEW_TAG" || true); echo "$OUT" | sed 's/^/      /' | tee -a "$LOG"
+check "new release: edits not found" "$(echo "$OUT" | sed -n 's/^TOTAL .* found, \([0-9]*\) not found, .*/\1/p')" 0
 
 say "--- WA-19: the database backup of 23 December restored under the ledger of today (on copies)"
 for v in old new; do tag=$([ $v = old ] && echo "$OLD_TAG" || echo "$NEW_TAG"); d=fixcheck_$v; copy_db baseline $d

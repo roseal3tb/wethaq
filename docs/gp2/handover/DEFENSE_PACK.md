@@ -63,8 +63,8 @@ are the seeded demo accounts (password from your local `.env`, never on a slide)
 - Try to approve your own request → refused in the API and in the chaincode (SOD_VIOLATION).
 - Call an ops route with the unit token → 403. Another unit's request → 404 (no information leak).
 - Show a committed business rejection (e.g. over quota) in the ledger history with its rule.
-- Explain the E-08 result: an administrator who edits a ledger-derived field or a reason text in the
-  projection is detected in both designs; an administrator
+- Explain the E-08 result: an administrator who edits a request, order, shipment or stock field, or the reason of a request, in the
+  projection is detected in both designs when the check is run; an administrator
   who rewrites history consistently is detected only with Fabric, because blocks live on the peers and need two
   organisations' endorsement.
 
@@ -155,8 +155,9 @@ after connecting; both are tested. Separate logins are future work.
 
 **Q10. Who checks the person behind an action?**
 EN: Login and roles in the API; the chaincode checks the Fabric identity's organisation, role attribute and scope and
-compares the gateway-supplied `actorId` for conflicting duties. Individual employees do not hold Fabric keys, so we do
-not claim per-employee non-repudiation.
+compares the gateway-supplied `actorId` for conflicting duties. So it guarantees that the two employee identifiers differ, not that two
+different people acted. Individual employees do not hold Fabric keys, so we do not claim per-employee non-repudiation.
+بالعربي: العقد يضمن أن رقمي الموظفين اللذين يصلانه مختلفان، ولا يضمن أن شخصين مختلفين نفذا العملية.
 
 **Q11. What did you test, and what is not tested?**
 EN: Automated: chaincode 179 tests including property tests, API suites per phase, frontend unit tests, browser tests of the
@@ -184,9 +185,11 @@ explanation.
 Full answers to the four hardest questions (an administrator who creates a manager account, the value of the forecast, database changes that
 are not detected, no real user yet), in Arabic and English with their evidence, are in `AUDIT_CLOSURE_2026-12-27.md`.
 
+Fill rates of 99.87% and 99.89% are **provisional** until the simulation is repeated with waiting demand (WA-31). Do not quote them without that word.
+
 ## 5. Limitations to state before they are asked
 
-Single-host Fabric; shared gateway identities; NFR-03 concurrent latency; RAF proxy data; heuristic forecast ranges;
+Single-host Fabric; shared gateway identities; hashed content that no program compares yet (WA-68); NFR-03 concurrent latency; RAF proxy data; heuristic forecast ranges;
 no human usability results yet; synthetic policies; three Could requirements deferred (FR-IN-08, FR-DL-11, FR-AU-02);
 the team's original network was deleted from its host on 24 Dec 2026 and recovered from its backup on 25 Dec. The recovered
 state is that of 23 Dec, 05:26 Riyadh time (blocks 0–67); a transaction written after it, if there was one, is not in it. The final Fabric results (24 Dec) come from a disposable network.
@@ -199,7 +202,7 @@ state is that of 23 Dec, 05:26 Riyadh time (blocks 0–67); a transaction writte
 | 2 | Problem | Phone/paper requests; no status for units; no eligibility view; editable records (supervisor S1–S3, S8) |
 | 3 | Objectives and scope | Five objectives (report §1.3); out of scope: payment, IoT, real data, production |
 | 4 | Related work | Comparison table (report §3.2): Farm-to-Fork, TrustDose, WETHAQ |
-| 5 | Requirements | 59 FR / 5 NFR; 56 FR implemented (one partly), 3 Could deferred; status after the audit from the RTM |
+| 5 | Requirements | 59 FR / 5 NFR; 56 FR implemented (two partly), 3 Could deferred; status from the RTM: 49 of 64 verified (a count, not a completion percentage) |
 | 6 | Process | Figure 04 (reactive and proactive loops) |
 | 7 | Architecture | Figures 02 and 03 (trust boundary at the gateway) |
 | 8 | Blockchain design | D3 policy, rules on chain, committed rejections, history |
@@ -208,5 +211,5 @@ state is that of 23 Dec, 05:26 Riyadh time (blocks 0–67); a transaction writte
 | 11 | Evaluation | A–Z 111/0 on Fabric; security sweeps; E-08 vs centralized |
 | 12 | Performance | NFR-03 table: 500 ms vs 100 ms; cause; why 100 ms was not adopted |
 | 13 | Forecast results | Table of report §7.6; zero-forecast paradox; coverage |
-| 14 | Limitations | §5 of this pack; pending human evaluation |
+| 14 | Limitations | §5 of this pack; pending human evaluation; audit: 68 findings, 66 of the audit plus WA-67 and WA-68 found while closing it; states from `AUDIT_CLOSURE_2026-12-27.md` |
 | 15 | Conclusion and future work | Report §9 |
