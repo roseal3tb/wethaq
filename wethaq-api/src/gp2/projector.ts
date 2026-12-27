@@ -120,14 +120,23 @@ async function saveCheckpoint(q: Queryable, block: number, txIndex: number, comp
 export function startProjector(db: Db, ledger: SupplyLedger, { retryMs = 3000, useLock = true } = {}) {
   let stop: (() => void) | undefined; let stopped = false; let timer: NodeJS.Timeout | undefined;
   const state = { running: false, lastError: null as string | null, lastBlock: null as number | null };
+  let lock: { release(): void } | null = null;   // kept across retries: a retry must not compete with its own lock
+  const again = () => { if (!stopped) { clearTimeout(timer); timer = setTimeout(() => { void start().catch(failed); }, retryMs); timer.unref?.(); } };
+  const failed = (err: unknown) => { state.lastError = String(err); logger.error('gp2_projector_start_failed', { error: String(err) }); again(); };
   const start = async () => {
     if (stopped) return;
-    if (useLock) {
+    if (useLock && db.lock) {
+      lock ??= await db.lock(LOCK_ID, () => { lock = null; state.running = false; stop?.(); logger.warn('gp2_projector_lock_lost', { retryInMs: retryMs }); again(); });
+      if (DBG) logger.info('gp2_projector_dbg', { phase: 'lock', acquired: !!lock });
+      if (!lock) { again(); return; }
+      if (stopped) { lock.release(); return; }
+    } else if (useLock) {
       const ok = (await db.query<{ ok: boolean }>('SELECT pg_try_advisory_lock($1) AS ok', [LOCK_ID])).rows[0].ok;
       if (DBG) logger.info('gp2_projector_dbg', { phase: 'lock', acquired: ok });
-      if (!ok) { timer = setTimeout(() => { void start(); }, retryMs); timer.unref?.(); return; }
+      if (!ok) { again(); return; }
     }
     const cp = await readCheckpoint(db);
+    if (stopped || (useLock && db.lock && !lock)) return;   // the lock was lost meanwhile: the next start is already planned
     const from = cp ? (cp.complete ? cp.block + 1 : cp.block) : 0;
     if (DBG) logger.info('gp2_projector_dbg', { phase: 'start', fromBlock: from, checkpoint: cp });
     state.running = true;
@@ -135,10 +144,10 @@ export function startProjector(db: Db, ledger: SupplyLedger, { retryMs = 3000, u
       state.running = false; state.lastError = String(err);
       logger.error('gp2_projector_failed', { error: String(err), retryInMs: retryMs });
       stop?.();
-      if (!stopped) { timer = setTimeout(() => { void start(); }, retryMs); timer.unref?.(); }
+      again();
     });
     if (DBG) logger.info('gp2_projector_dbg', { phase: 'following', fromBlock: from });
   };
-  const ready = start().catch(err => { state.lastError = String(err); logger.error('gp2_projector_start_failed', { error: String(err) }); });
-  return { ready, state, stop() { stopped = true; stop?.(); if (timer) clearTimeout(timer); } };
+  const ready = start().catch(failed);
+  return { ready, state, stop() { stopped = true; stop?.(); if (timer) clearTimeout(timer); lock?.release(); lock = null; } };
 }
