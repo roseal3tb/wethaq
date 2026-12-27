@@ -1,0 +1,40 @@
+WA-19 on the disposable network (cloud, synthetic data), 27 December 2026. The WA-19 section of fabric/recovered/check-fixes.sh, commit 471a4f8.
+The backup copy was prepared for this test: part SP-004, which block 99 names, was removed from it, as the parts added later are
+missing from the project's backup of 23 December. "Old" is b7d1fb6, "new" is 2010bf5.
+
+# Audit fixes checked on the recovered environment: old release b7d1fb6, running release 2010bf5
+# 2026-12-27T18:33:47Z, recover.sh -
+INFO  height 157
+PASS  the projector is at the last block: yes
+--- WA-19: the database backup of 23 December restored under the ledger of today (on copies)
+INFO  named by the ledger and not in that backup: parts SP-004; locations -; accounts -
+Applied: 018_need_attribution.sql, 019_forecast_run_owner.sql, 020_manual_estimates.sql, 021_projection_integrity.sql
+INFO  new release, the backup as it is: block, readiness: 98 503 Stopped before block 99 for 30 s; 58 block(s) wait
+PASS  new release, the backup as it is: the stop is reported: 503 Stopped before block 99 
+INFO  new release, after the missing parts and locations are put into the copy, API not restarted: block, readiness: 156 200 The database follows the ledger
+PASS  new release, reference data put back: the projector reached the last block: 156
+PASS  new release, reference data put back: readiness: 200
+PASS  new release, reference data put back: ledger and the restored database, every column, every block: equal
+Applied: 018_need_attribution.sql, 019_forecast_run_owner.sql, 020_manual_estimates.sql, 021_projection_integrity.sql
+INFO  new release: account USR-009, which later requests name, is taken out of the copy (foreign keys off for that statement)
+INFO  new release, an account is missing: block, readiness: 156 200 The database follows the ledger; placeholders 2
+PASS  new release, an account is missing: the projector reached the last block: 156
+PASS  new release, an account is missing: readiness: 200
+PASS  new release, an account is missing: ledger and the restored database, every column, every block: equal
+the same with the old release b7d1fb6:
+Applied: 018_need_attribution.sql, 019_forecast_run_owner.sql, 020_manual_estimates.sql
+INFO  old release, the backup as it is: block, readiness: 52 200 nothing about the projector
+INFO  old release, after the missing parts and locations are put into the copy, API not restarted: block, readiness: 52 200 nothing about the projector
+Applied: 018_need_attribution.sql, 019_forecast_run_owner.sql, 020_manual_estimates.sql
+INFO  old release: account USR-009, which later requests name, is taken out of the copy (foreign keys off for that statement)
+INFO  old release, an account is missing: block, readiness: 47 200 nothing about the projector; placeholders 0
+PASS  the run of the old release ended: 0
+--- nothing else changed
+PASS  peer0.org1 channel height: 157
+PASS  peer0.org1 last block hash: 7462f8c5c38620bdf11ae68c172efa9753fc030dd37e1717907274cb407495c7
+PASS  peer0.org2 channel height: 157
+PASS  peer0.org2 last block hash: 7462f8c5c38620bdf11ae68c172efa9753fc030dd37e1717907274cb407495c7
+PASS  requests in the live database: 22 e6ab42717e14bafa958c558ed4da59de
+PASS  copies removed: 0
+RESULT: PASS
+exit 0

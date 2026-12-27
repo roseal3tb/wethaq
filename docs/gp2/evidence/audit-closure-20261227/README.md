@@ -12,6 +12,7 @@ comes from the team's Mac yet. The state of each finding is in `docs/gp2/handove
 | `06-every-column.txt` | WA-20: each of the 189 columns of the twelve tables that mirror the ledger, edited one at a time on data from Fabric blocks. `2010bf5` finds 189, `b7d1fb6` finds 94. The complete second run of `check-fixes.sh`, which now contains this check |
 | `07-every-column-test.txt` | WA-20: the automated test on a clean checkout of `2010bf5`, 29 of 29; it also invents and removes rows |
 | `08-not-compared.txt`, `WA-68_not_compared.sh` | WA-68: content with a value or hash on the ledger whose edit is **not** found by `2010bf5` |
+| `09-missing-part-or-account.txt` | WA-19 on the throwaway network, in two cases: a backup without a later **part** stops the projector (still so on `2010bf5`, reported with 503, continues when the part is put back), and one without a later **account** (fixed) |
 | `05-probes-repeated.txt` | the audit's probes again: which findings still happen |
 | `WA-31_PROTOCOL.md` | rules of the simulation with waiting demand, written before the run. **The run on the project's data is not done yet** |
 | `WA-33_late_parts.py`, `.txt` | model 1.2 against 1.3 on parts introduced later. 1.3 is worse there (WA-67) |

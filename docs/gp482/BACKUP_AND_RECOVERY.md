@@ -58,6 +58,11 @@ applied. Nobody can sign in with a placeholder, and the real name does not come 
 from another source. An unknown reason code is handled the same way. An unknown part or location still stops the projector,
 because reference data must not be invented; `/api/health/ready` then answers 503 and its `projector` field says at which block and why.
 
+**This happens with the project's own backup.** The database backup of 23 December 2026, restored on a copy under the ledger of 27 December,
+stopped at block 106 of 344: block 107 names a part that was added later. To continue, enter the missing parts and locations again with
+the same ids; the projector goes on by itself, without a restart, and `rebuild.ts` must then report the last block with 0 differences
+(`docs/gp2/evidence/audit-closure-20261227/09-missing-part-or-account.txt`, measured on a disposable network).
+
 Always take the PostgreSQL dump and the Fabric backup at the same point and restore them together. The behaviour above is a
 safeguard for when that was not possible. Evidence: `docs/gp2/evidence/audit-fixes-20261227/`; tests
 `wethaq-api/test/projector-unknown-account.test.ts`.

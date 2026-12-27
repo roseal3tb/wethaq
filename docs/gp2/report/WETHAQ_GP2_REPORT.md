@@ -402,6 +402,7 @@ usability sessions with people.
 | Ledger replay against PostgreSQL | disposable Fabric 2.5.12, D3 (24 Dec 2026) | 0 differences over 1,349 blocks |
 | New objects after restoring an older PostgreSQL backup | disposable Fabric 2.5.12, D3 (24 Dec 2026) | defect found and fixed: 2 of 16 succeeded before, 16 of 16 after (all accounts existed in the backup) |
 | Restoring a backup that lacks a later account | PGlite + local ledger, 27 Dec 2026; disposable Fabric 2.5.12, 27 Dec 2026 | defect found and fixed: before, the unknown account stopped the projection; now it continues with a marked placeholder and the screens show "Unknown account" |
+| Restoring a backup that lacks a later part | copies on the recovered network and on disposable Fabric 2.5.12, 27 Dec 2026 | not fixed, a known limit (§8.2): the projection stops at the first block that names the part. On the disposable network the stop was reported with 503, and after the part was put back the projection reached the last block with 0 differences |
 | A-to-Z scenario on Fabric | disposable Fabric 2.5.12, D3, chaincode from `main` | see §7.3 |
 | Unauthorised calls (historical) | Fabric / API | 204/204 chaincode calls and 581/581 API calls refused |
 | Tampering (historical) | Fabric + PostgreSQL | 7/7 tampering cases detected; 0 violations over 2,349 blocks |
@@ -645,8 +646,10 @@ never reorder, and the deployed method trades accuracy for coverage.
 - **Certificate authorities.** The CAs of the prototype start with the default registrar secret of the Fabric samples;
   whoever reaches them can issue any role identity.
 - **Restore.** PostgreSQL and the ledger must be restored from the same moment. If PostgreSQL is older, the projection
-  continues and shows accounts created after the backup as unknown until an administrator creates them again; texts,
-  forecasts and audit rows written after the backup are lost.
+  continues past accounts and reason codes created after the backup and shows them as unknown until an administrator creates
+  them again. A part or a location created after the backup **stops** it: on the recovered network the database backup of 23 December
+  stopped at block 106 of 344, because block 107 names a part added later. The readiness check then answers 503 and names the block, and
+  the projection continues once that part is entered again (§7.2). Texts, forecasts and audit rows written after the backup are lost.
 - **Two generations.** The GP1 dashboard keeps its own stock table; GP2 figures come only from the portals.
 - **Performance.** Measured on one host with synthetic load; NFR-03 under concurrency depends on the batch timeout and
   was re-measured at 500 ms on a clone of the recovered team network, with the same result. At 100 ms it was close to the target but not
