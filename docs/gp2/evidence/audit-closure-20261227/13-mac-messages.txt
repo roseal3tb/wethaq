@@ -1,0 +1,10 @@
+check-messages.mjs in a browser on the team's Mac, recovered network, version 207eb47, 27 December 2026. It writes nothing: the forms are dropped in the browser.
+The same run passed on 2010bf5 earlier that day. The third case of WA-47 (recorded, reply lost) writes a request and was tried on throwaway networks only.
+PASS  WA-48: a wrong password is called a wrong password: Incorrect email or password
+PASS  requests of the unit before: 52
+PASS  WA-47: the server never got the form, and the page says so after asking it
+PASS  WA-47: no connection at all, and the page says that it does not know
+PASS  the old message "Nothing new was sent" is not shown
+PASS  forms dropped in the browser: 6
+PASS  requests of the unit afterwards: 52
+RESULT: PASS

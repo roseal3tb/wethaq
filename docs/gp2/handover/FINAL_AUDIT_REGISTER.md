@@ -405,6 +405,7 @@ The total is now 69: the 66 of the audit and three found while closing it. WA-67
 WA-68: some content that has a value or hash on the ledger is not compared by any program (movement history and readable numbers of serials, texts
 of needs and discrepancies; a forecast run only against the hash stored beside it). WA-69: after a stop the projector could wait for a lock that its
 own idle connection held, and not continue by itself; fixed in PR #66 with a connection kept for the lock, which also ends WA-23.
+The recovered team network runs `207eb47` since 27 December, updated with a backup first and with rose's approval.
 
 Corrections to this addendum:
 

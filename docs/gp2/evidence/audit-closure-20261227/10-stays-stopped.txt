@@ -1,6 +1,6 @@
 WA-69: after an error the projector could stay stopped although the cause was gone. 27 December 2026, cloud, synthetic data.
 
-1. Found on the team's Mac by the second run of check-fixes.sh (14-, copies of the database backup of 23 December under the ledger of 345 blocks):
+1. Found on the team's Mac by the second run of check-fixes.sh (12-mac-checks.txt, copies of the database backup of 23 December under the ledger of 345 blocks):
    the missing parts were put back into the copy, API not restarted. About 28 s later b7d1fb6 was at block 344 and 2010bf5 still at 106.
 
 2. Repeated on the disposable Fabric network (157 blocks; block 99 names a part that the copy does not have). Each run has its own copy and
@@ -33,3 +33,7 @@ WA-69: after an error the projector could stay stopped although the cause was go
 
 Cause: the advisory lock was taken through the connection pool and belonged to one pooled connection. A retry on another connection was
 refused by the projector's own lock. The fault is older than PR 65; its health check made it more likely in this test.
+
+5. WA-23 (the lock could go when its connection was idle), same day, PostgreSQL 16 without Fabric: two projectors, each with its own connection
+   pool; the first takes the lock, then nothing uses its pool for 25 s. Does the second one follow blocks as well?
+   projector of 2010bf5: yes, both run at the same time.   projector of 207eb47: no, only the first.

@@ -401,12 +401,13 @@ usability sessions with people.
 | Separation of duties (F-03) | disposable Fabric 2.5.12, D3 (24 Dec 2026) | 9/9 |
 | Ledger replay against PostgreSQL | disposable Fabric 2.5.12, D3 (24 Dec 2026) | 0 differences over 1,349 blocks |
 | New objects after restoring an older PostgreSQL backup | disposable Fabric 2.5.12, D3 (24 Dec 2026) | defect found and fixed: 2 of 16 succeeded before, 16 of 16 after (all accounts existed in the backup) |
-| Restoring a backup that lacks a later account | PGlite + local ledger, 27 Dec 2026; disposable Fabric 2.5.12, 27 Dec 2026 | defect found and fixed: before, the unknown account stopped the projection; now it continues with a marked placeholder and the screens show "Unknown account" |
-| Restoring a backup that lacks a later part | copies on the recovered network and on disposable Fabric 2.5.12, 27 Dec 2026 | not fixed, a known limit (§8.2): the projection stops at the first block that names the part. On the disposable network the stop was reported with 503, and after the part was put back the projection reached the last block with 0 differences |
+| Restoring a backup that lacks a later account | PGlite + local ledger; disposable Fabric 2.5.12; a copy of the recovered network's database, all 27 Dec 2026 | defect found and fixed: before, the unknown account stopped the projection (on the copy at block 78 of 344, while the readiness check said healthy); now it reaches the last block with a marked placeholder and the screens show "Unknown account" |
+| Restoring a backup that lacks a later part | copies on the recovered network and on disposable Fabric 2.5.12, 27 Dec 2026 | not fixed, a known limit (§8.2): the projection stops at the first block that names the part. The stop is reported with 503, and after the parts are put back the projection reaches the last block with 0 differences |
+| Going on after a stop, once its cause is gone | copies on the recovered network and on disposable Fabric 2.5.12, 27 Dec 2026 | defect found and fixed (WA-69): `2010bf5` had not gone on after two minutes in 2 of 4 runs, because the projector waited for a lock of its own; `207eb47` went on in 6 of 6 runs within 5 s, and on the recovered network without a restart |
 | A-to-Z scenario on Fabric | disposable Fabric 2.5.12, D3, chaincode from `main` | see §7.3 |
 | Unauthorised calls (historical) | Fabric / API | 204/204 chaincode calls and 581/581 API calls refused |
 | Tampering (historical) | Fabric + PostgreSQL | 7/7 tampering cases detected; 0 violations over 2,349 blocks |
-| Tampering, every column of the twelve projected tables | version `2010bf5` against `b7d1fb6`, on a database filled from the blocks of a disposable Fabric 2.5.12 network, 27 Dec 2026 | 189 columns edited one at a time: 189 found by `2010bf5`, 94 by the version before it |
+| Tampering, every column of the twelve projected tables | versions `2010bf5` and `207eb47` against `b7d1fb6`, on databases filled from the blocks of a disposable Fabric 2.5.12 network and of the recovered network, 27 Dec 2026 | 189 columns edited one at a time: 189 found by the new versions, 94 by `b7d1fb6` |
 | Tampering, invented and deleted rows | PGlite + local ledger, `2010bf5`, 27 Dec 2026 | found in each of the twelve tables |
 | Tampering, other content with a value or hash on the ledger | disposable Fabric 2.5.12, `2010bf5`, 27 Dec 2026 | **not found**: serial movement history, readable serial numbers, texts of purchase needs and discrepancies; a forecast run only if its stored hash is left unchanged (§8.2) |
 
@@ -774,9 +775,9 @@ in this table:
 |---|---|---|
 | `436be86` (tree `542201a`) | merge of PR #53 | `docs/gp2/evidence/final-2026-12-23`, `postmerge-2026-12-23` |
 | `5b8ba41` (tree `44cae0c`) | merge of PR #60 | `docs/gp2/evidence/phase2-d3-20261224`, `phase2-laptop-20261224` |
-| `b7d1fb6` | code on the recovered team network | `docs/gp2/evidence/original-network-recovery-20261224` |
+| `b7d1fb6` | code on the recovered team network until 27 December | `docs/gp2/evidence/original-network-recovery-20261224` |
 | `2010bf5` (tree `782e121`) | merge of PR #65, fixes of 27 December | `docs/gp2/evidence/audit-fixes-20261227` |
-| `207eb47` (tree `b3b9252`) | merge of PR #66, the projector's lock (WA-69) | `docs/gp2/evidence/audit-closure-20261227` |
+| `207eb47` (tree `b3b9252`) | merge of PR #66, the projector's lock (WA-69); code on the recovered team network since 27 December, and the version of the E-04 sessions | `docs/gp2/evidence/audit-closure-20261227` |
 **B. Requirements traceability matrix.** `docs/gp2/handover/RTM_FINAL.md` and `.csv` (64 requirements, acceptance
 criteria, implementation, evidence levels, status).
 **C. Supervisor observations and audit.** `FINAL_AUDIT_REGISTER.md` §6 for the observations. The adversarial audit of 26 December has 69 findings:

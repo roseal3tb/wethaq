@@ -1,7 +1,8 @@
 # Audit closure, 27 December 2026: evidence
 
-Everything here was run on version `2010bf5` in the cloud, most of it on a throwaway network built like the recovered one, with made-up data. Nothing here
-comes from the team's Mac yet. The state of each finding is in `docs/gp2/handover/AUDIT_CLOSURE_2026-12-27.md`.
+Files 01 to 10 were run in the cloud, most of them on a throwaway network built like the recovered one, with made-up data, on version `2010bf5`.
+Files 11 to 13 come from the team's Mac: the recovered network, now on `207eb47`, and the project's own simulation panel. The state of each finding is in
+`docs/gp2/handover/AUDIT_CLOSURE_2026-12-27.md`.
 
 | File | What it shows |
 |---|---|
@@ -16,6 +17,8 @@ comes from the team's Mac yet. The state of each finding is in `docs/gp2/handove
 | `05-probes-repeated.txt` | the audit's probes again: which findings still happen |
 | `WA-31_PROTOCOL.md` | rules of the simulation with waiting demand, written before the run |
 | `11-mac-wa31.txt` | WA-31 on the team's Mac with the original panel: the published figures were reproduced, then demand waited. Result file `analysis/results/inventory_backorder.json` |
-| `10-stays-stopped.txt`, `WA-69_lock.mts` | WA-69: after a stop the projector could wait for its own lock and not continue; before and after PR #66 |
+| `12-mac-checks.txt` | the Mac: both updates with their backups, and WA-19, WA-20, WA-33 and WA-69 on copies of its database, including the two runs that failed |
+| `13-mac-messages.txt` | the Mac: WA-47 and WA-48 in a browser |
+| `10-stays-stopped.txt`, `WA-69_lock.mts` | WA-69: after a stop the projector could wait for its own lock and not continue; before and after PR #66; and WA-23, two projectors with an idle connection |
 | `WA-33_late_parts.py`, `.txt` | model 1.2 against 1.3 on parts introduced later. 1.3 is worse there (WA-67) |
 | `WA-65_states.py`, `.txt` | figure 7 against the transitions in the contract |
