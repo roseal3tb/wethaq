@@ -379,6 +379,32 @@
                 }
               }
             }
+          },
+          "projector": {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "boolean"
+              },
+              "detail": {
+                "type": "string"
+              },
+              "projectedBlock": {
+                "type": "integer"
+              },
+              "ledgerBlock": {
+                "type": "integer"
+              },
+              "lagBlocks": {
+                "type": "integer"
+              },
+              "noProgressSince": {
+                "type": "string"
+              },
+              "lastError": {
+                "type": "string"
+              }
+            }
           }
         }
       },
@@ -711,7 +737,7 @@
     },
     "/health/ready": {
       "get": {
-        "summary": "Readiness: database and ledger",
+        "summary": "Readiness: database, ledger and GP2 projection",
         "tags": [
           "Health"
         ],
@@ -4629,6 +4655,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "idempotencyKey",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ]
       }
@@ -4756,6 +4790,14 @@
           },
           {
             "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotencyKey",
             "in": "query",
             "required": false,
             "schema": {
@@ -4893,6 +4935,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "idempotencyKey",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ]
       }
@@ -5020,6 +5070,14 @@
           },
           {
             "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotencyKey",
             "in": "query",
             "required": false,
             "schema": {

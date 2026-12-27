@@ -29,7 +29,7 @@ S={"type":"string"}; I={"type":"integer"}; B={"type":"boolean"}
 paths={
  "/health":{"get":op("Basic health","Health",{"200":resp("Database reachable")},False)},
  "/health/live":{"get":op("Liveness","Health",{"200":resp("Process running")},False)},
- "/health/ready":{"get":op("Readiness: database and ledger","Health",{"200":resp("Ready",ref("Ready")),"503":resp("Not ready",ref("Ready"))},False)},
+ "/health/ready":{"get":op("Readiness: database, ledger and GP2 projection","Health",{"200":resp("Ready",ref("Ready")),"503":resp("Not ready",ref("Ready"))},False)},
  "/openapi.json":{"get":op("This document","Health",{"200":resp("OpenAPI 3 document")},False)},
  "/auth/login":{"post":op("Sign in","Auth",{"200":resp("Session",ref("Session")),"400":err,"401":err,"429":err},False,body=obj({"email":S,"password":S},["email","password"]),desc="10 attempts per minute per client.")},
  "/auth/me":{"get":op("Current user","Auth",{"200":resp("User"),"401":err})},
@@ -86,7 +86,7 @@ schemas={
  "Verify":obj({"shipmentId":S,"status":{"type":"string","enum":["verified","mismatch","not_found","pending","ledger_unavailable","failed"]},"onLedger":B,"match":B,"differences":{"type":"array","items":S},"lastTxId":{"type":"string","nullable":True},"ledgerState":S,"ledgerKind":S,"checkedAt":S,"note":S,"ledger":{"type":"object"},"history":{"type":"array","items":{"type":"object"}}},["shipmentId","status","match","differences"]),
  "InventoryPosition":obj({"id":S,"partId":S,"location":S,"onHand":I,"inTransit":I,"monthlyDemand":{"type":"number"},"leadDays":I,"safetyStock":I,"reorderPoint":I,"leadDemand":{"type":"number"},"daysCover":{"type":"number"},"status":{"type":"string","enum":["Healthy","Watch","Below reorder point","Stockout risk"]},"recommended":I,"updatedAt":S}),
  "Analytics":obj({"data":{},"provenance":obj({"artifact":S,"file":S,"script":S,"dataset":S,"description":S,"generatedAt":S,"sha256":S,"bytes":I,"note":S})}),
- "Ready":obj({"ok":B,"ledger":S,"database":obj({"ok":B,"detail":S}),"ledgerHealth":obj({"ok":B,"detail":S,"identities":{"type":"array","items":obj({"msp":S,"subject":S,"expires":S,"daysLeft":I})}})}),
+ "Ready":obj({"ok":B,"ledger":S,"database":obj({"ok":B,"detail":S}),"ledgerHealth":obj({"ok":B,"detail":S,"identities":{"type":"array","items":obj({"msp":S,"subject":S,"expires":S,"daysLeft":I})}}),"projector":obj({"ok":B,"detail":S,"projectedBlock":I,"ledgerBlock":I,"lagBlocks":I,"noProgressSince":S,"lastError":S})}),
  "SyncStatus":obj({"ledger":S,"checkpoint":{"type":"object","nullable":True},"operations":{"type":"object","additionalProperties":I},"open":{"type":"array","items":{"type":"object"}},"lastReconcile":{"type":"object","nullable":True},"consumer":obj({"running":B,"lastEventAt":{"type":"string","nullable":True},"lastError":{"type":"string","nullable":True},"checkpointReset":{"type":"object","nullable":True,"description":"Set when the checkpoint was found ahead of the ledger at startup","properties":{"at":S,"fromBlock":I,"toBlock":I,"ledgerHeight":I,"reason":S}}})}),
  "Page":obj({"items":{"type":"array","items":{"type":"object"}},"total":{"type":"integer","description":"Entries matching the filters"},"limit":I,"offset":I},["items","total","limit","offset"]),
  "Consistency":obj({"checkedAt":S,"ledger":{"type":"string","enum":["local","fabric"]},"ledgerHeight":{"type":"integer","nullable":True},
@@ -122,7 +122,7 @@ paths["/v1/auth/logout"]={"post":op("Ends this token (TOKEN_REVOKED afterwards)"
 for portal in ["ops","unit","supplier","delivery"]:
     b=f"/v1/{portal}"
     paths[b+"/health"]={"get":op(f"{portal} portal health","GP2 portals",{"200":resp("ok")},False)}
-    paths[b+"/operations"]={"get":op("The caller's own operations (mine=true), optionally by state (open or a list)","GP2 portals",{"200":resp("{items}"),"400":g2err,"401":g2err,"403":g2err},params=[q("mine",["true"]),q("state")])}
+    paths[b+"/operations"]={"get":op("The caller's own operations (mine=true), optionally by state (open or a list)","GP2 portals",{"200":resp("{items}"),"400":g2err,"401":g2err,"403":g2err},params=[q("mine",["true"]),q("state"),q("idempotencyKey")])}
     paths[b+"/operations/{operationId}"]={"get":op("One of the caller's operations: state, ledgerStatus, projectionStatus, rule, result","GP2 portals",{"200":resp("Operation"),"401":g2err,"403":g2err,"404":g2err},params=[g2id])}
     paths[b+"/events"]={"get":op("Server-Sent Events: the caller's operation notices; resumes from Last-Event-ID","GP2 portals",{"200":{"description":"text/event-stream"},"401":g2err,"403":g2err},params=[{"name":"Last-Event-ID","in":"header","required":False,"schema":S}])}
 paths["/v1/ops/reconciliation/operations"]={"get":op("Operations without a known outcome (Management, Auditor, Admin)","GP2 portals",{"200":resp("{items}"),"401":g2err,"403":g2err},params=[q("state")])}

@@ -21,6 +21,7 @@ import { consistencyReport } from './services/consistency.js';
 import { analyticsRouter, analyticsV1Router } from './services/analytics.js';
 import { addUser, changePassword, resetPassword, updateUser } from './services/users.js';
 import { gp2Router, PORTALS, type Gp2Options } from './gp2/routes.js';
+import type { ProjectorHealth } from './gp2/projectorHealth.js';
 import { decideRequest, fulfilRequest, listRequests, submitRequest, verifyRequest } from './services/requests.js';
 
 /** The seeded account that /auth/switch signs in as for each demonstration role. */
@@ -34,7 +35,10 @@ export type AppConfig = Pick<Config, 'jwtSecret' | 'jwtTtl' | 'demoRoleSwitch' |
   & { /** Delay before the event consumer subscribes again after an event could not be applied (tests shorten it). */ resyncDelayMs?: number };
 
 /** GP2 portal routes under /api/v1 (P0-14). Without a supply ledger they still sign in and read; writes answer 503. */
-export type Gp2AppOptions = Omit<Gp2Options, 'db' | 'jwtSecret' | 'jwtTtl'>;
+export type Gp2AppOptions = Omit<Gp2Options, 'db' | 'jwtSecret' | 'jwtTtl'> & {
+  /** Set in the process that runs the projector: part of GET /health/ready (WA-19). */
+  projectorHealth?: () => Promise<ProjectorHealth>;
+};
 
 export function createApp({ db, ledger, config, bus = new EventBus(), gp2 }: { db: Db; ledger: Ledger; config: AppConfig; bus?: EventBus; gp2?: Gp2AppOptions }) {
   const app = express();
@@ -89,12 +93,13 @@ export function createApp({ db, ledger, config, bus = new EventBus(), gp2 }: { d
   api.get('/openapi.json', (_req, res) => res.json(openapi));
   /** Liveness: the process is running. */
   api.get('/health/live', (_req, res) => res.json({ ok: true }));
-  /** Readiness: the database and the ledger can both be used. 503 when either cannot. */
+  /** Readiness: the database and the ledger can both be used and the GP2 projection follows the ledger. 503 otherwise. */
   api.get('/health/ready', wrap(async (_req, res) => {
     const database = await db.query('SELECT 1').then(() => ({ ok: true, detail: 'PostgreSQL reachable' }), err => ({ ok: false, detail: `PostgreSQL: ${String(err).slice(0, 200)}` }));
     const ledgerHealth = await ledger.health().catch(err => ({ ok: false, detail: String(err).slice(0, 200) }));
-    const ok = database.ok && ledgerHealth.ok;
-    res.status(ok ? 200 : 503).json({ ok, ledger: ledger.kind, database, ledgerHealth });
+    const projector = database.ok ? await gp2?.projectorHealth?.().catch(err => ({ ok: false, detail: String(err).slice(0, 200) })) : undefined;
+    const ok = database.ok && ledgerHealth.ok && (projector?.ok ?? true);
+    res.status(ok ? 200 : 503).json({ ok, ledger: ledger.kind, database, ledgerHealth, ...(projector ? { projector } : {}) });
   }));
 
   api.post('/auth/login', rateLimit({ windowMs: 60_000, limit: 10, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many sign-in attempts — wait a minute and try again' } }), wrap(async (req, res) => {

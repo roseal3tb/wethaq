@@ -7,10 +7,10 @@
 import type { Db } from '../db.js';
 import { applyWriteSet, readCheckpoint } from './projector.js';
 import type { SupplyLedger } from './ledger.js';
-import { verifyTypedProjection, type TypedDifference } from './projection.js';
+import { demoRows, verifyTypedProjection, type TypedDifference } from './projection.js';
 
 export interface RebuildDifference { key: string; live: unknown; rebuilt: unknown }
-export interface RebuildReport { untilBlock: number; blocks: number; keys: number; differences: RebuildDifference[]; typedDifferences: TypedDifference[] }
+export interface RebuildReport { untilBlock: number; blocks: number; keys: number; differences: RebuildDifference[]; typedDifferences: TypedDifference[]; demoRows: number }
 
 export async function rebuild(db: Db, ledger: SupplyLedger, opts: { untilBlock?: number } = {}): Promise<RebuildReport> {
   const cp = await readCheckpoint(db);
@@ -39,5 +39,5 @@ export async function rebuild(db: Db, ledger: SupplyLedger, opts: { untilBlock?:
   const keys = (await db.query<{ n: number }>('SELECT count(*)::int AS n FROM ledger_state_rebuild')).rows[0].n;
   // The typed tables must equal ledger_state, which the comparison above shows equals the replay (G1 item 4).
   const typedDifferences = await verifyTypedProjection(db);
-  return { untilBlock, blocks, keys, differences: rows, typedDifferences };
+  return { untilBlock, blocks, keys, differences: rows, typedDifferences, demoRows: await demoRows(db) };
 }

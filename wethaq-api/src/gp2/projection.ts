@@ -6,6 +6,8 @@
  * can check them against ledger_state after a rebuild (Implementation Plan G1 item 4).
  */
 import type { Queryable } from '../db.js';
+import { logger } from '../logger.js';
+import { audit } from '../services/audit.js';
 
 type Json = Record<string, unknown>;
 const num = (v: unknown) => (typeof v === 'number' ? v : 0);
@@ -167,7 +169,23 @@ async function serialMovement(q: Queryable, part: string, sid: string, v: Json, 
     ON CONFLICT (shipment_id, sid, event) DO NOTHING`, [sid, part, shipmentId, from, to, event, block, txIndex]);
 }
 
+/**
+ * WA-19: supply_requests has foreign keys to users and reason_codes, which are not on the ledger. An id this database
+ * does not know gets an inactive placeholder (migration 021), so one block can never stop every later one.
+ */
+async function ensureKnown(q: Queryable, r: Json, block: number) {
+  for (const id of new Set([r.submittedBy, r.decidedBy].filter((x): x is string => typeof x === 'string'))) {
+    if (!(await q.query<{ made: boolean }>('SELECT wq_unknown_account($1) AS made', [id])).rows[0].made) continue;
+    logger.warn('gp2_projector_unknown_account', { userId: id, requestId: r.requestId, block });
+    await audit(q, { action: 'projector.unknown_account', outcome: 'ok', target: id, detail: { requestId: r.requestId, block, note: 'Named by the ledger, not known on this server; an inactive placeholder was made' } });
+  }
+  if ((await q.query<{ made: boolean }>('SELECT wq_unknown_reason_code($1) AS made', [r.reasonCode])).rows[0].made) {
+    logger.warn('gp2_projector_unknown_reason_code', { reasonCode: r.reasonCode, requestId: r.requestId, block });
+  }
+}
+
 async function projectRequest(q: Queryable, r: Json, block: number, txIndex: number) {
+  await ensureKnown(q, r, block);
   const qty = (r.qty ?? {}) as Record<string, number>;
   const warn = r.repeatWarning as { required: boolean; acknowledged: boolean; reasonHash?: string } | undefined;
   const cr = r.cancelRequest as { qty: number; actorId: string; requestedAt: string } | undefined;
@@ -197,76 +215,137 @@ async function projectRequest(q: Queryable, r: Json, block: number, txIndex: num
     r.reductionReasonHash ?? null, r.decisionHash ?? null, block, txIndex]);
 }
 
-export interface TypedDifference { type: string; key: string; detail: string }
+/**
+ * What every typed column must hold, as an expression over the ledger value (s.value, s.attributes): the other half of
+ * applyTyped. The consistency command and Verify are generated from this list, so a column that is projected is also
+ * compared (WA-20). test/projection-tampering.test.ts fails when a table has a column that is neither here nor in
+ * NOT_COMPARED, and changes every listed column once to see that it is found.
+ */
+interface TypedTable {
+  type: string; table: string;
+  /** Primary-key columns and the ledger key part each one comes from. */
+  key: Record<string, string>;
+  columns: Record<string, string>;
+  /** Only these rows belong to WethaqSupply (alias x). */
+  only?: string;
+  /** Synthetic demonstration rows that are written straight into PostgreSQL and were never on a ledger (alias x). */
+  demo?: string;
+}
+const t = (k: string) => `s.value->>'${k}'`;
+const n = (k: string) => `COALESCE((s.value->>'${k}')::int, 0)`;
+const nn = (k: string) => `(s.value->>'${k}')::int`;
+const b = (k: string) => `COALESCE((s.value->>'${k}')::boolean, false)`;
+const at = (k: string) => `(s.value->>'${k}')::timestamptz`;
+const qty = (k: string) => `COALESCE((s.value->'qty'->>'${k}')::int, 0)`;
+const list = (k: string) => `ARRAY(SELECT jsonb_array_elements_text(COALESCE(s.value->'${k}', '[]'::jsonb)))`;
+const size = (k: string) => `jsonb_array_length(COALESCE(s.value->'${k}', '[]'::jsonb))`;
+const attr = (i: number) => `s.attributes[${i}]`;
+const SHA_OF = (column: string) => `encode(sha256(convert_to(${column}, 'UTF8')), 'hex')`;
+
+export const TYPED_TABLES: TypedTable[] = [
+  { type: 'policy', table: 'policies', key: { unit_location_id: attr(1), part_id: attr(2) }, demo: 'x.ledger_block = 0',
+    columns: { authorized: b('authorized'), monthly_quota: nn('monthlyQuota'), valid_from: `(${t('validFrom')})::date`, valid_to: `(${t('validTo')})::date`, set_by: t('setBy') } },
+  { type: 'quota', table: 'quota_usage', key: { unit_location_id: attr(1), part_id: attr(2), month: attr(3) }, columns: { approved_qty: n('approved'), released_qty: n('released') } },
+  { type: 'stock', table: 'gp2_stock', key: { part_id: attr(1), location_id: attr(2) },
+    columns: { on_hand: n('onHand'), reserved: n('reserved'), quarantined: n('quarantined'), shortfall: n('shortfall'), on_order: n('onOrder'),
+      opening_qty: "(s.value->'opening'->>'qty')::int", opening_tx_id: "s.value->'opening'->>'txId'" } },
+  { type: 'wait', table: 'fifo_waits', key: { part_id: attr(1), location_id: attr(2), approval_seq: `${attr(3)}::bigint`, request_id: attr(4) }, columns: {} },
+  { type: 'pn', table: 'purchase_needs', key: { need_id: attr(1) },
+    columns: { part_id: t('partId'), location_id: t('loc'), qty: nn('qty'), unordered_qty: nn('unordered'), on_order_qty: nn('onOrder'), delivered_qty: nn('delivered'), closed_qty: nn('closed'),
+      close_reason: t('closeReason'), source: t('source'), request_id: t('requestId'), source_alert_id: t('alertId'), forecast_hash: t('forecastHash'), status: t('status'),
+      raised_by: t('raisedBy'), decided_by: t('decidedBy'), triggered_by: t('triggeredBy'), source_operation_id: t('sourceOperationId') } },   // the last two: F-03, DBC-33
+  { type: 'ser', table: 'serials', key: { part_id: attr(1), sid: attr(2) }, columns: { custody_type: t('custodyType'), custody_ref: t('custodyRef'), status: t('status') } },
+  { type: 'req', table: 'supply_requests', key: { request_id: attr(1) }, only: "x.ledger_kind = 'supply'", demo: "x.ledger_block = 0 AND x.request_id LIKE 'RQ-HX-%'",
+    columns: { part_id: t('partId'), location_id: t('unitId'), warehouse_id: t('warehouseId'), request_group_id: t('requestGroupId'), requested_qty: nn('requestedQty'), approved_qty: nn('approvedQty'),
+      priority: t('priority'), reason_code: t('reasonCode'), reason_hash: t('reasonHash'), status: t('status'), requested_by: t('submittedBy'), requested_at: at('submittedAt'),
+      decided_by: t('decidedBy'), decided_at: at('approvedAt'), approved_at: at('approvedAt'), approval_seq: `(${t('approvalSeq')})::bigint`, approval_month: t('quotaMonth'), decision_hash: t('decisionHash'),
+      reduction_reason_hash: t('reductionReasonHash'), pending_action: t('pendingAction'), pending_cancel_qty: "(s.value->'cancelRequest'->>'qty')::int",
+      cancel_requested_by: "s.value->'cancelRequest'->>'actorId'", cancel_requested_at: "(s.value->'cancelRequest'->>'requestedAt')::timestamptz",
+      unallocated_qty: qty('unallocated'), reserved_qty: qty('reserved'), in_transit_qty: qty('inTransit'), disputed_qty: qty('disputed'), received_qty: qty('received'), settled_qty: qty('settled'),
+      cancelled_qty: qty('cancelled'), repeat_warning_required: "(s.value->'repeatWarning'->>'required')::boolean", repeat_warning_acknowledged: "(s.value->'repeatWarning'->>'acknowledged')::boolean",
+      repeat_warning_reason_hash: "s.value->'repeatWarning'->>'reasonHash'",
+      // The text shown on the screens is off-chain: equal to itself only when its hash is the ledger's hash. NULL = Missing Content, which Verify reports.
+      reason: `CASE WHEN x.reason IS NULL OR ${SHA_OF('x.reason')} = s.value->>'reasonHash' THEN x.reason END`,
+      // Columns of the GP1 request loop: always empty on a GP2 row.
+      decision_note: 'NULL::text', shipment_id: 'NULL::text', last_tx_id: 'NULL::text' } },
+  { type: 'shp', table: 'gp2_shipments', key: { shipment_id: attr(1) },
+    columns: { direction: t('direction'), request_id: t('requestId'), po_id: t('poId'), part_id: t('partId'), from_ref: t('from'), to_ref: t('to'), shipped_qty: nn('shipped'), accepted_qty: n('accepted'),
+      rejected_qty: n('rejected'), short_declared_qty: n('shortDeclared'), awaiting_qty: n('awaiting'), status: t('status'), carrier_id: t('carrierId'), serialized: b('serialized'),
+      serial_list_hash: t('serialListHash'), delivery_confirmed_by_carrier: b('deliveryConfirmedByCarrier'), dispatched_by: t('dispatchedBy'), dispatched_at: at('dispatchedAt'),
+      carrier_accepted: b('carrierAccepted'), carrier_actor: t('carrierActor'), carrier_declines: size('carrierDeclines'), transport_events: "COALESCE(s.value->'transport', '[]'::jsonb)" } },
+  { type: 'po', table: 'purchase_orders', key: { po_id: attr(1) },
+    columns: { supplier_id: t('supplierId'), part_id: t('partId'), location_id: t('loc'), ordered_qty: nn('ordered'), unshipped_qty: n('unshipped'), in_transit_qty: n('inTransit'), disputed_qty: n('disputed'),
+      accepted_qty: n('accepted'), short_closed_qty: n('shortClosed'), declined_qty: n('declined'),
+      ...Object.fromEntries([['shipped_total', 'shippedTotal'], ['rejected_total', 'rejectedTotal'], ['short_declared_total', 'shortDeclaredTotal'], ['found_total', 'foundTotal'], ['replaced_total', 'replacedTotal'],
+        ['closed_short_total', 'closedShortTotal']].map(([c, k]) => [c, `COALESCE((s.value->'history'->>'${k}')::int, 0)`])),
+      supplier_accepted: b('supplierAccepted'), links: list('links'), expected_date: `(${t('expectedDate')})::date`, status: t('status'), issued_by: t('issuedBy'), issued_at: at('issuedAt') } },
+  { type: 'pol', table: 'purchase_order_needs', key: { po_id: attr(1), need_id: attr(2) }, columns: { qty: nn('qty'), delivered_qty: n('delivered'), returned_qty: n('returned') } },
+  { type: 'rcv', table: 'receipts', key: { shipment_id: attr(1), receipt_no: `${attr(2)}::int` },
+    columns: { accepted_qty: n('accepted'), damaged_qty: n('damaged'), shortage_qty: n('shortage'), mismatch_qty: n('mismatch'), total_qty: nn('total'), final: b('final'), discrepancy_ids: list('discrepancyIds'),
+      received_by: t('receivedBy'), received_at: at('receivedAt') } },
+  { type: 'dsc', table: 'discrepancies', key: { discrepancy_id: attr(1) },
+    columns: { direction: t('direction'), type: t('type'), qty: nn('qty'), resolved_qty: n('resolvedQty'), shipment_id: t('shipmentId'), po_id: t('poId'), request_id: t('requestId'), part_id: t('partId'),
+      location_id: t('loc'), expected_serials: size('expectedSids'), presented_serials: size('presentedSids'), status: t('status'), last_resolution: "s.value->'resolutions'->-1->>'resolution'",
+      raised_by: t('raisedBy'), raised_at: at('raisedAt') } }
+];
+/** The position of the change: compared after a replay, but not by Verify (GetObject returns the value only). */
+const POSITION: Record<string, string> = { ledger_block: 's.ledger_block', ledger_tx_index: 's.ledger_tx_index' };
+/** Columns with nothing of their own to compare: ledger_kind selects the rows, issued_qty is computed by PostgreSQL. */
+export const NOT_COMPARED = ['supply_requests.ledger_kind', 'supply_requests.issued_qty'];
+
+const joined = (d: TypedTable) => Object.entries(d.key).map(([c, e]) => `x.${c} = ${e}`).join(' AND ');
+
+export interface TypedDifference { type: string; key: string; detail: string; fields?: string[] }
 
 /**
- * Compares every typed row with the ledger_state row it was projected from (and the reverse). Used after a rebuild
- * (cli/rebuild.ts) and by the tests: an empty list means the typed tables equal a replay of the write sets.
+ * Compares every typed row with the ledger_state row it was projected from, column by column, and the reverse: a row
+ * that no ledger object explains was invented. Used after a rebuild (cli/rebuild.ts) and by the tests: an empty list
+ * means the typed tables equal a replay of the write sets. Each table is one statement, so a block that is projected
+ * meanwhile is seen in both sides or in neither.
+ * serial_movements is a history (one row per event), not a copy of one ledger value: here only its objects are checked.
  */
 export async function verifyTypedProjection(q: Queryable): Promise<TypedDifference[]> {
-  const rows = (await q.query<{ type: string; key: string; detail: string }>(`
-    WITH s AS (SELECT object_type, attributes, value FROM ledger_state WHERE deleted_at IS NULL)
-    SELECT 'policy' AS type, array_to_string(s.attributes, '/') AS key, 'policy differs or is missing' AS detail FROM s
-      LEFT JOIN policies p ON p.unit_location_id = s.attributes[1] AND p.part_id = s.attributes[2]
-      WHERE s.object_type = 'policy' AND (p.part_id IS NULL OR p.monthly_quota <> (s.value->>'monthlyQuota')::int OR p.authorized <> (s.value->>'authorized')::boolean)
-    UNION ALL SELECT 'quota', array_to_string(s.attributes, '/'), 'quota differs or is missing' FROM s
-      LEFT JOIN quota_usage u ON u.unit_location_id = s.attributes[1] AND u.part_id = s.attributes[2] AND u.month = s.attributes[3]
-      WHERE s.object_type = 'quota' AND (u.part_id IS NULL OR u.approved_qty <> (s.value->>'approved')::int OR u.released_qty <> (s.value->>'released')::int)
-    UNION ALL SELECT 'stock', array_to_string(s.attributes, '/'), 'stock differs or is missing' FROM s
-      LEFT JOIN gp2_stock g ON g.part_id = s.attributes[1] AND g.location_id = s.attributes[2]
-      WHERE s.object_type = 'stock' AND (g.part_id IS NULL OR g.on_hand <> (s.value->>'onHand')::int OR g.reserved <> (s.value->>'reserved')::int OR g.shortfall <> (s.value->>'shortfall')::int
-        OR g.quarantined <> COALESCE((s.value->>'quarantined')::int, 0) OR g.on_order <> COALESCE((s.value->>'onOrder')::int, 0))
-    UNION ALL SELECT 'wait', array_to_string(s.attributes, '/'), 'wait row missing' FROM s
-      LEFT JOIN fifo_waits w ON w.part_id = s.attributes[1] AND w.location_id = s.attributes[2] AND w.approval_seq = s.attributes[3]::bigint AND w.request_id = s.attributes[4]
-      WHERE s.object_type = 'wait' AND w.request_id IS NULL
-    UNION ALL SELECT 'wait', w.part_id || '/' || w.location_id || '/' || w.approval_seq || '/' || w.request_id, 'wait row without a ledger key' FROM fifo_waits w
-      WHERE NOT EXISTS (SELECT 1 FROM s WHERE s.object_type = 'wait' AND s.attributes[4] = w.request_id AND s.attributes[3]::bigint = w.approval_seq)
-    UNION ALL SELECT 'pn', s.attributes[1], 'need differs or is missing' FROM s
-      LEFT JOIN purchase_needs n ON n.need_id = s.attributes[1]
-      WHERE s.object_type = 'pn' AND (n.need_id IS NULL OR n.unordered_qty <> (s.value->>'unordered')::int OR n.status <> s.value->>'status'
-        OR n.qty <> (s.value->>'qty')::int OR n.on_order_qty <> (s.value->>'onOrder')::int OR n.delivered_qty <> (s.value->>'delivered')::int
-        OR n.closed_qty <> (s.value->>'closed')::int OR n.part_id <> s.value->>'partId' OR n.location_id <> s.value->>'loc'
-        -- F-03: who raised and decided the need, and the DBC-33 attribution, as on the ledger
-        OR n.raised_by IS DISTINCT FROM s.value->>'raisedBy' OR n.decided_by IS DISTINCT FROM s.value->>'decidedBy'
-        OR n.triggered_by IS DISTINCT FROM s.value->>'triggeredBy' OR n.source_operation_id IS DISTINCT FROM s.value->>'sourceOperationId')
-    UNION ALL SELECT 'req', s.attributes[1], 'request differs or is missing' FROM s
-      LEFT JOIN supply_requests r ON r.request_id = s.attributes[1] AND r.ledger_kind = 'supply'
-      WHERE s.object_type = 'req' AND (r.request_id IS NULL OR r.status <> s.value->>'status'
-        OR r.reserved_qty <> COALESCE((s.value->'qty'->>'reserved')::int, 0) OR r.unallocated_qty <> COALESCE((s.value->'qty'->>'unallocated')::int, 0)
-        OR r.cancelled_qty <> COALESCE((s.value->'qty'->>'cancelled')::int, 0) OR r.in_transit_qty <> COALESCE((s.value->'qty'->>'inTransit')::int, 0)
-        OR r.pending_action IS DISTINCT FROM s.value->>'pendingAction'
-        -- GF E-03: the fields fixed at creation or decision are covered too (NFR-02: every field with a value on the ledger)
-        OR r.requested_qty <> (s.value->>'requestedQty')::int OR r.approved_qty IS DISTINCT FROM (s.value->>'approvedQty')::int
-        OR r.part_id <> s.value->>'partId' OR r.location_id <> s.value->>'unitId' OR r.warehouse_id IS DISTINCT FROM s.value->>'warehouseId'
-        OR r.reason_hash IS DISTINCT FROM s.value->>'reasonHash' OR r.approval_seq IS DISTINCT FROM (s.value->>'approvalSeq')::bigint
-        OR r.received_qty <> COALESCE((s.value->'qty'->>'received')::int, 0) OR r.disputed_qty <> COALESCE((s.value->'qty'->>'disputed')::int, 0)
-        OR r.settled_qty <> COALESCE((s.value->'qty'->>'settled')::int, 0))
-    UNION ALL SELECT 'shp', s.attributes[1], 'shipment differs or is missing' FROM s
-      LEFT JOIN gp2_shipments h ON h.shipment_id = s.attributes[1]
-      WHERE s.object_type = 'shp' AND (h.shipment_id IS NULL OR h.shipped_qty <> (s.value->>'shipped')::int OR h.awaiting_qty <> (s.value->>'awaiting')::int
-        OR h.accepted_qty <> (s.value->>'accepted')::int OR h.status <> s.value->>'status' OR h.carrier_id IS DISTINCT FROM s.value->>'carrierId'
-        OR h.carrier_accepted <> COALESCE((s.value->>'carrierAccepted')::boolean, false) OR h.transport_events <> COALESCE(s.value->'transport', '[]'::jsonb)
-        OR h.part_id <> s.value->>'partId' OR h.direction <> s.value->>'direction' OR h.from_ref IS DISTINCT FROM s.value->>'from' OR h.to_ref IS DISTINCT FROM s.value->>'to'
-        OR h.request_id IS DISTINCT FROM s.value->>'requestId' OR h.po_id IS DISTINCT FROM s.value->>'poId' OR h.rejected_qty <> COALESCE((s.value->>'rejected')::int, 0))
-    UNION ALL SELECT 'ser', s.attributes[2], 'serial custody differs or is missing' FROM s
-      LEFT JOIN serials x ON x.sid = s.attributes[2]
-      WHERE s.object_type = 'ser' AND (x.sid IS NULL OR x.custody_ref <> s.value->>'custodyRef' OR x.status <> s.value->>'status')
-    UNION ALL SELECT 'po', s.attributes[1], 'purchase order differs or is missing' FROM s
-      LEFT JOIN purchase_orders o ON o.po_id = s.attributes[1]
-      WHERE s.object_type = 'po' AND (o.po_id IS NULL OR o.status <> s.value->>'status' OR o.unshipped_qty <> (s.value->>'unshipped')::int
-        OR o.in_transit_qty <> (s.value->>'inTransit')::int OR o.disputed_qty <> (s.value->>'disputed')::int OR o.accepted_qty <> (s.value->>'accepted')::int
-        OR o.short_closed_qty <> (s.value->>'shortClosed')::int OR o.declined_qty <> (s.value->>'declined')::int
-        OR o.replaced_total <> (s.value->'history'->>'replacedTotal')::int OR o.shipped_total <> (s.value->'history'->>'shippedTotal')::int
-        OR o.ordered_qty <> (s.value->>'ordered')::int OR o.supplier_id <> s.value->>'supplierId' OR o.part_id <> s.value->>'partId' OR o.location_id <> s.value->>'loc')
-    UNION ALL SELECT 'pol', array_to_string(s.attributes, '/'), 'order link differs or is missing' FROM s
-      LEFT JOIN purchase_order_needs l ON l.po_id = s.attributes[1] AND l.need_id = s.attributes[2]
-      WHERE s.object_type = 'pol' AND (l.po_id IS NULL OR l.delivered_qty <> (s.value->>'delivered')::int OR l.returned_qty <> (s.value->>'returned')::int)
-    UNION ALL SELECT 'rcv', array_to_string(s.attributes, '/'), 'receipt differs or is missing' FROM s
-      LEFT JOIN receipts r ON r.shipment_id = s.attributes[1] AND r.receipt_no = s.attributes[2]::int
-      WHERE s.object_type = 'rcv' AND (r.shipment_id IS NULL OR r.total_qty <> (s.value->>'total')::int OR r.accepted_qty <> (s.value->>'accepted')::int)
-    UNION ALL SELECT 'dsc', s.attributes[1], 'discrepancy differs or is missing' FROM s
-      LEFT JOIN discrepancies d ON d.discrepancy_id = s.attributes[1]
-      WHERE s.object_type = 'dsc' AND (d.discrepancy_id IS NULL OR d.resolved_qty <> (s.value->>'resolvedQty')::int OR d.status <> s.value->>'status')
-    ORDER BY 1, 2`)).rows;
-  return rows;
+  const out: TypedDifference[] = [];
+  for (const d of TYPED_TABLES) {
+    const pk = Object.keys(d.key)[0];
+    const rows = (await q.query<{ key: string; on_ledger: boolean; in_database: boolean; fields: string[] }>(`
+      WITH s AS MATERIALIZED (SELECT attributes, value, ledger_block, ledger_tx_index FROM ledger_state WHERE object_type = $1 AND deleted_at IS NULL),
+           x AS (SELECT * FROM ${d.table} x WHERE ${d.only ?? 'true'})
+      SELECT * FROM (
+        SELECT COALESCE(array_to_string(s.attributes, '/'), concat_ws('/', ${Object.keys(d.key).map(c => `x.${c}`).join(', ')})) AS key,
+          s.attributes IS NOT NULL AS on_ledger, x.${pk} IS NOT NULL AS in_database,
+          array_remove(ARRAY[${Object.entries({ ...d.columns, ...POSITION }).map(([c, e]) => `CASE WHEN x.${c} IS DISTINCT FROM ${e} THEN '${c}' END`).join(', ')}]::text[], NULL) AS fields,
+          ${d.demo ?? 'false'} AS demo
+        FROM s FULL JOIN x ON ${joined(d)}) c
+      WHERE (on_ledger AND in_database AND cardinality(fields) > 0) OR (on_ledger AND NOT in_database) OR (in_database AND NOT on_ledger AND demo IS NOT TRUE)
+      ORDER BY key`, [d.type])).rows;
+    for (const r of rows) {
+      if (!r.in_database) out.push({ type: d.type, key: r.key, detail: `${d.table}: the row is missing` });
+      else if (!r.on_ledger) out.push({ type: d.type, key: r.key, detail: `${d.table}: a row without a ledger object` });
+      else out.push({ type: d.type, key: r.key, detail: `${d.table} differs in ${r.fields.join(', ')}`, fields: r.fields });
+    }
+  }
+  const moves = (await q.query<{ key: string }>(`SELECT m.shipment_id || '/' || m.sid || '/' || m.event AS key FROM serial_movements m
+    WHERE NOT EXISTS (SELECT 1 FROM ledger_state s WHERE s.object_type = 'ser' AND s.deleted_at IS NULL AND s.attributes = ARRAY[m.part_id, m.sid::text])
+       OR NOT EXISTS (SELECT 1 FROM ledger_state s WHERE s.object_type = 'shp' AND s.deleted_at IS NULL AND s.attributes = ARRAY[m.shipment_id]) ORDER BY 1`)).rows;
+  return [...out, ...moves.map(m => ({ type: 'movement', key: m.key, detail: 'serial_movements: a row whose serial or shipment is not on the ledger' }))];
+}
+
+/** How many synthetic demonstration rows (demo-env/fixtures/historical-demand.sql) the database holds: they are shown, never compared. */
+export async function demoRows(q: Queryable): Promise<number> {
+  let total = 0;
+  for (const d of TYPED_TABLES) if (d.demo) total += (await q.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${d.table} x WHERE ${d.only ?? 'true'} AND ${d.demo}`)).rows[0].n;
+  return total;
+}
+
+export interface FieldCheck { field: string; ledger: unknown; projection: unknown; ok: boolean }
+
+/** Verify: every projected column of one request against the value just read from the ledger. Null: the row is gone. */
+export async function compareRequest(q: Queryable, requestId: string, onChain: Json): Promise<FieldCheck[] | null> {
+  const d = TYPED_TABLES.find(x => x.type === 'req')!;
+  const fields = Object.entries(d.columns).filter(([c]) => c !== 'reason');       // the text has its own answer (verifyRequest)
+  const row = (await q.query<{ checks: FieldCheck[] }>(`SELECT to_jsonb(ARRAY[${fields.map(([c, e]) =>
+    `jsonb_build_object('field', '${c}', 'ledger', to_jsonb(${e}), 'projection', to_jsonb(x.${c}), 'ok', x.${c} IS NOT DISTINCT FROM ${e})`).join(', ')}]) AS checks
+    FROM (SELECT ARRAY[$1::text] AS attributes, $2::jsonb AS value) s JOIN ${d.table} x ON ${joined(d)} AND ${d.only}`, [requestId, JSON.stringify(onChain)])).rows[0];
+  return row?.checks ?? null;
 }
