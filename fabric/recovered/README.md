@@ -37,4 +37,5 @@ network is running, upgrades the restored copy to the approved release, and chec
 | `check-fixes.sh`, `check-columns.mts` | shows the faults WA-19 and WA-20 with the old release and their repair with the running one, on copies of the database that it removes afterwards, and edits every column of the tables that mirror the ledger one at a time; checks the forecast model (WA-33) |
 | `upgrade-contract.sh` | upgrades the contract and the application together with a backup before it; `revert` goes back on the same ledger, `restore` to a backup |
 | `check-dates.mjs` | who changes an order's delivery date (WA-16), before and after the contract upgrade; writes synthetic records, so for a disposable copy only |
+| `probe-dates.mts` | asks the installed contract what it would answer about delivery dates (WA-16); the peer only simulates, so nothing is written |
 | `check-messages.mjs` | browser check of the corrected messages (WA-47, WA-48); writes nothing |
