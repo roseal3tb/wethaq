@@ -218,7 +218,7 @@ IP                 −12   Forecast: valid (run 2026-12-01)
 | ID | الشاشة | العناصر الأساسية | المسارات | FR | M |
 |---|---|---|---|---|---|
 | S-01 | Purchase Orders | أوامره فقط: الحالة، الكمية، القابل للشحن (يشمل ما فُتح بـ Replace) | `GET /supplier/purchase-orders` | FR-PR-05 | M |
-| S-02 | Respond to PO | قبول مع موعد، أو رفض بسبب | `POST .../response` | FR-PR-05 | M |
+| S-02 | Respond to PO | قبول بتاريخ الأمر، أو اقتراح تاريخ آخر تبتّ فيه Procurement (العقد 1.3، WA-16)، أو رفض بسبب | `POST .../response`، `POST .../date-proposal` | FR-PR-05 | M |
 | S-03 | Ship | الكمية ≤ القابل للشحن، قائمة السيريال (§4.7) | `POST .../shipments` | FR-PR-06 | M |
 | S-04 | Shipments & Discrepancies | شحناته وحالة استلامها، والاختلافات الواردة على أوامره (بلا بيانات الوحدات) | `GET /supplier/shipments`، `/discrepancies` | FR-PR-06، 07 | M |
 

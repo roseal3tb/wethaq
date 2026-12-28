@@ -21,7 +21,7 @@ the team's review" until the team has checked the logs.
 |---|---|
 | `docs/gp2/handover/FINAL_AUDIT_REGISTER.md` | final independent audit (PR #53): baseline, defects fixed, NFR-03 root cause, supervisor mapping, external actions, readiness verdict |
 | `docs/gp2/handover/AUDIT_CLOSURE_2026-12-27.md` (+ `.csv`) | state of every audit finding (WA-01..67) with its evidence, four separate verdicts, and answers to the four hardest questions; evidence in `docs/gp2/evidence/audit-closure-20261227/` |
-| `docs/gp2/handover/WA16_DELIVERY_DATE_CHANGE.md` | adopted by the team as a technical decision, not merged or installed yet: the supplier offers a delivery date and Procurement decides (FR-PR-05); contract upgrade, way back and test results; evidence in `docs/gp2/evidence/wa16-delivery-date-20261227/` |
+| `docs/gp2/handover/WA16_DELIVERY_DATE_CHANGE.md` | in force since 28 December (contract 1.3), the team's technical decision: the supplier offers a delivery date and Procurement decides (FR-PR-05); contract upgrade, way back and test results; evidence in `docs/gp2/evidence/wa16-delivery-date-20261227/` |
 | `docs/gp2/handover/PHASE2_FABRIC_PROJECTOR_CLOSURE.md` | Phase 2 closure (PR #60): defects, fixes, Fabric results, NFR-03 re-run, limitations; evidence in `docs/gp2/evidence/phase2-d3-20261224/` and `phase2-laptop-20261224/` |
 | `docs/gp2/handover/RTM_FINAL.md` (+ `.csv`) | authoritative RTM: all 64 requirements with baseline acceptance criteria, implementation, automated evidence and status |
 | `docs/gp2/handover/DEFENSE_PACK.md` | demo script (reactive, proactive, integrity), examiner questions with English answers and Arabic explanations |

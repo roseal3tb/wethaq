@@ -9,7 +9,7 @@ flowchart TD
   D -- part/none --> F[Reserve what is available<br/>shortfall -> system purchase need]
   F --> G[Management decides need]
   G -- approve --> H[Procurement issues PO to supplier]
-  H --> I[Supplier accepts with date, ships]
+  H --> I[Supplier accepts, or offers another date for Procurement to decide, then ships]
   I --> J[Warehouse receives: quantities, serials,<br/>damage -> quarantine + discrepancy]
   J --> K[FIFO allocation to waiting requests<br/>by approval sequence]
   K --> E

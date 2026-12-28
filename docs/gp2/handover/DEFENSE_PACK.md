@@ -35,7 +35,7 @@ are the seeded demo accounts (password from your local `.env`, never on a slide)
 | 4 | — | Show the request | Reserved = min(approved, available); shortfall → system purchase need | FR-IN-01,03 |
 | 5 | Management | Approve the purchase need | Same manager allowed for a system need (DBC-33); a manual need raised by someone else | FR-PR-03 |
 | 6 | Procurement (`procurement@`) | Issue the order to SUP-1 | Management cannot issue (403) | FR-PR-02,04 |
-| 7 | Supplier (`supplier1@`) | Accept with a date, ship with serials | Another supplier gets 404 | FR-PR-05,06, FR-SC-04 |
+| 7 | Supplier (`supplier1@`) | Accept on the order's date or offer another one for Procurement to decide, ship with serials | Another supplier gets 404 | FR-PR-05,06, FR-SC-04 |
 | 8 | Warehouse (`dispatcher@`) | Receive: one damaged | FIFO gives stock to the oldest approval; damaged quarantined with a discrepancy | FR-PR-07, FR-IN-05 |
 | 9 | Warehouse | Dispatch, assign carrier | Partial dispatch allowed | FR-IN-04, FR-DL-01 |
 | 10 | Carrier (`carrier1@`) | Picked up → in transit → delivered | Carrier never sees the request or serials | FR-DL-02,03 |
@@ -160,7 +160,7 @@ different people acted. Individual employees do not hold Fabric keys, so we do n
 بالعربي: العقد يضمن أن رقمي الموظفين اللذين يصلانه مختلفان، ولا يضمن أن شخصين مختلفين نفذا العملية.
 
 **Q11. What did you test, and what is not tested?**
-EN: Automated: chaincode 179 tests including property tests, API suites per phase, frontend unit tests, browser tests of the
+EN: Automated: chaincode 186 tests including property tests, API suites per phase, frontend unit tests, browser tests of the
 GP1 dashboard at four screen sizes, the portal suite on a prepared environment, accessibility scans, database migration/restore, and Fabric runs on disposable networks (A–Z 111/111,
 integration 9/9, F-02 22/22, F-03 9/9, history 82/82). On 25 Dec the team's original network was recovered from its backup and upgraded; on it A–Z
 passed 16/16, F-02 6/6 and F-03 8/8, with every original block and database row preserved. Not yet: usability with real volunteers, manual

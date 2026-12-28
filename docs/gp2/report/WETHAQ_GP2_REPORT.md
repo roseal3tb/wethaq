@@ -213,8 +213,10 @@ The process has a reactive loop driven by unit requests and a proactive loop dri
    for the same part, in which case the new one waits behind them. Any shortfall raises a purchase need linked to the
    request.
 4. Management decides the purchase need; Procurement — a different role — issues a purchase order to a supplier.
-5. The supplier accepts (with an expected date that becomes visible on the linked requests) or declines with a reason,
-   then ships, listing serial numbers for serialised parts.
+5. The supplier accepts the order on its delivery date, offers another date with a reason, or declines with a reason. Only
+   Procurement changes the date: when it approves an offer, the order takes the offered date and is accepted; when it
+   refuses, the order stays open on its own date. The date of an accepted order is visible on the linked requests. The
+   supplier then ships, listing serial numbers for serialised parts.
 6. The warehouse receives the shipment, recording damaged or missing units as discrepancies; accepted stock is
    allocated to waiting requests in approval order (first-in-first-out by committed approval sequence).
 7. The warehouse dispatches reserved stock, possibly in several shipments, and assigns a carrier, who records pick-up,
@@ -290,7 +292,7 @@ tables (runs, values, manual estimates, alerts). Integrity rules live in the dat
 manual-estimate history are append-only by trigger; check constraints bound quantities; dedicated roles for the API
 (`wq_app`), the projector (`wq_projector`) and the forecast service (`wq_forecast`, which can read its inputs and write
 only its two tables) are defined and tested in the schema. In the prototype the processes still connect with the owner
-account, and only the forecast service switches to its restricted role. Twenty-one ordered migrations create the schema;
+account, and only the forecast service switches to its restricted role. Twenty-two ordered migrations create the schema;
 each runs in its own transaction.
 
 ### 5.4 Forecasting design
@@ -336,7 +338,7 @@ attributes on tables, and explicit status, loading, empty and error states (Sect
 | API and projector | Node.js 22, Express, `pg`, Fabric Gateway SDK | `wethaq-api` |
 | Smart contract | TypeScript chaincode (`fabric-contract-api`), contract `WethaqSupply` | `chaincode/shipment` |
 | Ledger | Hyperledger Fabric 2.5, etcdraft orderer, LevelDB state, history database | `fabric/` |
-| Database | PostgreSQL 16, 21 migrations | `wethaq-api/migrations` |
+| Database | PostgreSQL 16, 22 migrations | `wethaq-api/migrations` |
 | Forecasting | Python 3, standard library + `psycopg` | `forecast-service` |
 | Offline evaluation | Python (pandas, scikit-learn) with a checksum manifest | `analysis/` |
 | Tests | Vitest, Playwright with axe-core, Python `unittest` | `wethaq-api/test`, `chaincode/shipment/test`, `tests`, `e2e*`, `forecast-service/tests` |
@@ -376,9 +378,9 @@ should be taken from the release build after the post-merge changes (Appendix E 
 ## 7. Testing and Evaluation
 
 ### 7.1 Testing strategy
-Testing is layered, and each layer answers a different question. *Unit and property tests* of the chaincode (179
+Testing is layered, and each layer answers a different question. *Unit and property tests* of the chaincode (186
 tests, including seeded random sequences that check every invariant after each step) show that the rules hold in the
-contract code. *API tests* (370 run without a Fabric network, 9 more need one; in-process PostgreSQL with the same
+contract code. *API tests* (375 run without a Fabric network; 9 more need one and 2 a separate PostgreSQL server; in-process PostgreSQL with the same
 chaincode run in-process as a local ledger) show that routes, roles, scope, idempotency and projections behave. *Forecasting tests* cover the model and, against a
 real PostgreSQL, the ownership and crash-recovery protocol. *Browser tests* (Playwright): the GP1 dashboard at four screen
 sizes and a small live set run in continuous integration; the portal suite (59 tests, with axe-core accessibility scans
@@ -391,8 +393,9 @@ usability sessions with people.
 ### 7.2 Functional verification
 | Evidence | Environment | Result |
 |---|---|---|
-| Chaincode tests | Node, source at `main` | 179/179 |
-| API tests | PGlite + local ledger, 27 Dec 2026 | 370 passed, 9 skipped (these need Fabric; see the next row) |
+| Chaincode tests | Node, source at `main` | 186/186 |
+| API tests | PGlite + local ledger, 27 Dec 2026 | 375 passed, 11 skipped (9 need Fabric, see the next row; 2 need a separate PostgreSQL server) |
+| Delivery date offered by the supplier and decided by Procurement (contract 1.3) | disposable Fabric 2.5.12, synthetic data, 27 Dec 2026 | 31/31 steps, including an old decision that names an earlier offer of the same date (refused) and a decision made at the same moment as the supplier's answer (exactly one recorded); 8/8 checks in the browser |
 | API integration tests on Fabric | disposable Fabric 2.5.12, D3 (24 Dec 2026) | 9/9 |
 | Forecast service tests | PostgreSQL 16 | 26 (model 14, recovery 12) |
 | GP1 browser end-to-end (CI) | Chromium, four screen sizes | all jobs passed on the merged head |
@@ -430,7 +433,9 @@ byte for byte those of the backup, and the database agreed with the ledger (139 
 upgraded to the final code with migrations 018–020 and chaincode sequence 2 under the same endorsement policy. None of its 1,412 original
 database rows is missing. On the upgraded network the A–Z workflow passed 16 of 16, F-02 6 of 6 on the original requests, F-03 8 of 8 and the
 portals 21 of 21. The full acceptance scenario (111 of 111) and the load tests ran on a temporary clone of it, so that their records do not
-fill the original ledger (`docs/gp2/evidence/original-network-recovery-20261224/`).
+fill the original ledger (`docs/gp2/evidence/original-network-recovery-20261224/`). On 28 December it was upgraded to contract 1.3
+(sequence 3, same endorsement policy), after a synchronized backup: none of the 1,412 original rows is missing, a rebuild from blocks 0–347 gave 0 differences, and the portals passed 21 of 21. The installed contract's answers about delivery dates
+were then checked by simulation only, so that no record was added (`docs/gp2/evidence/wa16-delivery-date-20261227/10-mac.txt`).
 
 ### 7.4 Performance (NFR-03)
 **Target.** Write latency (from the request until the operation is committed on the ledger and applied to the
@@ -766,9 +771,10 @@ checking each against the publisher's record; do not cite from memory.
 ---
 
 ## Appendices
-**A. Source version.** This report describes the program of `main` at `207eb47` (tree `b3b9252`, 27 December 2026, merge of PR #66). Later commits change
+**A. Source version.** This report describes the program of `main` at `b53bf87` (tree `65bd2ae`, 28 December 2026, merge of PR #68). Later commits change
 documents, analysis scripts and the recovery kit only. The
-contract is the same in all versions since `5b8ba41`. The Fabric and performance results of §7 were measured on the versions
+contract is version 1.3 since `b53bf87`: the supplier offers a delivery date and Procurement decides (FR-PR-05). It is the same in all
+versions from `5b8ba41` to `207eb47`. The Fabric and performance results of §7 were measured on the versions
 in this table:
 
 | Version | What it is | Evidence |
@@ -777,7 +783,8 @@ in this table:
 | `5b8ba41` (tree `44cae0c`) | merge of PR #60 | `docs/gp2/evidence/phase2-d3-20261224`, `phase2-laptop-20261224` |
 | `b7d1fb6` | code on the recovered team network until 27 December | `docs/gp2/evidence/original-network-recovery-20261224` |
 | `2010bf5` (tree `782e121`) | merge of PR #65, fixes of 27 December | `docs/gp2/evidence/audit-fixes-20261227` |
-| `207eb47` (tree `b3b9252`) | merge of PR #66, the projector's lock (WA-69); code on the recovered team network since 27 December, and the version of the E-04 sessions | `docs/gp2/evidence/audit-closure-20261227` |
+| `207eb47` (tree `b3b9252`) | merge of PR #66, the projector's lock (WA-69); code on the recovered team network on 27 December | `docs/gp2/evidence/audit-closure-20261227` |
+| `b53bf87` (tree `65bd2ae`) | merge of PR #68, delivery dates (WA-16), contract 1.3; code on the recovered team network since 28 December, and the version of the E-04 sessions | `docs/gp2/evidence/wa16-delivery-date-20261227` |
 **B. Requirements traceability matrix.** `docs/gp2/handover/RTM_FINAL.md` and `.csv` (64 requirements, acceptance
 criteria, implementation, evidence levels, status).
 **C. Supervisor observations and audit.** `FINAL_AUDIT_REGISTER.md` §6 for the observations. The adversarial audit of 26 December has 69 findings:

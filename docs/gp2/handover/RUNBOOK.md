@@ -59,7 +59,7 @@ pip install -r forecast-service/requirements.txt -r analysis/requirements.txt
 ```bash
 cd wethaq-api
 npm run db:up                            # PostgreSQL في Docker (ينتظر حتى تجهز القاعدة)
-npm run migrate                          # الترحيلات 001..021
+npm run migrate                          # الترحيلات 001..022
 npm run seed                             # بيانات GP1 التجريبية وإعادة تشغيل تاريخها على السجل
 docker exec -i wethaq-api-db psql -v ON_ERROR_STOP=1 -U wethaq -d wethaq < ../evaluation/demo/gp2-demo-reference.sql   # الموردون والناقلون وحسابات GP2
 docker exec -i wethaq-api-db psql -v ON_ERROR_STOP=1 -U wethaq -d wethaq < ../evaluation/gf/gf-demo.sql                 # unita (Requester + Receiver) و auditor1
