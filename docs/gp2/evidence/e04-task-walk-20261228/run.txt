@@ -1,0 +1,25 @@
+2026-12-28, disposable copy of the recovered network in the cloud, application b53bf87, contract 1.3. Machine run, no person.
+
+First run, number 72, card T4 as it was ("with carrier CAR-1"), all tasks started together:
+OK   T3 5 steps 1800 ms Shipments > shipment > quantity+final > serials+note > Record receipt
+OK   T5 4 steps 2300 ms Needs > need > supplier+date > Issue prefilled qty 3
+OK   T1 5 steps 2080 ms New request > part > quantity > reason code+details > Submit
+OK   T6 4 steps 2332 ms Discrepancies > discrepancy > resolution+note > Resolve
+OK   T4 6 steps 3532 ms Fulfilment > dispatch screen > Dispatch > Open shipment > carrier > Assign prefilled qty 2
+FAIL T2 Approvals: the script looked for a link named after the request; the page has a "Review" button in its row (script error)
+T2 repeated alone with the script corrected:
+OK   T2 4 steps 1408 ms Approvals > request > warning+reason > Approve
+
+Second run, number 73, T4 without the carrier, T6 with Reissue, all tasks started together:
+OK   T1 5 steps 1962 ms New request > part > quantity > reason code+details > Submit
+OK   T2 4 steps 2156 ms Approvals > request > warning+reason > Approve
+OK   T6 4 steps 2154 ms Discrepancies > discrepancy > resolution+note > Resolve
+OK   T5 4 steps 2310 ms Needs > need > supplier+date > Issue prefilled qty 3
+OK   T3 5 steps 3446 ms Shipments > shipment > quantity+final > serials+note > Record receipt
+FAIL T4 Fulfilment > dispatch screen > Dispatch: HTTP 500, the screen says "Not completed. Not sent. Nothing changed." with "Try again"
+T4 repeated alone, same request:
+OK   T4 3 steps 1186 ms Fulfilment > dispatch screen > Dispatch prefilled qty 2
+
+Peer log at the failed dispatch (org1, 16:53:50.111 UTC):
+gateway processEndorsement -> ProposalResponsePayloads do not match
+type="read value mismatch" key=stock/UX73-A/LOC-CW initial-endorser-value=236 invoked-endorser-value=257
