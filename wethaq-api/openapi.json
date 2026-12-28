@@ -8188,7 +8188,7 @@
     },
     "/v1/supplier/purchase-orders/{id}/response": {
       "post": {
-        "summary": "CC-17 RespondToPurchaseOrder: accept, or decline the whole order with a reason (Supplier)",
+        "summary": "CC-17 RespondToPurchaseOrder: accept, or decline the whole order with a reason; expectedDate, if sent, must be the order's date, DATE_NOT_APPROVED (Supplier)",
         "tags": [
           "GP2 procurement and supplier"
         ],
@@ -8266,6 +8266,188 @@
                 },
                 "required": [
                   "accept"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/supplier/purchase-orders/{id}/date-proposal": {
+      "post": {
+        "summary": "CC-26 ProposeDeliveryDate: offers another delivery date with a reason; the order's date stays until Procurement decides (Supplier)",
+        "tags": [
+          "GP2 procurement and supplier"
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed on the ledger (the operation, with result)"
+          },
+          "202": {
+            "description": "Pending; Location and Retry-After"
+          },
+          "400": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, WRONG_PORTAL or a recorded SOD_VIOLATION"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "409": {
+            "description": "A recorded rejection (INVALID_STATE, ALREADY_EXISTS, PENDING_CANCELLATION), IDEMPOTENCY_KEY_REUSED or CONCURRENT_UPDATE"
+          },
+          "422": {
+            "description": "A business rule (recorded on the ledger) or REASON_TOO_SHORT before sending"
+          },
+          "503": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Required. The same key returns the same operation; another body with it is 409 IDEMPOTENCY_KEY_REUSED."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 15,
+                    "maxLength": 2000
+                  },
+                  "proposedDate": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "reason",
+                  "proposedDate"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ops/purchase-orders/{id}/date-decision": {
+      "post": {
+        "summary": "CC-27 DecideDeliveryDate: approval sets the offered date and accepts the order, a refusal keeps the order's date; proposalId and proposedDate name the offer that was read (Procurement)",
+        "tags": [
+          "GP2 procurement and supplier"
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed on the ledger (the operation, with result)"
+          },
+          "202": {
+            "description": "Pending; Location and Retry-After"
+          },
+          "400": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, WRONG_PORTAL or a recorded SOD_VIOLATION"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "409": {
+            "description": "A recorded rejection (INVALID_STATE, ALREADY_EXISTS, PENDING_CANCELLATION), IDEMPOTENCY_KEY_REUSED or CONCURRENT_UPDATE"
+          },
+          "422": {
+            "description": "A business rule (recorded on the ledger) or REASON_TOO_SHORT before sending"
+          },
+          "503": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Required. The same key returns the same operation; another body with it is 409 IDEMPOTENCY_KEY_REUSED."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 15,
+                    "maxLength": 2000
+                  },
+                  "proposalId": {
+                    "type": "string"
+                  },
+                  "proposedDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "approve": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "reason",
+                  "proposalId",
+                  "proposedDate",
+                  "approve"
                 ]
               }
             }

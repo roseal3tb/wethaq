@@ -16,14 +16,20 @@ export interface NeedDetail {
 }
 export interface PoQuantities { unshipped: number; inTransit: number; disputed: number; accepted: number; shortClosed: number; declined: number }
 export interface PoHistory { shipped: number; rejected: number; shortDeclared: number; found: number; replaced: number; closedShort: number }
+/** Where the latest offered delivery date stands (FR-PR-05). */
+export type DateOfferState = 'Waiting' | 'Approved' | 'Rejected' | 'Withdrawn';
 export interface PoView {
   poId: string; supplierId: string; supplierName: string; partId: string; partName: string; serialized: boolean; locationId: string; ordered: number; status: string;
-  supplierAccepted: boolean; expectedDate: string; quantities: PoQuantities; open: number; history: PoHistory; issuedBy?: string | null; issuedAt: string;
+  supplierAccepted: boolean; expectedDate: string; proposedDate: string | null; dateOffer: DateOfferState | null; quantities: PoQuantities; open: number; history: PoHistory; issuedBy?: string | null; issuedAt: string;
 }
 export interface InboundShipment { shipmentId: string; poId: string; partId: string; partName: string; supplierId: string; to: string; shipped: number; accepted: number; rejected: number; shortDeclared: number; awaiting: number; status: string; serialized: boolean; shippedAt: string }
 export interface SerialTrace { serialNo: string | null; events: string[]; status: string | null }
 export interface DiscrepancyRow { discrepancyId: string; direction: string; type: string; qty: number; resolved: number; open: number; shipmentId: string; poId: string | null; requestId?: string | null; supplierId: string | null; partId: string; partName: string; serialized: boolean; locationId: string; status: string; lastResolution: string | null; raisedAt: string }
+/** FR-PR-05: a delivery date the supplier offered. Names are shown inside operations only. A null text is not the one on the ledger, or is missing. */
+export interface DateOffer { proposalId: string; date: string; reason: string | null; at: string; by?: string }
+export interface ClosedDateOffer extends DateOffer { previousDate: string; outcome: Exclude<DateOfferState, 'Waiting'>; decision: string | null; decidedAt: string; decidedBy?: string }
 export interface PoDetail extends PoView {
+  dateProposal: DateOffer | null; dateHistory: ClosedDateOffer[];
   links?: { needId: string; qty: number; delivered: number; returned: number; open: number; needStatus: string; source: string; requestId: string | null }[];
   shipments: InboundShipment[]; discrepancies: DiscrepancyRow[];
 }
@@ -73,6 +79,30 @@ export function orderProblems(input: { qty: number; unordered: number; orderable
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.expectedDate)) p.push('Enter the expected delivery date.');
   else if (input.expectedDate < input.today) p.push('The expected date is in the past.');
   return p;
+}
+
+/** The supplier's offer of another delivery date (FR-PR-05). */
+export function dateOfferProblems(input: { proposedDate: string; expectedDate: string; today: string; reason: string; minChars: MinChars }) {
+  const p: string[] = [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.proposedDate)) p.push('Enter the date you can deliver.');
+  else if (input.proposedDate < input.today) p.push('The offered date is in the past.');
+  else if (input.proposedDate === input.expectedDate) p.push('This is already the order\'s date: accept the order instead.');
+  if (tooShort(input.reason, input.minChars)) p.push(`Give a reason ${atLeastNote(input.minChars)}.`);
+  return p;
+}
+
+/** What the supplier reads about the date they offered: where it stands, and whether anything is left for them to do. */
+export function supplierOfferStatus(po: Pick<PoDetail, 'status' | 'expectedDate' | 'dateProposal' | 'dateHistory'>): { tone: 'waiting' | 'success' | 'warning' | 'neutral'; title: string; text: string } | null {
+  if (po.dateProposal) return { tone: 'waiting', title: 'Waiting for Procurement',
+    text: `You offered ${po.dateProposal.date} instead of ${po.expectedDate}. Nothing is needed from you now. Until Procurement decides, the order keeps ${po.expectedDate} and nothing ships.` };
+  const last = po.dateHistory.at(-1);
+  if (!last) return null;
+  if (last.outcome === 'Approved') return { tone: 'success', title: 'Procurement approved your date',
+    text: `Delivery is now on ${last.date}. The approval accepted the order: no other confirmation is needed.` };
+  if (last.outcome === 'Rejected') return po.status === 'Issued'
+    ? { tone: 'warning', title: 'Procurement refused your date', text: `${last.date} was refused${last.decision ? `: ${last.decision.replace(/[.\s]+$/, '')}` : ''}. The order waits for your answer: accept ${po.expectedDate}, offer another date or decline.` }
+    : null;                                                                                                   // answered since: the table below keeps it
+  return { tone: 'neutral', title: 'Your offer was withdrawn', text: `Your own answer to the order closed the offer of ${last.date}.` };
 }
 
 /** Receipt counts against what the shipment still awaits (FDP-06): accepted + damaged + short ≤ awaiting, at least 1. */

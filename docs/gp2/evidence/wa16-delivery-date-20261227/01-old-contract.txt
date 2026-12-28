@@ -1,0 +1,10 @@
+# Disposable Fabric network with synthetic data, 27 December 2026. Checksums of private backup archives are left out.
+# check-dates.mjs old, on contract 1.2 (after the revert of 05): the fault WA-16
+PASS a need of 2 {"http":201,"state":"committed"}
+PASS management approves PN-2026-000012 {"http":200,"state":"committed"}
+PASS an order for 2027-03-01 {"http":201,"state":"committed"}
+PASS the supplier accepts PO-2026-000010 with another date {"http":200,"state":"committed"}
+PASS WA-16 is there: the date of PO-2026-000010 changed without Procurement {"from":"2027-03-01","to":"2027-04-10"}
+PASS an order for 2027-03-01 {"http":201,"state":"committed"}
+PASS PO-2026-000011 is left Issued for the new contract
+7 passed, 0 failed

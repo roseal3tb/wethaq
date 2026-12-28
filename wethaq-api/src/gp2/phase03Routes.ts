@@ -7,11 +7,11 @@
  *                POST /ops/inbound-shipments/{id}/receipts (CC-22) 201
  *   Management:  POST /ops/purchase-needs/{id}/decision (CC-14) 200; GET /ops/discrepancies[/{id}];
  *                POST /ops/discrepancies/{id}/resolution (CC-24: inbound Found, Replace, CloseShort; outbound Found, Reissue, Settle) 200
- *   Procurement: POST /ops/purchase-orders (CC-15) 201; POST /ops/purchase-needs/{id}/purchase-rejection (CC-16) 200
+ *   Procurement: POST /ops/purchase-orders (CC-15) 201; POST /ops/purchase-orders/{id}/date-decision (CC-27) 200; POST /ops/purchase-needs/{id}/purchase-rejection (CC-16) 200
  *   Read (operations roles): GET /ops/purchase-needs/{id} (coverage), GET /ops/purchase-orders[/{id}], GET /ops/suppliers
  * Supplier portal (own orders only: another supplier's order is 404)
  *   GET /supplier/purchase-orders[/{id}]; POST /supplier/purchase-orders/{id}/response (CC-17) 200;
- *   POST /supplier/purchase-orders/{id}/shipments (CC-18) 201; GET /supplier/shipments[/{id}]; GET /supplier/discrepancies
+ *   POST /supplier/purchase-orders/{id}/date-proposal (CC-26) 200; POST /supplier/purchase-orders/{id}/shipments (CC-18) 201; GET /supplier/shipments[/{id}]; GET /supplier/discrepancies
  *
  * The API checks input, role and scope only; every business rule is the chaincode's and is recorded (API Design §2.6).
  * Forecast needs (POST /ops/alerts/{id}/purchase-need) come with the forecasting service in Phase 05.
@@ -21,6 +21,7 @@ import type { Queryable } from '../db.js';
 import { sidListHash } from '../../../chaincode/shipment/src/supply/phase02.js';
 import { runOperation, type Portal } from './operations.js';
 import { seqId } from './ids.js';
+import type { DateDecision, DateProposal } from '../../../chaincode/shipment/src/supply/model.js';
 import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
 import { ID, content, qty, serialId, setting, text, type Phase01Context, type Req, closableAsCovered } from './phase01Routes.js';
 
@@ -33,7 +34,7 @@ interface PoRow {
   unshipped_qty: number; in_transit_qty: number; disputed_qty: number; accepted_qty: number; short_closed_qty: number; declined_qty: number;
   shipped_total: number; rejected_total: number; short_declared_total: number; found_total: number; replaced_total: number; closed_short_total: number;
   supplier_accepted: boolean; links: string[]; expected_date: string; status: string; issued_by: string; issued_by_name: string | null; issued_at: string;
-  ledger_block: string; ledger_tx_index: number;
+  ledger_block: string; ledger_tx_index: number; date_proposal: DateProposal | null; date_history: DateDecision[];
 }
 const PO_SELECT = `SELECT o.*, o.expected_date::text AS expected_date, s.name AS supplier_name, p.name AS part_name, p.serialized, u.name AS issued_by_name
   FROM purchase_orders o JOIN suppliers s ON s.supplier_id = o.supplier_id JOIN parts p ON p.part_id = o.part_id LEFT JOIN users u ON u.user_id = o.issued_by`;
@@ -42,11 +43,26 @@ const PO_SELECT = `SELECT o.*, o.expected_date::text AS expected_date, s.name AS
 function poDto(o: PoRow) {
   return {
     poId: o.po_id, supplierId: o.supplier_id, supplierName: o.supplier_name, partId: o.part_id, partName: o.part_name, serialized: o.serialized, locationId: o.location_id,
-    ordered: o.ordered_qty, status: o.status, supplierAccepted: o.supplier_accepted, expectedDate: o.expected_date,
+    ordered: o.ordered_qty, status: o.status, supplierAccepted: o.supplier_accepted, expectedDate: o.expected_date, proposedDate: o.date_proposal?.date ?? null,
+    dateOffer: o.date_proposal ? 'Waiting' : o.date_history.at(-1)?.outcome ?? null,                       // where the latest offered date stands
     quantities: { unshipped: o.unshipped_qty, inTransit: o.in_transit_qty, disputed: o.disputed_qty, accepted: o.accepted_qty, shortClosed: o.short_closed_qty, declined: o.declined_qty },
     open: o.unshipped_qty + o.in_transit_qty + o.disputed_qty,
     history: { shipped: o.shipped_total, rejected: o.rejected_total, shortDeclared: o.short_declared_total, found: o.found_total, replaced: o.replaced_total, closedShort: o.closed_short_total },
     issuedBy: o.issued_by_name, issuedAt: iso(o.issued_at), ledger: { block: Number(o.ledger_block), txIndex: o.ledger_tx_index }
+  };
+}
+
+/** The date offers of one order (FR-PR-05). A text is shown only while its hash is the one on the ledger; names stay inside operations. */
+async function poDates(q: Queryable, o: PoRow, names: boolean) {
+  const all = [...(o.date_proposal ? [o.date_proposal] : []), ...o.date_history] as (DateProposal & Partial<DateDecision>)[];
+  if (all.length === 0) return { dateProposal: null, dateHistory: [] };
+  const texts = new Map((await q.query<{ text: string }>("SELECT text FROM gp2_content WHERE ref_type = 'po' AND ref_id = $1 AND field IN ('date_reason', 'date_decision')", [o.po_id])).rows.map(x => [sha256(x.text), x.text]));
+  const users = new Map(names ? (await q.query<{ user_id: string; name: string }>('SELECT user_id, name FROM users WHERE user_id = ANY($1)', [all.flatMap(x => [x.by, x.decidedBy ?? x.by])])).rows.map(u => [u.user_id, u.name]) : []);
+  const offer = (x: DateProposal) => ({ proposalId: x.proposalId, date: x.date, reason: texts.get(x.reasonHash) ?? null, at: iso(x.at), ...(names ? { by: users.get(x.by) ?? x.by } : {}) });
+  return {
+    dateProposal: o.date_proposal ? offer(o.date_proposal) : null,
+    dateHistory: o.date_history.map(x => ({ ...offer(x), previousDate: x.previousDate, outcome: x.outcome, decision: x.decisionHash ? texts.get(x.decisionHash) ?? null : null, decidedAt: iso(x.decidedAt),
+      ...(names ? { decidedBy: users.get(x.decidedBy) ?? x.decidedBy } : {}) }))
   };
 }
 
@@ -174,6 +190,11 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     if (!Array.isArray(v) || !v.every(s => typeof s === 'string' && SERIAL.test(s))) fail(400, 'VALIDATION_FAILED', `${field} must be a list of serial numbers`, { field });
     if (new Set(v as string[]).size !== (v as string[]).length) fail(422, 'DUPLICATE_SERIAL', `A serial number repeats in ${field}`, { field });
     return v as string[];
+  };
+  const calendarDate = (v: unknown, field: string): string => {
+    const d = typeof v === 'string' && DATE.test(v) ? new Date(`${v}T00:00:00Z`) : null;
+    if (!d || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v) fail(400, 'VALIDATION_FAILED', `${field} must be YYYY-MM-DD`, { field });
+    return v as string;
   };
   const loadPo = async (id: string) => (await db.query<PoRow>(`${PO_SELECT} WHERE o.po_id = $1`, [id])).rows[0];
 
@@ -304,8 +325,26 @@ export function phase03Routes(router: Router, c: Phase01Context) {
   router.get('/ops/purchase-orders/:id', roles('Procurement', 'Management', 'Warehouse', 'Auditor'), wrap(async (req, res) => {
     const o = await loadPo(String(req.params.id));
     if (!o) fail(404, 'NOT_FOUND', 'Not found');
-    res.json({ ...poDto(o!), links: await poLinks(db, o!), shipments: await inboundShipments(db, 'AND s.po_id = $1', [o!.po_id]),
+    res.json({ ...poDto(o!), ...await poDates(db, o!, true), links: await poLinks(db, o!), shipments: await inboundShipments(db, 'AND s.po_id = $1', [o!.po_id]),
       discrepancies: await discrepancyRows(db, 'AND d.po_id = $1', [o!.po_id]) });
+  }));
+
+  /** Body: proposedDate (the offer that was read: another one is refused), approve, reason. */
+  router.post('/ops/purchase-orders/:id/date-decision', roles('Procurement'), wrap(async (req, res) => {
+    const key = c.idempotencyKey(req);
+    const b = body(req);
+    if (typeof b.approve !== 'boolean') fail(400, 'VALIDATION_FAILED', 'approve must be true or false', { field: 'approve' });
+    if (typeof b.proposalId !== 'string' || !ID.test(b.proposalId)) fail(400, 'VALIDATION_FAILED', 'proposalId must name the offer that was read', { field: 'proposalId' });
+    const proposedDate = calendarDate(b.proposedDate, 'proposedDate');
+    const reason = text(b, 'reason', { min: await minReason() }, fail)!;
+    const o = await loadPo(String(req.params.id));
+    if (!o) fail(404, 'NOT_FOUND', 'Not found');
+    await op(req, res, 'ops', {
+      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'DecideDeliveryDate', refType: 'po', refId: o!.po_id, identity: identity('wq-procurement'),
+      http: http(req, '/ops/purchase-orders/:id/date-decision'),
+      ledgerArgs: { poId: o!.po_id, proposalId: b.proposalId, proposedDate, approve: b.approve, decisionHash: sha256(reason) },
+      tx1: content('po', o!.po_id, req.gp2!.id, [{ field: 'date_decision', text: reason }])
+    });
   }));
 
   // ---- Inbound receipt (CC-22) ----------------------------------------------------------------------------------
@@ -416,14 +455,14 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     const o = await ownPo(req);
     const { issuedBy: _i, ...dto } = poDto(o);
     // the supplier sees its order, its shipments and the discrepancies on them, never the needs or the requests behind them
-    res.json({ ...dto, shipments: await inboundShipments(db, 'AND s.po_id = $1', [o.po_id]), discrepancies: (await discrepancyRows(db, 'AND d.po_id = $1', [o.po_id])).map(({ requestId: _r, ...x }) => x) });
+    res.json({ ...dto, ...await poDates(db, o, false), shipments: await inboundShipments(db, 'AND s.po_id = $1', [o.po_id]), discrepancies: (await discrepancyRows(db, 'AND d.po_id = $1', [o.po_id])).map(({ requestId: _r, ...x }) => x) });
   }));
 
   router.post('/supplier/purchase-orders/:id/response', roles('Supplier'), wrap(async (req, res) => {
     const key = c.idempotencyKey(req);
     const b = body(req);
     if (typeof b.accept !== 'boolean') fail(400, 'VALIDATION_FAILED', 'accept must be true or false', { field: 'accept' });
-    if (b.expectedDate !== undefined && (typeof b.expectedDate !== 'string' || !DATE.test(b.expectedDate))) fail(400, 'VALIDATION_FAILED', 'expectedDate must be YYYY-MM-DD', { field: 'expectedDate' });
+    if (b.expectedDate !== undefined) calendarDate(b.expectedDate, 'expectedDate');
     const reason = text(b, 'reason', { min: await minReason(), optional: b.accept === true }, fail);
     const o = await ownPo(req);
     await op(req, res, 'supplier', {
@@ -431,6 +470,21 @@ export function phase03Routes(router: Router, c: Phase01Context) {
       http: http(req, '/supplier/purchase-orders/:id/response'),
       ledgerArgs: { poId: o.po_id, accept: b.accept, ...(b.expectedDate ? { expectedDate: b.expectedDate } : {}), ...(!b.accept && reason ? { declineReasonHash: sha256(reason) } : {}) },
       tx1: content('po', o.po_id, req.gp2!.id, [{ field: b.accept ? 'acceptance' : 'decline_reason', text: reason }])
+    });
+  }));
+
+  /** Body: proposedDate, reason. The order's date stays until Procurement approves (FR-PR-05). */
+  router.post('/supplier/purchase-orders/:id/date-proposal', roles('Supplier'), wrap(async (req, res) => {
+    const key = c.idempotencyKey(req);
+    const b = body(req);
+    const proposedDate = calendarDate(b.proposedDate, 'proposedDate');
+    const reason = text(b, 'reason', { min: await minReason() }, fail)!;
+    const o = await ownPo(req);
+    await op(req, res, 'supplier', {
+      userId: req.gp2!.id, portal: 'supplier', idempotencyKey: key, kind: 'ProposeDeliveryDate', refType: 'po', refId: o.po_id, identity: await supplierIdentity(o.supplier_id),
+      http: http(req, '/supplier/purchase-orders/:id/date-proposal'),
+      ledgerArgs: { poId: o.po_id, proposedDate, reasonHash: sha256(reason) },
+      tx1: content('po', o.po_id, req.gp2!.id, [{ field: 'date_reason', text: reason }])
     });
   }));
 

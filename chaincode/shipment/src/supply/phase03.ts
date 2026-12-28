@@ -1,5 +1,5 @@
 /**
- * Phase 03 write functions: Procurement & Supplier (Chaincode Design V1.2 §4 CC-13..18, CC-22, CC-24 inbound, as
+ * Phase 03 write functions: Procurement & Supplier (Chaincode Design V1.2 §4 CC-13..18, CC-22, CC-24 inbound, CC-26, CC-27, as
  * changed by FDP-01, 02, 03 and 06; Implementation Plan P3-02..P3-09). Same prelude as Phase 01 (operation.ts): input
  * is thrown, a business rule is a recorded rejection that writes only op~ and rej~, and every check is made before
  * an operational key is staged.
@@ -12,7 +12,7 @@ import { WqError } from './errors';
 import { allocateFifo } from './fifo';
 import {
   deriveNeedStatus, derivePOStatus, emptyStock, keys, poOpen, SHORTFALL_SOURCES, SYSTEM_ACTOR,
-  type DiscrepancyRecord, type NeedOriginRecord, type NeedRecord, type RequestRecord, type PoLinkRecord, type PurchaseOrderRecord, type ReceiptRecord,
+  type DateDecision, type DiscrepancyRecord, type NeedOriginRecord, type NeedRecord, type RequestRecord, type PoLinkRecord, type PurchaseOrderRecord, type ReceiptRecord,
   type SerialRecord, type ShipmentRecord, type StockRecord
 } from './model';
 import { isEmployeeActorId, opKey, type OperationRecord, type OpContext, type WriteSpec } from './operation';
@@ -261,9 +261,11 @@ export const RESPOND_TO_PURCHASE_ORDER: WriteSpec<RespondPOInput> = {
     const po = await tx.get<PurchaseOrderRecord>(pk);
     if (!po || po.supplierId !== op.scope.supplier) return OUT_OF_SCOPE;                                      // CT-17-1
     if (po.status !== 'Issued') return { reject: 'InvalidState', detail: { status: po.status } };
+    // FR-PR-05: an answer never changes the date. The one sent is the date the supplier accepts, so it must be the order's.
+    if (i.accept && i.expectedDate && i.expectedDate !== po.expectedDate) return { reject: 'DateNotApproved', detail: { expectedDate: po.expectedDate } };
+    if (po.dateProposal) closeProposal(po, 'Withdrawn', i.actorId, at(op));
     if (i.accept) {
       po.supplierAccepted = true;
-      if (i.expectedDate) po.expectedDate = i.expectedDate;
     } else {
       // FDP-02 §3: the whole order is declined before anything shipped; its needs get the quantity back to order again.
       const sk = keys.stock(tx, po.partId, po.loc);
@@ -276,6 +278,60 @@ export const RESPOND_TO_PURCHASE_ORDER: WriteSpec<RespondPOInput> = {
     po.status = derivePOStatus(po);
     tx.put(pk, po);
     return { result: { poId: i.poId, status: po.status } };
+  }
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// CC-26 ProposeDeliveryDate (supplier) and CC-27 DecideDeliveryDate (Procurement), FR-PR-05: the delivery date is a
+// term of the order. The supplier may offer another one; only Procurement changes it. The offer is the supplier's
+// signed yes to the order on that date, so an approval accepts the order; a refusal leaves it Issued with its own date.
+
+function closeProposal(po: PurchaseOrderRecord, outcome: DateDecision['outcome'], decidedBy: string, decidedAt: string, decisionHash?: string) {
+  po.dateHistory = [...(po.dateHistory ?? []), { ...po.dateProposal!, previousDate: po.expectedDate, outcome, decidedBy, decidedAt, ...(decisionHash ? { decisionHash } : {}) }];
+  delete po.dateProposal;
+}
+
+export interface ProposeDateInput { operationId: string; actorId: string; poId: string; proposedDate: string; reasonHash: string }
+
+export const PROPOSE_DELIVERY_DATE: WriteSpec<ProposeDateInput> = {
+  fn: 'ProposeDeliveryDate', event: 'DeliveryDateProposed',
+  grants: [{ msp: ORG3, roles: ['supplier'] }],
+  schema: { poId: { type: 'id' }, proposedDate: { type: 'date' }, reasonHash: { type: 'hash' } },
+  ref: i => i.poId,
+  async execute(tx, i, op) {
+    const pk = keys.po(tx, i.poId);
+    const po = await tx.get<PurchaseOrderRecord>(pk);
+    if (!po || po.supplierId !== op.scope.supplier) return OUT_OF_SCOPE;
+    if (po.status !== 'Issued') return { reject: 'InvalidState', detail: { status: po.status } };
+    if (po.dateProposal) return { reject: 'DateProposalPending', detail: { proposalId: po.dateProposal.proposalId, proposedDate: po.dateProposal.date } };
+    if (i.proposedDate === po.expectedDate) return { reject: 'SameDate' };
+    po.dateProposal = { proposalId: op.operationId, date: i.proposedDate, reasonHash: i.reasonHash, by: i.actorId, at: at(op) };
+    tx.put(pk, po);
+    return { result: { poId: i.poId, status: po.status, expectedDate: po.expectedDate, proposalId: op.operationId, proposedDate: i.proposedDate } };
+  }
+};
+
+export interface DecideDateInput { operationId: string; actorId: string; poId: string; proposalId: string; proposedDate: string; approve: boolean; decisionHash: string }
+
+export const DECIDE_DELIVERY_DATE: WriteSpec<DecideDateInput> = {
+  fn: 'DecideDeliveryDate', event: 'DeliveryDateDecided',
+  grants: [{ msp: ORG1, roles: ['procurement'] }],
+  schema: { poId: { type: 'id' }, proposalId: { type: 'id' }, proposedDate: { type: 'date' }, approve: { type: 'bool' }, decisionHash: { type: 'hash' } },
+  ref: i => i.poId,
+  async execute(tx, i, op) {
+    const pk = keys.po(tx, i.poId);
+    const po = await tx.get<PurchaseOrderRecord>(pk);
+    if (!po) return OUT_OF_SCOPE;
+    // The decision names the offer it was made on, and its date. An offer closed or replaced meanwhile, even by one with the
+    // same date and another reason, is never decided unseen.
+    const offer = po.dateProposal;
+    if (!offer || offer.proposalId !== i.proposalId || offer.date !== i.proposedDate) return { reject: 'NoSuchDateProposal', detail: { proposalId: offer?.proposalId ?? null, proposedDate: offer?.date ?? null } };
+    if (offer.by === i.actorId) return { reject: 'SOD_VIOLATION' };                                // an account that moved to Procurement does not approve its own offer
+    closeProposal(po, i.approve ? 'Approved' : 'Rejected', i.actorId, at(op), i.decisionHash);
+    if (i.approve) { po.expectedDate = offer.date; po.supplierAccepted = true; }
+    po.status = derivePOStatus(po);
+    tx.put(pk, po);
+    return { result: { poId: i.poId, proposalId: offer.proposalId, status: po.status, expectedDate: po.expectedDate } };
   }
 };
 
@@ -500,6 +556,6 @@ export const RESOLVE_DISCREPANCY: WriteSpec<ResolveInput> = {
 
 export const PHASE03_FUNCTIONS = {
   RaisePurchaseNeed: RAISE_PURCHASE_NEED, DecidePurchaseNeed: DECIDE_PURCHASE_NEED, IssuePurchaseOrder: ISSUE_PURCHASE_ORDER,
-  RejectPurchase: REJECT_PURCHASE, RespondToPurchaseOrder: RESPOND_TO_PURCHASE_ORDER, ShipPurchaseOrder: SHIP_PURCHASE_ORDER,
+  RejectPurchase: REJECT_PURCHASE, RespondToPurchaseOrder: RESPOND_TO_PURCHASE_ORDER, ProposeDeliveryDate: PROPOSE_DELIVERY_DATE, DecideDeliveryDate: DECIDE_DELIVERY_DATE, ShipPurchaseOrder: SHIP_PURCHASE_ORDER,
   ReceiveSupply: RECEIVE_SUPPLY, ResolveDiscrepancy: RESOLVE_DISCREPANCY
 };
