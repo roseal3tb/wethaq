@@ -284,7 +284,7 @@ No code change follows. How the system behaves (chaincode `supply/phase03.ts`, C
 | Quantity | The supplier cannot change it: the whole order is accepted or declined, and shipments cannot exceed it (`QtyExceedsOrdered`) |
 | Prices | Not recorded in the system |
 | A requested change goes back to Procurement | There is no change request in the system. The supplier declines with a reason, the quantity returns to the need, and Procurement issues a new order |
-| Terms | One exception: on accepting, the supplier may enter another expected delivery date, without Procurement's approval. [DD ASSUMPTION] it is treated as an estimate, not a term. The supervisor's answer does not mention the date |
+| Terms | Since contract 1.3 (28 December) the supplier cannot change the delivery date. It may offer another one, and only Procurement changes the date. This is the team's technical decision (WA-16); the supervisor's answer does not mention the date |
 
 ### 15.4 Domain/synthetic assumptions still open
 - **[ASSUMPTION]** forecasting/demo data is synthetic; RAF is proxy data (FR-AI-06).
@@ -386,7 +386,7 @@ demand while the system keeps it waiting (WA-31); what one administrator of all 
 | WA-34 | Warm-up and cold start were not evaluated: every RAF series is already established at the first origin. | Needs its own evaluation. |
 | WA-35 | Demand is the approved quantity, so past refusals lower the forecast; a manual run counts the unfinished month. | Documented limit. |
 | WA-62 | A serial mismatch creates a discrepancy but no alert (FR-DL-07 is partially met). | Documented limit. |
-| WA-16 | A supplier may propose another delivery date when accepting an order. | **[OPEN]** question to the supervisor: is the date one of the "terms"? |
+| WA-16 | At the time of this addendum a supplier could change the delivery date when accepting an order. | **[CLOSED]** on 28 December with contract 1.3 (PR #68) and the upgrade of the recovered network: see `WA16_DELIVERY_DATE_CHANGE.md`. The team's technical decision, not an academic approval. |
 | WA-61 | No evidence from people yet. | E-04, E-06, D-01 and final acceptance. |
 
 The findings not named here are texts, documented limits or future work.
@@ -405,7 +405,8 @@ The total is now 69: the 66 of the audit and three found while closing it. WA-67
 WA-68: some content that has a value or hash on the ledger is not compared by any program (movement history and readable numbers of serials, texts
 of needs and discrepancies; a forecast run only against the hash stored beside it). WA-69: after a stop the projector could wait for a lock that its
 own idle connection held, and not continue by itself; fixed in PR #66 with a connection kept for the lock, which also ends WA-23.
-The recovered team network runs `207eb47` since 27 December, updated with a backup first and with rose's approval.
+The recovered team network was updated to `207eb47` on 27 December and to `b53bf87` with contract 1.3 on 28 December, each time with a backup first
+and with rose's approval.
 
 Corrections to this addendum:
 

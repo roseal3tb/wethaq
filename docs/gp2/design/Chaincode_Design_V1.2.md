@@ -457,6 +457,7 @@ type LedgerChange =
 - **المفاتيح:** R `op`، `po` · W `po`.
 - **الانتقال:** Issued ← Accepted أو Declined. عند الرفض: الاحتياجات تعود Approved (`pn` W) لإصدار أمر لمورد آخر.
 - **الحدث والرفض:** `PurchaseOrderResponded` · `OperationRejected` (`ScopeMismatch`، `InvalidState`).
+- **تغيير في العقد 1.3 (WA-16):** القبول لا يغيّر التاريخ (`DateNotApproved`). تاريخ آخر يمر عبر CC-26 ProposeDeliveryDate (المورد) ثم CC-27 DecideDeliveryDate (Procurement). انظر `handover/WA16_DELIVERY_DATE_CHANGE.md`.
 - **اختبارات:** CT-17-1 مورد آخر يقبل ← رفض `ScopeMismatch` · CT-17-2 رفض ← الاحتياج Approved مجددًا.
 - **التتبع:** FR-PR-05، FR-PR-08.
 

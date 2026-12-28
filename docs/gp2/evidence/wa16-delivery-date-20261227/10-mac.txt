@@ -1,0 +1,51 @@
+Recovered team network on the team's Mac, 28 December 2026 (Riyadh), about 03:43
+Upgrade to contract 1.3 with fabric/recovered/upgrade-contract.sh of b53bf87, then probe-dates.mts of 36bb5c5
+Written from the report of the run. The full log stays on the Mac: ~/wethaq-recovered/upgrade-b53bf87.log
+
+The first attempt stopped before any change: Docker Desktop was closed after a restart of the Mac. It was opened without
+changing a setting, and the 14 containers of wethaq-recovered came back by themselves.
+
+BEFORE
+  application 207eb47, contract 1.2 (sequence 2), height 345 on both peers with the same hash, database at the same block,
+  no operation without a result
+  backup: before-contract-b53bf87-1228-0343, height 345 on both peers and PostgreSQL, archives readable
+
+UPGRADE
+  application b53bf8736b77c1ba2c16756e756c7bb4620448cd
+  contract version 1.3, sequence 3, endorsement policy unchanged (Org1 and Org2 together)
+  height 345 -> 348: two approvals and one commit
+  migration added: 022_delivery_date_proposal.sql, no other
+
+CHECKS (every line PASS, no FAIL)
+  before    commit is on main, no local change, earlier migrations unchanged, projector at the last block, no operation
+            without a result, contract version is new
+  run       images ready, migrations, contract installed on peer0.org1 and peer0.org2
+  after     projector at the last block; version 1.3 and sequence 3; endorsement policy; running application; running
+            contract; same last block on both peers; blocks 0-67 byte for byte those of the original copy on both peers;
+            14 services running; 48 confirmed shipments equal on both peers; containers of other environments unchanged
+  history   against the original database as recovered: 53 tables, 1412 original rows, 1395 identical, 17 changed,
+            0 missing, 0 tables with an unexpected difference. The 17: 15 in users, 1 in event_checkpoints, 1 in
+            ledger_state. This compares with the original, not with the state just before this upgrade
+  rebuild   blocks 0 to 347, 1255 keys, 0 differences
+  blocks    348 blocks, 21803 checks, 0 violations
+  portals   21 PASS, 0 FAIL
+RESULT: PASS
+
+ANSWERS OF THE INSTALLED CONTRACT (simulation only, nothing sent to the orderer; height 348 before and after)
+  order PO-2026-000012, date 2027-01-25, other date 2027-03-06
+  PASS the supplier accepts with another date: refused, DateNotApproved
+  PASS the supplier can accept the order on its own date
+  PASS the supplier can offer another date
+  PASS another supplier cannot offer a date on this order: NOT_FOUND_OR_OUT_OF_SCOPE
+  PASS Procurement cannot decide an offer that does not exist: NoSuchDateProposal
+  PASS a decision must name the offer: INVALID_INPUT
+  PASS the supplier cannot decide: UNAUTHORIZED_IDENTITY
+  PASS Management cannot decide: UNAUTHORIZED_IDENTITY
+  PASS no purchase order changed
+  9 passed, 0 failed
+
+NOT DONE HERE
+  A full cycle with real writes (offer, then decision) was not run on this network, so that no trial record enters the team's
+  ledger. It passed on disposable networks: 04 to 09 in this folder.
+  The portal check signs in with the demonstration accounts, so it may leave sign-in traces in the database.
+  revert and restore were not run here; both were rehearsed on a disposable network.
