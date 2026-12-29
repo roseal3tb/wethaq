@@ -273,7 +273,7 @@
 | `forecast_manual_estimates` | جدول | 020 |  | `estimate_id`، `part_id`، `monthly_qty`، `lower_qty`، `upper_qty`، `basis`، `entered_by`، `entered_at` |
 <!-- /gen -->
 
-**جدول بلا استخدام:** `holds` موجود من الترحيل 010 ولا يكتب فيه أي كود. الحجز الفعلي على الدفتر.
+**جدول يُكتب ولا يُقرأ:** `holds` يسجل كميات العمليات المفتوحة. يكتب فيه مسار الاعتماد (حصة ومخزون، `wethaq-api/src/gp2/phase01Routes.ts:358`) ومسار الصرف (مخزون، `wethaq-api/src/gp2/phase02Routes.ts:95`)، وتتغير حالته عند حسم العملية (`wethaq-api/src/gp2/operations.ts:101`). لا تقرؤه أي شاشة ولا أي قرار، والحجز الفعلي على الدفتر.
 
 ### 8.3 قواعد داخل قاعدة البيانات
 
