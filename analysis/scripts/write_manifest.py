@@ -42,9 +42,10 @@ if only:
     out = os.path.join(results_dir, 'MANIFEST.json')
     manifest = json.load(open(out))
     for s in RESULTS[only]:
+        if not any(s in used for name, used in RESULTS.items() if name != only): manifest['scripts'][s] = sha(os.path.join(scripts_dir, s))
         if manifest['scripts'].setdefault(s, sha(os.path.join(scripts_dir, s))) != sha(os.path.join(scripts_dir, s)): sys.exit(f'{s} also changed: the other results it produces must be run again too')
     manifest['results'][only] = {'sha256': sha(find(only)), 'bytes': os.path.getsize(find(only)), 'scripts': RESULTS[only],
-        'producedAt': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'python': platform.python_version(), 'packages': {p: version(p) for p in ('pandas', 'numpy')},
+        'producedAt': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'python': platform.python_version(), 'packages': {p: version(p) for p in ('pandas', 'numpy', 'scikit-learn')},
         'input': {'file': os.path.basename(data_dir), 'sha256': sha(data_dir)}}
     json.dump(manifest, open(out, 'w'), indent=2)
     print(f'updated {only} in {out}')

@@ -41,7 +41,7 @@ export default function Forecasts() {
   const openSynthetic = () => setParams({ view: 'synthetic', part: 'SP-001' });
   return <>
     <div className="page forecast-dataset-picker"><div className="forecast-mode-switch" aria-label="Select forecasting dataset">
-      <Button size="sm" variant={!synthetic ? 'primary' : 'secondary'} onClick={openRaf}>RAF benchmark · actual historical data</Button>
+      <Button size="sm" variant={!synthetic ? 'primary' : 'secondary'} onClick={openRaf}>RAF benchmark · published results</Button>
       <Button size="sm" variant={synthetic ? 'primary' : 'secondary'} onClick={openSynthetic}>Synthetic planning demo · SP parts</Button>
     </div></div>
     {synthetic ? <ForecastsSynthetic /> : <RafForecasts />}
@@ -77,7 +77,7 @@ function RafForecastsView({ raf, rolling, provenance }: { raf: RafData; rolling:
     const exact = eligible.find(part => part.id.toLowerCase() === query.trim().toLowerCase());
     if (exact || eligible.length === 1) setPart((exact ?? eligible[0]).id);
   };
-  const exportData = () => downloadCSV(`wethaq-raf-${selected.id}`, points.map(point => ({
+  const exportData = () => downloadCSV(`wethaq-synthetic-${selected.id}`, points.map(point => ({
     month: point.month, phase: point.zone, actual: point.actual ?? '', naive: point.naive ?? '',
     croston: point.croston ?? '', tsb: point.tsb ?? '', gradientBoosting: point.gbm ?? ''
   })));
@@ -89,10 +89,10 @@ function RafForecastsView({ raf, rolling, provenance }: { raf: RafData; rolling:
         {provenance && <Badge tone="success">{`From the API · ${provenance[0].file} · ${provenance[0].sha256.slice(0, 8)}`}</Badge>}
         <Button variant="secondary" onClick={exportData}><Download size={16}/> Download CSV</Button></div>
     </div>
-    <InfoBanner>Published RAF benchmark results are precomputed from the offline analysis. The 40-part interactive sample is not linked to synthetic SP-series inventory, replenishment, or shipments. Projection dates are illustrative future periods relative to the historical 2002 dataset.</InfoBanner>
-    <Panel className="filters-panel"><div className="filter-heading"><span>RAF DATASET / SAMPLE</span><span>Choose a part in the 40-series sample</span></div>
+    <InfoBanner>Published RAF benchmark results are precomputed from the offline analysis. The interactive chart shows 40 synthetic demonstration series, not RAF parts, and they are not linked to the SP-series inventory, replenishment, or shipments. The tables below use the 5,000 real RAF parts.</InfoBanner>
+    <Panel className="filters-panel"><div className="filter-heading"><span>SYNTHETIC DEMONSTRATION SERIES</span><span>Choose one of the 40 synthetic series</span></div>
       <div className="filter-grid">
-        <Field label="Find RAF part"><input type="search" value={query} placeholder="Search RAF0013" aria-label="Find RAF part" onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); selectSearch(); } }} /></Field>
+        <Field label="Find series"><input type="search" value={query} placeholder="Search DEMO-02" aria-label="Find series" onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); selectSearch(); } }} /></Field>
         <Field label="Part"><NiceSelect value={selected.id} onChange={event => setPart(event.target.value)}>
           {eligible.map(part => <option key={part.id} value={part.id}>{part.id} · {part.demandClass}</option>)}
           {!eligible.some(part => part.id === selected.id) && <option value={selected.id}>{selected.id} · {selected.demandClass}</option>}
@@ -101,9 +101,9 @@ function RafForecastsView({ raf, rolling, provenance }: { raf: RafData; rolling:
           <option value="All classes">All classes</option>{demandClasses.map(cls => <option key={cls} value={cls}>{cls}</option>)}
         </NiceSelect></Field>
       </div>
-      {!!query && eligible.length === 0 && <p className="filter-help" role="status">No matching RAF part in the 40-series sample. The full dataset contains 5,000 series.</p>}
+      {!!query && eligible.length === 0 && <p className="filter-help" role="status">No matching series among the 40 synthetic demonstration series.</p>}
     </Panel>
-    <Panel title="Demand history & forecast" subtitle={`${selected.id} · ${selected.demandClass} · 78-month training / 6-month test`} action={<Badge tone="info">Actual RAF demand</Badge>}>
+    <Panel title="Demand history & forecast" subtitle={`${selected.id} · ${selected.demandClass} · 78-month training / 6-month test`} action={<Badge tone="info">Synthetic series</Badge>}>
       <div className="chart-toolbar"><span className="chart-toolbar-label">MODEL OVERLAYS</span>
         {rafModels.map(model => <label className={`model-toggle ${show.includes(model) ? 'on' : ''}`} key={model}>
           <input type="checkbox" aria-label={`Show ${rafModelLabel[model]} overlay`} checked={show.includes(model)} onChange={() => toggle(model)} />
@@ -140,7 +140,7 @@ function RafForecastsView({ raf, rolling, provenance }: { raf: RafData; rolling:
     </Panel>
     <Panel className="method-panel"><button type="button" className="method-head" onClick={() => setMethodOpen(open => !open)} aria-expanded={methodOpen}>
       <Info size={18}/><strong>Methodology & data provenance</strong><ChevronDown size={18} className={methodOpen ? 'rotate' : ''}/></button>
-      {methodOpen && <div className="method-content"><p>{rafMethodology}</p><p>The interactive sample contains {raf.parts.length} parts. Inventory policies and shipment simulations use separate synthetic SP-series data; there is no artificial cross-dataset part mapping.</p></div>}
+      {methodOpen && <div className="method-content"><p>{rafMethodology}</p><p>The interactive chart contains {raf.parts.length} synthetic series. Inventory policies and shipment simulations use separate synthetic SP-series data; there is no artificial cross-dataset part mapping.</p></div>}
     </Panel>
   </div>;
 }

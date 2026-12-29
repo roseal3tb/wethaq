@@ -142,9 +142,9 @@ test('Overview controls carry the selected records and forecast into their modul
   await login(page);
   const forecast = page.getByRole('combobox', { name: 'Select forecast part' });
   await forecast.click();
-  await page.getByRole('option', { name: /RAF0002/ }).click();
+  await page.getByRole('option', { name: /DEMO-02/ }).click();
   await page.getByRole('link', { name: 'Open forecast' }).click();
-  await expect(page).toHaveURL(/part=RAF0002/);
+  await expect(page).toHaveURL(/part=DEMO-02/);
 
   await page.goto('/overview');
   await page.getByRole('link', { name: /Pending receipt/ }).click();

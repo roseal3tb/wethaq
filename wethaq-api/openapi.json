@@ -3794,7 +3794,7 @@
     },
     "/analytics/v1/parts": {
       "get": {
-        "summary": "The 40 exported RAF parts",
+        "summary": "The 40 synthetic demonstration series",
         "tags": [
           "Analytics"
         ],
@@ -3882,7 +3882,7 @@
     },
     "/analytics/v1/parts/{id}/forecast": {
       "get": {
-        "summary": "History, test-window forecasts and projection of one RAF part",
+        "summary": "History, test-window forecasts and projection of one synthetic demonstration series",
         "tags": [
           "Analytics"
         ],
@@ -3950,7 +3950,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "example": "RAF0000"
+              "example": "DEMO-01"
             }
           },
           {

@@ -25,7 +25,7 @@ These scripts produce the forecasting and inventory results that the dashboard s
 When only one result was produced again, `write_manifest.py --only <result> results <input file> scripts` updates that entry alone and records its own date, versions and input file.
 `scripts/check_manifest.py` (run in CI) also fails when `raf_walkforward_service.json` was made with another version of the service's `model.py`, and when a generated table of report section 7.6 differs from the result files (`scripts/report_tables.py --check`; `--write` writes the tables).
 
-The full datasets are not stored in this repository. One sample is: `raf-forecasts.json` holds the complete monthly history of 40 of the 5,000 RAF parts, for the dashboard. Sources and licenses: [docs/DATASETS.md](../docs/DATASETS.md). The scripts read:
+The datasets are not stored in this repository. `raf-forecasts.json` holds the aggregate RAF results and 40 synthetic demonstration series; until 29 December 2026 it held the real history of 40 RAF parts, which older commits still contain. Sources and licenses: [docs/DATASETS.md](../docs/DATASETS.md). The scripts read:
 
 | File | Used for |
 |---|---|
@@ -40,7 +40,7 @@ The full datasets are not stored in this repository. One sample is: `raf-forecas
 | `assess.py` | Checks both datasets and classifies each series (smooth, erratic, intermittent, lumpy) | `assessment.json`, `raf_series_classes.csv` |
 | `forecast.py` | Naive, MA12, SES, Croston, SBA, TSB and a global gradient-boosting model; chronological holdout; MAE, RMSE, MASE, RMSSE, bias | `forecast_results.json`, `forecast_results.xlsx` |
 | `forecast_ablation_no_flight_cycles.py` | Same as above with the flight-cycle feature removed, to measure its effect | `ablation/forecast_results.json` |
-| `raf_export.py` | Exports 40 RAF parts with their forecasts for the dashboard's forecasting page | `raf-forecasts.json` |
+| `raf_export.py` | Collects the aggregate RAF results and makes 40 synthetic demonstration series with their forecasts for the dashboard's forecasting page. Needs no dataset | `raf-forecasts.json` |
 | `rolling_raf.py` | Rolling-origin evaluation of the RAF forecasts over four windows | `sprint4/raf_rolling.json` |
 | `walkforward_service.py` | GP2 Phase 05 (P5-08): the same four RAF windows for the forecast service's own model (`forecast-service/wethaq_forecast/model.py`), against Naive, MA12 and Zero | `sprint4/raf_walkforward_service.json` |
 | `inventory_sim.py` | Monthly periodic-review simulation comparing the current policy, a fixed threshold and forecast-based reorder points (2022 warm-up, 2023 measured, z = 1.645) | `sprint4/inventory_sim.json` |

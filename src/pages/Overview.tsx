@@ -70,7 +70,7 @@ export default function Overview() {
       </div>
 
       <div className="overview-primary">
-        <Panel className="forecast-panel" title="Demand forecast" subtitle="Real RAF spare-parts demand with test-window forecasts">
+        <Panel className="forecast-panel" title="Demand forecast" subtitle="Synthetic demonstration series with test-window forecasts">
           <div className="overview-chart-controls">
             <NiceSelect className="overview-part-select" value={part} onChange={event => setPart(event.target.value)} aria-label="Select forecast part">
               {(raf?.parts ?? []).map(item => <option key={item.id} value={item.id}>{item.id} · {item.demandClass}</option>)}
@@ -84,7 +84,7 @@ export default function Overview() {
           {raf ? <RafForecastChart key={part} data={forecastPoints} show={['tsb', 'gbm']} testStart={raf.meta.testMonths[0]} projectionStart={raf.futureMonths[0]} compact />
             : <p className="subtle" role="status">{rafSource.status === 'loading' ? 'Loading the forecasting results from the Wethaq API…' : `The forecasting results could not be loaded from the Wethaq API (${rafSource.error ?? 'unknown error'}).`}</p>}
           <div className="chart-foot">
-            <span>RAF consumable parts · monthly units · test Jul–Dec 2002</span>
+            <span>Synthetic series · monthly units · test Jul–Dec 2002</span>
             {canForecast && <Link className="text-link" to={`/forecasts?part=${part}`}>Open forecast <ArrowUpRight size={15} aria-hidden="true" /></Link>}
           </div>
         </Panel>
