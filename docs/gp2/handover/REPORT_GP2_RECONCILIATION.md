@@ -14,7 +14,7 @@ validation and must say so in the report until the evidence exists.
 - 1.3 Objectives (measurable): implement the loop across four portals; enforce rules on the ledger (FR-BC-02);
   evaluate write/read latency (NFR-03); evaluate forecasting walk-forward (FR-AI-06); evaluate tamper detection
   against a centralized baseline (E-08).
-- 1.4 Scope and exclusions: no payment, contracts, IoT, real military data or production deployment; three Could
+- 1.4 Scope and exclusions: no payment, contracts, IoT, classified or current operational military data, or production deployment; three Could
   requirements deferred (FR-IN-08, FR-DL-11, FR-AU-02).
 - Contribution: honest statement (traceable multi-party workflow with ledger-enforced rules and a decision-support
   forecast), not "first" or "revolutionary".
