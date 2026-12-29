@@ -80,7 +80,7 @@ are the seeded demo accounts (password from your local `.env`, never on a slide)
 ## 3. Presentation structure (aligned with the implementation)
 
 1. Problem and stakeholders (supervisor's questions S1–S10) · 2. Objectives and scope (what is out: payment, IoT,
-real military data, production) · 3. Requirements (59 FR, 5 NFR; 3 deferred Could) · 4. Architecture (portals, API,
+classified or current operational military data, production) · 3. Requirements (59 FR, 5 NFR; 3 deferred Could) · 4. Architecture (portals, API,
 PostgreSQL projection, Fabric D3, forecast service) · 5. Blockchain design and justification (threat model, E-08) ·
 6. Forecasting (method, walk-forward on RAF, cold start, decision support) · 7. Security (roles, SoD, scope) ·
 8. Demo · 9. Evaluation (what met, what did not: NFR-03 concurrent) · 10. Limitations and future work.
@@ -179,8 +179,9 @@ explanation.
   audit; the check needs a chaincode upgrade, so it is listed as a limit (report §8.2).
 - "Couldn't the API forge an `actorId`?" Yes, the gateway is trusted for employee attribution (CR-22). The chaincode
   still enforces organisation, role and scope of the identity that signs.
-- "Is RAF realistic for military parts?" It is a public spare-parts proxy with intermittent demand; it tests the
-  method, not Wethaq's real demand. Domain validation is pending.
+- "Is RAF realistic for military parts?" It is real demand of a military organisation, the UK Royal Air Force, but
+  public and historical (1996–2002). We use it as a proxy for intermittent demand: it tests the method, not Wethaq's own demand
+  and not current military demand. No classified or operational data was used. Domain validation is pending.
 
 Full answers to the four hardest questions (an administrator who creates a manager account, the value of the forecast, database changes that
 are not detected, no real user yet), in Arabic and English with their evidence, are in `AUDIT_CLOSURE_2026-12-27.md`.
@@ -202,7 +203,7 @@ state is that of 23 Dec, 05:26 Riyadh time (blocks 0–67); a transaction writte
 |---|---|---|
 | 1 | Title | WETHAQ, team, supervisor |
 | 2 | Problem | Phone/paper requests; no status for units; no eligibility view; editable records (supervisor S1–S3, S8) |
-| 3 | Objectives and scope | Five objectives (report §1.3); out of scope: payment, IoT, real data, production |
+| 3 | Objectives and scope | Five objectives (report §1.3); out of scope: payment, IoT, classified or current operational data, production |
 | 4 | Related work | Comparison table (report §3.2): Farm-to-Fork, TrustDose, WETHAQ |
 | 5 | Requirements | 59 FR / 5 NFR; 56 FR implemented (two partly), 3 Could deferred; status from the RTM: 49 of 64 verified (a count, not a completion percentage) |
 | 6 | Process | Figure 04 (reactive and proactive loops) |

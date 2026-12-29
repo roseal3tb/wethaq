@@ -31,7 +31,7 @@ latency at the 95th percentile of about 0.6 s (target ≤ 2 s) and read latency 
 on the same stock record reach 5 s because each block can validate only one of them; we explain this cost and report
 it as unmet rather than relax the consistency guarantees. Against a centralized baseline with identical rules, the
 Fabric design detected a consistent rewrite of history by a database administrator that the baseline could not
-detect, at the cost of roughly tenfold write latency. On 5,000 intermittent spare-parts series (RAF dataset),
+detect, at the cost of roughly tenfold write latency. On 5,000 intermittent spare-parts series (public historical Royal Air Force data),
 walk-forward evaluation shows the deployed method slightly better than naive forecasting on RMSSE and worse on MASE; we argue
 why error metrics alone cannot select an inventory policy. Usability and domain validation remain to be performed.
 
@@ -80,8 +80,8 @@ algorithm? Section 8.2 states how far a prototype on one host can answer this qu
 In scope: requests, eligibility and monthly quotas, approval, reservation and allocation, purchase needs, purchase
 orders, supplier shipments with serial numbers, warehouse receipt with discrepancies, outbound delivery, receipt
 confirmation, closure, audit and verification, forecasting and alerts, account administration.
-Out of scope: payments and contracts, IoT sensing, integration with external ERP systems, real military or
-operational data, and production deployment. Three low-priority (Could) requirements are deferred: stock-count
+Out of scope: payments and contracts, IoT sensing, integration with external ERP systems, classified or current
+operational military data, and production deployment. Three low-priority (Could) requirements are deferred: stock-count
 adjustments (FR-IN-08), internal returns (FR-DL-11) and advanced audit reports (FR-AU-02).
 
 ### 1.5 Contributions
@@ -511,9 +511,9 @@ benefit the ledger buys, and it holds only while the two organisations' peers ar
 which, in this prototype on one host, they are not (§8.2).
 
 ### 7.6 Forecasting evaluation (FR-AI-06, NFR-05)
-**Data.** The public RAF dataset of 5,000 aircraft spare-parts demand series (monthly, 1996–2002) [12] is used as a
-proxy for intermittent spare-parts demand; it is not WETHAQ or military demand, and nothing here measures accuracy on
-WETHAQ's own data, which in the prototype has only synthetic history.
+**Data.** The public dataset of 5,000 spare-parts demand series of the UK Royal Air Force (RAF; monthly, 1996–2002) [12] is
+used as a proxy for intermittent spare-parts demand. It is real historical demand of a military organisation, but it is public,
+and it is neither WETHAQ's demand nor current operational military data. Nothing here measures accuracy on WETHAQ's own data, which in the prototype has only synthetic history.
 
 **Protocol.** Walk-forward evaluation at forecast origins 60, 66, 72 and 78 months with a six-month horizon; each
 model sees only data up to its origin, all smoothing methods use a fixed α of 0.1 in the first table, a separate run
@@ -697,7 +697,7 @@ never reorder, and the deployed method trades accuracy for coverage.
   2026 when the network was recreated. The ledger was not permanently lost: it was recovered from its backup of 23 December, 05:26 Riyadh
   time, and upgraded (§7.3). A transaction written after that backup and before the deletion would not
   be in the recovered state; nothing indicates that there was one, but the files alone cannot rule it out.
-- **Data.** RAF is a proxy; policies, quotas and approval levels are synthetic and not validated by a domain expert. **[PENDING]**
+- **Data.** RAF (public historical Royal Air Force demand) is a proxy; policies, quotas and approval levels are synthetic and not validated by a domain expert. **[PENDING]**
 - **Forecast uncertainty.** Ranges are heuristic and uncalibrated; cold-start and warm-up accuracy are not evaluated. Model 1.3 forecasts
   too much for parts with a short, intermittent history (§7.6), and it keeps forecasting a part that nobody orders any more.
 - **Forecast input.** Demand is the approved quantity, so earlier refusals and reductions lower the forecast. A manual run counts the

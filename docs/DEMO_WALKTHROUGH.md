@@ -12,7 +12,7 @@
 10. Expand **Demonstration tools** on the Shipments tab. Try duplicate receipt, unauthorized organization, invalid status transition, excessive quantity and unknown reference. The operations are rejected, their failed rule is shown, and a rejected attempt appears in Ledger (without a block number).
 11. Open Inventory → Alerts, acknowledge a simulated alert, and verify that the count in the header and Overview updates.
 12. Switch to **Admin**, open Users & Roles, inspect the permission matrix and demonstrate a mock user or role change.
-13. Use the footer's **About this prototype** to reinforce that no real logistics events, physical custody verifications, military data, or automated purchases are involved.
+13. Use the footer's **About this prototype** to reinforce that no real logistics events, physical custody verifications, classified or current operational military data, or automated purchases are involved. The forecasting page shows offline results on public historical Royal Air Force (RAF) data, 1996–2002.
 
 ## Quick reset
 
