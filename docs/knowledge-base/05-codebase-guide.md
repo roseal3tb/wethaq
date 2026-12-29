@@ -69,7 +69,7 @@
 | `wethaq-api` | `npm run migrate` | تطبيق الترحيلات |
 | `wethaq-api` | `npm run seed` | بيانات تجريبية |
 | `wethaq-api` | `npm run bootstrap` | تثبيت بلا بيانات تجريبية |
-| `wethaq-api` | `npm run gp2:rebuild` | إعادة بناء الجداول من الكتل |
+| `wethaq-api` | `npm run gp2:rebuild` | يعيد قراءة الكتل في جدول منفصل ويقارنها بالنسخة. لا يغيّر النسخة ولا يصلحها |
 | `wethaq-api` | `npm test` | اختبارات الـAPI |
 | `chaincode/shipment` | `npm test` | اختبارات العقد |
 | `forecast-service` | `python3 -m unittest discover -s tests` | اختبارات التنبؤ |

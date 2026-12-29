@@ -302,7 +302,7 @@
 | زر Verify | طلب واحد وعملياته، ونص سببه مع البصمة | عند الضغط |
 | `wethaq-api/src/services/consistency.ts` | كل أعمدة اثني عشر جدولًا مع الدفتر، والصفوف الزائدة | بأمر |
 | `wethaq-api/src/cli/blockcheck.ts` | يعيد تشغيل كل الكتل ويفحص الثوابت | بأمر |
-| `wethaq-api/src/cli/rebuild.ts` | يبني الجداول من جديد ويقارنها | بأمر |
+| `wethaq-api/src/cli/rebuild.ts` | يعيد قراءة الكتل ويقارن، ولا يصلح النسخة | بأمر |
 
 في 27 ديسمبر عُدّل 189 عمودًا واحدًا واحدًا، واكتُشفت كلها. النسخة السابقة كانت تكتشف 94 (WA-20، `docs/gp2/evidence/audit-closure-20261227/06-every-column.txt`).
 
