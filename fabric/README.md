@@ -7,7 +7,7 @@ policy `AND('Org1MSP.peer','Org2MSP.peer')` means every transaction needs both o
 
 ## First time
 
-Docker Desktop must be running.
+Docker Desktop must be running, and `jq` must be installed.
 
 ```bash
 ./fabric/install.sh          # downloads Fabric 2.5 samples, tools and images (a few minutes)
