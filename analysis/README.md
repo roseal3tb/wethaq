@@ -25,7 +25,7 @@ These scripts produce the forecasting and inventory results that the dashboard s
 When only one result was produced again, `write_manifest.py --only <result> results <input file> scripts` updates that entry alone and records its own date, versions and input file.
 `scripts/check_manifest.py` (run in CI) also fails when `raf_walkforward_service.json` was made with another version of the service's `model.py`, and when a generated table of report section 7.6 differs from the result files (`scripts/report_tables.py --check`; `--write` writes the tables).
 
-The datasets are not stored in this repository. The scripts read:
+The full datasets are not stored in this repository. One sample is: `raf-forecasts.json` holds the complete monthly history of 40 of the 5,000 RAF parts, for the dashboard. Sources and licenses: [docs/DATASETS.md](../docs/DATASETS.md). The scripts read:
 
 | File | Used for |
 |---|---|
