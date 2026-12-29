@@ -11,15 +11,15 @@ async function changeRole(page: Page, role: string) {
 }
 
 test('Direct links resume after sign-in and restricted pages retain role navigation', async ({ page }) => {
-  await page.goto('/forecasts?part=RAF0002');
+  await page.goto('/forecasts?part=DEMO-02');
   await expect(page).toHaveURL(/\/login$/);
   await signIn(page);
-  await expect(page).toHaveURL(/\/forecasts\?part=RAF0002/);
-  await expect(page.getByRole('combobox', { name: 'Part', exact: true })).toContainText('RAF0002');
+  await expect(page).toHaveURL(/\/forecasts\?part=DEMO-02/);
+  await expect(page.getByRole('combobox', { name: 'Part', exact: true })).toContainText('DEMO-02');
   await expect(page.getByRole('combobox', { name: 'Demand class' })).toContainText('All classes');
   const forecastDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download CSV' }).click();
-  expect((await forecastDownload).suggestedFilename()).toBe('wethaq-raf-RAF0002.csv');
+  expect((await forecastDownload).suggestedFilename()).toBe('wethaq-synthetic-DEMO-02.csv');
 
   await changeRole(page, 'Receiver');
   await expect(page.getByRole('heading', { name: 'Access restricted' })).toBeVisible();
@@ -134,7 +134,7 @@ test('Login rejects malformed email and renders the decorative login animation',
 });
 
 test('The forecast chart has a table alternative and panel headings sit under the page heading (NFR2)', async ({ page }) => {
-  await page.goto('/forecasts?part=RAF0002');
+  await page.goto('/forecasts?part=DEMO-02');
   await signIn(page);
   await expect(page.getByRole('heading', { level: 1, name: /Demand\s*forecasting/ })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Demand history & forecast' })).toBeVisible();

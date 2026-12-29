@@ -24,9 +24,11 @@ describe('analytics v1', () => {
     expect(res.body.data.gradientBoosting.model).toBe('scikit-learn HistGradientBoostingRegressor');
     expect(JSON.stringify(res.body)).not.toMatch(/xgboost/i);
   });
-  it('lists and filters the exported RAF parts', async () => {
+  it('lists and filters the synthetic demonstration series, and serves no RAF part', async () => {
     const all = (await request(app).get('/v1/parts')).body;
     expect(all.data).toHaveLength(40);
+    expect(all.data.every((p: any) => /^DEMO-\d{2}$/.test(p.id))).toBe(true);
+    expect(all.sample).toMatch(/synthetic/);
     const lumpy = (await request(app).get('/v1/parts?class=Lumpy')).body.data;
     expect(lumpy.length).toBeGreaterThan(0);
     expect(lumpy.every((p: any) => p.demandClass === 'Lumpy')).toBe(true);

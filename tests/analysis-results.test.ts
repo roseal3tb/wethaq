@@ -18,6 +18,11 @@ describe('RAF results shown in the dashboard', () => {
       expect(row.rmsse).toBe(test[i].RMSSE);
     });
   });
+  it('publish no RAF series: the 40 chart series are synthetic (docs/DATASETS.md)', () => {
+    expect(dashboard.parts).toHaveLength(40);
+    for (const part of dashboard.parts) expect(part.id).toMatch(/^DEMO-\d{2}$/);
+    expect(dashboard.meta.sample).toMatch(/synthetic/);
+  });
   it('use the gradient-boosting setting selected on the validation window', () => {
     const chosen = saved('forecast_results.json').RAF.gbm_chosen;
     expect(dashboard.meta.gbmSettings).toEqual(chosen);
@@ -54,8 +59,8 @@ describe('Inventory simulation results shown in the dashboard', () => {
   });
 });
 
-describe('Default RAF part', () => {
-  it('opens on a sample part with test-window demand and a readable scale', async () => {
+describe('Default chart series', () => {
+  it('opens on a series with test-window demand and a readable scale', async () => {
     const { rafDefaultPart } = await import('../src/data/raf');
     expect(rafDefaultPart.testActualTotal).toBeGreaterThanOrEqual(5);
     expect(Math.max(...rafDefaultPart.history)).toBeLessThanOrEqual(20);

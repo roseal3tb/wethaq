@@ -2,11 +2,11 @@ import { ResponsiveContainer, LineChart, Line, CartesianGrid, XAxis, YAxis, Tool
 import { month, nf } from '../utils/core';
 import { rafModelColor, rafModelLabel, type RafModel, type RafPoint } from '../data/raf';
 
-/** RAF demand history with the test-window forecasts (Jul-Dec 2002) and the 6-month projection. */
+/** Synthetic demonstration demand with the test-window forecasts (Jul-Dec 2002) and the 6-month projection. */
 export function RafForecastChart({ data, show, testStart, projectionStart, compact = false }: { data: RafPoint[]; show: RafModel[]; testStart: string; projectionStart: string; compact?: boolean; }) {
   const points = compact ? data.slice(-30) : data;
   return (
-    <div className={`chart-box forecast-chart ${compact ? 'compact' : ''}`} role="img" aria-label="RAF monthly demand history with test-window forecasts and a six-month projection. See the table view for exact values.">
+    <div className={`chart-box forecast-chart ${compact ? 'compact' : ''}`} role="img" aria-label="Synthetic monthly demand history with test-window forecasts and a six-month projection. See the table view for exact values.">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={points} margin={{ top: 24, right: 30, left: 0, bottom: 2 }}>
           <CartesianGrid stroke="var(--chart-grid, #EAEBD8)" vertical={false} />

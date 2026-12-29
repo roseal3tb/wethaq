@@ -25,8 +25,8 @@ echo "3/8 Ablation: gradient boosting without flight cycles"
 cp "$OUT/raf_series_classes.csv" "$OUT/ablation/"
 python3 "$S/forecast_ablation_no_flight_cycles.py" "$RAF" "$SYN" "$GEN" "$OUT/ablation"
 
-echo "4/8 Export RAF forecasts for the dashboard"
-python3 "$S/raf_export.py" "$RAF" "$OUT" "$S/forecast.py" "$OUT/raf-forecasts.json"
+echo "4/8 Export the aggregate RAF results and the synthetic chart series for the dashboard"
+python3 "$S/raf_export.py" "$OUT" "$S/forecast.py" "$OUT/raf-forecasts.json"
 
 echo "5/8 Rolling-origin RAF evaluation (Sprint 4)"
 python3 "$S/rolling_raf.py" "$RAF" "$S/forecast.py" "$OUT" "$OUT/sprint4"

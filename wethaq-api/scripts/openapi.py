@@ -101,8 +101,8 @@ v1=lambda summary, params=None, extra=None: {"get":op(summary,"Analytics",{"200"
 q=lambda n,enum=None,desc=None:{"name":n,"in":"query","required":False,"schema":({"type":"string","enum":enum} if enum else {"type":"string"}),**({"description":desc} if desc else {})}
 paths["/analytics/v1/datasets"]=v1("The RAF (real) and synthetic datasets, kept separate, with their data checks")
 paths["/analytics/v1/methods"]=v1("Forecasting methods and settings actually used")
-paths["/analytics/v1/parts"]=v1("The 40 exported RAF parts",[q("class",["Intermittent","Lumpy"]),q("q",desc="Part id contains")])
-paths["/analytics/v1/parts/{id}/forecast"]=v1("History, test-window forecasts and projection of one RAF part",[{"name":"id","in":"path","required":True,"schema":{"type":"string","example":"RAF0000"}},q("method",["naive","croston","tsb","gbm"]),{"name":"horizon","in":"query","required":False,"schema":{"type":"integer","minimum":1,"maximum":6},"description":"Projection months; only 6 were produced"}])
+paths["/analytics/v1/parts"]=v1("The 40 synthetic demonstration series",[q("class",["Intermittent","Lumpy"]),q("q",desc="Part id contains")])
+paths["/analytics/v1/parts/{id}/forecast"]=v1("History, test-window forecasts and projection of one synthetic demonstration series",[{"name":"id","in":"path","required":True,"schema":{"type":"string","example":"DEMO-01"}},q("method",["naive","croston","tsb","gbm"]),{"name":"horizon","in":"query","required":False,"schema":{"type":"integer","minimum":1,"maximum":6},"description":"Projection months; only 6 were produced"}])
 paths["/analytics/v1/metrics"]=v1("Holdout accuracy by method",[q("dataset",["RAF","SYN"]),q("split",["test","validation"]),q("method",desc="Exact method name from /methods")])
 paths["/analytics/v1/classification"]=v1("Demand classes and accuracy by class")
 paths["/analytics/v1/model-comparison"]=v1("All methods on all 5,000 RAF parts, test window")

@@ -17,7 +17,7 @@ export const ANALYTICS_DIR = process.env.ANALYTICS_DIR || path.resolve(path.dirn
 export const ARTIFACTS = {
   assessment: { file: 'assessment.json', script: 'analysis/scripts/assess.py', dataset: 'RAF spare-parts demand (real) and synthetic aviation panel', description: 'Data checks and demand classes (smooth, erratic, intermittent, lumpy)' },
   forecasts: { file: 'forecast_results.json', script: 'analysis/scripts/forecast.py', dataset: 'RAF spare-parts demand (real); synthetic panel for comparison', description: 'Holdout accuracy of Naive, MA12, SES, Croston, SBA, TSB and a global gradient-boosting model (scikit-learn HistGradientBoostingRegressor)' },
-  'raf-parts': { file: 'raf-forecasts.json', script: 'analysis/scripts/raf_export.py', dataset: 'RAF spare-parts demand (real), 40 parts', description: 'Per-part history and forecasts shown on the dashboard forecasting page' },
+  'raf-parts': { file: 'raf-forecasts.json', script: 'analysis/scripts/raf_export.py', dataset: 'RAF spare-parts demand (real) for the aggregate metrics; 40 synthetic demonstration series for the chart', description: 'Aggregate RAF metrics and the synthetic series shown on the dashboard forecasting page' },
   rolling: { file: 'raf_rolling.json', script: 'analysis/scripts/rolling_raf.py', dataset: 'RAF spare-parts demand (real)', description: 'Rolling-origin evaluation over four windows' },
   'inventory-simulation': { file: 'inventory_sim.json', script: 'analysis/scripts/inventory_sim.py', dataset: 'Synthetic aviation panel (60 parts × 3 locations); synthetic, not real-world savings', description: 'Monthly periodic-review simulation of the current policy, a fixed threshold and forecast-based reorder points' }
 } as const;
@@ -135,7 +135,7 @@ interface RafExport { meta: Record<string, unknown> & { trainMonths: number; tes
 const LIMITATIONS = [
   'Results apply only to these datasets and assumptions.',
   'Forecasts are offline research results, not live operational forecasts.',
-  'The RAF parts (RAF0000…) and the dashboard\'s synthetic SP parts are different datasets and are never linked.',
+  'The per-series data (DEMO-01…) is synthetic and is not RAF data; the RAF results are published as aggregates only. The demonstration series, the RAF parts and the dashboard\'s synthetic SP parts are different datasets and are never linked.',
   'The inventory simulation uses the synthetic aviation panel; it shows how policies behave, not real-world savings.',
   'XGBoost and SimPy were not used: scikit-learn HistGradientBoostingRegressor and a direct monthly simulation loop were used instead (analysis/README.md).'
 ];
@@ -184,7 +184,7 @@ export function analyticsV1Router(dir = ANALYTICS_DIR) {
     }, [f.provenance, ro.provenance, r.provenance]);
   }));
 
-  /** The 40 RAF parts exported for the dashboard (raf_export.py), with their demand class. */
+  /** The 40 synthetic demonstration series made for the dashboard (raf_export.py), with their demand class. */
   router.get('/parts', handle(async (req, res) => {
     const r = await load('raf-parts'); const data = r.data as RafExport;
     const demandClass = oneOf(req.query.class, ['Intermittent', 'Lumpy'] as const, 'class');
@@ -194,11 +194,11 @@ export function analyticsV1Router(dir = ANALYTICS_DIR) {
     send(res, parts, [r.provenance], { sample: data.meta.sample, total: data.parts.length });
   }));
 
-  /** One RAF part's history, test-window forecasts and projection. Only the exported horizon (6 months) exists. */
+  /** One synthetic demonstration series: history, test-window forecasts and projection. Only the exported horizon (6 months) exists. */
   router.get('/parts/:id/forecast', handle(async (req, res) => {
     const r = await load('raf-parts'); const data = r.data as RafExport;
     const part = data.parts.find(p => p.id === req.params.id);
-    if (!part) throw new NotFound(`No exported forecast for ${req.params.id}. Only the ${data.parts.length} sample RAF parts listed by /parts have per-part forecasts.`);
+    if (!part) throw new NotFound(`No exported forecast for ${req.params.id}. Only the ${data.parts.length} synthetic demonstration series listed by /parts have forecasts here.`);
     const method = oneOf(req.query.method, RAF_MODELS, 'method');
     const horizon = req.query.horizon === undefined ? data.futureMonths.length : Number(req.query.horizon);
     if (!Number.isInteger(horizon) || horizon < 1 || horizon > data.futureMonths.length) throw new BadRequest(`horizon must be a whole number from 1 to ${data.futureMonths.length}: longer horizons were not produced`);

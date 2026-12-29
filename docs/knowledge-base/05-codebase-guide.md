@@ -244,7 +244,7 @@
 | `src/components/NiceSelect.tsx` | قائمة اختيار متوافقة مع لوحة المفاتيح |
 | `src/components/OrbitingCargo.tsx` | حركة ثلاثية الأبعاد في صفحة الدخول |
 | `src/components/PasswordDialog.tsx` | تغيير كلمة المرور |
-| `src/components/RafChart.tsx` | رسم سلسلة RAF وتنبؤاتها |
+| `src/components/RafChart.tsx` | رسم سلسلة العرض الاصطناعية وتنبؤاتها |
 | `src/components/RoleSelector.tsx` | تبديل الدور في العرض فقط |
 | `src/components/UI.tsx` | مكونات مشتركة: أزرار وجداول ونوافذ |
 | `src/context/Store.tsx` | حالة لوحة GP1 ومحرك العرض المحاكى |
@@ -440,7 +440,7 @@
 | `analysis/scripts/inventory_export.py` | ينقل نتائج المحاكاة إلى ملف تقرؤه الواجهة، بلا إعادة حساب |
 | `analysis/scripts/inventory_sim.py` | محاكاة سياسات المخزون الأصلية على البيانات الاصطناعية، والطلب غير الملبى يُفقد |
 | `analysis/scripts/leakage_check.py` | يثبت أن التنبؤ لا يتغير عند تغيير المستقبل |
-| `analysis/scripts/raf_export.py` | ينقل نتائج RAF إلى ملفات تقرؤها الواجهة |
+| `analysis/scripts/raf_export.py` | يجمع نتائج RAF المجمّعة ويولد 40 سلسلة اصطناعية للرسم، بلا أي سلسلة RAF |
 | `analysis/scripts/report_tables.py` | يكتب جداول القسم 7.6 من ملفات النتائج، ويفحص أنها لم تُعدّل باليد |
 | `analysis/scripts/rolling_raf.py` | تقييم متدرج بأربع نقاط بداية على RAF وضبط ثوابت التنعيم |
 | `analysis/scripts/walkforward_service.py` | يقيّم نموذج الخدمة نفسه على RAF بلا تعديل |

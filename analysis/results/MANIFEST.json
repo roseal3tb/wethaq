@@ -26,7 +26,7 @@
     "forecast.py": "570741d1f24016fc5097d8a12366f3a0ca26a98b3507a2fbc979eb0682b1ff9e",
     "inventory_backorder.py": "9e0acf5e119757514098d44a82671535faa4c7590402c1e105d658136cbe4f09",
     "inventory_sim.py": "b2ea636bec15ec897f4cfda9f3337a2b325a76e47ea313f6625356bed219ce0a",
-    "raf_export.py": "e76e786e91839777adea7172fea92171b19d37dcaf2c0ed054fcda503348f885",
+    "raf_export.py": "16c8e355d02979605f04433e12a4605e1f1b5b176fc90e27914c23ac4a26ce49",
     "rolling_raf.py": "c50d3f2ed569975e919d2bba23b3d72b92b9fa1703fd85a0b210c626e1a232b5",
     "walkforward_service.py": "a5a21d9fd0a81a9dcaedb681f03c66700c5bc56937596ea4a1ff4a1de4c8f6e7"
   },
@@ -46,12 +46,23 @@
       ]
     },
     "raf-forecasts.json": {
-      "sha256": "108e1679838403400cba3bd0489db2cdfe2eaca6a0761d1c389c07bae293ab1b",
-      "bytes": 36874,
+      "sha256": "e5540383d56f7a0c9e6b18fe18237bce59f79bd8614414b4e60b441c7dcf9ba0",
+      "bytes": 36995,
       "scripts": [
         "raf_export.py",
         "forecast.py"
-      ]
+      ],
+      "producedAt": "2026-12-29T07:57:47Z",
+      "python": "3.13.18",
+      "packages": {
+        "pandas": "3.1.1",
+        "numpy": "2.5.5",
+        "scikit-learn": "1.9.1"
+      },
+      "input": {
+        "file": "forecast_results.json",
+        "sha256": "230ee44bc35f2b2d0e51478f5b1ebcabe76a3c41407e10d959a29e46578eab4a"
+      }
     },
     "raf_rolling.json": {
       "sha256": "00058f2c71274f0c3815ed6f5cdd67e0430731ca851fa0d658a6e083025a8cb8",
