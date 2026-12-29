@@ -19,6 +19,7 @@ the team's review" until the team has checked the logs.
 
 | File | Use |
 |---|---|
+| `docs/knowledge-base/README.md` | knowledge base (Arabic, 29 Dec 2026): history, business rules, architecture, decisions, code, data, forecasting, tests, limits, setup, traceability and AI use, each with its source and status; checked by `docs/knowledge-base/tools/kb.py check` |
 | `docs/gp2/handover/FINAL_AUDIT_REGISTER.md` | final independent audit (PR #53): baseline, defects fixed, NFR-03 root cause, supervisor mapping, external actions, readiness verdict |
 | `docs/gp2/handover/AUDIT_CLOSURE_2026-12-27.md` (+ `.csv`) | state of every audit finding (WA-01..67) with its evidence, four separate verdicts, and answers to the four hardest questions; evidence in `docs/gp2/evidence/audit-closure-20261227/` |
 | `docs/gp2/handover/WA16_DELIVERY_DATE_CHANGE.md` | in force since 28 December (contract 1.3), the team's technical decision: the supplier offers a delivery date and Procurement decides (FR-PR-05); contract upgrade, way back and test results; evidence in `docs/gp2/evidence/wa16-delivery-date-20261227/` |
