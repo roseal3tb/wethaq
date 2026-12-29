@@ -1,0 +1,381 @@
+# path<TAB>purpose. kb.py check fails when a code file is missing here or no longer exists.
+.github/scripts/pull-image.sh	يسحب صورة Docker أساسية من أول سجل صور يخدمها، بمحاولات محدودة
+.github/scripts/sample-resources.sh	يقيس استهلاك المعالج والذاكرة كل ثانيتين أثناء فحص arm64
+.github/scripts/summarize-resources.py	يلخص قياسات الموارد في جدول
+.github/scripts/timed.sh	يشغّل أمرًا ويسجل مدته ورمز خروجه
+.github/workflows/browser-qa.yml	CI: اختبارات المتصفح للوحة الأصلية بأحجام مختلفة، والوضع الحي على سجل محلي
+.github/workflows/checks.yml	CI: الأنواع، والاختبارات، والبناء، وESLint، والترحيلات على PostgreSQL 16، وصور Docker، وفحص الأسرار، وبصمات نتائج التحليل
+.github/workflows/fabric.yml	تشغيل يدوي: الـAPI على شبكة Fabric حقيقية داخل جهاز GitHub
+.github/workflows/oracle-arm64-readiness.yml	تشغيل يدوي: هل يعمل كل شيء على معالج arm64
+analysis/run_all.sh	يعيد كل نتائج التحليل من البيانات الأصلية بأمر واحد
+analysis/scripts/assess.py	تقييم مجموعتي البيانات (RAF والاصطناعية) قبل النمذجة
+analysis/scripts/check_manifest.py	يتأكد أن ملفات النتائج والسكربتات لم تتغير عن بصماتها، بلا حاجة للبيانات
+analysis/scripts/compare_results.py	يقارن نتائج إعادة التشغيل بالنتائج المحفوظة رقمًا رقمًا
+analysis/scripts/forecast.py	مقارنة طرق التنبؤ ونموذج التعزيز المتدرج على تقسيم واحد
+analysis/scripts/forecast_ablation_no_flight_cycles.py	نفس المقارنة بلا متغير دورات الطيران، لقياس أثره
+analysis/scripts/inventory_backorder.py	محاكاة المخزون مع بقاء الطلب غير الملبى منتظرًا (WA-31، WA-32)
+analysis/scripts/inventory_export.py	ينقل نتائج المحاكاة إلى ملف تقرؤه الواجهة، بلا إعادة حساب
+analysis/scripts/inventory_sim.py	محاكاة سياسات المخزون الأصلية على البيانات الاصطناعية، والطلب غير الملبى يُفقد
+analysis/scripts/leakage_check.py	يثبت أن التنبؤ لا يتغير عند تغيير المستقبل
+analysis/scripts/raf_export.py	ينقل نتائج RAF إلى ملفات تقرؤها الواجهة
+analysis/scripts/report_tables.py	يكتب جداول القسم 7.6 من ملفات النتائج، ويفحص أنها لم تُعدّل باليد
+analysis/scripts/rolling_raf.py	تقييم متدرج بأربع نقاط بداية على RAF وضبط ثوابت التنعيم
+analysis/scripts/walkforward_service.py	يقيّم نموذج الخدمة نفسه على RAF بلا تعديل
+analysis/scripts/write_manifest.py	يكتب بصمات النتائج والسكربتات والبيانات والإصدارات
+chaincode/shipment/Dockerfile	صورة العقد الذكي التي تعمل بجانب كل peer
+chaincode/shipment/src/contract.ts	عقد GP1 الأول `WethaqShipment`: الشحنات وحلقة الطلب القديمة
+chaincode/shipment/src/index.ts	يصدّر العقدين معًا، والأول يبقى الافتراضي
+chaincode/shipment/src/requestRules.ts	قواعد حلقة الطلب القديمة (الإصدار 3)
+chaincode/shipment/src/rules.ts	القواعد الخمس لمعاملات الشحن في GP1، يستعملها العقد والـAPI المحلي
+chaincode/shipment/src/supply/access.ts	من يقرأ أي كائن من الدفتر (`canRead`) وما يُحجب عن الناقل
+chaincode/shipment/src/supply/canonical.ts	كتابة JSON بترتيب ثابت وحساب SHA-256، ليتطابق ناتج كل peer
+chaincode/shipment/src/supply/contract.ts	غلاف Fabric للعقد `WethaqSupply`: يصل كل دالة باسمها
+chaincode/shipment/src/supply/ctx.ts	واجهة السياق التي تحتاجها الدوال، ليعمل نفس الكود محليًا
+chaincode/shipment/src/supply/errors.ts	رموز الأخطاء التي توقف المعاملة قبل أي كتابة
+chaincode/shipment/src/supply/fifo.ts	توزيع المخزون على الطلبات المنتظرة بترتيب الاعتماد
+chaincode/shipment/src/supply/functions.ts	سجل كل دوال الكتابة، ودالة `VoidOperation`
+chaincode/shipment/src/supply/history.ts	قراءة تاريخ الكائن وسجل عملياته من الدفتر (F-02)
+chaincode/shipment/src/supply/identity.ts	يقرأ المنظمة والدور والنطاق من الشهادة، ويفحص حق الاستدعاء
+chaincode/shipment/src/supply/model.ts	أشكال السجلات ومفاتيحها، واشتقاق الحالات، وفحص الثوابت
+chaincode/shipment/src/supply/operation.ts	المقدمة المشتركة لكل كتابة: المدخلات، الهوية، منع التكرار، الوقت، الرفض المسجل
+chaincode/shipment/src/supply/outbound.ts	حسم اختلاف استلام الوحدة: Found وReissue وSettle
+chaincode/shipment/src/supply/phase01.ts	دوال الطلب والاعتماد والحصة والإلغاء (CC-01 إلى CC-10 عدا CC-04)
+chaincode/shipment/src/supply/phase02.ts	دوال الصرف ومتابعة التوزيع (CC-11، CC-12)
+chaincode/shipment/src/supply/phase03.ts	دوال الشراء والمورد والاستلام في المستودع والاختلاف (CC-13 إلى CC-18، CC-22، CC-24، CC-26، CC-27)
+chaincode/shipment/src/supply/phase04.ts	دوال الناقل واستلام الوحدة والتسوية (CC-19، CC-20، CC-21، CC-23، CC-25)
+chaincode/shipment/src/supply/reads.ts	دوال القراءة الأربع
+chaincode/shipment/src/supply/schema.ts	فحص شكل المدخلات ورفض أي حقل زائد
+chaincode/shipment/src/supply/time.ts	شهر الحصة بتوقيت الرياض وفحص انحراف الوقت
+chaincode/shipment/src/supply/txstate.ts	ذاكرة المعاملة التي تجعل الكتابة مقروءة داخل نفس المعاملة
+chaincode/shipment/test/contract.test.ts	قواعد الشحنة في GP1 والمسار الكامل والرفض المسجل
+chaincode/shipment/test/requests.test.ts	حلقة الطلب القديمة
+chaincode/shipment/test/supply/f02-history.test.ts	تاريخ الكائن من الدفتر ونطاق قراءته
+chaincode/shipment/test/supply/f03-dbc33.test.ts	نسبة الاحتياج الآلي وفصل المهام في إصدار الأمر
+chaincode/shipment/test/supply/fabricStub.ts	بديل Fabric للاختبار: الكتابة لا تُقرأ داخل نفس المعاملة، كما في Fabric
+chaincode/shipment/test/supply/foundations.test.ts	البديل نفسه، وذاكرة المعاملة، ومقدمة العمليات
+chaincode/shipment/test/supply/phase01.test.ts	الطلب والاعتماد والحصة والإلغاء
+chaincode/shipment/test/supply/phase02.test.ts	الصرف والسيريال ومتابعة التوزيع
+chaincode/shipment/test/supply/phase03.test.ts	الاحتياج والأمر والمورد والاستلام والاختلاف وتاريخ التسليم
+chaincode/shipment/test/supply/phase04.test.ts	الناقل واستلام الوحدة والتسوية
+chaincode/shipment/vitest.config.mjs	إعداد اختبارات العقد
+demo-env/apply-fixtures.sh	يضيف المستودع والسياسات وتاريخ الطلب التجريبي وتنبؤًا واحدًا
+demo-env/bringup.sh	يشغّل بيئة العرض المعزولة كاملة بأمر واحد، بسجل محلي
+demo-env/docker-compose.yml	PostgreSQL خاص ببيئة العرض فقط
+demo-env/fabric-iso/down.sh	يحذف شبكة Fabric المعزولة فقط
+demo-env/fabric-iso/iso.env	أسماء ومنافذ الشبكة المعزولة
+demo-env/fabric-iso/isolate.py	ينسخ شبكة العينات بأسماء ومنافذ مختلفة، ويتوقف إن بقي اسم أصلي
+demo-env/fabric-iso/status.sh	يعرض الشبكتين جنبًا إلى جنب
+demo-env/fabric-iso/up.sh	يشغّل شبكة Fabric معزولة بجانب شبكة الفريق
+demo-env/fabric-iso/verify.sh	يفحص الشبكة المعزولة
+demo-env/fixtures/az-local.mjs	مسار كامل من المخزون إلى الاستلام على السجل المحلي
+demo-env/fixtures/historical-demand.sql	طلب تاريخي اصطناعي ليعمل التنبؤ في العرض (WA-60)
+demo-env/health.sh	يفحص صحة بيئة العرض
+demo-env/start.sh	يشغّل بيئة العرض بعد إيقافها، والبيانات باقية
+demo-env/stop.sh	يوقف بيئة العرض بعد التأكد أن البرامج لها
+deploy/Caddyfile	خادم الويب: الواجهة و`/api` على عنوان واحد مع سياسة CSP
+deploy/check-csp-hash.mjs	يفشل إذا لم تسمح سياسة CSP بسكربت الصفحة
+deploy/compose.yml	تشغيل مقترح على خادم Linux واحد
+deploy/production.env.example	مثال إعدادات التشغيل على خادم، بلا أسرار
+e2e-deploy/csp.spec.ts	الواجهة تعمل تحت سياسة CSP بلا مخالفات
+e2e-fabric/fabric.spec.ts	مسار GP1 كامل على Fabric ويبقى بعد إعادة تشغيل الـAPI
+e2e-gp2/admin.spec.ts	الأدمن يدير حسابًا، والمدقق يقرأ التغيير
+e2e-gp2/delivery.spec.ts	الإسناد والنقل واستلام الوحدة وحسم الاختلاف والتسوية
+e2e-gp2/forecast-manual-estimate.spec.ts	التقدير اليدوي لقطعة بلا تاريخ (FR-AI-08)
+e2e-gp2/forecasting.spec.ts	تشغيل تنبؤ وتحويل تنبيه إلى احتياج مرة واحدة
+e2e-gp2/fulfilment.spec.ts	الصرف وإدخال السيريال وقائمة الشحنات
+e2e-gp2/gf-a11y.spec.ts	فحص الوصولية لكل شاشة يفتحها كل دور
+e2e-gp2/ledger-history.spec.ts	لوحة تاريخ الدفتر عند المدقق
+e2e-gp2/lost-reply.spec.ts	ضياع رد الخادم وكلمة المرور الخاطئة (WA-47، WA-48)
+e2e-gp2/mobile-reflow.spec.ts	عرض الصفحات بحجم الجوال
+e2e-gp2/parity.spec.ts	الأدلة والإشعارات وأدوات القوائم
+e2e-gp2/portals.spec.ts	الدخول لكل بوابة وعزلها وإغلاق عملية معلقة
+e2e-gp2/procurement.spec.ts	الاحتياج والأمر والمورد والاستلام في المستودع
+e2e-gp2/requests.spec.ts	رفع الطلب ومراجعته واعتماده
+e2e-gp2/sidebar-sage.spec.ts	ثبات لون القائمة الجانبية في البوابات
+e2e-gp2/table-accessibility.spec.ts	تمرير الجداول بلوحة المفاتيح
+e2e-live/f02-history.spec.ts	تاريخ الدفتر في الوضع الحي
+e2e-live/f03-dbc33.spec.ts	المدير نفسه يعتمد الاحتياج الآلي، والشاشة تبيّن أن النظام رفعه
+e2e-live/live.spec.ts	لوحة GP1 على الـAPI: دخول وصرف واستلام وإلغاء وإرجاع
+e2e-live/portal-account-password.spec.ts	كلمات المرور المؤقتة لحسابات البوابات
+e2e-live/pr3-audit-findings.spec.ts	إصلاحات PR 48 في المتصفح
+e2e/responsive.spec.ts	لا تمرير أفقي في لوحة GP1 على الأحجام المختلفة
+e2e/sidebar-sage.spec.ts	لون القائمة الجانبية في لوحة GP1
+e2e/theme-parity.spec.ts	الوضعان الفاتح والداكن بنفس الأبعاد
+e2e/workflows.spec.ts	روابط مباشرة ومسار العرض المحاكى وتنبيه
+evaluation/closure/admin-concurrency.mjs	تعديلات أدمن متزامنة على PostgreSQL حقيقي
+evaluation/closure/rollback-concurrency.mjs	التراجع عن عزل الحسابات أثناء تغييرات متزامنة
+evaluation/demo/gp2-demo-reference.sql	موردون وناقلون وحسابات العرض لقاعدة جديدة
+evaluation/f02/probe-history.mjs	يفحص تاريخ الطلب على شبكة Fabric، ويكتب سجلات تجريبية
+evaluation/gf/e04-data-independence.mjs	يثبت أن بيانات مهام الجلسات مستقلة عن بعضها
+evaluation/gf/e04-prep.mjs	يجهز بيانات مشارك واحد للجلسة
+evaluation/gf/gf-az.mjs	سيناريو القبول الكامل S0 إلى S15 على Fabric
+evaluation/gf/gf-demo.sql	حسابات وبيانات التقييم
+evaluation/gf/gf-drill.mjs	تمرين استعادة قاعدة البيانات من نسخة قديمة
+evaluation/gf/gf-nfr03-conc2.mjs	أداء الصرف والاستلام بعشر عمليات متزامنة
+evaluation/gf/gf-nfr03-receive-supply.mjs	أداء استلام التوريد المتزامن
+evaluation/gf/gf-nfr03.mjs	أداء الكتابة المتتابعة والمتزامنة والقراءة
+evaluation/gf/gf-sec-api.mjs	كل مسار بكل دور غير مخول: يجب أن يُرفض
+evaluation/gf/gf-sec-cc.mts	كل دالة عقد بكل هوية غير مخولة، مباشرة على Fabric
+evaluation/gf/nfr03-batch-experiment.mjs	تجربة أثر BatchTimeout على مفتاح مخزون واحد
+evaluation/phases/p00a/Dockerfile	صورة عقد تجربة 00A، تجربة مؤقتة
+evaluation/phases/p00a/add-client-org.sh	تجربة إضافة منظمة بلا peer
+evaluation/phases/p00a/alt.cjs	تجربة قراءة البلوكات بهوية منظمة عميلة
+evaluation/phases/p00a/index.js	عقد تجريبي مؤقت لفحص الهوية والسمات
+evaluation/phases/p00a/node22-ca.Dockerfile	صورة Node 22 بشهادة الوكيل لبيئة التجربة
+evaluation/phases/p00a/p00a-pw.config.ts	إعداد متصفح لإعادة اختبار GP1 في 00A
+evaluation/phases/p00a/run1.cjs	تجربة التوقيع بهوية Org3 وOrg4
+evaluation/phases/p00a/s4.cjs	تجربة سياسة المصادقة
+evaluation/phases/p00a/scan.cjs	قراءة محتوى البلوكات في التجربة
+evaluation/phases/p00a/spike.cjs	عميل مشترك لتجارب 00A
+evaluation/phases/p00b/crash.mts	يترك عمليات معلقة كأن الـAPI تعطل
+evaluation/phases/p00b/crash2.mts	نفس تجربة التعطل، التشغيل الثاني
+evaluation/phases/p00b/http.sh	فحص مسارات البوابات على Fabric
+evaluation/phases/p00b/p0-05-client-smoke.cjs	كل هوية عميلة تتصل وتقرأ
+evaluation/phases/p00b/p0-10-supply-smoke.cjs	العقد الجديد بجانب القديم، وسباق العملية الواحدة
+evaluation/phases/p01/e2e-p1.mjs	قبول المرحلة 01 على Fabric
+evaluation/phases/p02/e2e-p2.mjs	قبول المرحلة 02 على Fabric
+evaluation/phases/p03/e2e-p3.mjs	قبول المرحلة 03 على Fabric
+evaluation/phases/p03/p3-demo-accounts.sql	حسابات المرحلة 03
+evaluation/phases/p04/e2e-p4.mjs	قبول المرحلة 04 والمسار الكامل على Fabric
+evaluation/phases/p04/p4-demo-accounts.sql	حسابات وناقلو المرحلة 04
+evaluation/phases/p04/pw-setup.mjs	يجهز سياسة ومخزونًا لاختبارات المتصفح
+evaluation/phases/p05/e2e-p5.mjs	قبول المرحلة 05 مع خدمة التنبؤ الحقيقية
+evaluation/phases/p05/forecasting-spec-fixture.mjs	بيانات ثابتة لاختبار شاشة التنبؤ
+evaluation/phases/p05/p5-demo-parts.sql	قطع اصطناعية إضافية لإعادة التجربة
+evaluation/upgrade/f03-fabric-checks.mjs	فحوص F-03 على شبكة جديدة
+evaluation/upgrade/f03-upgrade-checks.mjs	فحوص F-03 قبل الترقية وبعدها
+fabric/backup.sh	نسخة احتياطية لدفاتر Fabric والشهادات والهويات
+fabric/client-orgs.sh	يضبط سياسة القناة ويضيف Org3 وOrg4 بلا peers
+fabric/deploy-chaincode.sh	يبني العقد وينشره أول مرة
+fabric/down.sh	حذف الشبكة (نفس `reset.sh`)
+fabric/enroll-identities.sh	يسجل هويات التطبيق والأدوار من خوادم الشهادات
+fabric/install.sh	تنزيل Fabric بإصدارات وبصمات مثبتة
+fabric/lib.sh	إعدادات مشتركة لسكربتات الشبكة
+fabric/query.sh	يقرأ الدفتر مباشرة من peer بلا الـAPI
+fabric/recovered/Dockerfile	صور البيئة المستعادة
+fabric/recovered/check-columns.mts	يعدل كل عمود مشتق من الدفتر ويتأكد أن الفحص يلاحظه (WA-20)
+fabric/recovered/check-dates.mjs	من يغيّر تاريخ التسليم. يكتب سجلات، لشبكة مؤقتة فقط (WA-16)
+fabric/recovered/check-fixes.sh	يثبت إصلاحات 27 ديسمبر قبل وبعد
+fabric/recovered/check-messages.mjs	يفحص الرسائل المصححة في المتصفح
+fabric/recovered/compose.yml	خدمات الشبكة المستعادة كلها في مشروع معزول
+fabric/recovered/history.mjs	كل صف أصلي ما زال موجودًا في القاعدة المحدثة
+fabric/recovered/live-checks.mjs	فحوص عبر الـAPI على الشبكة المستعادة
+fabric/recovered/portals.mjs	دخول كل البوابات وعزل الأدوار ومطابقة الشحنات
+fabric/recovered/probe-dates.mts	يسأل العقد بلا كتابة عن أجوبة تاريخ التسليم
+fabric/recovered/recover.sh	استعادة الشبكة الأصلية وتشغيلها وإيقافها ونسخها
+fabric/recovered/ui-check.mjs	فحص الصفحات في المتصفح، اختياري
+fabric/recovered/update-app.sh	تحديث التطبيق فقط مع نسخة وتراجع
+fabric/recovered/upgrade-contract.sh	ترقية العقد والتطبيق معًا مع نسخة وتراجع
+fabric/renew-identities.sh	تجديد شهادات هوية التطبيق
+fabric/reset.sh	يحذف الشبكة ودفترها بعد تأكيد مكتوب
+fabric/restore.sh	يستعيد الشبكة من نسخة، ويحل محل الحالية
+fabric/revocation-drill.sh	تجربة إلغاء شهادة بهوية مؤقتة
+fabric/revoke-identity.sh	يلغي هوية ويجعل الـpeers تطبق الإلغاء
+fabric/role-identities.conf	قائمة هويات الأدوار ونطاق كل واحدة
+fabric/setup.sh	تنزيل أول مرة (يستدعي نفس خطوات التثبيت)
+fabric/start.sh	يشغّل شبكة موقوفة بنفس دفترها
+fabric/stop.sh	يوقف الشبكة ويحفظ الدفتر
+fabric/up.sh	ينشئ شبكة جديدة بدفتر فارغ. `--recreate` يحذف الموجودة
+fabric/upgrade-chaincode.sh	ينشر عقدًا معدلًا بتسلسل جديد على نفس الدفتر
+fabric/verify-network.sh	يفحص الحاويات والقناة وتعريف العقد والشهادات
+forecast-service/tests/test_model.py	حساب النموذج والبصمة الموحدة
+forecast-service/tests/test_recovery.py	ملكية التشغيل والاستعادة بعد التعطل على PostgreSQL
+forecast-service/wethaq_forecast/__init__.py	تعريف الحزمة
+forecast-service/wethaq_forecast/model.py	نموذج التنبؤ: SES وSBA والإحماء وتقدير المجموعة
+forecast-service/wethaq_forecast/service.py	يحجز التشغيل ويحسبه ويكتبه ويستعيد المتوقف
+src/App.tsx	هيكل لوحة GP1: القائمة والشريط والتنقل
+src/api/index.ts	يختار بين العرض المحاكى والوضع الحي
+src/api/live.ts	عميل الـAPI للوحة GP1
+src/components/Charts.tsx	رسوم اللوحة
+src/components/GuidedDemo.tsx	جولة العرض المرشدة
+src/components/LoadGate.tsx	شاشة التحميل والخطأ
+src/components/LoginFlow.tsx	زينة صفحة الدخول
+src/components/NiceSelect.tsx	قائمة اختيار متوافقة مع لوحة المفاتيح
+src/components/OrbitingCargo.tsx	حركة ثلاثية الأبعاد في صفحة الدخول
+src/components/PasswordDialog.tsx	تغيير كلمة المرور
+src/components/RafChart.tsx	رسم سلسلة RAF وتنبؤاتها
+src/components/RoleSelector.tsx	تبديل الدور في العرض فقط
+src/components/UI.tsx	مكونات مشتركة: أزرار وجداول ونوافذ
+src/context/Store.tsx	حالة لوحة GP1 ومحرك العرض المحاكى
+src/data/forecast.ts	تنبؤ اصطناعي توضيحي للعرض، وليس نموذجًا مدربًا
+src/data/mock.ts	بيانات العرض الاصطناعية، ومنها تُبذر القاعدة
+src/data/raf.ts	أنواع نتائج RAF وتسمياتها
+src/data/useRafData.ts	يحمّل نتائج RAF عند الحاجة
+src/domain/requestPolicy.ts	قواعد حلقة الطلب القديمة: المبرر والتكرار والسماح
+src/gp2/AdminPages.tsx	شاشات الأدمن والمدقق
+src/gp2/DeliveryPages.tsx	شاشات الناقل والإسناد واستلام الوحدة والتسوية
+src/gp2/ForecastPages.tsx	شاشات التنبؤ والتنبيهات والتقدير اليدوي
+src/gp2/FulfilmentPages.tsx	قائمة الصرف والصرف وإدخال السيريال والشحنات
+src/gp2/OpsPages.tsx	شاشات الإدارة: الاعتماد والسياسات والإعدادات والمخزون
+src/gp2/ParityPages.tsx	الأدلة والإشعارات وتفاصيل العملية
+src/gp2/PortalApp.tsx	هيكل البوابات الأربع والدخول والتنقل
+src/gp2/ProcurementPages.tsx	شاشات الاحتياج والأوامر والمورد والاستلام والاختلاف
+src/gp2/RequestPages.tsx	شاشات الطلب والخط الزمني والتحقق وتاريخ الدفتر
+src/gp2/admin.ts	نداءات الأدمن والمدقق
+src/gp2/api.ts	عميل الـAPI للبوابات والجلسة
+src/gp2/components.tsx	بطاقة حالة العملية ولوحة الأخطاء ومركز العمليات
+src/gp2/context.ts	جلسة البوابة المشتركة بين الصفحات
+src/gp2/delivery.ts	أنواع وفحوص النقل والاستلام
+src/gp2/forecasting.ts	أنواع وفحوص التنبؤ والتنبيه
+src/gp2/gp2.css	أنماط البوابات
+src/gp2/listFilters.ts	تصنيفات العرض في القوائم، لا تغيّر ترتيب الخادم
+src/gp2/notices.ts	إشعارات العمليات لكل مستخدم
+src/gp2/operation.ts	حالات العملية ونصوصها ومفتاح منع التكرار
+src/gp2/procurement.ts	أنواع وفحوص الشراء والتغطية
+src/gp2/reasonRule.ts	الحد الأدنى للمبرر وتحديثه من الخادم
+src/gp2/requests.ts	أنواع الطلب والأوضاع السبعة وفحوص النموذج
+src/gp2/useOperation.ts	إرسال عملية ومتابعتها حتى تُحسم
+src/main.tsx	نقطة البداية: لوحة GP1 أو البوابات
+src/pages/Forecasts.tsx	صفحة نتائج RAF
+src/pages/ForecastsSynthetic.tsx	صفحة التنبؤ التوضيحي القديمة
+src/pages/Inventory.tsx	مخزون GP1 ونتائج المحاكاة
+src/pages/Login.tsx	دخول لوحة GP1
+src/pages/Overview.tsx	الصفحة الرئيسية للوحة GP1
+src/pages/Requests.tsx	طلبات GP1
+src/pages/Shipments.tsx	شحنات GP1 ودفترها
+src/pages/Users.tsx	حسابات GP1
+src/styles.css	الأنماط الأساسية
+src/theme/ThemeProvider.tsx	الوضع الفاتح والداكن
+src/theme/a11y-contrast.css	إصلاحات التباين والعرض الضيق
+src/theme/appearance.css	مظهر الأسطح
+src/theme/brand.css	الشعار
+src/theme/dark.css	ألوان الوضعين
+src/theme/login-flow.css	صفحة الدخول
+src/theme/motion.css	الحركة
+src/theme/polish.css	الخطوط
+src/theme/qa-fixes.css	إصلاحات بعد الفحص
+src/theme/requests.css	صفحة طلبات GP1
+src/theme/ui-consistency.css	توحيد الأبعاد
+src/theme/workspace.css	هيكل مساحة العمل
+src/types.ts	أنواع GP1 المشتركة مع الـAPI
+src/utils/core.ts	قواعد العرض المحاكى والتصدير الآمن
+src/vite-env.d.ts	أنواع أداة البناء
+tests/analysis-results.test.ts	أرقام الواجهة تطابق ملفات التحليل
+tests/brand-palette.test.ts	ألوان الهوية المعتمدة
+tests/data.test.ts	اتساق بيانات العرض
+tests/gp2-delivery.test.ts	فحوص الإسناد والتسوية والاستلام في الواجهة
+tests/gp2-forecasting.test.ts	متى يُسمح بتحويل التنبيه
+tests/gp2-operation.test.ts	نصوص حالة العملية: لا نجاح قبل الالتزام
+tests/gp2-parity.test.ts	البحث والتصفية والفرز
+tests/gp2-procurement.test.ts	فحوص إصدار الأمر والتغطية
+tests/gp2-reason-rule.test.ts	تحديث الحد الأدنى للمبرر
+tests/gp2-requests.test.ts	شريط الكميات السبع
+tests/sidebar-palette.test.ts	ألوان القائمة وتباينها
+tests/validation.test.ts	صلاحيات وقواعد العرض المحاكى
+wethaq-api/.env.example	كل متغيرات البيئة مع شرحها
+wethaq-api/Dockerfile	صورة الـAPI
+wethaq-api/docker-compose.yml	PostgreSQL للتطوير على المنفذ 5434
+wethaq-api/migrations/001_init.sql	جداول GP1 الأساسية والسجل المحلي
+wethaq-api/migrations/002_password_policy.sql	كلمات المرور المؤقتة وانتهاؤها
+wethaq-api/migrations/003_ledger_sync.sql	مزامنة الدفتر وسجل التدقيق
+wethaq-api/migrations/004_integrity.sql	قيود الكميات ومنع تعديل سجل التدقيق
+wethaq-api/migrations/005_sessions.sql	إلغاء الجلسات ونسختها
+wethaq-api/migrations/006_cancel_partial_return.sql	إلغاء واستلام جزئي وإرجاع في GP1
+wethaq-api/migrations/007_supply_requests.sql	طلبات الاحتياج في الحلقة القديمة
+wethaq-api/migrations/008_unit_authorizations.sql	القطع المسموحة لكل وحدة في الحلقة القديمة
+wethaq-api/migrations/009_portals_roles.sql	البوابات والأدوار التسعة والموردون والناقلون
+wethaq-api/migrations/010_operations_sync.sql	محرك العمليات والمتابعة وحالة الدفتر
+wethaq-api/migrations/011_db_roles.sql	دورا قاعدة البيانات `wq_app` و`wq_projector`
+wethaq-api/migrations/012_requests_policy_stock.sql	الطلب الجديد والسياسات والحصة والمخزون
+wethaq-api/migrations/013_fulfilment_shipments.sql	الشحنات وحركة السيريال وموقف المخزون
+wethaq-api/migrations/014_procurement_supplier.sql	أوامر الشراء والاستلام والاختلافات
+wethaq-api/migrations/015_delivery_receipt.sql	أعمدة النقل على الشحنة
+wethaq-api/migrations/016_forecasting.sql	تشغيلات التنبؤ والتنبيهات ودور `wq_forecast`
+wethaq-api/migrations/017_admin_users.sql	سجل تغييرات الصلاحيات ودور GP2 Portal
+wethaq-api/migrations/018_need_attribution.sql	من تسبب في الاحتياج الآلي (F-03)
+wethaq-api/migrations/019_forecast_run_owner.sql	مالك تشغيل التنبؤ
+wethaq-api/migrations/020_manual_estimates.sql	التقدير اليدوي
+wethaq-api/migrations/021_projection_integrity.sql	حسابات بديلة لبلوك يسمي حسابًا مجهولًا، وأنواع فحص جديدة
+wethaq-api/migrations/022_delivery_date_proposal.sql	اقتراحات تاريخ التسليم
+wethaq-api/scripts/fabric-supply-smoke.cjs	فحص سريع لعقد GP2 على شبكة تعمل
+wethaq-api/scripts/openapi.py	يولّد وصف واجهة الـAPI
+wethaq-api/src/app.ts	تطبيق Express ومسارات GP1
+wethaq-api/src/auth.ts	كلمات المرور والتوكن وأدوار GP1
+wethaq-api/src/cli/blockcheck.ts	يعيد كل بلوك ويفحص الثوابت بعده
+wethaq-api/src/cli/bootstrap.ts	أول تشغيل بأدمن واحد بلا بيانات عرض
+wethaq-api/src/cli/isolate-gp2-demo-accounts.ts	يعزل حسابات GP2 القديمة عن لوحة GP1 مع تراجع
+wethaq-api/src/cli/memory-server.ts	خادم في الذاكرة للعرض والاختبار
+wethaq-api/src/cli/migrate.ts	يطبق الترحيلات الناقصة
+wethaq-api/src/cli/nfr.ts	قياسات الأداء والأمان لـGP1
+wethaq-api/src/cli/rebuild.ts	يعيد بناء حالة الدفتر من البلوك 0 ويقارن
+wethaq-api/src/cli/seed.ts	أمر البذر
+wethaq-api/src/config.ts	قراءة الإعدادات ورفض غير الآمن منها
+wethaq-api/src/db.ts	الاتصال بـPostgreSQL والمعاملات
+wethaq-api/src/env.ts	يحمّل ملف `.env`
+wethaq-api/src/events.ts	إشعارات التغيير للوحة GP1
+wethaq-api/src/gp2/adminRoutes.ts	مسارات الأدمن والمدقق
+wethaq-api/src/gp2/fabricSupplyLedger.ts	تنفيذ واجهة الدفتر على Fabric
+wethaq-api/src/gp2/forecasting.ts	مسارات التنبؤ ومقيّم التنبيهات
+wethaq-api/src/gp2/ids.ts	الرقم التالي لكل كائن مع تجاوز المستخدم على الدفتر
+wethaq-api/src/gp2/ledger.ts	واجهة الدفتر المشتركة بين التنفيذين
+wethaq-api/src/gp2/ledgerHistory.ts	يجمع تاريخ الطلب من الدفتر فقط
+wethaq-api/src/gp2/localSupplyLedger.ts	سجل التطوير: يشغّل كود العقد نفسه بلا Fabric
+wethaq-api/src/gp2/operations.ts	محرك العمليات: من الطلب إلى النتيجة المؤكدة
+wethaq-api/src/gp2/phase01Routes.ts	مسارات الطلب والاعتماد والسياسات والتحقق
+wethaq-api/src/gp2/phase02Routes.ts	مسارات المخزون والصرف والشحنات
+wethaq-api/src/gp2/phase03Routes.ts	مسارات الشراء والمورد والاستلام والاختلاف
+wethaq-api/src/gp2/phase04Routes.ts	مسارات الناقل واستلام الوحدة والتسوية
+wethaq-api/src/gp2/projection.ts	يحول مفاتيح الدفتر إلى جداول ويقارنها عمودًا عمودًا
+wethaq-api/src/gp2/projector.ts	المتابِع: يقرأ البلوكات بالترتيب ويكتب الجداول
+wethaq-api/src/gp2/projectorHealth.ts	هل لحقت قاعدة البيانات بالدفتر
+wethaq-api/src/gp2/rebuild.ts	إعادة البناء والمقارنة
+wethaq-api/src/gp2/resumer.ts	يكمل العمليات التي لم تُعرف نتيجتها
+wethaq-api/src/gp2/routes.ts	دخول البوابات والعمليات والبث والمطابقة
+wethaq-api/src/gp2/runtime.ts	يشغّل الدفتر والمتابِع والمكمّل مع الخادم
+wethaq-api/src/ledger/fabric.ts	اتصال GP1 بـFabric
+wethaq-api/src/ledger/index.ts	يختار الدفتر حسب `LEDGER_MODE` بلا رجوع صامت
+wethaq-api/src/ledger/local.ts	سجل GP1 المحلي للتطوير
+wethaq-api/src/ledger/types.ts	أنواع دفتر GP1
+wethaq-api/src/logger.ts	سجل JSON يخفي الأسرار
+wethaq-api/src/seed.ts	بيانات العرض، وتُمرر عبر الدفتر
+wethaq-api/src/server.ts	يشغّل الخادم ويوقفه
+wethaq-api/src/services/analytics.ts	يقدم نتائج التحليل مع بصمتها
+wethaq-api/src/services/audit.ts	يكتب سجل التدقيق
+wethaq-api/src/services/bootstrap.ts	تهيئة تركيب حقيقي
+wethaq-api/src/services/common.ts	أخطاء HTTP وأدوات مشتركة
+wethaq-api/src/services/consistency.ts	مطابقة شحنات GP1 مع الدفتر
+wethaq-api/src/services/gp2DemoIsolation.ts	منطق عزل حسابات GP2
+wethaq-api/src/services/inventory.ts	موقف مخزون GP1
+wethaq-api/src/services/ledgerIds.ts	أرقام GP1 عند تأخر القاعدة عن الدفتر
+wethaq-api/src/services/lists.ts	قوائم GP1 بصفحات
+wethaq-api/src/services/operations.ts	مزامنة عمليات GP1
+wethaq-api/src/services/requests.ts	حلقة الطلب القديمة
+wethaq-api/src/services/shipments.ts	شحنات GP1
+wethaq-api/src/services/state.ts	الحالة الكاملة للوحة GP1
+wethaq-api/src/services/users.ts	حسابات GP1
+wethaq-api/test/account.test.ts	كلمات المرور المؤقتة وتغييرها
+wethaq-api/test/analytics-files.test.ts	ملفات نتائج ناقصة أو معدلة
+wethaq-api/test/analytics.test.ts	مسارات التحليل وأسماء الطرق الفعلية
+wethaq-api/test/api.test.ts	الدخول والصلاحيات ومسار GP1
+wethaq-api/test/bootstrap.test.ts	أول تشغيل بلا بيانات عرض
+wethaq-api/test/f02-history-limits.test.ts	حدود قراءة التاريخ وإظهار الناقص
+wethaq-api/test/f02-history.test.ts	تاريخ الطلب من الدفتر عبر الـAPI
+wethaq-api/test/f03-dbc33.test.ts	المسار الكامل بمدير واحد ومشتريات منفصلة
+wethaq-api/test/fabric.integration.test.ts	على شبكة Fabric تعمل، ويُتخطى بدونها
+wethaq-api/test/failures.test.ts	انقطاع القاعدة أو الخادم والعمليات المتزامنة
+wethaq-api/test/gp1-gp2-isolation.test.ts	حسابات GP2 لا تدخل لوحة GP1
+wethaq-api/test/gp2-admin.test.ts	إدارة الحسابات وقراءة المدقق
+wethaq-api/test/gp2-operations.test.ts	دورة العملية والأعطال والمتابِع
+wethaq-api/test/gp2-phase01.test.ts	الطلب والاعتماد عبر الـAPI
+wethaq-api/test/gp2-phase02.test.ts	الصرف عبر الـAPI
+wethaq-api/test/gp2-phase03.test.ts	الشراء والمورد عبر الـAPI
+wethaq-api/test/gp2-phase04.test.ts	النقل والاستلام عبر الـAPI
+wethaq-api/test/gp2-phase05.test.ts	التنبؤ والتنبيه والتحويل
+wethaq-api/test/gp2-routes.test.ts	دخول البوابات وعزلها والمطابقة
+wethaq-api/test/gp2-schema.test.ts	قيود القاعدة وأدوارها
+wethaq-api/test/helpers.ts	قاعدة PostgreSQL داخل الاختبار
+wethaq-api/test/integrity.test.ts	الترحيلات والقيود والمطابقة
+wethaq-api/test/ledger-identifiers.test.ts	رقم مستخدم على الدفتر وغير معروف للقاعدة
+wethaq-api/test/policy.test.ts	سياسة الحلقة القديمة
+wethaq-api/test/pr3-audit-findings.test.ts	التكرار والإعدادات وتغطية الاحتياج
+wethaq-api/test/projection-tampering.test.ts	كشف تعديل كل عمود (WA-20)
+wethaq-api/test/projector-ledger-reset.test.ts	كشف دفتر أُعيد إنشاؤه
+wethaq-api/test/projector-lock.test.ts	قفل المتابِع وعودته بعد خطأ (WA-69)
+wethaq-api/test/projector-unknown-account.test.ts	بلوك يسمي حسابًا غير معروف (WA-19)
+wethaq-api/test/requests.test.ts	الحلقة القديمة كاملة
+wethaq-api/test/rules.test.ts	قواعد شحن GP1
+wethaq-api/test/seed-reset-projection.test.ts	إعادة البذر تمسح أثر الدفتر القديم (PR 60)
+wethaq-api/test/sessions.test.ts	الخروج وإلغاء الجلسات
+wethaq-api/test/supplyFixture.ts	بيانات GP2 المشتركة للاختبارات
+wethaq-api/test/sync.test.ts	نتائج غير معروفة ومطابقتها في GP1
+wethaq-api/vitest.config.ts	إعداد اختبارات الـAPI
