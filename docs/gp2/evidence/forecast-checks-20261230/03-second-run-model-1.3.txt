@@ -1,0 +1,5 @@
+Python 3.13.18 numpy 2.5.5 pandas 3.1.1
+walkforward_service.py run again with model 1.3 (50 s):
+bbe297b8aa55b99075235153c2ac7a1d543a39e044e55b7fe5cc4a3e8ffc6fad  second run
+bbe297b8aa55b99075235153c2ac7a1d543a39e044e55b7fe5cc4a3e8ffc6fad  file in analysis/results
+identical, byte for byte

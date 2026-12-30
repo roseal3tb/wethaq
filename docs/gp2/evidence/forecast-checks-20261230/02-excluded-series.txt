@@ -1,0 +1,5 @@
+RAF_long.csv sha256 b43b0112855ed0cc1f4e572327fe3f08ef137978b2d8227178aa3c51b17710d7
+origin 60: 5000 series, left out 0, no demand in training 0
+origin 66: 5000 series, left out 0, no demand in training 0
+origin 72: 5000 series, left out 0, no demand in training 0
+origin 78: 5000 series, left out 0, no demand in training 0
