@@ -379,3 +379,5 @@ wethaq-api/test/sessions.test.ts	الخروج وإلغاء الجلسات
 wethaq-api/test/supplyFixture.ts	بيانات GP2 المشتركة للاختبارات
 wethaq-api/test/sync.test.ts	نتائج غير معروفة ومطابقتها في GP1
 wethaq-api/vitest.config.ts	إعداد اختبارات الـAPI
+e2e-gp2/guide-cycle.spec.ts	خطوتا 8 و9 من دليل التثبيت من الواجهات فقط، بلا تحديث للصفحة. لشبكة مؤقتة
+wethaq-api/test/fabric-health.test.ts	فحص الجاهزية على Fabric: جزء واحد متوقف يكفي ليجيب بأنه غير جاهز

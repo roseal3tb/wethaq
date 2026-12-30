@@ -1,0 +1,17 @@
+PASS  all running: 200 in 22 ms, ready
+PASS  peer0.org1.example.com stopped: 503 in 22 ms, Writes cannot complete. Not available: peer0.org1 (14 UNAVAILABLE: No connection established. Last error: Error: connect ECONNREFUSED <ip>:7051. Resolution note: )
+PASS  peer0.org1.example.com running again after 1 s: 200 in 26 ms, ready
+PASS  peer0.org2.example.com stopped: 503 in 22 ms, Writes cannot complete. Not available: peer0.org2 (14 UNAVAILABLE: No connection established. Last error: Error: connect ECONNREFUSED <ip>:9051. Resolution note: )
+INFO  write while down: HTTP 500, state failed
+PASS  peer0.org2.example.com running again after 1 s: 200 in 28 ms, ready
+INFO  that write ended as: failed
+PASS  orderer.example.com stopped: 503 in 25 ms, Writes cannot complete. Not available: orderer (connect ECONNREFUSED <ip>:7050)
+INFO  write while down: HTTP 202, state unknown
+PASS  orderer.example.com running again after 1 s: 200 in 22 ms, ready
+INFO  that write ended as: committed
+PASS  orderer.example.com paused: 503 in 3024 ms, Writes cannot complete. Not available: orderer (no answer within 3000 ms)
+PASS  orderer.example.com running again after 1 s: 200 in 30 ms, ready
+PASS  peer0org2_wethaq_ccaas stopped: 503 in 25 ms, Writes cannot complete. Not available: peer0.org2 (10 ABORTED: failed to evaluate transaction, see attached details for more info)
+PASS  peer0org2_wethaq_ccaas running again after 1 s: 200 in 52 ms, ready
+PASS  new write at the end: HTTP 201, state committed
+All checks passed
