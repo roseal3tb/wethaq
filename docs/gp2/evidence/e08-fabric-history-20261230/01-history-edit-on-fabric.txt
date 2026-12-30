@@ -1,0 +1,35 @@
+== E-08 repeated on Fabric: one database administrator edits every PostgreSQL copy of a purchase need consistently (2026-12-30T02:13:11Z)
+Disposable Fabric 2.5.12 network from commit d62370f41dbdd9fe8f49f0286e2c20763c9dad72. API stopped. Target: PN-2026-000007 (qty 2).
+Same edit as gf-12 (Baseline C), without the block table: on Fabric the blocks are on the peers, not in PostgreSQL.
+-- tables of this database that hold blocks:
+local_ledger_blocks
+local_supply_blocks
+-- before
+Rebuilt blocks 0..95 (96 blocks): 248 keys, 0 differences, 0 typed-table differences
+rebuild exit 0
+Checked blocks 0..95 (96 blocks, 843 record checks): 0 violations
+blockcheck exit 0
+-- the edit (one transaction, as the database owner)
+BEGIN
+UPDATE 1
+UPDATE 1
+COMMIT
+ledger_state|9|9
+purchase_needs|9|9
+-- after the edit
+Rebuilt blocks 0..95 (96 blocks): 248 keys, 1 differences, 0 typed-table differences
+{"key":"␀pn␀PN-2026-000007␀","live":{"block":92,"value":{"loc":"LOC-CW","qty":9,"closed":0,"needId":"PN-2026-000007","partId":"SP-025","source":"shortfall","status":"Raised","onOrder":0,"raisedBy":"system","delivered":0,"requestId":"RQ-2026-000009","unordered":9,"triggeredBy":"USR-010","sourceOperationId":"01MB2AP4M5CFBY5F605KBYQ1T6"},"txIndex":0},"rebuilt":{"block":92,"value":{"loc":"LOC-CW","qty":2,"closed":0,"needId":"PN-2026-000007","partId":"SP-025","source":"shortfall","status":"Raised","onOrder":0,"raisedBy":"system","delivered":0,"requestId":"RQ-2026-000009","unordered":2,"triggeredBy":"USR-010","sourceOperationId":"01MB2AP4M5CFBY5F605KBYQ1T6"},"txIndex":0}}
+rebuild exit 1
+Checked blocks 0..95 (96 blocks, 843 record checks): 0 violations
+blockcheck exit 0
+-- edit undone
+BEGIN
+UPDATE 1
+UPDATE 1
+COMMIT
+Rebuilt blocks 0..95 (96 blocks): 248 keys, 0 differences, 0 typed-table differences
+rebuild exit 0
+Checked blocks 0..95 (96 blocks, 843 record checks): 0 violations
+blockcheck exit 0
+local_ledger_blocks rows|0
+local_supply_blocks rows|0
