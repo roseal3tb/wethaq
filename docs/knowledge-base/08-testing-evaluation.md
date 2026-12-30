@@ -140,7 +140,7 @@
 ## 12. ملفات الاختبار
 
 <!-- gen:tests -->
-82 ملف اختبار فيها 728 تعريف اختبار في النص. العدد عند التشغيل أكبر، لأن تعريفًا واحدًا قد يعمل على عدة حالات.
+84 ملف اختبار فيها 745 تعريف اختبار في النص. العدد عند التشغيل أكبر، لأن تعريفًا واحدًا قد يعمل على عدة حالات.
 
 | الملف | تعريفات | ماذا يختبر |
 |---|---|---|
@@ -161,6 +161,7 @@
 | `e2e-gp2/forecasting.spec.ts` | 3 | تشغيل تنبؤ وتحويل تنبيه إلى احتياج مرة واحدة |
 | `e2e-gp2/fulfilment.spec.ts` | 4 | الصرف وإدخال السيريال وقائمة الشحنات |
 | `e2e-gp2/gf-a11y.spec.ts` | 2 | فحص الوصولية لكل شاشة يفتحها كل دور |
+| `e2e-gp2/guide-cycle.spec.ts` | 8 | خطوتا 8 و9 من دليل التثبيت من الواجهات فقط، بلا تحديث للصفحة. لشبكة مؤقتة |
 | `e2e-gp2/ledger-history.spec.ts` | 1 | لوحة تاريخ الدفتر عند المدقق |
 | `e2e-gp2/lost-reply.spec.ts` | 4 | ضياع رد الخادم وكلمة المرور الخاطئة (WA-47، WA-48) |
 | `e2e-gp2/mobile-reflow.spec.ts` | 1 | عرض الصفحات بحجم الجوال |
@@ -186,7 +187,7 @@
 | `tests/data.test.ts` | 6 | اتساق بيانات العرض |
 | `tests/gp2-delivery.test.ts` | 4 | فحوص الإسناد والتسوية والاستلام في الواجهة |
 | `tests/gp2-forecasting.test.ts` | 6 | متى يُسمح بتحويل التنبيه |
-| `tests/gp2-operation.test.ts` | 16 | نصوص حالة العملية: لا نجاح قبل الالتزام |
+| `tests/gp2-operation.test.ts` | 19 | نصوص حالة العملية: لا نجاح قبل الالتزام |
 | `tests/gp2-parity.test.ts` | 7 | البحث والتصفية والفرز |
 | `tests/gp2-procurement.test.ts` | 10 | فحوص إصدار الأمر والتغطية |
 | `tests/gp2-reason-rule.test.ts` | 7 | تحديث الحد الأدنى للمبرر |
@@ -201,6 +202,7 @@
 | `wethaq-api/test/f02-history-limits.test.ts` | 6 | حدود قراءة التاريخ وإظهار الناقص |
 | `wethaq-api/test/f02-history.test.ts` | 7 | تاريخ الطلب من الدفتر عبر الـAPI |
 | `wethaq-api/test/f03-dbc33.test.ts` | 5 | المسار الكامل بمدير واحد ومشتريات منفصلة |
+| `wethaq-api/test/fabric-health.test.ts` | 6 | فحص الجاهزية على Fabric: جزء واحد متوقف يكفي ليجيب بأنه غير جاهز |
 | `wethaq-api/test/fabric.integration.test.ts` | 9 | على شبكة Fabric تعمل، ويُتخطى بدونها |
 | `wethaq-api/test/failures.test.ts` | 6 | انقطاع القاعدة أو الخادم والعمليات المتزامنة |
 | `wethaq-api/test/gp1-gp2-isolation.test.ts` | 17 | حسابات GP2 لا تدخل لوحة GP1 |

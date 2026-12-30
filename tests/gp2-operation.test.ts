@@ -1,7 +1,7 @@
 // P0-19: GP2 operation texts, Idempotency-Key policy (FDP-09) and colour contrast of the GP2 tokens (UI-AC-14).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { TONES, afterLostReply, contrast, errorText, nextKey, outcomeUnknown, signInErrorText, statusView, type OperationView } from '../src/gp2/operation';
+import { TONES, afterLostReply, contrast, errorText, keyForRequest, nextKey, outcomeUnknown, signInErrorText, statusView, type OperationView } from '../src/gp2/operation';
 
 const op = (state: OperationView['state'], extra: Partial<OperationView> = {}): OperationView => ({ operationId: '01M9VFWXCW8J2MD8Z9J6B6KAG0', state, ...extra });
 
@@ -117,4 +117,20 @@ describe('GP2 colour contrast (UI-AC-14: text >= 4.5:1, both themes)', () => {
       }
     });
   }
+});
+
+describe('one key per request (KB-16)', () => {
+  const make = () => 'new';
+  const picked = 'POST /delivery/assignments/SH-1/transport {"event":"PickedUp"}';
+  const transit = 'POST /delivery/assignments/SH-1/transport {"event":"InTransit"}';
+  it('keeps the key for the first send and for the same request again', () => {
+    expect(keyForRequest('k1', null, picked, make)).toBe('k1');
+    expect(keyForRequest('k1', { key: 'k1', request: picked }, picked, make)).toBe('k1');
+  });
+  it('takes a new key when an open panel sends its next step', () => {
+    expect(keyForRequest('k1', { key: 'k1', request: picked }, transit, make)).toBe('new');
+  });
+  it('keeps a key that was already renewed', () => {
+    expect(keyForRequest('k2', { key: 'k1', request: picked }, transit, make)).toBe('k2');
+  });
 });

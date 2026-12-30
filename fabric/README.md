@@ -95,7 +95,7 @@ approval by both organizations, commit with the endorsement policy) is the same 
 
 Settings (in `wethaq-api/.env`, all optional): `FABRIC_TEST_NETWORK` (default `../fabric/fabric-samples/test-network`),
 `FABRIC_CHANNEL` (default `wethaq`), `FABRIC_CHAINCODE` (default `wethaq`), `FABRIC_ORG1_ENDPOINT` (`localhost:7051`),
-`FABRIC_ORG2_ENDPOINT` (`localhost:9051`), `FABRIC_IDENTITY_DIR` (`../fabric/identities`), `FABRIC_APP_USER` (`wethaq-app`),
+`FABRIC_ORG2_ENDPOINT` (`localhost:9051`), `FABRIC_ORDERER_ENDPOINT` (`localhost:7050`, used by the readiness check only), `FABRIC_IDENTITY_DIR` (`../fabric/identities`), `FABRIC_APP_USER` (`wethaq-app`),
 `FABRIC_EVALUATE_TIMEOUT_MS`, `FABRIC_ENDORSE_TIMEOUT_MS`, `FABRIC_SUBMIT_TIMEOUT_MS`, `FABRIC_COMMIT_TIMEOUT_MS`.
 
 ## Supply chain (install.sh)

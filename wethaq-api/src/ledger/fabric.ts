@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { connect as connectTls } from 'node:tls';
 import { createPrivateKey, X509Certificate } from 'node:crypto';
 import * as grpc from '@grpc/grpc-js';
 import {
@@ -24,6 +25,8 @@ export interface FabricConfig {
   /** Peer endpoints on the host; the test network publishes Org1 on 7051 and Org2 on 9051. */
   org1Endpoint: string;
   org2Endpoint: string;
+  /** The ordering service, checked by health() only: writes reach it through the peer's gateway. */
+  ordererEndpoint: string;
   /** Time limits in milliseconds. */
   timeouts?: { evaluate?: number; endorse?: number; submit?: number; commitStatus?: number };
 }
@@ -84,6 +87,32 @@ async function connectOrg(cfg: FabricConfig, msp: OrgMsp): Promise<OrgConnection
   });
   const network = gateway.getNetwork(cfg.channel);
   return { gateway, client, network, contract: network.getContract(cfg.chaincode), identity: { msp, subject: id.subject, validTo: id.validTo } };
+}
+
+/** How long health() waits for the orderer to answer. */
+const ORDERER_CHECK_MS = 3_000;
+
+/**
+ * Opens a new TLS connection to the ordering service and closes it again. It writes nothing. A new connection each time,
+ * because an old one can look open after the orderer has stopped. It shows that the orderer answers, not that it can order.
+ */
+export async function checkOrderer(endpoint: string, tlsCaPath: string, waitMs = ORDERER_CHECK_MS): Promise<void> {
+  const ca = await readFile(tlsCaPath);
+  const at = endpoint.lastIndexOf(':');
+  await new Promise<void>((resolve, reject) => {
+    // Plain TLS rather than a gRPC client: closing it always closes the socket, also when the orderer hangs.
+    const socket = connectTls({ host: endpoint.slice(0, at), port: Number(endpoint.slice(at + 1)), ca, servername: 'orderer.example.com', ALPNProtocols: ['h2'] });
+    const done = (err?: Error) => { clearTimeout(timer); socket.destroy(); if (err) reject(err); else resolve(); };
+    const timer = setTimeout(() => done(new Error(`no answer within ${waitMs} ms`)), waitMs);
+    socket.once('secureConnect', () => done());
+    socket.on('error', done);
+  });
+}
+
+/** One line per part of the network that every write needs (both endorsing peers and the orderer). */
+export function healthDetail(checks: { name: string; error?: string }[], ready: string): { ok: boolean; detail: string } {
+  const down = checks.filter(c => c.error !== undefined);
+  return down.length ? { ok: false, detail: `Writes cannot complete. Not available: ${down.map(c => `${c.name} (${c.error})`).join('; ')}` } : { ok: true, detail: ready };
 }
 
 const isUnavailable = (err: unknown) => err instanceof GatewayError && [grpc.status.UNAVAILABLE, grpc.status.DEADLINE_EXCEEDED].includes(err.code);
@@ -227,13 +256,16 @@ export async function fabricLedger(cfg: FabricConfig): Promise<Ledger> {
         msp: o.identity.msp, subject: o.identity.subject, expires: o.identity.validTo.toISOString(),
         daysLeft: Math.floor((o.identity.validTo.getTime() - Date.now()) / 86_400_000)
       }));
-      try {
-        await evaluate('GetHistory', ['SHP-HEALTH-CHECK']);
-        const expiring = identities.filter(i => i.daysLeft < 30);
-        return { ok: identities.every(i => i.daysLeft >= 0), detail: expiring.length ? `Certificates expiring soon: ${expiring.map(i => i.msp).join(', ')}` : `Connected to channel ${cfg.channel}, chaincode ${cfg.chaincode}`, identities };
-      } catch (err) {
-        return { ok: false, detail: `Fabric query failed: ${(err as Error).message}`, identities };
-      }
+      // A write needs both endorsing peers and the orderer (endorsement policy), so all three are asked, each directly.
+      // One peer alone can answer reads while no write can complete (KB-13).
+      const peerCheck = (msp: OrgMsp) => orgs[msp].contract.evaluate('GetHistory', { arguments: ['SHP-HEALTH-CHECK'], endorsingOrganizations: [msp] });
+      const ordererCa = path.join(cfg.testNetworkPath, 'organizations', 'ordererOrganizations', 'example.com', 'orderers', 'orderer.example.com', 'tls', 'ca.crt');
+      const checks = await Promise.all(([
+        ['peer0.org1', () => peerCheck('Org1MSP')], ['peer0.org2', () => peerCheck('Org2MSP')], ['orderer', () => checkOrderer(cfg.ordererEndpoint, ordererCa)]
+      ] as [string, () => Promise<unknown>][]).map(([name, check]) => check().then(() => ({ name }), (err: unknown) => ({ name, error: String((err as Error).message).slice(0, 160) }))));
+      const expiring = identities.filter(i => i.daysLeft < 30);
+      const health = healthDetail(checks, expiring.length ? `Certificates expiring soon: ${expiring.map(i => i.msp).join(', ')}` : `Connected to channel ${cfg.channel}, chaincode ${cfg.chaincode}; both endorsing peers and the orderer answer`);
+      return { ok: health.ok && identities.every(i => i.daysLeft >= 0), detail: health.detail, identities };
     },
     async submitRequest({ operation, requestId, org, partId, qty, textHash, shipmentId }) {
       const args = operation === 'submit' ? [requestId, partId ?? '', String(qty), textHash ?? '']

@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NetworkError, PortalApiError, call, portalApi, type PortalEvent } from './api';
-import { OPEN_STATES, afterLostReply, newIdempotencyKey, nextKey, outcomeUnknown, type ApiErrorBody, type OperationView, type Portal } from './operation';
+import { OPEN_STATES, afterLostReply, keyForRequest, newIdempotencyKey, nextKey, outcomeUnknown, type ApiErrorBody, type OperationView, type Portal, type SentRequest } from './operation';
 
 export interface OperationRun {
   key: string;
@@ -25,6 +25,7 @@ export function useOperation(portal: Portal, events: { subscribe(fn: (e: PortalE
   const [operation, setOperation] = useState<OperationView | null>(null);
   const [error, setError] = useState<OperationRun['error']>(null);
   const inFlight = useRef(false);
+  const lastSent = useRef<SentRequest | null>(null);
 
   // Follow an open operation: events first, then a poll every 5 s in case the stream is down.
   const openId = operation && OPEN_STATES.includes(operation.state) ? operation.operationId : operation?.state === 'committed' && operation.projectionStatus !== 'applied' ? operation.operationId : null;
@@ -43,10 +44,14 @@ export function useOperation(portal: Portal, events: { subscribe(fn: (e: PortalE
   const submit = useCallback(async (path: string, body: unknown, method: 'POST' | 'PUT' = 'POST') => {
     if (inFlight.current) return;                         // double click: the button is disabled, and this guards it too
     inFlight.current = true; setSending(true); setError(null);
+    const request = `${method} ${path} ${JSON.stringify(body)}`;
+    const sendKey = keyForRequest(key, lastSent.current, request, newIdempotencyKey);
+    if (sendKey !== key) { setKey(sendKey); setOperation(null); }   // a different request: the old result is not its result
+    lastSent.current = { key: sendKey, request };
     try {
       for (let attempt = 0; ; attempt++) {
         try {
-          const r = await call<OperationView & { operationId: string }>(portal, path, { method, body, idempotencyKey: key });
+          const r = await call<OperationView & { operationId: string }>(portal, path, { method, body, idempotencyKey: sendKey });
           setOperation(r.body);
           return;
         } catch (err) {
@@ -57,7 +62,7 @@ export function useOperation(portal: Portal, events: { subscribe(fn: (e: PortalE
             if (err.body?.operationId && err.body.state) setOperation({ operationId: err.body.operationId, state: err.body.state, rule: err.body.rule, result: err.body.details });
             return;
           }
-          const r = await afterLostReply(() => portalApi.operationByKey(portal, key));
+          const r = await afterLostReply(() => portalApi.operationByKey(portal, sendKey));
           if ('operation' in r) setOperation(r.operation); else setError(r.error);
           return;
         }
