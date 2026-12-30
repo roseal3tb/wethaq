@@ -3,3 +3,8 @@ walkforward_service.py run again with model 1.3 (50 s):
 bbe297b8aa55b99075235153c2ac7a1d543a39e044e55b7fe5cc4a3e8ffc6fad  second run
 bbe297b8aa55b99075235153c2ac7a1d543a39e044e55b7fe5cc4a3e8ffc6fad  file in analysis/results
 identical, byte for byte
+
+rolling_raf.py run again (the other eight methods, gradient boosting included):
+00058f2c71274f0c3815ed6f5cdd67e0430731ca851fa0d658a6e083025a8cb8  second run
+00058f2c71274f0c3815ed6f5cdd67e0430731ca851fa0d658a6e083025a8cb8  file in analysis/results
+identical, byte for byte
