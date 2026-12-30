@@ -98,7 +98,7 @@ test.describe.serial('delivery and receipt', () => {
     for (const step of ['Mark picked up', 'Mark in transit']) {
       await page.getByRole('button', { name: step }).click();                                                // no reload between steps (KB-16)
       await expect(page.getByRole('button', { name: step })).toHaveCount(0, { timeout: 30_000 });
-      await confirmed(page);
+      await expect(page.getByTestId('operation-status').last()).toContainText('Confirmed on ledger', { timeout: 30_000 }); // the first card is the answer
     }
     await expect(page.getByRole('button', { name: 'Mark delivered' })).toBeVisible();
     await axe(page, 'D-02 transport');
