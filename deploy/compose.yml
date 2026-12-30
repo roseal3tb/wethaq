@@ -54,10 +54,12 @@ services:
       FABRIC_APP_USER: ${FABRIC_APP_USER:-wethaq-app}
       FABRIC_ORG1_ENDPOINT: peer0.org1.example.com:7051
       FABRIC_ORG2_ENDPOINT: peer0.org2.example.com:9051
+      FABRIC_ORDERER_ENDPOINT: orderer.example.com:7050
     volumes:
-      # Only the two peers' TLS CA certificates (public), not the organizations folder with the peers' keys.
+      # Only the two peers' and the orderer's TLS CA certificates (public), not the organizations folder with the peers' keys.
       - ${FABRIC_ORGANIZATIONS_DIR:-../fabric/fabric-samples/test-network/organizations}/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt:/fabric/test-network/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt:ro
       - ${FABRIC_ORGANIZATIONS_DIR:-../fabric/fabric-samples/test-network/organizations}/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/ca.crt:/fabric/test-network/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/ca.crt:ro
+      - ${FABRIC_ORGANIZATIONS_DIR:-../fabric/fabric-samples/test-network/organizations}/ordererOrganizations/example.com/orderers/orderer.example.com/tls/ca.crt:/fabric/test-network/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/tls/ca.crt:ro
       # The API's enrolled identities (private keys): readable by the container user (uid 1000) and no one else.
       - ${FABRIC_IDENTITY_HOST_DIR:-../fabric/identities}:/fabric/identities:ro
     # Not published on the host: the web server forwards /api to it.

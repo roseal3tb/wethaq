@@ -90,7 +90,7 @@ API (`wethaq-api/.env`, see `.env.example`; variables set in the shell win):
 | `DEMO_PASSWORD`, `DEMO_ROLE_SWITCH`, `DEMO_TOOLS` | demo / off unless `true` / on | demonstrations only |
 | `TEMP_PASSWORD_HOURS` | 24 | temporary passwords issued by an administrator |
 | `RECONCILE_INTERVAL_MS`, `PENDING_EXPIRY_MS` | 30000, 300000 | ledger reconciliation |
-| `FABRIC_TEST_NETWORK`, `FABRIC_IDENTITY_DIR`, `FABRIC_APP_USER`, `FABRIC_CHANNEL`, `FABRIC_CHAINCODE`, `FABRIC_ORG1_ENDPOINT`, `FABRIC_ORG2_ENDPOINT` | see `src/ledger/index.ts` | Fabric connection |
+| `FABRIC_TEST_NETWORK`, `FABRIC_IDENTITY_DIR`, `FABRIC_APP_USER`, `FABRIC_CHANNEL`, `FABRIC_CHAINCODE`, `FABRIC_ORG1_ENDPOINT`, `FABRIC_ORG2_ENDPOINT`, `FABRIC_ORDERER_ENDPOINT` | see `src/ledger/index.ts` | Fabric connection |
 | `FABRIC_EVALUATE_TIMEOUT_MS`, `FABRIC_ENDORSE_TIMEOUT_MS`, `FABRIC_SUBMIT_TIMEOUT_MS`, `FABRIC_COMMIT_TIMEOUT_MS` | 5000, 15000, 5000, 60000 | gateway deadlines |
 | `LOG_LEVEL` | info | JSON lines; secrets redacted |
 | `ANALYTICS_DIR` | `../analysis/results` | result files and `MANIFEST.json`; the API reports them as verified, modified, outdated or unverified |
@@ -125,7 +125,7 @@ now asks for confirmation like `reset.sh` (it used to delete without asking).
 | Endpoint | Meaning |
 | --- | --- |
 | `GET /api/health/live` | the process answers (no dependencies checked) |
-| `GET /api/health/ready` | 200 only when PostgreSQL and the ledger both answer and, where the GP2 projector runs, the database follows the ledger; 503 otherwise, with the reason |
+| `GET /api/health/ready` | 200 only when PostgreSQL answers, the ledger can accept writes (on Fabric: both endorsing peers and the orderer answer) and, where the GP2 projector runs, the database follows the ledger; 503 otherwise, with the reason |
 | `GET /api/admin/sync-status` (Admin) | event checkpoint, open ledger operations, last reconciliation |
 | `GET /api/admin/audit` (Admin) | audit log |
 

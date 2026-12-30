@@ -159,12 +159,14 @@ services:
       FABRIC_IDENTITY_DIR: /fabric/identities
       FABRIC_ORG1_ENDPOINT: peer0.org1.example.com:7051
       FABRIC_ORG2_ENDPOINT: peer0.org2.example.com:9051
+      FABRIC_ORDERER_ENDPOINT: orderer.example.com:7050
     # Migrations are applied by `recover.sh upgrade`, not at every start.
     command: node_modules/.bin/tsx src/server.ts
     ports: ["127.0.0.1:${API_PORT}:4000"]
     volumes:
       - ${ENV_DIR}/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt:/fabric/test-network/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt:ro
       - ${ENV_DIR}/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/ca.crt:/fabric/test-network/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/ca.crt:ro
+      - ${ENV_DIR}/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/tls/ca.crt:/fabric/test-network/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/tls/ca.crt:ro
       - ${ENV_DIR}/identities:/fabric/identities:ro
 
   forecast:
@@ -224,6 +226,7 @@ services:
       FABRIC_IDENTITY_DIR: /work/net/fabric/identities
       FABRIC_ORG1_ENDPOINT: peer0.org1.example.com:7051
       FABRIC_ORG2_ENDPOINT: peer0.org2.example.com:9051
+      FABRIC_ORDERER_ENDPOINT: orderer.example.com:7050
     volumes:
       - ${APP_DIR}:/work/app:ro
       - ${OLD_DIR}:/work/old:ro

@@ -154,6 +154,15 @@ export function nextKey(current: string, event: KeyEvent, state: OperationState 
   if (event === 'outcome' && state && ['rejected', 'failed', 'voided'].includes(state)) return newKey();
   return current;
 }
+/**
+ * A key belongs to one request: the API refuses it for any other path or body (IDEMPOTENCY_KEY_REUSED). A panel that
+ * stays open for the next step (V-02: Picked up, In transit, Delivered) sends a different request, so that request
+ * gets a new key. The same request keeps its key, so a double submit still cannot act twice.
+ */
+export interface SentRequest { key: string; request: string }
+export function keyForRequest(current: string, last: SentRequest | null, request: string, newKey: () => string): string {
+  return last && last.key === current && last.request !== request ? newKey() : current;
+}
 export function newIdempotencyKey(): string {
   const bytes = new Uint8Array(16);
   globalThis.crypto.getRandomValues(bytes);

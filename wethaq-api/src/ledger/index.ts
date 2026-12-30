@@ -23,6 +23,7 @@ export async function createLedger(config: Config, db: Db, env: NodeJS.ProcessEn
       chaincode: env.FABRIC_CHAINCODE || 'wethaq',
       org1Endpoint: env.FABRIC_ORG1_ENDPOINT || 'localhost:7051',
       org2Endpoint: env.FABRIC_ORG2_ENDPOINT || 'localhost:9051',
+      ordererEndpoint: env.FABRIC_ORDERER_ENDPOINT || 'localhost:7050',
       timeouts: { evaluate: ms('FABRIC_EVALUATE_TIMEOUT_MS'), endorse: ms('FABRIC_ENDORSE_TIMEOUT_MS'), submit: ms('FABRIC_SUBMIT_TIMEOUT_MS'), commitStatus: ms('FABRIC_COMMIT_TIMEOUT_MS') }
     });
   } catch (err) {
