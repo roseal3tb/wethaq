@@ -205,7 +205,7 @@ state is that of 23 Dec, 05:26 Riyadh time (blocks 0–67); a transaction writte
 | 2 | Problem | Phone/paper requests; no status for units; no eligibility view; editable records (supervisor S1–S3, S8) |
 | 3 | Objectives and scope | Five objectives (report §1.3); out of scope: payment, IoT, classified or current operational data, production |
 | 4 | Related work | Comparison table (report §3.2): Farm-to-Fork, TrustDose, WETHAQ |
-| 5 | Requirements | 59 FR / 5 NFR; 56 FR implemented (two partly), 3 Could deferred; status from the RTM: 49 of 64 verified (a count, not a completion percentage) |
+| 5 | Requirements | 59 FR / 5 NFR; 56 FR implemented (two partly), 3 Could deferred; status from the RTM: 48 of 64 verified (a count, not a completion percentage) |
 | 6 | Process | Figure 04 (reactive and proactive loops) |
 | 7 | Architecture | Figures 02 and 03 (trust boundary at the gateway) |
 | 8 | Blockchain design | D3 policy, rules on chain, committed rejections, history |

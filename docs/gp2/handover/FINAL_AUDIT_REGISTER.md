@@ -414,3 +414,6 @@ Corrections to this addendum:
 - Requirement counts: 49 Implemented and verified, 4 with incomplete verification, 3 Contradicted in part, 4 Partially met, 3 Deferred, 1 Blocked.
   The audit had wrongly confirmed FR-BC-04 and FR-AI-05, and NFR-02 was marked as fixed; WA-68 lowers all three.
 - Figure 7 was still wrong after PR #65 (WA-65), and so was one sentence about NFR-03 in the report (WA-42).
+- 30 December 2026: NFR-05 is lowered from Implemented and verified to Partially met, because the settings of the gradient boosting comparison were
+  chosen on months that fall in the evaluation windows. Counts since then: 48 Implemented and verified, 4 with incomplete verification, 3 Contradicted
+  in part, 5 Partially met, 3 Deferred, 1 Blocked. The model of the service and the count of findings (69) do not change.

@@ -520,6 +520,8 @@ model sees only data up to its origin, all smoothing methods use a fixed α of 0
 tunes α on the earlier windows and tests it on the last one (second table), and a leakage check confirms that changing
 any month after an origin does not change that origin's forecast (4/4) while changing an earlier month does. Results and
 scripts are covered by a checksum manifest that CI verifies, and a second run reproduces them byte for byte.
+The settings of the gradient boosting comparison are the exception: they were chosen on months 73 to 78, so its first three
+windows are not free of later data, and NFR-05 is therefore partially met.
 
 **Results (mean over the four windows).**
 

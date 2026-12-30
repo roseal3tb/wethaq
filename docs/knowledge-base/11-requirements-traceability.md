@@ -9,16 +9,16 @@
 <!-- gen:rtm-counts -->
 | الحالة | FR | NFR | المجموع | أيها |
 |---|---|---|---|---|
-| منفذ ومتحقق منه | 48 | 1 | 49 | القائمة في الجدول التالي |
+| منفذ ومتحقق منه | 48 | 0 | 48 | القائمة في الجدول التالي |
 | منفذ والتحقق ناقص | 4 | 0 | 4 | FR-AI-05، FR-AI-09، FR-BC-02، FR-SC-03 |
-| متحقق جزئيًا | 2 | 2 | 4 | FR-BC-04، FR-DL-07، NFR-02، NFR-03 |
+| متحقق جزئيًا | 2 | 3 | 5 | FR-BC-04، FR-DL-07، NFR-02، NFR-03، NFR-05 |
 | متعارض جزئيًا | 2 | 1 | 3 | FR-SC-02، FR-SC-04، NFR-01 |
 | مؤجل بنطاق موثق | 3 | 0 | 3 | FR-AU-02، FR-DL-11، FR-IN-08 |
 | ينتظر أشخاصًا | 0 | 1 | 1 | NFR-04 |
 | المجموع | 59 | 5 | 64 |  |
 <!-- /gen -->
 
-**49 من 64 عدد، وليست نسبة إنجاز.** المتطلبات ليست متساوية في الحجم ولا الأهمية.
+**48 من 64 عدد، وليست نسبة إنجاز.** المتطلبات ليست متساوية في الحجم ولا الأهمية.
 
 ## 2. معنى الحالات
 
@@ -33,7 +33,7 @@
 
 ## 3. ما الذي تغيّر في هذه الأرقام؟
 
-الأعداد الأقدم في `docs/gp2/handover/FINAL_AUDIT_REGISTER.md` وفي نصوص قبل 27 ديسمبر كانت أعلى. التدقيق أعاد تقييم كل متطلب بمعياره (WA-52)، فنزلت متطلبات كانت مكتوبة "متحقق". ثم أُغلق WA-16 ببناء تغيير تاريخ التسليم، فصار FR-PR-05 متحققًا. **المرجع الوحيد الآن هو ملف RTM.**
+الأعداد الأقدم في `docs/gp2/handover/FINAL_AUDIT_REGISTER.md` وفي نصوص قبل 27 ديسمبر كانت أعلى. التدقيق أعاد تقييم كل متطلب بمعياره (WA-52)، فنزلت متطلبات كانت مكتوبة "متحقق". ثم أُغلق WA-16 ببناء تغيير تاريخ التسليم، فصار FR-PR-05 متحققًا. وفي 30 ديسمبر نزل NFR-05 من "متحقق" إلى "متحقق جزئيًا" (من 49 إلى 48)، لأن إعدادات Gradient Boosting اختيرت على أشهر تدخل في نوافذ التقييم الأقدم. **المرجع الوحيد الآن هو ملف RTM.**
 
 ## 4. من أين جاءت المتطلبات؟
 
@@ -109,7 +109,7 @@
 | NFR-02 | NFR | السلامة والتتبع: كل انتقال حالة مسجل على السلسلة، ولا يُعدّل بعد الالتزام؛ تعديل **البيانات المغطاة** في PostgreSQL (كل حقل له قيمة أو hash على السلسلة: الكميات، الحالات، المبررات، قوائم السيريال، سجل التنبؤ المرتبط) يُكتشف بـ Verify أو فحص الاتساق ويُسجل ولا يُصحح بصمت. البيانات غير المغطاة خارج الادعاء (V1.3، CR-23) | ledger immutability; integrity checks; blockcheck | wethaq-api/test/projection-tampering.test.ts (every column of the twelve tables edited once, invented and deleted rows); wethaq-api/test/projector-unknown-account.test.ts; cl-12 (7 tampering cases detected), cl-13 (0 violations / 2349 blocks), historical | متحقق جزئيًا | Until 27 Dec 2026 edits of persons, dates and priority and invented rows were not detected, and a transaction by an account missing in PostgreSQL stopped the projection (audit WA-20, WA-19); both are fixed. On 2010bf5 all 189 columns of the twelve tables that mirror ledger objects are found when edited (94 on b7d1fb6; evidence/audit-closure-20261227/06-every-column.txt, and 12-mac-checks.txt on the recovered network). The target is every edit of covered data, and serial lists, serial movement history and the forecast record are not compared with the ledger (audit WA-68, evidence/audit-closure-20261227/08-not-compared.txt). |
 | NFR-03 | NFR | الأداء: زمن الكتابة من الإرسال حتى الالتزام على الشبكة المحلية الموثقة (V1.3، CR-23) | Fabric write path; MVCC retry (operations.ts) | cl-19 and GF runs (historical); re-run 2026-12-24 at 56aa927 (evidence/phase2-d3-20261224, files 08..11) and 2026-12-25 on a clone of the recovered team network (evidence/original-network-recovery-20261224, files 08e..08h) | متحقق جزئيًا | Sequential met (p95 578..597 ms, 100 committed per type). Reads met (p95 ≤ 14 ms). 10 concurrent on one stock key: not met at BatchTimeout 500 ms (p95 5.2..5.3 s, 450 MVCC conflicts per 100 commits, 0 failed; reproduced 2026-12-24, and 2026-12-25 on a clone of the recovered team network: sequential p95 593..641 ms, reads p95 ≤ 16 ms, 10 concurrent on one key p95 5.4..5.6 s, 0 failed); met at 100 ms on a disposable network (p95 ≤ 2 s in repeated runs, register §12). 100 ms was tried on 2026-12-26 on a clone of the recovered team network (evidence/original-network-recovery-20261224, files 11-*) and not adopted: 29 of 36 write groups within 2 s, highest p95 2,461 ms, 8 failed operations, no double allocation. BatchTimeout stays 500 ms; threshold unchanged. |
 | NFR-04 | NFR | سهولة الاستخدام: مستخدم جديد ينجز مهمة أساسية (رفع طلب، اعتماد، استلام) في خمس خطوات أو أقل | UI flows | E-04 kit prepared (E04_SESSION_KIT.md) | ينتظر أشخاصًا | Needs real volunteer sessions. |
-| NFR-05 | NFR | قابلية الإعادة وسلامة التقييم: نتائج التنبؤ والتقييم قابلة لإعادة الإنتاج، والتقييم بلا تسرب (walk-forward) | forecast sha256; walk-forward; leakage check | CI analysis manifest; test_model reproducibility; cl-04/cl-05 (historical; model 1.1); forecast-checks-20261230 (model 1.3) | منفذ ومتحقق منه |  |
+| NFR-05 | NFR | قابلية الإعادة وسلامة التقييم: نتائج التنبؤ والتقييم قابلة لإعادة الإنتاج، والتقييم بلا تسرب (walk-forward) | forecast sha256; walk-forward; leakage check | CI analysis manifest; test_model reproducibility; cl-04/cl-05 (historical; model 1.1); forecast-checks-20261230 (model 1.3; all methods) | متحقق جزئيًا | Two of the three parts of the criterion are met: a second run gives the same result files, and changing the months after an origin changes no forecast. The third is not: the settings of the gradient boosting comparison were chosen on months 73 to 78, so its results in the first three windows (origins 60, 66 and 72) are not free of later data. The model of the service has no settings chosen this way, but version 1.3 was not evaluated independently. Lowered from verified on 30 Dec 2026. |
 <!-- /gen -->
 
 ## 6. كيف أضيف متطلبًا أو أغيّر حالته؟
