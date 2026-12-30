@@ -14,6 +14,7 @@
 | Node.js | 22.x بالضبط | الـ API والواجهة والـ chaincode. استخدمي nvm: `nvm install 22` ثم `nvm use 22` في كل terminal جديد. Node 26 (npm 11) يتخطى سكربتات التثبيت فتفشل الحزم |
 | Python | 3.13.18 | خدمة التنبؤ تحتاج psycopg\[binary\] من 3.2 إلى أقل من 4. سكربتات التحليل (E-07 وفحص التسرب) تحتاج pandas وnumpy وscikit-learn وopenpyxl. التثبيت في بيئة افتراضية (القسم 2) |
 | git | أي إصدار حديث |  |
+| jq وopenssl | أي إصدار حديث | سكربتات `fabric/` تحتاج `jq`، و`openssl` لتوليد القيم العشوائية وتشفير النسخ الاحتياطية |
 | Hyperledger Fabric | 2.5.12 و CA 1.5.15 | تُنزل عبر `fabric/install.sh` بتحقق SHA-256 |
 | PostgreSQL | 16 | عبر `npm run db:up` (docker compose). لا يلزم `psql` على الجهاز: الأوامر في القسم 4 تستخدمه من داخل الحاوية |
 
