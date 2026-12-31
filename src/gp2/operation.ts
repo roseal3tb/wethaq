@@ -34,7 +34,7 @@ export function statusView(op: OperationView | null, sending = false, opts: { ca
     case 'failed':
       return { tone: 'danger', title: 'Not completed', detail: failedText(op.rule ?? ''), recordedOnLedger: false, final: true, action: 'try-again-new' };
     case 'unknown': case 'needs_reconciliation':
-      return { tone: 'warning', title: 'Outcome not yet known — under reconciliation', detail: 'Do not submit it again. The reserved quantity stays shown until the ledger answers.', recordedOnLedger: false, final: false, action: opts.canCheck ? 'check' : 'none' };
+      return { tone: 'warning', title: 'Outcome not yet known — under reconciliation', detail: op.rule === 'ACTOR_ACCESS_REVOKED' ? 'The originating account no longer has access. No new attempt will be sent. Management must reconcile any previous attempts.' : 'Do not submit it again. The reserved quantity stays shown until the ledger answers.', recordedOnLedger: false, final: false, action: opts.canCheck ? 'check' : 'none' };
     case 'voided':
       return { tone: 'neutral', title: 'Cancelled by reconciliation. Nothing changed.', detail: 'The operation was voided on the ledger before it could run.', recordedOnLedger: true, final: true, action: 'submit-new' };
   }
