@@ -203,10 +203,9 @@ export async function drive(deps: Deps, id: string): Promise<void> {
       let resultText: string;
       try { resultText = await attempt.endorse(); } catch (err) {
         if (err instanceof EndorseError) {
-          await deps.db.query(`UPDATE operation_attempts SET state = 'endorse_failed', error = $2, updated_at = now() WHERE tx_id = $1`, [attempt.txId, err.message.slice(0, 2000)]);
+          await deps.db.query(`UPDATE operation_attempts SET state = 'endorse_failed', error = $2, updated_at = now() WHERE tx_id = $1`, [attempt.txId, (err.code === 'ENDORSEMENT_MISMATCH' ? 'ENDORSEMENT_MISMATCH: ' + err.message : err.message).slice(0, 2000)]);
           if (err.code === 'ENDORSEMENT_MISMATCH') {
             // No submit was invoked. Record a distinct diagnostic, not a made-up block validation code.
-            await deps.db.query(`UPDATE operation_attempts SET error = $2 WHERE tx_id = $1`, [attempt.txId, ('ENDORSEMENT_MISMATCH: ' + err.message).slice(0, 2000)]);
             if (mismatches < mismatchRetries) {
               // Fresh proposal/txId, identical operationId and frozen ledger_args. Short jitter avoids a synchronized retry.
               await delay(75 * (mismatches + 1) + Math.floor(Math.random() * 75));
