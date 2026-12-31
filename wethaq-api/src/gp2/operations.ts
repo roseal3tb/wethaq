@@ -91,7 +91,7 @@ export async function notice(q: Queryable, row: Pick<OperationRow, 'operation_id
 /** Moves an operation to a state, releasing its holds when the state is final, and announces it. */
 export async function setState(q: Queryable, id: string, state: OperationState, extra: { rule?: string | null; result?: Record<string, unknown> | null } = {}) {
   const final = FINAL.includes(state);
-  const row = (await q.query<OperationRow>(`UPDATE operations SET state = $2, rule = COALESCE($3, rule), result = COALESCE($4, result),
+  const row = (await q.query<OperationRow>(`UPDATE operations SET state = $2, rule = CASE WHEN $5 AND rule = 'ACTOR_ACCESS_REVOKED' THEN $3 ELSE COALESCE($3, rule) END, result = COALESCE($4, result),
       resolved_at = CASE WHEN $5 THEN COALESCE(resolved_at, now()) ELSE NULL END
     WHERE operation_id = $1 AND state NOT IN ('committed', 'rejected', 'failed', 'voided') RETURNING *`,
   [id, state, extra.rule ?? null, extra.result ? JSON.stringify(extra.result) : null, final])).rows[0];
@@ -157,6 +157,36 @@ export function ruleStatus(rule: string): number {
   return 422;
 }
 
+const ACCESS_REVOKED = 'ACTOR_ACCESS_REVOKED';
+
+/**
+ * DBC-11: the saved signing identity is not a perpetual grant. Check current account, portal, role and scope
+ * against the same signer naming/mapping used by the portal routes. The reconciler is a Management-only signer.
+ * Once blocked, only an authoritative ledger outcome or void can resolve this operation; reactivation alone
+ * does not authorize replay of the old intent.
+ */
+export async function blockRevokedActor(deps: Deps, op: OperationRow): Promise<boolean> {
+  const authorized = op.rule !== ACCESS_REVOKED && (await deps.db.query(`SELECT 1
+    FROM users u JOIN user_roles ur ON ur.user_id = u.user_id
+    LEFT JOIN suppliers s ON s.supplier_id = u.supplier_id
+    LEFT JOIN carriers c ON c.carrier_id = u.carrier_id
+    WHERE u.user_id = $1 AND u.active AND u.portal = $2 AND (
+      (ur.role = 'Management' AND $3 IN ('wq-management', 'wq-reconciler')) OR
+      (ur.role = 'Warehouse' AND $3 = 'wq-warehouse') OR
+      (ur.role = 'Procurement' AND $3 = 'wq-procurement') OR
+      (ur.role = 'Requester' AND $3 = 'wq-requester-' || u.location_id) OR
+      (ur.role = 'Receiver' AND $3 = 'wq-receiver-' || u.location_id) OR
+      (ur.role = 'Supplier' AND s.active AND $3 = s.fabric_identity) OR
+      (ur.role = 'Delivery' AND c.active AND $3 = c.fabric_identity)
+    )`, [op.user_id, op.portal, op.fabric_identity])).rows.length > 0;
+  if (authorized) return false;
+  if (op.state !== 'needs_reconciliation' || op.rule !== ACCESS_REVOKED) {
+    await setState(deps.db, op.operation_id, 'needs_reconciliation', { rule: ACCESS_REVOKED });
+    await notice(deps.db, op, 'reconciliation', { state: 'needs_reconciliation', rule: ACCESS_REVOKED });
+  }
+  return true;
+}
+
 async function fault(deps: Deps, point: FaultPoint) { await deps.faults?.[point]?.(); }
 
 /** Takes the operation's lease, or returns false if another process holds it (DBC-06). */
@@ -179,6 +209,7 @@ export async function drive(deps: Deps, id: string): Promise<void> {
     for (;;) {
       const op = await getOperation(deps.db, id);
       if (FINAL.includes(op.state)) return;
+      if (await blockRevokedActor(deps, op)) return;
       // Each operation gets mvcc_retries new attempts after a concurrency conflict, across restarts too.
       const conflicts = (await deps.db.query<{ n: number }>(`SELECT count(*)::int AS n FROM operation_attempts WHERE operation_id = $1 AND state = 'invalid' AND validation_code IN ('MVCC_READ_CONFLICT', 'PHANTOM_READ_CONFLICT')`, [id])).rows[0].n;
       if (conflicts > s.mvccRetries) { await setState(deps.db, id, 'failed', { rule: 'CONCURRENT_UPDATE' }); return; }
@@ -207,6 +238,11 @@ export async function drive(deps: Deps, id: string): Promise<void> {
         // op~ already holds the outcome of an earlier attempt: it is the answer, and this attempt need not be sent.
         await deps.db.query(`UPDATE operation_attempts SET state = 'not_sent', error = 'IDEMPOTENT_REPLAY', updated_at = now() WHERE tx_id = $1`, [attempt.txId]);
         await setState(deps.db, id, result.outcome === 'Committed' ? 'committed' : 'rejected', { rule: result.rule ?? null });
+        return;
+      }
+      // Permission may have changed during endorsement. This attempt has not been submitted yet.
+      if (await blockRevokedActor(deps, op)) {
+        await deps.db.query(`UPDATE operation_attempts SET state = 'not_sent', error = $2, updated_at = now() WHERE tx_id = $1`, [attempt.txId, ACCESS_REVOKED]);
         return;
       }
       try { await attempt.submit(); } catch (err) {
