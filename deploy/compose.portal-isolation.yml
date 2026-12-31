@@ -1,0 +1,123 @@
+# Opt-in GP2-only isolation lab; never use the team Fabric network or DB.
+name: wethaq-isolation
+x-api: &api
+  image: wethaq-isolation-api:local
+  build:
+    context: ..
+    dockerfile: wethaq-api/Dockerfile
+  command: ["node_modules/.bin/tsx", "src/cli/portal-server.ts"]
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  networks: [internal, fabric]
+x-env: &api-env
+  NODE_ENV: production
+  LEDGER_MODE: fabric
+  DATABASE_URL: postgres://wethaq:${LAB_DB_PASSWORD:?set LAB_DB_PASSWORD for disposable isolation lab}@postgres:5432/wethaq
+  FABRIC_TEST_NETWORK: /fabric/test-network
+  FABRIC_IDENTITY_DIR: /fabric/identities
+  FABRIC_ORG1_ENDPOINT: ${LAB_GATEWAY_ENDPOINT:-peer0.org1.example.com:7051}
+  FABRIC_CHANNEL: ${LAB_FABRIC_CHANNEL:?set LAB_FABRIC_CHANNEL for disposable isolation lab}
+  FABRIC_CHAINCODE: ${LAB_FABRIC_CHAINCODE:-wethaq}
+x-tls: &tls
+  type: bind
+  source: ${LAB_PEER_TLS_CA:?set LAB_PEER_TLS_CA for disposable isolation lab}
+  target: /fabric/test-network/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt
+  read_only: true
+  bind:
+    create_host_path: false
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: wethaq
+      POSTGRES_DB: wethaq
+      POSTGRES_PASSWORD: ${LAB_DB_PASSWORD:?set LAB_DB_PASSWORD for disposable isolation lab}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U wethaq -d wethaq"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  migrate:
+    image: wethaq-isolation-api:local
+    build:
+      context: ..
+      dockerfile: wethaq-api/Dockerfile
+    command: ["node_modules/.bin/tsx", "src/cli/migrate.ts"]
+    environment:
+      DATABASE_URL: postgres://wethaq:${LAB_DB_PASSWORD:?set LAB_DB_PASSWORD for disposable isolation lab}@postgres:5432/wethaq
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [internal]
+    healthcheck:
+      disable: true
+  ops:
+    <<: *api
+    environment:
+      <<: *api-env
+      PORTAL: ops
+      JWT_SECRET: ${LAB_JWT_OPS:?set LAB_JWT_OPS for disposable isolation lab}
+    ports: ["127.0.0.1:8401:4000"]
+    volumes:
+      - *tls
+      - type: bind
+        source: ${LAB_IDENTITY_DIR:?set LAB_IDENTITY_DIR for disposable isolation lab}/org1
+        target: /fabric/identities/org1
+        read_only: true
+        bind:
+          create_host_path: false
+  unit:
+    <<: *api
+    environment:
+      <<: *api-env
+      PORTAL: unit
+      JWT_SECRET: ${LAB_JWT_UNIT:?set LAB_JWT_UNIT for disposable isolation lab}
+    ports: ["127.0.0.1:8402:4000"]
+    volumes:
+      - *tls
+      - type: bind
+        source: ${LAB_IDENTITY_DIR:?set LAB_IDENTITY_DIR for disposable isolation lab}/org2
+        target: /fabric/identities/org2
+        read_only: true
+        bind:
+          create_host_path: false
+  supplier:
+    <<: *api
+    environment:
+      <<: *api-env
+      PORTAL: supplier
+      JWT_SECRET: ${LAB_JWT_SUPPLIER:?set LAB_JWT_SUPPLIER for disposable isolation lab}
+    ports: ["127.0.0.1:8403:4000"]
+    volumes:
+      - *tls
+      - type: bind
+        source: ${LAB_IDENTITY_DIR:?set LAB_IDENTITY_DIR for disposable isolation lab}/org3
+        target: /fabric/identities/org3
+        read_only: true
+        bind:
+          create_host_path: false
+  delivery:
+    <<: *api
+    environment:
+      <<: *api-env
+      PORTAL: delivery
+      JWT_SECRET: ${LAB_JWT_DELIVERY:?set LAB_JWT_DELIVERY for disposable isolation lab}
+    ports: ["127.0.0.1:8404:4000"]
+    volumes:
+      - *tls
+      - type: bind
+        source: ${LAB_IDENTITY_DIR:?set LAB_IDENTITY_DIR for disposable isolation lab}/org4
+        target: /fabric/identities/org4
+        read_only: true
+        bind:
+          create_host_path: false
+networks:
+  internal: {}
+  fabric:
+    name: ${LAB_FABRIC_NETWORK:?set LAB_FABRIC_NETWORK for disposable isolation lab}
+    external: true
+volumes:
+  pgdata: {}
