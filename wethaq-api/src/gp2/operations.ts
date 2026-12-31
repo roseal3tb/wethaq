@@ -9,6 +9,7 @@
  *       to mvcc_retries. op~ in the chaincode is the business outcome (DBC-07). Nothing is ever closed by age.
  */
 import { randomBytes } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { Db, Queryable } from '../db.js';
 import { logger } from '../logger.js';
 import { sha256, stableStringify } from '../../../chaincode/shipment/src/supply/canonical.js';
@@ -165,6 +166,9 @@ export async function lease(deps: Deps, id: string, s: Gp2Settings): Promise<boo
     WHERE operation_id = $1 AND resolved_at IS NULL AND (lease_until IS NULL OR lease_until < now() OR lease_owner = $2) RETURNING operation_id`,
   [id, s.processId, String(s.leaseMs)])).rows.length === 1;
 }
+// Renew only a lease this driver still owns; never continue after losing it while waiting to retry.
+const renew = async (deps: Deps, id: string, s: Gp2Settings) => (await deps.db.query(`UPDATE operations SET lease_until = now() + ($3 || ' milliseconds')::interval
+  WHERE operation_id = $1 AND lease_owner = $2 AND lease_until > now() AND resolved_at IS NULL RETURNING operation_id`, [id, s.processId, String(s.leaseMs)])).rows.length === 1;
 const unlease = (deps: Deps, id: string, s: Gp2Settings) => deps.db.query('UPDATE operations SET lease_owner = NULL, lease_until = NULL WHERE operation_id = $1 AND lease_owner = $2', [id, s.processId]);
 
 /**
@@ -179,9 +183,15 @@ export async function drive(deps: Deps, id: string): Promise<void> {
     for (;;) {
       const op = await getOperation(deps.db, id);
       if (FINAL.includes(op.state)) return;
+      if (!(await renew(deps, id, s))) return;
       // Each operation gets mvcc_retries new attempts after a concurrency conflict, across restarts too.
       const conflicts = (await deps.db.query<{ n: number }>(`SELECT count(*)::int AS n FROM operation_attempts WHERE operation_id = $1 AND state = 'invalid' AND validation_code IN ('MVCC_READ_CONFLICT', 'PHANTOM_READ_CONFLICT')`, [id])).rows[0].n;
-      if (conflicts > s.mvccRetries) { await setState(deps.db, id, 'failed', { rule: 'CONCURRENT_UPDATE' }); return; }
+      // Pre-submit mismatches are separate from block validation conflicts; persisted diagnostics survive restart.
+      const mismatches = (await deps.db.query<{ n: number }>(`SELECT count(*)::int AS n FROM operation_attempts WHERE operation_id = $1 AND state = 'endorse_failed' AND error LIKE 'ENDORSEMENT_MISMATCH:%'`, [id])).rows[0].n;
+      const mismatchRetries = Math.min(2, s.mvccRetries);
+      if (conflicts > s.mvccRetries || mismatches > mismatchRetries) {
+        await conflictExhausted(deps, id); return;
+      }
       const attemptNo = ((await deps.db.query<{ n: number }>('SELECT COALESCE(max(attempt_no), 0)::int AS n FROM operation_attempts WHERE operation_id = $1', [id])).rows[0].n) + 1;
       let attempt;
       try { attempt = await deps.ledger.prepare(op.fabric_identity, op.kind, [JSON.stringify(op.ledger_args)]); } catch (err) {
@@ -194,6 +204,15 @@ export async function drive(deps: Deps, id: string): Promise<void> {
       try { resultText = await attempt.endorse(); } catch (err) {
         if (err instanceof EndorseError) {
           await deps.db.query(`UPDATE operation_attempts SET state = 'endorse_failed', error = $2, updated_at = now() WHERE tx_id = $1`, [attempt.txId, err.message.slice(0, 2000)]);
+          if (err.code === 'ENDORSEMENT_MISMATCH') {
+            // No submit was invoked. Record a distinct diagnostic, not a made-up block validation code.
+            await deps.db.query(`UPDATE operation_attempts SET error = $2 WHERE tx_id = $1`, [attempt.txId, ('ENDORSEMENT_MISMATCH: ' + err.message).slice(0, 2000)]);
+            if (mismatches < mismatchRetries) {
+              // Fresh proposal/txId, identical operationId and frozen ledger_args. Short jitter avoids a synchronized retry.
+              await delay(75 * (mismatches + 1) + Math.floor(Math.random() * 75));
+            }
+            continue; // durable budget check and lease renewal before retrying
+          }
           // The chaincode threw: nothing reached the orderer. OPERATION_VOIDED means the operation was voided earlier.
           await setState(deps.db, id, err.code === 'OPERATION_VOIDED' ? 'voided' : 'failed', { rule: err.code });
           return;
@@ -241,6 +260,13 @@ export async function drive(deps: Deps, id: string): Promise<void> {
     // A simulated crash leaves the lease to expire, as a stopped process would.
     if (!crashed) await unlease(deps, id, s).catch(() => undefined);
   }
+}
+
+/** Exhaustion must not conceal an earlier possibly submitted transaction (DBC-08). */
+async function conflictExhausted(deps: Deps, id: string) {
+  const unresolved = (await deps.db.query<{ n: number }>(`SELECT count(*)::int AS n FROM operation_attempts WHERE operation_id = $1 AND state IN ('prepared', 'submitted', 'possibly_submitted', 'valid')`, [id])).rows[0].n;
+  if (unresolved) { await setState(deps.db, id, 'unknown'); return; }
+  await setState(deps.db, id, 'failed', { rule: 'CONCURRENT_UPDATE' });
 }
 
 /** An error before anything was sent, in this live process: failed only if no earlier attempt may have been sent (DBC-08). */
