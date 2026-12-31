@@ -131,6 +131,7 @@ export function gp2Router(o: Gp2Options) {
     try { p = jwt.verify(token, o.jwtSecret, { algorithms: ['HS256'] }) as jwt.JwtPayload; } catch { throw new ApiError(401, 'UNAUTHENTICATED', 'Session expired. Sign in again.'); }
     // A GP1 token has no portal and is not accepted on GP2 routes.
     if (!PORTALS.includes(p.portal)) throw new ApiError(401, 'UNAUTHENTICATED', 'Sign in to a portal');
+    if (!o.portals.includes(p.portal)) throw new ApiError(403, 'WRONG_PORTAL', 'This server does not serve the token portal');
     if (portal && p.portal !== portal) throw new ApiError(403, 'WRONG_PORTAL', `This token is for the ${p.portal} portal`);
     const loaded = await loadUser(String(p.sub), p.portal);
     if (!loaded || !loaded.active) throw new ApiError(401, 'UNAUTHENTICATED', 'Account is not active');
