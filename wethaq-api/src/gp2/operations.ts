@@ -45,15 +45,17 @@ export interface OperationRequest {
   tx1?: (q: Queryable, operationId: string) => Promise<void>;
 }
 
+/** A pending hold is informational only, not a stock reservation or a quota deduction. */
+export interface PendingHold { holdId: string; kind: 'stock' | 'quota'; partId: string; locationId: string; month: string | null; qty: number }
 export interface OperationRow {
   operation_id: string; user_id: string; portal: Portal; kind: string; ref_type: string; ref_id: string; fabric_identity: string;
   ledger_args: Record<string, unknown>; ledger_payload_hash: string; request_payload_hash: string; state: OperationState; rule: string | null;
-  result: Record<string, unknown> | null; projection_status: string; created_at: string; resolved_at: string | null;
+  result: Record<string, unknown> | null; projection_status: string; created_at: string; resolved_at: string | null; pending_holds?: PendingHold[];
 }
-export interface OperationView { operationId: string; state: OperationState; ledgerStatus: OperationState; projectionStatus: string; rule?: string; result?: Record<string, unknown>; kind: string; ref: { type: string; id: string } }
+export interface OperationView { operationId: string; state: OperationState; ledgerStatus: OperationState; projectionStatus: string; rule?: string; result?: Record<string, unknown>; kind: string; ref: { type: string; id: string }; pendingHolds: PendingHold[] }
 export const view = (r: OperationRow): OperationView => ({
   operationId: r.operation_id, state: r.state, ledgerStatus: r.state, projectionStatus: r.projection_status,
-  ...(r.rule ? { rule: r.rule } : {}), ...(r.result ? { result: r.result } : {}), kind: r.kind, ref: { type: r.ref_type, id: r.ref_id }
+  ...(r.rule ? { rule: r.rule } : {}), ...(r.result ? { result: r.result } : {}), kind: r.kind, ref: { type: r.ref_type, id: r.ref_id }, pendingHolds: r.pending_holds ?? []
 });
 
 export class OperationError extends Error {
@@ -81,7 +83,12 @@ export function ledgerPayloadHash(kind: string, envelope: Record<string, unknown
   return sha256(stableStringify({ opType: kind, input: rest }));
 }
 
-const SELECT = `SELECT operation_id, user_id, portal, kind, ref_type, ref_id, fabric_identity, ledger_args, ledger_payload_hash, request_payload_hash, state, rule, result, projection_status, created_at, resolved_at FROM operations`;
+/** Used only in reads; the outer query must scope operations and use alias o. A resolved operation never shows a pending hold. */
+export const PENDING_HOLDS_SELECT = `CASE WHEN o.resolved_at IS NOT NULL THEN '[]'::jsonb ELSE COALESCE(
+  (SELECT jsonb_agg(jsonb_build_object('holdId', h.hold_id::text, 'kind', h.kind, 'partId', h.part_id,
+    'locationId', h.location_id, 'month', h.month, 'qty', h.qty) ORDER BY h.hold_id)
+    FROM holds h WHERE h.operation_id = o.operation_id AND h.state = 'pending'), '[]'::jsonb) END AS pending_holds`;
+const SELECT = `SELECT operation_id, user_id, portal, kind, ref_type, ref_id, fabric_identity, ledger_args, ledger_payload_hash, request_payload_hash, state, rule, result, projection_status, created_at, resolved_at, ${PENDING_HOLDS_SELECT} FROM operations o`;
 export const getOperation = async (q: Queryable, id: string) => (await q.query<OperationRow>(`${SELECT} WHERE operation_id = $1`, [id])).rows[0];
 
 export async function notice(q: Queryable, row: Pick<OperationRow, 'operation_id' | 'portal' | 'user_id'>, kind: string, payload: Record<string, unknown>) {
