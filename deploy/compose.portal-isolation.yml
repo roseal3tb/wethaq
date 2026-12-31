@@ -47,6 +47,7 @@ services:
       dockerfile: wethaq-api/Dockerfile
     command: ["node_modules/.bin/tsx", "src/cli/migrate.ts"]
     environment:
+      NODE_ENV: development
       DATABASE_URL: postgres://wethaq:${LAB_DB_PASSWORD:?set LAB_DB_PASSWORD for disposable isolation lab}@postgres:5432/wethaq
     depends_on:
       postgres:
