@@ -59,9 +59,18 @@ export interface PolicyRecord { unitId: string; partId: string; authorized: bool
 export interface QuotaRecord { approved: number; released: number }
 
 export type NeedSource = 'shortfall' | 'forecast' | 'manual';
+export type NeedCloseReason = 'Covered' | 'PurchaseRejected';
+export interface NeedClosure {
+  qty: number; reason: NeedCloseReason; operationId: string; actorId: string; at: string; decisionHash: string;
+}
+/** Legacy records can contain a total and the last reason only; never invent a reason/operation for every unit. */
+export interface LegacyNeedClosure { qty: number; lastReason?: NeedCloseReason }
+
 export interface NeedRecord {
   needId: string; partId: string; loc: string; qty: number;
-  unordered: number; onOrder: number; delivered: number; closed: number; closeReason?: 'Covered' | 'PurchaseRejected';
+  unordered: number; onOrder: number; delivered: number; closed: number; closeReason?: NeedCloseReason;
+  /** Append-only closure decisions (KB-3). closeReason remains the last reason for existing status consumers. */
+  closureHistory?: NeedClosure[]; legacyClosure?: LegacyNeedClosure;
   source: NeedSource; requestId?: string; alertId?: string; forecastHash?: string;
   status: string; raisedBy: string; decidedBy?: string;
   /** DBC-33: set only by the chaincode on a shortfall need raised by CC-06 or CC-24 Reissue (raisedBy = SYSTEM_ACTOR):
@@ -187,6 +196,18 @@ export function deriveRequestStatus(q: Quantities, approved: number): RequestSta
   return 'Awaiting Procurement';
 }
 
+/** Close the unordered remainder, preserving each decision and its attribution. */
+export function closeNeed(n: NeedRecord, entry: Omit<NeedClosure, 'qty'>): void {
+  if (n.unordered <= 0) throw new WqError('INVARIANT_VIOLATION', 'cannot close an empty unordered need');
+  if (!n.closureHistory && n.closed > 0) {
+    n.legacyClosure = { qty: n.closed, ...(n.closeReason ? { lastReason: n.closeReason } : {}) };
+  }
+  n.closureHistory = [...(n.closureHistory ?? []), { ...entry, qty: n.unordered }];
+  n.closed += n.unordered;
+  n.unordered = 0;
+  n.closeReason = entry.reason;
+}
+
 /** deriveNeedStatus (FDP-03) for a need after Management's decision. */
 export function deriveNeedStatus(n: NeedRecord): string {
   const open = n.unordered + n.onOrder;
@@ -233,6 +254,17 @@ export async function assertPhase01Invariants(tx: TxState, changes: LedgerChange
       const n = c.value as NeedRecord;
       for (const k of ['qty', 'unordered', 'onOrder', 'delivered', 'closed'] as const) if (!nonNegativeInt(n[k])) fail(`PN-INV-1: need ${n.needId} ${k} = ${n[k]}`);
       if (n.qty < 1 || n.unordered + n.onOrder + n.delivered + n.closed !== n.qty) fail(`PN-INV-1: need ${n.needId} buckets do not sum to ${n.qty}`);
+      if (n.closureHistory) {
+        const legacyQty = n.legacyClosure?.qty ?? 0;
+        const history = n.closureHistory;
+        if (!nonNegativeInt(legacyQty) || (n.legacyClosure && legacyQty === 0) || history.length === 0 ||
+            history.some(h => !nonNegativeInt(h.qty) || h.qty === 0 || !['Covered', 'PurchaseRejected'].includes(h.reason)) ||
+            new Set(history.map(h => h.operationId)).size !== history.length ||
+            history.reduce((total, h) => total + h.qty, legacyQty) !== n.closed ||
+            history[history.length - 1].reason !== n.closeReason) {
+          fail(`PN-INV-1: need ${n.needId} invalid closure history`);
+        }
+      }
       if (!['Raised', 'Rejected'].includes(n.status) && n.status !== deriveNeedStatus(n)) fail(`need ${n.needId} stored ${n.status}, derived ${deriveNeedStatus(n)}`);
     } else if (type === 'shp') {
       const h = c.value as ShipmentRecord;
