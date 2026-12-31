@@ -153,7 +153,7 @@ export function phase02Routes(router: Router, c: Phase01Context) {
 const AUTO_CONTINUE_RETRIES = 5;
 export async function enqueueContinueAllocation(q: Queryable, identities: Map<string, unknown>): Promise<string[]> {
   if (!identities.has('wq-warehouse')) return [];
-  const actor = (await q.query<{ user_id: string }>("SELECT min(user_id) AS user_id FROM user_roles WHERE role = 'Warehouse'")).rows[0]?.user_id;
+  const actor = (await q.query<{ user_id: string }>("SELECT min(ur.user_id) AS user_id FROM user_roles ur JOIN users u ON u.user_id = ur.user_id WHERE ur.role = 'Warehouse' AND u.active AND u.portal = 'ops'")).rows[0]?.user_id;
   if (!actor) return [];
   const due = (await q.query<{ part_id: string; location_id: string; ledger_block: string; ledger_tx_index: number }>(
     `SELECT part_id, location_id, ledger_block, ledger_tx_index FROM inventory_position WHERE available > 0 AND waiting_requests > 0`)).rows;
