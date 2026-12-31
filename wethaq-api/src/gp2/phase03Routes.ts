@@ -21,7 +21,7 @@ import type { Queryable } from '../db.js';
 import { sidListHash } from '../../../chaincode/shipment/src/supply/phase02.js';
 import { runOperation, type Portal } from './operations.js';
 import { seqId } from './ids.js';
-import type { DateDecision, DateProposal } from '../../../chaincode/shipment/src/supply/model.js';
+import type { DateDecision, DateProposal, NeedClosure, LegacyNeedClosure } from '../../../chaincode/shipment/src/supply/model.js';
 import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
 import { ID, content, qty, serialId, setting, text, type Phase01Context, type Req, closableAsCovered } from './phase01Routes.js';
 
@@ -216,8 +216,10 @@ export function phase03Routes(router: Router, c: Phase01Context) {
 
   const loadNeed = async (id: string) => (await db.query<{ need_id: string; part_id: string; part_name: string; location_id: string; qty: number; unordered_qty: number; on_order_qty: number;
     delivered_qty: number; closed_qty: number; close_reason: string | null; source: string; request_id: string | null; status: string; raised_by: string | null; raised_by_name: string | null;
-    decided_by_name: string | null; triggered_by: string | null; triggered_by_name: string | null; source_operation_id: string | null; ledger_block: string; ledger_tx_index: number }>(
-    `SELECT n.*, p.name AS part_name, u.name AS raised_by_name, d.name AS decided_by_name, t.name AS triggered_by_name FROM purchase_needs n JOIN parts p ON p.part_id = n.part_id
+    decided_by_name: string | null; triggered_by: string | null; triggered_by_name: string | null; source_operation_id: string | null; ledger_block: string; ledger_tx_index: number; closure_history: NeedClosure[] | null; legacy_closure: LegacyNeedClosure | null }>(
+    `SELECT n.*, p.name AS part_name, u.name AS raised_by_name, d.name AS decided_by_name, t.name AS triggered_by_name,
+       ls.value->'closureHistory' AS closure_history, ls.value->'legacyClosure' AS legacy_closure FROM purchase_needs n JOIN parts p ON p.part_id = n.part_id
+       LEFT JOIN ledger_state ls ON ls.object_type = 'pn' AND ls.attributes = ARRAY[n.need_id] AND ls.deleted_at IS NULL AND ls.ledger_block = n.ledger_block AND ls.ledger_tx_index = n.ledger_tx_index
        LEFT JOIN users u ON u.user_id = n.raised_by LEFT JOIN users d ON d.user_id = n.decided_by LEFT JOIN users t ON t.user_id = n.triggered_by WHERE n.need_id = $1`, [id])).rows[0];
 
   /** P-01..P-03 CoveragePanel: the need, its orders, and the part's current shortfall, onOrder, uncovered and IP (CR-01). */
@@ -230,10 +232,18 @@ export function phase03Routes(router: Router, c: Phase01Context) {
       `SELECT l.po_id, o.supplier_id, o.status, l.qty, l.delivered_qty, l.returned_qty FROM purchase_order_needs l JOIN purchase_orders o ON o.po_id = l.po_id
         WHERE l.need_id = $1 ORDER BY o.issued_at`, [n!.need_id])).rows;
     const reason = (await db.query<{ text: string }>(`SELECT text FROM gp2_content WHERE ref_type = 'pn' AND ref_id = $1 AND field = 'reason' ORDER BY created_at LIMIT 1`, [n!.need_id])).rows[0]?.text ?? null;
+    const history = n!.closure_history ?? [];
+    const notes = history.length === 0 ? [] : (await db.query<{ operation_id: string; text: string; text_hash: string }>(
+      `SELECT operation_id, text, text_hash FROM gp2_content WHERE ref_type = 'pn' AND ref_id = $1 AND field IN ('decision', 'purchase_rejection')`, [n!.need_id])).rows;
+    const closureHistory = history.map(entry => {
+      const note = notes.find(x => x.operation_id === entry.operationId && x.text_hash === entry.decisionHash && sha256(x.text) === entry.decisionHash);
+      return { ...entry, note: note?.text ?? null };
+    });
+    const legacyClosure = n!.legacy_closure ?? (history.length === 0 && n!.closed_qty > 0 ? { qty: n!.closed_qty, lastReason: n!.close_reason } : null);
     const shortfall = stock?.shortfall ?? 0; const onOrder = stock?.on_order ?? 0;
     res.json({
       needId: n!.need_id, partId: n!.part_id, partName: n!.part_name, locationId: n!.location_id, source: n!.source, requestId: n!.request_id, reason, status: n!.status,
-      qty: n!.qty, quantities: { unordered: n!.unordered_qty, onOrder: n!.on_order_qty, delivered: n!.delivered_qty, closed: n!.closed_qty }, closeReason: n!.close_reason,
+      qty: n!.qty, quantities: { unordered: n!.unordered_qty, onOrder: n!.on_order_qty, delivered: n!.delivered_qty, closed: n!.closed_qty }, closeReason: n!.close_reason, closureHistory, legacyClosure,
       // F-03 DBC-33: an automatic shortfall need is raised by the system, on the operation of triggeredBy
       raisedBy: n!.raised_by === 'system' ? 'System' : n!.raised_by_name, decidedBy: n!.decided_by_name,
       triggeredBy: n!.raised_by === 'system' ? (n!.triggered_by_name ?? n!.triggered_by) : null, sourceOperationId: n!.source_operation_id,
