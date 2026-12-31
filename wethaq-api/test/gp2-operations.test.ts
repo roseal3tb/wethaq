@@ -148,6 +148,68 @@ describe('P0-16 Resumer (API-RC)', () => {
     expect(await attempts(id)).toMatchObject([{ attempt_no: 1, state: 'possibly_submitted' }, { attempt_no: 2, state: 'valid' }]);
   });
 
+  it('DBC-11 blocks a disabled actor, leaves the operation open, and never resends even after reactivation', async () => {
+    const pending = voidReq('T-1', 'k1');
+    await expect(runOperation(crashAt('afterPrepared'), pending)).rejects.toBeInstanceOf(SimulatedCrash);
+    const id = await opIdOf('k1');
+    await db.query("UPDATE users SET active = false WHERE user_id = 'U-MGT'");
+    await markAfterRestart(deps, ['ops']);
+    await resumeOnce(deps, opts);
+    expect(await getOperation(db, id)).toMatchObject({ state: 'needs_reconciliation', rule: 'ACTOR_ACCESS_REVOKED', resolved_at: null });
+    expect(await attempts(id)).toHaveLength(1);
+    expect(ledger.height()).toBe(0);
+    await db.query("UPDATE users SET active = true WHERE user_id = 'U-MGT'");
+    await resumeOnce(deps, opts);
+    expect(await attempts(id)).toHaveLength(1);
+    expect((await db.query("SELECT 1 FROM gp2_events WHERE operation_id = $1 AND kind = 'reconciliation'", [id])).rows).toHaveLength(1);
+  });
+
+  it('DBC-11 preserves a known committed outcome even after the actor is disabled', async () => {
+    await expect(runOperation(crashAt('afterSubmit'), voidReq('T-1', 'k1'))).rejects.toBeInstanceOf(SimulatedCrash);
+    const id = await opIdOf('k1');
+    await until(async () => ledger.height() === 1);
+    await db.query("UPDATE users SET active = false WHERE user_id = 'U-MGT'");
+    await markAfterRestart(deps, ['ops']);
+    await resumeOnce(deps, opts);
+    expect(await getOperation(db, id)).toMatchObject({ state: 'committed', rule: null });
+    expect(await attempts(id)).toMatchObject([{ state: 'valid' }]);
+  });
+
+  it('DBC-11 reconciles an earlier attempt that commits after it was blocked without resending', async () => {
+    ledger.setAutoCut(false);
+    await expect(runOperation(crashAt('afterSubmit'), voidReq('T-1', 'k1'))).rejects.toBeInstanceOf(SimulatedCrash);
+    const id = await opIdOf('k1');
+    await db.query("UPDATE users SET active = false WHERE user_id = 'U-MGT'");
+    await markAfterRestart(deps, ['ops']);
+    await resumeOnce(deps, opts);
+    expect(await getOperation(db, id)).toMatchObject({ state: 'needs_reconciliation', rule: 'ACTOR_ACCESS_REVOKED' });
+    expect(await attempts(id)).toHaveLength(1);
+    await ledger.cut(); ledger.setAutoCut(true);
+    await resumeOnce(deps, opts);
+    expect(await getOperation(db, id)).toMatchObject({ state: 'committed', rule: null });
+    expect(await attempts(id)).toMatchObject([{ state: 'valid' }]);
+  });
+
+  it('DBC-11 blocks a removed Management role even while the account remains active', async () => {
+    await expect(runOperation(crashAt('afterEndorse'), voidReq('T-1', 'k1'))).rejects.toBeInstanceOf(SimulatedCrash);
+    const id = await opIdOf('k1');
+    await db.query("DELETE FROM user_roles WHERE user_id = 'U-MGT' AND role = 'Management'");
+    await markAfterRestart(deps, ['ops']);
+    await resumeOnce(deps, opts);
+    expect(await getOperation(db, id)).toMatchObject({ state: 'needs_reconciliation', rule: 'ACTOR_ACCESS_REVOKED' });
+    expect(await attempts(id)).toHaveLength(1);
+    expect(ledger.height()).toBe(0);
+  });
+
+  it('DBC-11 rechecks authorization after endorsement but before submit', async () => {
+    const r = await runOperation({ ...deps, faults: { afterEndorse: async () => {
+      await db.query("UPDATE users SET active = false WHERE user_id = 'U-MGT'");
+    } } }, voidReq('T-1', 'k1'));
+    expect(r).toMatchObject({ status: 202, operation: { state: 'needs_reconciliation', rule: 'ACTOR_ACCESS_REVOKED' } });
+    expect(await attempts(r.operation.operationId)).toMatchObject([{ state: 'not_sent', error: 'ACTOR_ACCESS_REVOKED' }]);
+    expect(ledger.height()).toBe(0);
+  });
+
   it('RC-3 resend while the first attempt is still in flight: op~ lets only one commit, the second replays', async () => {
     ledger.setAutoCut(false);
     await expect(runOperation(crashAt('afterSubmit'), voidReq('T-1', 'k1'))).rejects.toBeInstanceOf(SimulatedCrash);
