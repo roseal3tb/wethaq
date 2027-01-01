@@ -99,6 +99,15 @@ log('GF A–Z on Fabric, part', P, 'unitA roles', users.unitA.roles);
 const S = n => `${P}-S${n}`, T = n => `${P}-T${n}`;
 
 step('S0 set-up: SetPolicy A x P = 20, SetConfig, RegisterOpeningStock 6 (S1-S6)');
+// Opt-in for the clean CI installation only; normal runs must use the existing warehouse setting.
+if (process.env.GP2_AZ_FRESH === '1') {
+  const cfg = await pg.query("SELECT value->>'value' AS id FROM ledger_state WHERE object_type = 'cfg' AND attributes = ARRAY['warehouse_id'] AND deleted_at IS NULL");
+  if (cfg.rows.length && cfg.rows[0].id !== 'LOC-CW') throw new Error('Fresh CI requires LOC-CW; refusing to change an existing warehouse');
+  if (!cfg.rows.length) {
+    const set = must(await write('mgt', 'PUT', '/ops/ledger-config/warehouse_id', { value: 'LOC-CW' }), 'SetConfig warehouse_id = LOC-CW');
+    if (set.state !== 'committed') throw new Error('Fresh CI warehouse setup failed');
+  }
+}
 must(await write('mgt', 'PUT', `/ops/policies/LOC-DS/${P}`, { authorized: true, monthlyQuota: 20, validFrom: today }), `SetPolicy LOC-DS/${P} quota 20`);
 must(await write('mgt', 'PUT', '/ops/ledger-config/max_allocations_per_tx', { value: 25 }), 'SetConfig max_allocations_per_tx = 25');
 must(await write('wh', 'POST', '/ops/inventory/opening-stock', { partId: P, locationId: 'LOC-CW', onHand: 6, serials: [1, 2, 3, 4, 5, 6].map(S), source: 'Physical count (synthetic) for the A-Z run' }), 'RegisterOpeningStock 6 serials');
