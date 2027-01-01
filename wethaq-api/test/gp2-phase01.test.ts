@@ -89,6 +89,8 @@ describe('P1-05 submit (API-AC-02..04)', () => {
     const r = await get('unit', `/unit/requests/${id}`);
     expect(r.body).toMatchObject({ requestId: id, status: 'Submitted', requestedQty: 4, reason: REASON, unitId: 'LOC-DS', warehouseId: 'LOC-CW', quantities: null });
     expect(r.body.timeline[0]).toMatchObject({ step: 'Submitted', state: 'committed' });
+    const codes = (await get('unit', '/unit/reason-codes')).body.items;
+    expect(r.body.reasonLabel).toBe(codes.find((c: { code: string }) => c.code === r.body.reasonCode).label);
     const row = (await db.query<{ value: { reasonHash: string; reason?: string } }>(`SELECT value FROM ledger_state WHERE object_type = 'req' AND attributes[1] = $1`, [id])).rows[0];
     expect(row.value.reason).toBeUndefined();
     expect(row.value.reasonHash).toMatch(/^[0-9a-f]{64}$/);

@@ -1,14 +1,13 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
+/* Local system font stack: no external font requests. */
 /* Unified Wethaq typography: classical headings, accessible interface, tabular code */
 :root {
-  --font:'Plus Jakarta Sans','Segoe UI',Arial,sans-serif;
+  --font:system-ui,'Segoe UI',Arial,sans-serif;
   --display:'Times New Roman',Georgia,serif;
   --focus-ring:#637545;
 }
 body,button,input,textarea,select{font-family:var(--font)}
 h1,h2,h3,h4,.header-page,.kpi-value{font-family:var(--display);letter-spacing:-.018em}
-.mono,code,.record-strong.mono,.copy-hash{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.mono,code,.record-strong.mono,.copy-hash{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums}
 html[data-theme='dark']{--focus-ring:#C9CFB4}
 html[data-theme='dark'] h1,html[data-theme='dark'] h2,html[data-theme='dark'] h3,html[data-theme='dark'] h4{letter-spacing:-.012em}
 :where(button,a,input,select,textarea,[role='tab'],[role='menuitemradio']):focus-visible{outline:2px solid var(--focus-ring)!important;outline-offset:3px!important}
@@ -27,7 +26,7 @@ html[data-theme='dark'] h1,html[data-theme='dark'] h2,html[data-theme='dark'] h3
 .footer-environment .synthetic-dot{width:7px;height:7px;background:#8B9874;box-shadow:0 0 0 3px #E3E5D0}
 .footer-about{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:11px!important;color:#41463B!important;text-decoration:none!important;background:transparent!important;border:1px solid transparent!important;border-radius:12px;padding:10px!important;font-weight:700}
 .footer-about:hover{background:#E9EAD6!important;color:#282B23!important}
-.footer-version{font-family:'JetBrains Mono',monospace;color:#909B7B;font-size:10px;white-space:nowrap}
+.footer-version{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#909B7B;font-size:10px;white-space:nowrap}
 html[data-theme='dark'] .footer{background:#161813!important;border-top:1px solid #41463B!important;color:#CCCFBE!important}
 html[data-theme='dark'] .footer-title strong{color:#F4F4EB}
 html[data-theme='dark'] .footer-title small{color:#B6BCA5}

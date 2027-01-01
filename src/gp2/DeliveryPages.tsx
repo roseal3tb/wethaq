@@ -153,7 +153,7 @@ export function UnitShipmentDetail() {
         <TransportList events={d.transport} />
       </section>
       {!d.receivable && d.awaiting > 0 && <p className="gp2-panel gp2-muted" role="status">You can record the receipt once the carrier is on the way (In Transit).</p>}
-      {showReceive && <ReceiveForm d={d} portal="unit" path={`/unit/shipments/${d.shipmentId}/receipts`}
+      {showReceive && <ReceiveForm key={d.shipmentId} d={d} portal="unit" path={`/unit/shipments/${d.shipmentId}/receipts`}
         intro="Accepted units go to your unit's stock. Damaged units are held in quarantine. Short or wrong units open a discrepancy for Operations. You can receive before the carrier marks it delivered." />}
       {d.receipts.length > 0 && <section className="gp2-panel" aria-labelledby="us-rc"><h2 id="us-rc">Receipts</h2>
         <TableRegion label="Unit shipment receipts"><table className="gp2-table"><thead><tr><th scope="col">No.</th><th scope="col">Accepted</th><th scope="col">Damaged</th><th scope="col">Short</th><th scope="col">Mismatch</th><th scope="col">Discrepancies</th><th scope="col">By</th><th scope="col">At</th></tr></thead>

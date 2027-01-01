@@ -161,7 +161,7 @@ export function RequestFacts({ r }: { r: RequestView }) {
       <div><dt>Requested</dt><dd>{r.requestedQty}</dd></div>
       <div><dt>Approved</dt><dd>{r.approvedQty ?? '—'}</dd></div>
       <div><dt>Priority</dt><dd>{r.priority}</dd></div>
-      <div><dt>Reason code</dt><dd>{r.reasonCode}</dd></div>
+      <div><dt>Reason category</dt><dd>{r.reasonLabel ?? r.reasonCode}{r.reasonLabel && <small className="gp2-muted"> · {r.reasonCode}</small>}</dd></div>
       <div><dt>Requested by</dt><dd>{r.requestedBy.name} · {fmtDate(r.requestedAt)}</dd></div>
       {r.decidedBy && <div><dt>Decided by</dt><dd>{r.decidedBy.name}{r.approvedAt ? ` · ${fmtDate(r.approvedAt)}` : ''}</dd></div>}
       {r.approvalSeq !== null && <div><dt>FIFO position</dt><dd>{r.approvalSeq}</dd></div>}

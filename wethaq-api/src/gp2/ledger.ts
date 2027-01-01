@@ -62,8 +62,11 @@ export function chaincodeErrorCode(message: string): string {
  */
 export function endorsementErrorCode(message: string): string {
   const rule = chaincodeErrorCode(message);
-  return rule === 'INTERNAL' && /ProposalResponsePayloads do not match/i.test(message)
-    ? 'ENDORSEMENT_MISMATCH' : rule;
+  if (rule !== 'INTERNAL') return rule;
+  if (/ProposalResponsePayloads do not match/i.test(message)) return 'ENDORSEMENT_MISMATCH';
+  // Gateway may wrap an unreachable endorsing peer as ABORTED. Require an explicit transport failure, not just an unsatisfied endorsement policy.
+  if (/connection refused|connection reset by peer|failed to connect to (?:all addresses|[a-z0-9.:_-]+)|no connection established|transport is closing|context deadline exceeded|rpc error: code = (?:Unavailable|DeadlineExceeded)\b/i.test(message)) return 'LEDGER_UNAVAILABLE';
+  return rule;
 }
 
 /** One role identity from fabric/role-identities.conf. */

@@ -469,7 +469,7 @@ export function InboundDetailPage() {
       <section className="gp2-panel" aria-labelledby="ib-facts"><h2 id="ib-facts">Counts</h2>
         <dl className="gp2-facts"><dt>Shipped</dt><dd>{d.shipped}</dd><dt>Accepted</dt><dd>{d.accepted}</dd><dt>Rejected (damaged)</dt><dd>{d.rejected}</dd><dt>Declared short</dt><dd>{d.shortDeclared}</dd><dt>Still awaited</dt><dd><strong>{d.awaiting}</strong></dd></dl>
       </section>
-      {showReceive && <ReceiveForm d={d} />}
+      {showReceive && <ReceiveForm key={d.shipmentId} d={d} />}
       {d.receipts.length > 0 && <section className="gp2-panel" aria-labelledby="ib-rc"><h2 id="ib-rc">Receipts</h2>
         <TableRegion label="Inbound receipts"><table className="gp2-table"><thead><tr><th scope="col">No.</th><th scope="col">Accepted</th><th scope="col">Damaged</th><th scope="col">Short</th><th scope="col">Mismatch</th><th scope="col">Discrepancies</th><th scope="col">By</th><th scope="col">At</th></tr></thead>
           <tbody>{d.receipts.map(r => <tr key={r.receiptNo}><td>{r.receiptNo}{r.final ? ' (final)' : ''}</td><td>{r.accepted}</td><td>{r.damaged}</td><td>{r.shortage}</td><td>{r.mismatch}</td>
@@ -488,7 +488,9 @@ export function ReceiveForm({ d, portal = 'ops', path, intro }: { d: { shipmentI
   const minChars = useMinChars();
   const { events } = usePortal();
   const run = useOperation(portal, events);
-  const [f, setF] = useState({ accepted: '', damaged: '0', shortage: '0', note: '', acc: '', dam: '', missing: '', unknown: '' });
+  const empty = () => ({ accepted: '', damaged: '0', shortage: '0', note: '', acc: '', dam: '', missing: '', unknown: '' });
+  const [f, setF] = useState(empty);
+  const submittedAwaiting = useRef<number | null>(null);
   const [final, setFinal] = useState(false); const [tried, setTried] = useState(false);
   const num = (v: string) => (v === '' ? 0 : Number(v));
   const accepted = f.accepted === '' ? d.awaiting : num(f.accepted);
@@ -502,17 +504,25 @@ export function ReceiveForm({ d, portal = 'ops', path, intro }: { d: { shipmentI
   const set = (k: keyof typeof f) => (v: string) => { setF(x => ({ ...x, [k]: v })); if (run.operation || run.error) run.inputsChanged(); };
   const submit = (ev: React.FormEvent) => {
     ev.preventDefault(); setTried(true);
-    if (problems.length) return;
+    if (problems.length || d.awaiting <= 0 || run.operation?.state === 'committed' || busy(run)) return;
+    submittedAwaiting.current = d.awaiting;
     void run.submit(path ?? `/ops/inbound-shipments/${d.shipmentId}/receipts`, {
       acceptedQty: accepted, damagedQty: counts.damaged, shortageQty: final ? 0 : counts.shortage, final, ...(f.note.trim() ? { note: f.note.trim() } : {}),
       ...(d.serialized ? { acceptedSerials: lines(f.acc), damagedSerials: lines(f.dam), ...(lines(f.missing).length ? { missingSerials: lines(f.missing) } : {}), ...(lines(f.unknown).length ? { presentedUnknownSerials: lines(f.unknown) } : {}) } : {})
     });
   };
   const area = (id: string, label: string, k: 'acc' | 'dam' | 'missing' | 'unknown') => <><label htmlFor={id}>{label}</label><textarea id={id} rows={3} spellCheck={false} value={f[k]} onChange={e => set(k)(e.target.value)} /></>;
+  const committed = run.operation?.state === 'committed';
+  const result = run.operation?.result;
+  const expectedAwaiting = typeof result?.awaiting === 'number' ? result.awaiting :
+    typeof result?.total === 'number' && submittedAwaiting.current !== null ? submittedAwaiting.current - result.total : undefined;
+  const canReceiveAgain = committed && run.operation?.projectionStatus === 'applied' &&
+    typeof expectedAwaiting === 'number' && d.awaiting > 0 && d.awaiting <= expectedAwaiting;
+  const newReceipt = () => { setF(empty()); setFinal(false); setTried(false); run.startNew(); };
   return (
     <section className="gp2-panel" aria-labelledby="rc-title"><h2 id="rc-title">Receive</h2>
       <p className="gp2-muted">{intro ?? 'Accepted units go to stock and to waiting requests first-come first-served. Damaged units go to quarantine. Short or wrong units open one discrepancy.'}</p>
-      <form className="gp2-form gp2-form-grid" noValidate onSubmit={submit}>
+      {!committed && d.awaiting > 0 && <form className="gp2-form gp2-form-grid" noValidate onSubmit={submit}>
         <label htmlFor="rc-acc">Accepted</label><input id="rc-acc" type="number" min={0} step={1} value={f.accepted === '' ? String(d.awaiting) : f.accepted} onChange={e => set('accepted')(e.target.value)} />
         <label htmlFor="rc-dam">Damaged</label><input id="rc-dam" type="number" min={0} step={1} value={f.damaged} onChange={e => set('damaged')(e.target.value)} />
         {!final && <><label htmlFor="rc-short">Short (declared missing)</label><input id="rc-short" type="number" min={0} step={1} value={f.shortage} onChange={e => set('shortage')(e.target.value)} /></>}
@@ -526,7 +536,9 @@ export function ReceiveForm({ d, portal = 'ops', path, intro }: { d: { shipmentI
         <ReasonField id="rc-note" label="Note on damage or shortage" value={f.note} onChange={set('note')} optional={!(counts.damaged > 0 || counts.shortage > 0 || (final && accepted + counts.damaged < d.awaiting))} />
         {tried && problems.length > 0 && <ul className="gp2-problems" role="alert">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
         <div className="gp2-actions"><button type="submit" className="gp2-btn gp2-btn-primary" disabled={busy(run) || run.operation?.state === 'committed'}>Record receipt</button></div>
-      </form>
+      </form>}
+      {d.awaiting === 0 && <p className="gp2-muted" role="status">All units in this shipment are accounted for.</p>}
+      {canReceiveAgain && <button type="button" className="gp2-btn gp2-btn-secondary" onClick={newReceipt}>Record another receipt</button>}
       <Outcome run={run} title="Receipt" />
     </section>
   );

@@ -65,7 +65,7 @@ and register the opening stock (Inventory). Until then requests are refused.
 
 Check the result with `http://localhost:4000/api/health/ready`, and in `wethaq-api` (with the values of `.env` loaded:
 `set -a; . ./.env; set +a`) with `npx tsx src/cli/blockcheck.ts` and `npx tsx src/cli/rebuild.ts`. The second one compares
-the PostgreSQL copy with the ledger. It does not repair it.
+the PostgreSQL copy with the ledger. It does not repair it. For bounded offline correction of existing derived fields on an isolated database copy, see [Projection repair](docs/gp2/handover/PROJECTION_REPAIR.md).
 
 Stop with `fabric/stop.sh`, start again with `fabric/start.sh`. The full guide is in the
 [runbook](docs/gp2/handover/RUNBOOK.md), and problems are listed in the
@@ -105,5 +105,5 @@ so a green pull request does not mean that Fabric was tested again.
 * Ten simultaneous writes on one part are slower than the 2-second target (NFR-03 is partially satisfied).
 * A forecast only advises. Its accuracy on real WETHAQ demand is not known.
 * A ledger record does not prove a physical delivery by itself.
-* The portals load two typefaces from Google Fonts. Without internet, a font of the device is used.
+* The portal theme uses local system fonts, avoiding the previous Google Fonts dependency.
 * The full list is in [known issues](docs/knowledge-base/09-known-issues.md).

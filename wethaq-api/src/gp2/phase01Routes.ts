@@ -69,24 +69,25 @@ export const serialId = (pepper: string, partId: string, serialNo: string) => cr
 /** The request as the portals show it (API Design §3.1: status, pendingAction, quantities, timeline). */
 export interface RequestRow {
   request_id: string; part_id: string; part_name: string; location_id: string; unit_name: string; warehouse_id: string; requested_qty: number; approved_qty: number | null;
-  priority: string; reason: string | null; reason_code: string; reason_hash: string; status: string; pending_action: string | null; pending_cancel_qty: number | null;
+  priority: string; reason: string | null; reason_code: string; reason_label?: string | null; reason_hash: string; status: string; pending_action: string | null; pending_cancel_qty: number | null;
   requested_by: string; requested_by_name: string; requested_at: string; decided_by: string | null; decided_by_name: string | null; approved_at: string | null;
   approval_seq: string | null; approval_month: string | null; unallocated_qty: number; reserved_qty: number; in_transit_qty: number; disputed_qty: number;
   received_qty: number; settled_qty: number; cancelled_qty: number; repeat_warning_required: boolean | null; repeat_warning_acknowledged: boolean | null;
   ledger_block: string; ledger_tx_index: number; request_group_id: string | null;
 }
 export const REQUEST_SELECT = `SELECT r.request_id, r.part_id, p.name AS part_name, r.location_id, l.name AS unit_name, r.warehouse_id, r.requested_qty, r.approved_qty, r.priority, r.reason,
-    r.reason_code, r.reason_hash, r.status, r.pending_action, r.pending_cancel_qty, r.requested_by, u.name AS requested_by_name, r.requested_at, r.decided_by, d.name AS decided_by_name,
+    r.reason_code, rc.label_en AS reason_label, r.reason_hash, r.status, r.pending_action, r.pending_cancel_qty, r.requested_by, u.name AS requested_by_name, r.requested_at, r.decided_by, d.name AS decided_by_name,
     r.approved_at, r.approval_seq, r.approval_month, r.unallocated_qty, r.reserved_qty, r.in_transit_qty, r.disputed_qty, r.received_qty, r.settled_qty, r.cancelled_qty,
     r.repeat_warning_required, r.repeat_warning_acknowledged, r.ledger_block, r.ledger_tx_index, r.request_group_id
   FROM supply_requests r JOIN parts p ON p.part_id = r.part_id JOIN locations l ON l.location_id = r.location_id
   LEFT JOIN users u ON u.user_id = r.requested_by LEFT JOIN users d ON d.user_id = r.decided_by
+  LEFT JOIN reason_codes rc ON rc.code = r.reason_code
   WHERE r.ledger_kind = 'supply'`;
 
 export function requestDto(r: RequestRow) {
   return {
     requestId: r.request_id, requestGroupId: r.request_group_id ?? undefined, partId: r.part_id, partName: r.part_name, unitId: r.location_id, unitName: r.unit_name, warehouseId: r.warehouse_id,
-    requestedQty: r.requested_qty, approvedQty: r.approved_qty, priority: r.priority, reasonCode: r.reason_code, reason: r.reason, status: r.status,
+    requestedQty: r.requested_qty, approvedQty: r.approved_qty, priority: r.priority, reasonCode: r.reason_code, reasonLabel: r.reason_label ?? null, reason: r.reason, status: r.status,
     pendingAction: r.pending_action ?? undefined, pendingCancelQty: r.pending_cancel_qty ?? undefined,
     quantities: r.approved_qty === null ? null : {
       unallocated: r.unallocated_qty, reserved: r.reserved_qty, inTransit: r.in_transit_qty, disputed: r.disputed_qty, received: r.received_qty, settled: r.settled_qty, cancelled: r.cancelled_qty
@@ -102,7 +103,7 @@ export function requestDto(r: RequestRow) {
 const KIND_LABEL: Record<string, string> = {
   SubmitRequest: 'Submitted', ApproveRequest: 'Approval', RejectRequest: 'Rejection', CancelRequest: 'Cancelled before approval',
   RequestCancellation: 'Cancellation requested', DecideCancellation: 'Cancellation decision', DispatchShipment: 'Dispatched',
-  SettleQuantity: 'Settled'
+  SettleQuantity: 'Settled', ConfirmReceipt: 'Receipt recorded'
 };
 
 /** The request's timeline: every operation on it with its outcome (rejections included, they are on the ledger too). */
@@ -118,7 +119,10 @@ export async function requestShipments(q: Queryable, requestId: string) {
 async function timeline(q: Queryable, requestId: string) {
   const rows = (await q.query<{ operation_id: string; kind: string; state: string; rule: string | null; created_at: string; resolved_at: string | null; name: string; result: Record<string, unknown> | null }>(
     `SELECT o.operation_id, o.kind, o.state, o.rule, o.created_at, o.resolved_at, u.name, o.result FROM operations o JOIN users u ON u.user_id = o.user_id
-      WHERE (o.ref_type = 'req' AND o.ref_id = $1) OR (o.kind = 'DispatchShipment' AND o.ledger_args->>'requestId' = $1) ORDER BY o.created_at`, [requestId])).rows;
+      WHERE (o.ref_type = 'req' AND o.ref_id = $1) OR (o.kind = 'DispatchShipment' AND o.ledger_args->>'requestId' = $1)
+        OR (o.kind = 'ConfirmReceipt' AND o.ref_type = 'shp' AND EXISTS
+          (SELECT 1 FROM gp2_shipments s WHERE s.shipment_id = o.ref_id AND s.direction = 'outbound' AND s.request_id = $1))
+      ORDER BY COALESCE(o.resolved_at, o.created_at), o.operation_id`, [requestId])).rows;
   return rows.map(r => ({ operationId: r.operation_id, step: KIND_LABEL[r.kind] ?? r.kind, kind: r.kind, state: r.state, rule: r.rule ?? undefined, by: r.name,
     at: new Date(r.resolved_at ?? r.created_at).toISOString(), result: r.state === 'committed' ? r.result ?? undefined : undefined }));
 }

@@ -16,6 +16,7 @@ describe('orderProblems (CR-01 coverage on the Issue order form)', () => {
 
 describe('receiptProblems (FDP-06 receipt core on the Receive form)', () => {
   const base = { awaiting: 6, accepted: 5, damaged: 1, shortage: 0, final: false, note: 'One unit has a cracked housing', minChars: 15 };
+  it('describes a fully accounted shipment without a misleading zero-unit validation error', () => expect(receiptProblems({ ...base, awaiting: 0 })).toEqual(['This shipment is fully accounted for. No receipt is needed.']));
   it('accepts 5 + 1 damaged with a note', () => expect(receiptProblems(base)).toEqual([]));
   it('refuses more than awaited and an empty count', () => {
     expect(receiptProblems({ ...base, accepted: 6 })).toEqual(['Only 6 units are still awaited in this shipment.']);

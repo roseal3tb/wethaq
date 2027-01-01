@@ -106,6 +106,9 @@ test.describe.serial('installation guide, steps 8 and 9', () => {
     await page.getByRole('link', { name: shipmentId }).click();
     await press(page, 'Record receipt');
     await confirmed(page);
+    await expect(page.getByRole('button', { name: 'Record receipt', exact: true })).toHaveCount(0);
+    await expect(page.getByText('All units in this shipment are accounted for.')).toBeVisible();
+    await expect(page.getByText('Only 0 units are still awaited in this shipment.')).toHaveCount(0);
   });
 
   test('9.8 and 9.9: the request is closed and the stock is right', async ({ page }) => {
@@ -113,6 +116,8 @@ test.describe.serial('installation guide, steps 8 and 9', () => {
     await open(page, 'My requests');
     await press(page, 'All');
     await expect(page.getByRole('row').filter({ hasText: requestId })).toContainText('Closed – Fulfilled');
+    await page.getByRole('link', { name: requestId, exact: true }).click();
+    await expect(page.getByTestId('timeline')).toContainText('Receipt recorded');
     await signIn(page, 'ops', 'planner@wethaq.demo');
     await open(page, 'Inventory');
     const cells = page.getByTestId('inventory-table').getByRole('row').filter({ hasText: PART }).filter({ hasText: 'LOC-CW' }).getByRole('cell');

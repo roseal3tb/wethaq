@@ -110,6 +110,7 @@ export function supplierOfferStatus(po: Pick<PoDetail, 'status' | 'expectedDate'
 
 /** Receipt counts against what the shipment still awaits (FDP-06): accepted + damaged + short ≤ awaiting, at least 1. */
 export function receiptProblems(input: { awaiting: number; accepted: number; damaged: number; shortage: number; final: boolean; note: string; minChars: MinChars }) {
+  if (input.awaiting <= 0) return ['This shipment is fully accounted for. No receipt is needed.'];
   const p: string[] = [];
   const nums = [input.accepted, input.damaged, input.shortage];
   if (nums.some(n => !Number.isInteger(n) || n < 0)) p.push('Quantities must be whole numbers, 0 or more.');
