@@ -383,8 +383,8 @@ tests, including seeded random sequences that check every invariant after each s
 contract code. *API tests* (375 run without a Fabric network; 9 more need one and 2 a separate PostgreSQL server; in-process PostgreSQL with the same
 chaincode run in-process as a local ledger) show that routes, roles, scope, idempotency and projections behave. *Forecasting tests* cover the model and, against a
 real PostgreSQL, the ownership and crash-recovery protocol. *Browser tests* (Playwright): the GP1 dashboard at four screen
-sizes and a small live set run in continuous integration; the portal suite (59 tests, with axe-core accessibility scans
-in light and dark themes) runs against a prepared environment and is not part of continuous integration. *Integration runs on Fabric* (a full
+sizes and a small live set run in continuous integration; the broader portal suite (59 tests, with axe-core accessibility scans
+in light and dark themes) runs against a prepared environment. From 1 January 2027, the eight guide-cycle browser tests and the separate A–Z acceptance scenario run on disposable Fabric runners when their respective workflow changes (and on manual dispatch). The rest of the portal suite is not automatically run on every PR. *Integration runs on Fabric* (a full
 A-to-Z scenario, the ledger-history checks, performance runs) show that the same behaviour holds when every write is
 endorsed, ordered and validated by a real Fabric network. Passing an inner layer is not evidence for an outer one:
 a local-ledger API test does not show that Fabric validation succeeds, and none of the automated layers replaces
@@ -408,6 +408,8 @@ usability sessions with people.
 | Restoring a backup that lacks a later part | copies on the recovered network and on disposable Fabric 2.5.12, 27 Dec 2026 | not fixed, a known limit (§8.2): the projection stops at the first block that names the part. The stop is reported with 503, and after the parts are put back the projection reaches the last block with 0 differences |
 | Going on after a stop, once its cause is gone | copies on the recovered network and on disposable Fabric 2.5.12, 27 Dec 2026 | defect found and fixed (WA-69): `2010bf5` had not gone on after two minutes in 2 of 4 runs, because the projector waited for a lock of its own; `207eb47` went on in 6 of 6 runs within 5 s, and on the recovered network without a restart |
 | A-to-Z scenario on Fabric | disposable Fabric 2.5.12, D3, chaincode from `main` | see §7.3 |
+| GP2 browser guide and offline repair (1 Jan 2027) | fresh Fabric, PostgreSQL 16, synthetic data; PR #97 checkout `61eeed8` | 8/8 browser tests; 46 blocks, 27 record checks, 0 violations; 0 ledger and typed-table differences; one stock row deliberately edited and repaired on a restored database copy, original unchanged |
+| Full GP2 A–Z acceptance (1 Jan 2027) | separate fresh Fabric, PostgreSQL 16, Python 3.14.4, synthetic data; PR #98 checkout `726e1d1` | 112 checks passed, 0 failed; 85 blocks, 495 record checks, 0 violations; 0 ledger and typed-table differences; offline repair dry run passed |
 | Unauthorised calls (historical) | Fabric / API | 204/204 chaincode calls and 581/581 API calls refused |
 | Tampering (historical) | Fabric + PostgreSQL | 7/7 tampering cases detected; 0 violations over 2,349 blocks |
 | Tampering, every column of the twelve projected tables | versions `2010bf5` and `207eb47` against `b7d1fb6`, on databases filled from the blocks of a disposable Fabric 2.5.12 network and of the recovered network, 27 Dec 2026 | 189 columns edited one at a time: 189 found by the new versions, 94 by `b7d1fb6` |
@@ -426,6 +428,8 @@ LevelDB with history, D3 endorsement) with the chaincode built from `main` after
 because the script still expected the pre-F-03 rule (a second manager approving a system need); the script was
 updated to accept the DBC-33 outcome, and that failed run is kept as evidence. On 24 December the scenario passed again,
 **111 PASS, 0 FAIL**, on a new disposable network with the final code (`docs/gp2/evidence/phase2-d3-20261224/`).
+
+**1 January 2027 — independent automated revalidation.** The updated A–Z script completed S0–S15 with **112 PASS, 0 FAIL** on a fresh GitHub-hosted Fabric network, including the shortage-to-procurement-to-supplier-to-receipt loop, damage and replacement, a serial mismatch and reissue, final closure, forecast/alert conversion, and detection of a changed request reason in PostgreSQL. The independent browser guide completed 8/8 steps, including carrier transitions without reload and final receipt closure. Block and replay measurements are reported separately in §7.2. The recovery drill stopped the API/projector, restored a separate PostgreSQL copy and repaired one intentionally changed stock row; the original remained unchanged. Earlier harness failures (unsupported Playwright option and repair correctly refusing to run with an active projector) were retained and corrected. See the [dated technical evidence](../evidence/gp2-fabric-ci-20270101/README.md), which identifies both exact checkouts, runs and their limitations. Neither run uses the team network, establishes protection of every content type, measures human usability or proves organizational independence.
 
 **The team's original network.** It was deleted from its host on 24 December and recovered on 25 December from its backup of 23 December,
 beside the network then running there. Before any change, both peers reported height 68 and the recorded last-block hash, blocks 0–67 were
@@ -633,8 +637,7 @@ it is not presented as a 90% prediction interval.
 ### 7.7 Usability and accessibility
 Automated accessibility scans (axe-core, WCAG 2.2 AA rule set) passed on the pages covered by the browser specs, in
 light and dark themes, including the new manual-estimate form; keyboard scrolling of wide tables at 320 px passed.
-These are automated checks only. **[PENDING]** Usability sessions with 5–8 volunteers (E-04, NFR-04: core tasks in
-five steps or fewer) and manual keyboard and screen-reader checks (E-06) have not been carried out; the session kit
+These are automated checks only. **[PENDING]** Human evaluation with 5–8 planned domain experts (E-04; the 29 December plan supersedes the earlier volunteer plan), NFR-04 core-task step counts with people, and manual keyboard and screen-reader checks (E-06) have not been carried out; the session kit
 and checklist are in Appendix D. No usability result is reported.
 
 ---
@@ -690,7 +693,7 @@ never reorder, and the deployed method trades accuracy for coverage.
   continues past accounts and reason codes created after the backup and shows them as unknown until an administrator creates
   them again. A part or a location created after the backup **stops** it: on the recovered network the database backup of 23 December
   stopped at block 106 of 344, because block 107 names a part added later. The readiness check then answers 503 and names the block, and
-  the projection continues once that part is entered again (§7.2). Texts, forecasts and audit rows written after the backup are lost.
+  the projection continues once that part is entered again (§7.2). Texts, forecasts and audit rows written after the backup are lost. The bounded offline typed-projection repair added in PR #95 was exercised on a restored copy of a fresh Fabric-backed PostgreSQL database on 1 January 2027: it detected and corrected one altered stock row after confirming ledger/event agreement; it did not reconstruct missing private data or the original database. See §7.3.
 - **Two generations.** The GP1 dashboard keeps its own stock table; GP2 figures come only from the portals.
 - **Performance.** Measured on one host with synthetic load; NFR-03 under concurrency depends on the batch timeout and
   was re-measured at 500 ms on a clone of the recovered team network, with the same result. At 100 ms it was close to the target but not

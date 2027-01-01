@@ -85,7 +85,7 @@ never evidence of one. The first-version dashboard alone needs no server: `npm r
 
 Every pull request to `main` runs the [checks](.github/workflows/checks.yml) and the
 [browser tests](.github/workflows/browser-qa.yml). The [Fabric tests](.github/workflows/fabric.yml) are started by hand,
-so a green pull request does not mean that Fabric was tested again. The separate [GP2 Fabric guide cycle](.github/workflows/gp2-fabric.yml) runs on a disposable GitHub-hosted runner, manually or when its workflow changes, and checks the eight browser steps, ledger invariants, projection replay and a read-only repair dry run. Its results must be checked separately; a local-ledger pass is not Fabric evidence. It does not deploy to or modify the team network.
+so a green pull request does not mean that Fabric was tested again. The separate [GP2 Fabric guide cycle](.github/workflows/gp2-fabric.yml) runs on a disposable GitHub-hosted runner, manually or when its workflow changes, and checks the eight browser steps, ledger invariants, projection replay and a read-only repair dry run. Its results must be checked separately; a local-ledger pass is not Fabric evidence. The guide also exercises offline repair on a restored copy only. The separate [full A–Z acceptance workflow](.github/workflows/gp2-fabric-az.yml) checks S0–S15, including procurement, supplier delivery, discrepancies, forecast and verification. Neither workflow deploys to or modifies the team network. See the [1 January 2027 evidence](docs/gp2/evidence/gp2-fabric-ci-20270101/README.md).
 
 ## Documentation
 

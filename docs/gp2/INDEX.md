@@ -81,6 +81,7 @@ what the frozen version was checked against.
 | Folder | What | Map |
 |---|---|---|
 | `docs/gp2/evidence/closure-2026-12-16/` | closure round cl-01..cl-26 (FR-SC-03, FR-AU-01, AU-03, P-05, security with DEMO_ROLE_SWITCH=false, ReceiveSupply concurrent) | its `README.md` |
+| `docs/gp2/evidence/gp2-fabric-ci-20270101/` | GP2 guide 8/8 and full A–Z 112/112, independent real Fabric runners; offline repair on restored copy | its `README.md`, exact GitHub run and artifact links |
 | `docs/gp2/evidence/gf-2026-12-15/` | GF evaluation gf-01..gf-17 | its `README.md` |
 | `docs/gp2/evidence/phases/p00a/` .. `p05/` | phase runs: Fabric spike, crash tests, E2E-P1..P5, blockcheck, rebuild, Playwright | file names carry the step id |
 | `docs/gp482/evidence/` | GP1 evidence (tag `gp1-final-evidence` -> dd02e73) | unchanged |
