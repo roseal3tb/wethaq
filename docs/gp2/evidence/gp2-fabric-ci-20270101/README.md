@@ -1,0 +1,40 @@
+# GP2 Fabric acceptance and offline restoration — 1 January 2027
+
+This is a **record of automated technical validation**, not a human evaluation or a deployment to the team's recovered network. The two jobs used separate disposable GitHub-hosted Linux runners, a new Fabric 2.5 test network with four channel members (two endorsing peers, Org1 and Org2), PostgreSQL 16, Node.js 22, synthetic data and randomly generated one-run credentials. Both used `PORTAL=all` and `DEMO_ROLE_SWITCH=false`. The A–Z job used Python 3.14.4 for the forecast service in this runner. The artifacts have seven-day retention; the permanent evidence summary below records the observed results and links to the runs.
+
+## Successful runs (separate environments)
+
+| Evidence | Guide / repair — [PR #97](https://github.com/roseal3tb/wethaq/pull/97) | Full A–Z — [PR #98](https://github.com/roseal3tb/wethaq/pull/98) |
+|---|---|---|
+| PR head | `7070b907e57684c6e280907883a792b54918bd6e` | `5b947991d38ae3a28b196ad695b61e86ca4d72d4` |
+| Runner checkout (PR merge ref, observed in checkout logs) | `61eeed8bcb28e460dda3aea0ed0ce180acb213cf` | `726e1d10562eb9f90f9a2f33b9813ff2c02f440c` |
+| GitHub Actions | [run 53072055653](https://github.com/roseal3tb/wethaq/actions/runs/53072055653) | [run 53072059616](https://github.com/roseal3tb/wethaq/actions/runs/53072059616) |
+| Scenario | 8/8 browser tests, 29.7 s | S0–S15, 112 PASS, 0 FAIL |
+| Ledger tip/checkpoint | 45/45; lag 0 blocks | 84/84; lag 0 blocks |
+| Block invariants | 46 blocks (0–45), 27 record checks, 0 violations | 85 blocks (0–84), 495 record checks, 0 violations |
+| Rebuild | 45 keys, 0 ledger differences, 0 typed-table differences | 205 keys, 0 ledger differences, 0 typed-table differences |
+| Offline dry run | repairable, applied=false, repairedRows=0 | repairable, applied=false, repairedRows=0 |
+| Repair on restored copy | one deliberately edited stock row discovered and repaired; original remained unchanged | not attempted in this run |
+| Artifact | [18374461885](https://github.com/roseal3tb/wethaq/actions/runs/53072055653/artifacts/18374461885) | [18374122250](https://github.com/roseal3tb/wethaq/actions/runs/53072059616/artifacts/18374122250) |
+| Standard checks | [quality](https://github.com/roseal3tb/wethaq/actions/runs/53072055756) (11/11), [browser](https://github.com/roseal3tb/wethaq/actions/runs/53072055699) (2/2) | [quality](https://github.com/roseal3tb/wethaq/actions/runs/53072059607) (11/11), [browser](https://github.com/roseal3tb/wethaq/actions/runs/53072059585) (2/2) |
+| Squash merge | `f74c9ce12261d8b647172541d6126929c9bc8b66` | `1990d8362279ac0b701a74fef9df6c3c5ef81363` |
+
+Successful workflow runs are each specific to their checkout; results are not aggregated into one test count and do not imply re-execution on the later combined main head.
+
+## What was exercised
+
+- Browser guide: management sets warehouse and policy; opening stock 5; unit requests 2; approval, dispatch, carrier assignment, transport without page reloads, receipt and closure; final warehouse on-hand 3 and in-transit 0. This is five roles across three portals, not the supplier purchase path.
+- Full A–Z API scenario: shortage after partial allocation, linked purchase needs and orders, supplier acceptance and inbound shipment, damage, replacement, FIFO reservation, serial mismatch, reissue, final closure. S13 recorded PO-2 Closed, PN-3 Closed–Fulfilled, R1 received 10 and Closed–Fulfilled. S14 ran an actual forecast, converted an alert into a need and refused repeat conversion; the workflow rejected the need rather than placing an automated order. S15 checked a request reason, changed it in synthetic PostgreSQL, observed Integrity Mismatch and an Open finding; restoring the text restored Verified, with the finding retained.
+- Recovery drill: after stopping the exact API process (which stops the projector), a PostgreSQL custom-format dump was restored to `wethaq_repair`. Before alteration the original and copy had on_hand=3 for SP-004 / LOC-CW. The workflow updated the copy alone to 4, verified dry-run exit 1 and a nonempty typed-difference list with no ledger differences; dry-run left the altered value 4. The guarded apply repaired one row, restored 3 on the copy, and a new rebuild reported zero differences. The original still had 3. Nothing was changed on the ledger; the copy was discarded during runner cleanup.
+
+## Earlier failed attempts (retained, not counted as final success)
+
+- [Guide run 53070712382](https://github.com/roseal3tb/wethaq/actions/runs/53070712382): Fabric setup and readiness passed, but Playwright rejected an unsupported screenshot CLI option before executing the eight tests.
+- [Guide run 53071564009](https://github.com/roseal3tb/wethaq/actions/runs/53071564009): 8/8 browser steps, 46 blocks, 0 violations and 0 rebuild differences; repair declined to run because the projector was still active.
+- [A–Z run 53071776755](https://github.com/roseal3tb/wethaq/actions/runs/53071776755): 112 PASS, 0 FAIL, 85 blocks, 0 violations and 0 rebuild differences; the same offline guard refused repair while the projector was active.
+
+The successful jobs corrected the harness (removed the unsupported CLI flag and stopped the API before repair), without weakening the lock guard.
+
+## Scope and next work
+
+The A–Z run provides live Fabric evidence for request-reason verification and tamper detection after KB-9, not an exhaustive nonce-privacy experiment or proof for historical hashes and every content type. The guide provides live evidence for final receipt closure and transport transitions after KB-17/16, not a dedicated partial-receipt UI test or network-failure experiment. KB-14 pre-submit network failure remains to be re-exercised on live Fabric. Repair is bounded to an existing typed row with independently valid ledger/event state; it cannot restore private content, missing entries or a mismatched ledger. WA-51 is partially addressed by automatic tests when these workflow files change (and manually dispatched runs otherwise), not by participation of all GP2 portal specs in every PR. All organisations in each run share one runner; no organizational independence, security penetration test, production readiness, real demand forecasting accuracy, user satisfaction or manual accessibility result can be inferred. E-04/E-06 remain pending. Main branch protection still awaits the owner's explicit authorization and identity confirmation.
