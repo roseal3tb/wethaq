@@ -225,7 +225,10 @@ describe('P1-10 cancellation (API-AC-26) and scope', () => {
     // a changed reason text is an Integrity Mismatch, recorded once (RST-2 frame); the text is not changed back
     await db.query(`UPDATE gp2_content SET text = 'edited later' WHERE ref_type = 'req' AND ref_id = $1 AND field = 'reason'`, [id]);
     const v2 = await get('mgt', `/ops/requests/${id}/verify`);
-    expect(v2.body).toMatchObject({ verified: false, reason: { status: 'Integrity Mismatch' } });
+    expect(v2.status, JSON.stringify(v2.body)).toBe(200);
+    const { commitment_nonce: nonce } = (await db.query<{ commitment_nonce: string }>("SELECT commitment_nonce FROM gp2_content WHERE ref_type = 'req' AND ref_id = $1 AND field = 'reason'", [id])).rows[0];
+    expect(v2.body).toMatchObject({ verified: false, reason: { status: 'Integrity Mismatch', textHash: textCommitmentHash('edited later', nonce) } });
+    expect(v2.body.reason.textHash).not.toBe(textCommitmentHash('edited later'));
     expect((await db.query(`SELECT kind FROM integrity_findings WHERE ref_id = $1`, [id])).rows).toEqual([{ kind: 'Integrity Mismatch' }]);
   });
 

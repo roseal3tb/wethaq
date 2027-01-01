@@ -610,10 +610,16 @@ export async function verifyRequest(db: Db, r: RequestRow, readLedger: () => Pro
   // A current row supplies the private nonce; without it an old plain SHA-256 check would falsely reject a valid new commitment.
   const shownWrong = current && r.reason !== null && textCommitmentHash(r.reason, current.commitment_nonce) !== hash;
   let reason: { status: 'Verified' | 'Missing Content' | 'Integrity Mismatch'; onChainHash: string; textHash?: string };
-  if (shownWrong) reason = { status: 'Integrity Mismatch', onChainHash: hash };
+  if (shownWrong) reason = { status: 'Integrity Mismatch', onChainHash: hash, textHash: textCommitmentHash(r.reason!, current!.commitment_nonce) };
   else if (current && textCommitmentHash(current.text, current.commitment_nonce) === hash) reason = { status: 'Verified', onChainHash: hash, textHash: hash };
   else if (!texts.length) reason = { status: 'Missing Content', onChainHash: hash };
-  else reason = { status: 'Integrity Mismatch', onChainHash: hash };
+  else {
+    // integrity_findings requires an off-chain hash for mismatches. Recompute with the row's nonce,
+    // never downgrade a new commitment to a public unsalted SHA-256 digest.
+    const candidate = current ?? texts[0];
+    const recomputed = textCommitmentHash(candidate.text, candidate.commitment_nonce);
+    reason = { status: 'Integrity Mismatch', onChainHash: hash, textHash: recomputed === hash ? candidate.text_hash : recomputed };
+  }
   if (reason.status !== 'Verified') await find('reason', reason.status, hash, reason.textHash ?? null);
   const same = checks.length > 0 && checks.every(c => c.ok);
   return { requestId: r.request_id, verified: same && reason.status === 'Verified', onLedger: true, demoHistory: false, catchingUp: !same && !settled, ledger, checks, reason };

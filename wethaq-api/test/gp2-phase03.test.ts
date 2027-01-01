@@ -26,8 +26,8 @@ const portalOf: Record<string, string> = {};
 const as = (who: string) => ({ Authorization: `Bearer ${tok[who]}` });
 let n = 0; const key = () => `p03-key-${++n}-${Date.now()}`;
 const NOTE = 'Checked against the purchase file today';
-async function commitmentFor(refId: string, field: string, text: string) {
-  const row = (await db.query<{ text_hash: string; commitment_nonce: string | null }>('SELECT text_hash, commitment_nonce FROM gp2_content WHERE ref_id = $1 AND field = $2 AND text = $3', [refId, field, text])).rows[0];
+async function commitmentFor(refId: string, field: string, text: string, operationId: string) {
+  const row = (await db.query<{ text_hash: string; commitment_nonce: string | null }>('SELECT text_hash, commitment_nonce FROM gp2_content WHERE ref_id = $1 AND field = $2 AND text = $3 AND operation_id = $4', [refId, field, text, operationId])).rows[0];
   expect(row.commitment_nonce).toMatch(/^[0-9a-f]{64}$/);
   expect(row.text_hash).toBe(textCommitmentHash(text, row.commitment_nonce));
   expect(row.text_hash).not.toBe(textCommitmentHash(text));
@@ -243,8 +243,8 @@ describe('KB-3 closure history API', () => {
     const second = await ok('proc', `/ops/purchase-needs/${id}/purchase-rejection`, { reason: 'Rejected', note: secondNote });
     expect(await need(id)).toMatchObject({ quantities: { closed: 5, unordered: 0, onOrder: 0 }, legacyClosure: null,
       closureHistory: [
-        { qty: 3, reason: 'PurchaseRejected', operationId: first.operationId, decisionHash: await commitmentFor(id, 'purchase_rejection', firstNote), note: firstNote },
-        { qty: 2, reason: 'PurchaseRejected', operationId: second.operationId, decisionHash: await commitmentFor(id, 'purchase_rejection', secondNote), note: secondNote }
+        { qty: 3, reason: 'PurchaseRejected', operationId: first.operationId, decisionHash: await commitmentFor(id, 'purchase_rejection', firstNote, first.operationId), note: firstNote },
+        { qty: 2, reason: 'PurchaseRejected', operationId: second.operationId, decisionHash: await commitmentFor(id, 'purchase_rejection', secondNote, second.operationId), note: secondNote }
       ] });
   });
 });
@@ -313,7 +313,7 @@ describe('Parity: supplier directory, scoped profile, linked purchase orders', (
     expect((await post('sup1', `/supplier/purchase-orders/${one}/date-proposal`, { proposedDate: '2027-03-15' })).status).toBe(422);
     expect((await post('sup2', `/supplier/purchase-orders/${one}/date-proposal`, offer)).status).toBe(404);
     expect((await post('proc', `/supplier/purchase-orders/${one}/date-proposal`, offer)).status).toBe(403);
-    await ok('sup1', `/supplier/purchase-orders/${one}/date-proposal`, offer);
+    const submittedOffer = await ok('sup1', `/supplier/purchase-orders/${one}/date-proposal`, offer);
     expect(await po(one)).toMatchObject({ status: 'Issued', expectedDate: '2027-02-01', proposedDate: '2027-03-15', dateProposal: { date: '2027-03-15', reason: offer.reason, by: 'Supplier One' } });
     expect((await get('proc', '/ops/purchase-orders')).body.items.find((o: { poId: string }) => o.poId === one)).toMatchObject({ proposedDate: '2027-03-15', dateOffer: 'Waiting' });
     expect((await get('sup1', '/supplier/purchase-orders')).body.items.find((o: { poId: string }) => o.poId === one)).toMatchObject({ proposedDate: '2027-03-15', dateOffer: 'Waiting' });
@@ -325,7 +325,7 @@ describe('Parity: supplier directory, scoped profile, linked purchase orders', (
     expect((await post('proc', `/ops/purchase-orders/${one}/date-decision`, { ...yes, proposalId: undefined })).status).toBe(400);
     const unseen = await post('proc', `/ops/purchase-orders/${one}/date-decision`, { ...yes, proposedDate: '2027-03-16' });
     expect(unseen.status).toBe(422); expect(unseen.body.error.code).toBe('NO_SUCH_DATE_PROPOSAL');
-    await ok('proc', `/ops/purchase-orders/${one}/date-decision`, yes);
+    const approvedOffer = await ok('proc', `/ops/purchase-orders/${one}/date-decision`, yes);
     expect(await po(one)).toMatchObject({ status: 'Accepted', expectedDate: '2027-03-15', proposedDate: null, dateProposal: null,
       dateOffer: 'Approved', dateHistory: [{ proposalId: first, date: '2027-03-15', previousDate: '2027-02-01', outcome: 'Approved', reason: offer.reason, decision: yes.reason, by: 'Supplier One', decidedBy: 'Procurement Officer' }] });
     const seen = await mine(one);
@@ -348,7 +348,7 @@ describe('Parity: supplier directory, scoped profile, linked purchase orders', (
 
     // the ledger object holds the hashes of both texts, the projection equals it, and an edited text is not shown as the recorded one
     const value = (await db.query<{ value: { dateHistory: { reasonHash: string; decisionHash: string }[] } }>("SELECT value FROM ledger_state WHERE object_type = 'po' AND attributes = ARRAY[$1]::text[]", [one])).rows[0].value;
-    expect(value.dateHistory[0]).toMatchObject({ reasonHash: await commitmentFor(one, 'date_reason', offer.reason), decisionHash: await commitmentFor(one, 'date_decision', yes.reason) });
+    expect(value.dateHistory[0]).toMatchObject({ reasonHash: await commitmentFor(one, 'date_reason', offer.reason, submittedOffer.operationId), decisionHash: await commitmentFor(one, 'date_decision', yes.reason, approvedOffer.operationId) });
     expect(await verifyTypedProjection(db)).toEqual([]);
     await db.query("UPDATE purchase_orders SET date_history = jsonb_set(date_history, '{0,outcome}', '\"Rejected\"') WHERE po_id = $1", [one]);
     expect((await verifyTypedProjection(db)).length).toBeGreaterThan(0);
