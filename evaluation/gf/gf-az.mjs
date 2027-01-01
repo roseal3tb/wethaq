@@ -487,10 +487,11 @@ if (process.env.GP2_AZ_FRESH === '1') {
   const convert = (id,reason) => write('wh','POST','/ops/alerts/'+id+'/purchase-need',{reason});
   const refused=must(await convert(next.alertId,'Synthetic forecast need that Management will reject'),'S18 convert the new shortage into a need').result.needId;
   must(await write('mgt','POST','/ops/purchase-needs/'+refused+'/decision',{approve:false,reason:'Synthetic rejection: wait for the next forecast'}),'S18 Management rejects the need');
-  const again=await convert(next.alertId,'Second conversion of the same alert must be refused');
+  // read the refusal itself: its body names the first conversion, which write() would follow and report as committed
+  const again=await http('wh','POST','/ops/alerts/'+next.alertId+'/purchase-need',{reason:'Second conversion of the same alert must be refused'});
   const held=await getAlert(next.alertId);
-  check(again.http===409&&again.state!=='committed'&&held.status==='Open'&&(await fetchAlerts()).length===1,
-    'S18 within the same run the rejection stands: no second conversion and no new alert',{http:again.http});
+  check(again.status===409&&again.body?.error?.code==='ALERT_ALREADY_CONVERTED'&&held.status==='Open'&&(await fetchAlerts()).length===1,
+    'S18 within the same run the rejection stands: no second conversion and no new alert',{http:again.status,code:again.body?.error?.code,alert:held.status});
   const third=await runForecast();
   const replanned=await waitFor(async()=> (await fetchAlerts()).find(x=>x.forecast.runId===third.detail.runId&&x.alertId!==next.alertId),'new alert after the rejected need');
   const old=await getAlert(next.alertId);
