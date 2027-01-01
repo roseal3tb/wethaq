@@ -336,7 +336,10 @@ function PortalShell({ children, notices, markRead }: { children: React.ReactNod
   }, [mobile]);
   const groups = portalNav(portal, user);
   const all = groups.flatMap(g => g.items);
-  const current = [...all].sort((a, b) => b.to.length - a.to.length).find(i => location.pathname === i.to || location.pathname.startsWith(`${i.to}/`));
+  const base = `/portal/${portal}`;
+  const current = [...all].sort((a, b) => b.to.length - a.to.length).find(i => location.pathname === i.to || (i.to !== base && location.pathname.startsWith(`${i.to}/`)));
+  const standalone = location.pathname.slice(base.length).split('/').filter(Boolean)[0];
+  const pageLabel = current?.label ?? ({ operations: 'Operation details', requests: 'Request details', dispatch: 'Dispatch' } as Record<string, string>)[standalone] ?? 'Page';
   // A detail page under an exact-match link (My requests -> requests/:id) keeps that link current, as the breadcrumb does.
   const scope = user.scope.unit ?? user.scope.supplier ?? user.scope.carrier;
   const eyebrow = `"${PORTAL_NAME[portal].toUpperCase()} PORTAL / GP2"`;
@@ -364,7 +367,7 @@ function PortalShell({ children, notices, markRead }: { children: React.ReactNod
         <header className="topbar gp2-topbar">
           <div className="header-location">
             <button ref={mobileTrigger} className="icon-btn mobile-menu" type="button" aria-label="Open menu" aria-controls="gp2-navigation" aria-expanded={mobile} onClick={() => setMobile(true)}><span className="menu-mark" aria-hidden="true"><i /><i /><i /></span></button>
-            <div><div className="breadcrumbs">{PORTAL_NAME[portal]} portal <ChevronRight size={13} aria-hidden="true" /> {current?.label ?? 'Overview'}</div><div className="header-page">{current?.label ?? 'Overview'}</div></div>
+            <div><div className="breadcrumbs">{PORTAL_NAME[portal]} portal <ChevronRight size={13} aria-hidden="true" /> {pageLabel}</div><div className="header-page">{pageLabel}</div></div>
           </div>
           <div className="gp2-user">
             <span className={`gp2-live ${connected ? 'on' : 'off'}`}><Radio size={14} aria-hidden="true" />{connected ? 'Live' : 'Reconnecting'}</span>

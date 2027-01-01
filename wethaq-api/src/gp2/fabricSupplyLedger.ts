@@ -97,7 +97,9 @@ export async function fabricSupplyLedger(cfg: FabricSupplyConfig): Promise<Suppl
   const chaincodeError = (err: unknown, endorsing = false): never => {
     if (unavailable(err)) throw new LedgerUnavailable(`Fabric is not reachable: ${detailText(err)}`);
     const text = detailText(err);
-    throw new EndorseError(endorsing ? endorsementErrorCode(text) : chaincodeErrorCode(text), text);
+    const code = endorsing ? endorsementErrorCode(text) : chaincodeErrorCode(text);
+    if (code === 'LEDGER_UNAVAILABLE') throw new LedgerUnavailable(`Fabric is not reachable: ${text}`);
+    throw new EndorseError(code, text);
   };
 
   return {

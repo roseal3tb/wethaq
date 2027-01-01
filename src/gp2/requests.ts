@@ -12,7 +12,7 @@ import type { PortalEvents } from './context';
 export interface Quantities { unallocated: number; reserved: number; inTransit: number; disputed: number; received: number; settled: number; cancelled: number }
 export interface RequestView {
   requestId: string; requestGroupId?: string; partId: string; partName: string; unitId: string; unitName: string; warehouseId: string;
-  requestedQty: number; approvedQty: number | null; priority: 'Routine' | 'Urgent'; reasonCode: string; reason: string | null; status: string;
+  requestedQty: number; approvedQty: number | null; priority: 'Routine' | 'Urgent'; reasonCode: string; reasonLabel?: string | null; reason: string | null; status: string;
   pendingAction?: string; pendingCancelQty?: number; quantities: Quantities | null;
   requestedBy: { id: string; name: string }; requestedAt: string; decidedBy: { id: string; name: string } | null; approvedAt: string | null;
   approvalSeq: number | null; quotaMonth: string | null; repeatWarning: { required: boolean; acknowledged: boolean } | null;

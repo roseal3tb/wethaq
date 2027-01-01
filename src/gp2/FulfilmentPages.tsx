@@ -11,6 +11,7 @@ import { openClosed, shipmentClosed } from './listFilters';
 import { hasRole, usePortal } from './context';
 import { OPEN_STATES } from './operation';
 import { dispatchProblems, fmtDate, parseSerials, requestsApi, statusLabel, useLoad, type ShipmentSummary, type StockRow } from './requests';
+import { deliveryApi } from './delivery';
 import { useOperation, type OperationRun } from './useOperation';
 
 const resetOn = (run: OperationRun) => (a: string) => { if (a === 'edit-new' || a === 'try-again-new' || a === 'submit-new') run.startNew(); };
@@ -70,6 +71,8 @@ export function Dispatch() {
   const { requestId } = useParams();
   const { events } = usePortal();
   const queue = useLoad(requestsApi.fulfilment, events);
+  const carriers = useLoad(deliveryApi.carriers, events);
+  const [carrierId, setCarrierId] = useState('');
   const item = queue.data?.find(r => r.requestId === requestId);
   const run = useOperation('ops', events);
   const [qty, setQty] = useState('');
@@ -84,7 +87,7 @@ export function Dispatch() {
   const submit = (e: React.FormEvent) => {
     e.preventDefault(); setTried(true);
     if (!item || problems.length) return;
-    void run.submit('/ops/shipments', { requestId, qty: n, ...(item.serialized ? { serials: parseSerials(serialsText, n).serials } : {}) });
+    void run.submit('/ops/shipments', { requestId, qty: n, ...(carrierId ? { carrierId } : {}), ...(item.serialized ? { serials: parseSerials(serialsText, n).serials } : {}) });
   };
   const shipmentId = run.operation?.state === 'committed' ? (run.operation.result?.shipmentId as string | undefined) ?? run.operation.ref?.id : undefined;
   return (
@@ -99,6 +102,12 @@ export function Dispatch() {
         <form className="gp2-form gp2-form-grid" onSubmit={submit} noValidate>
           <label htmlFor="d-qty">Quantity to dispatch</label>
           <input id="d-qty" type="number" min={1} max={item?.dispatchable} step={1} value={qty === '' ? String(item?.dispatchable ?? '') : qty} onChange={e => { setQty(e.target.value); changed(); }} />
+          <label htmlFor="d-carrier">Carrier (optional)</label>
+          <select id="d-carrier" value={carrierId} onChange={e => { setCarrierId(e.target.value); changed(); }}>
+            <option value="">Assign later</option>
+            {(carriers.data ?? []).filter(c => c.active).map(c => <option key={c.carrierId} value={c.carrierId}>{c.carrierId} · {c.name}</option>)}
+          </select>
+          {carriers.error && <p className="gp2-muted">Carrier list unavailable. You can assign a carrier from the shipment after dispatch.</p>}
           {item?.serialized && <SerialEntry id="d-ser" qty={n} value={serialsText} onChange={v => { setSerialsText(v); changed(); }} />}
           {tried && problems.length > 0 && <ul className="gp2-problems" role="alert">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
           <div className="gp2-actions">

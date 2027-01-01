@@ -4,7 +4,7 @@
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../src/db.js';
-import { EndorseError, endorsementErrorCode, pgKey, readRoleIdentities, type SupplyLedger } from '../src/gp2/ledger.js';
+import { EndorseError, LedgerUnavailable, endorsementErrorCode, pgKey, readRoleIdentities, type SupplyLedger } from '../src/gp2/ledger.js';
 import { localSupplyLedger, type LocalSupplyLedger } from '../src/gp2/localSupplyLedger.js';
 import { OperationError, SimulatedCrash, getOperation, runOperation, type Deps, type OperationRequest } from '../src/gp2/operations.js';
 import { markAfterRestart, resumeOnce } from '../src/gp2/resumer.js';
@@ -70,6 +70,23 @@ describe('P0-15 operation lifecycle', () => {
     const r = await runOperation(deps, bad);
     expect(r).toMatchObject({ status: 400, operation: { state: 'failed', rule: 'INVALID_INPUT' } });
     expect(await attempts(r.operation.operationId)).toMatchObject([{ state: 'endorse_failed' }]);
+    expect(ledger.height()).toBe(0);
+  });
+
+  it('KB-14: an explicit peer transport failure before submit is 503 and never sent', async () => {
+    expect(endorsementErrorCode('failed to collect enough transaction endorsements; Org2MSP: connection refused')).toBe('LEDGER_UNAVAILABLE');
+    expect(endorsementErrorCode('rpc error: code = Unavailable desc = no connection established')).toBe('LEDGER_UNAVAILABLE');
+    expect(endorsementErrorCode('INVALID_INPUT: incorrect value; connection refused')).toBe('INVALID_INPUT');
+    expect(endorsementErrorCode('failed to collect enough transaction endorsements')).toBe('INTERNAL');
+    let submitted = false;
+    const wrapped: SupplyLedger = { ...ledger, async prepare(identity, fn, args) {
+      const attempt = await ledger.prepare(identity, fn, args);
+      return { ...attempt, async endorse() { throw new LedgerUnavailable('peer connection refused'); }, async submit() { submitted = true; throw new Error('unexpected submit'); } };
+    } };
+    const r = await runOperation({ ...deps, ledger: wrapped }, voidReq('T-1', 'k-unavailable'));
+    expect(r).toMatchObject({ status: 503, operation: { state: 'failed', rule: 'LEDGER_UNAVAILABLE' } });
+    expect(await attempts(r.operation.operationId)).toMatchObject([{ state: 'not_sent' }]);
+    expect(submitted).toBe(false);
     expect(ledger.height()).toBe(0);
   });
 

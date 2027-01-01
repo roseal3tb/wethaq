@@ -163,6 +163,14 @@ describe('E2E-P4 through the API: dispatch -> assign -> accept -> transport -> p
     expect((await get('rcvDC', '/unit/discrepancies')).body.items).toEqual([]);
     const s = (await get('rcv', `/unit/shipments/${shipmentId}`)).body;
     expect(s.receipts.map((x: { receiptNo: number }) => x.receiptNo)).toEqual([1, 2]);
+    for (const [who, url] of [['unit', `/unit/requests/${requestId}`], ['mgt', `/ops/requests/${requestId}`]]) {
+      const timeline = (await get(who, url)).body.timeline;
+      const receipts = timeline.filter((t: { kind: string; state: string }) => t.kind === 'ConfirmReceipt' && t.state === 'committed');
+      expect(receipts.map((t: { operationId: string }) => t.operationId)).toEqual(expect.arrayContaining([r1.operationId, r2.operationId]));
+      expect(receipts).toHaveLength(2);
+      expect(receipts[0].step).toBe('Receipt recorded');
+    }
+    expect((await get('rcvDC', `/unit/requests/${requestId}`)).status).toBe(404);
     // a late Delivered would be a note now; the carrier's view shows the shipment received
     expect((await get('car1', `/delivery/assignments/${shipmentId}`)).body).toMatchObject({ received: true, next: null });
   });
