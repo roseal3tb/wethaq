@@ -16,10 +16,10 @@
  * Nothing here approves a need or issues an order (BR-14): a converted alert is a Raised purchase need that
  * Management decides (CC-14) and Procurement orders (CC-15), as any other need.
  */
+import { protectText } from './textCommitment.js';
 import type { Router } from 'express';
 import { createHash } from 'node:crypto';
 import type { Queryable } from '../db.js';
-import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
 import { runOperation } from './operations.js';
 import { ID, content, qty, setting, text, type Phase01Context, type Req } from './phase01Routes.js';
 import { seqId } from './ids.js';
@@ -304,11 +304,12 @@ export function forecastRoutes(router: Router, c: Phase01Context) {
     const quantity = b.qty === undefined ? a!.recommended_qty! : qty(b.qty, 'qty', fail);
     const reason = text(b, 'reason', { min: Number(await setting(db, 'min_reason_chars', 15)) }, fail)!;
     const needId = await seqId(db, 'gp2_need_seq', 'PN');
+    const reasonCommitment = protectText(reason);
     const r = await runOperation(c.deps(), {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'RaisePurchaseNeed', refType: 'pn', refId: needId, identity: identity('wq-warehouse'), createdStatus: 201,
       http: { method: 'POST', route: '/api/v1/ops/alerts/:id/purchase-need', params: { id: a!.alert_id }, body: req.body ?? {} },
-      ledgerArgs: { needId, partId: a!.part_id, qty: quantity, source: 'forecast', alertId: a!.alert_id, forecastRunId: a!.forecast_run_id, forecastHash: a!.sha, reasonHash: sha256(reason) },
-      tx1: content('pn', needId, req.gp2!.id, [{ field: 'reason', text: reason }])
+      ledgerArgs: { needId, partId: a!.part_id, qty: quantity, source: 'forecast', alertId: a!.alert_id, forecastRunId: a!.forecast_run_id, forecastHash: a!.sha, reasonHash: reasonCommitment!.hash },
+      tx1: content('pn', needId, req.gp2!.id, [{ field: 'reason', text: reason, commitment: reasonCommitment }])
     });
     c.sendOperation(req as Req, res, 'ops', r);
   }));

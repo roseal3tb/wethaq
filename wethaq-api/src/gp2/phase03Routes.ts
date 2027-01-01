@@ -16,13 +16,13 @@
  * The API checks input, role and scope only; every business rule is the chaincode's and is recorded (API Design §2.6).
  * Forecast needs (POST /ops/alerts/{id}/purchase-need) come with the forecasting service in Phase 05.
  */
+import { protectText, textCommitmentHash } from './textCommitment.js';
 import type { Router, Response } from 'express';
 import type { Queryable } from '../db.js';
 import { sidListHash } from '../../../chaincode/shipment/src/supply/phase02.js';
 import { runOperation, type Portal } from './operations.js';
 import { seqId } from './ids.js';
 import type { DateDecision, DateProposal, NeedClosure, LegacyNeedClosure } from '../../../chaincode/shipment/src/supply/model.js';
-import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
 import { ID, content, qty, serialId, setting, text, type Phase01Context, type Req, closableAsCovered } from './phase01Routes.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -56,7 +56,7 @@ function poDto(o: PoRow) {
 async function poDates(q: Queryable, o: PoRow, names: boolean) {
   const all = [...(o.date_proposal ? [o.date_proposal] : []), ...o.date_history] as (DateProposal & Partial<DateDecision>)[];
   if (all.length === 0) return { dateProposal: null, dateHistory: [] };
-  const texts = new Map((await q.query<{ text: string }>("SELECT text FROM gp2_content WHERE ref_type = 'po' AND ref_id = $1 AND field IN ('date_reason', 'date_decision')", [o.po_id])).rows.map(x => [sha256(x.text), x.text]));
+  const texts = new Map((await q.query<{ text: string; commitment_nonce: string | null }>("SELECT text, commitment_nonce FROM gp2_content WHERE ref_type = 'po' AND ref_id = $1 AND field IN ('date_reason', 'date_decision')", [o.po_id])).rows.map(x => [textCommitmentHash(x.text, x.commitment_nonce), x.text]));
   const users = new Map(names ? (await q.query<{ user_id: string; name: string }>('SELECT user_id, name FROM users WHERE user_id = ANY($1)', [all.flatMap(x => [x.by, x.decidedBy ?? x.by])])).rows.map(u => [u.user_id, u.name]) : []);
   const offer = (x: DateProposal) => ({ proposalId: x.proposalId, date: x.date, reason: texts.get(x.reasonHash) ?? null, at: iso(x.at), ...(names ? { by: users.get(x.by) ?? x.by } : {}) });
   return {
@@ -207,10 +207,11 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     const reason = text(b, 'reason', { min: await minReason() }, fail)!;
     if (!(await db.query('SELECT 1 FROM parts WHERE part_id = $1', [b.partId])).rows.length) fail(400, 'VALIDATION_FAILED', 'Unknown part', { field: 'partId' });
     const needId = await seqId(db, 'gp2_need_seq', 'PN');
+    const reasonCommitment = protectText(reason);
     await op(req, res, 'ops', {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'RaisePurchaseNeed', refType: 'pn', refId: needId, identity: identity('wq-warehouse'), createdStatus: 201,
-      http: http(req, '/ops/purchase-needs'), ledgerArgs: { needId, partId: b.partId, qty: quantity, source: 'manual', reasonHash: sha256(reason) },
-      tx1: content('pn', needId, req.gp2!.id, [{ field: 'reason', text: reason }])
+      http: http(req, '/ops/purchase-needs'), ledgerArgs: { needId, partId: b.partId, qty: quantity, source: 'manual', reasonHash: reasonCommitment!.hash },
+      tx1: content('pn', needId, req.gp2!.id, [{ field: 'reason', text: reason, commitment: reasonCommitment }])
     });
   }));
 
@@ -233,10 +234,10 @@ export function phase03Routes(router: Router, c: Phase01Context) {
         WHERE l.need_id = $1 ORDER BY o.issued_at`, [n!.need_id])).rows;
     const reason = (await db.query<{ text: string }>(`SELECT text FROM gp2_content WHERE ref_type = 'pn' AND ref_id = $1 AND field = 'reason' ORDER BY created_at LIMIT 1`, [n!.need_id])).rows[0]?.text ?? null;
     const history = n!.closure_history ?? [];
-    const notes = history.length === 0 ? [] : (await db.query<{ operation_id: string; text: string; text_hash: string }>(
-      `SELECT operation_id, text, text_hash FROM gp2_content WHERE ref_type = 'pn' AND ref_id = $1 AND field IN ('decision', 'purchase_rejection')`, [n!.need_id])).rows;
+    const notes = history.length === 0 ? [] : (await db.query<{ operation_id: string; text: string; text_hash: string; commitment_nonce: string | null }>(
+      `SELECT operation_id, text, text_hash, commitment_nonce FROM gp2_content WHERE ref_type = 'pn' AND ref_id = $1 AND field IN ('decision', 'purchase_rejection')`, [n!.need_id])).rows;
     const closureHistory = history.map(entry => {
-      const note = notes.find(x => x.operation_id === entry.operationId && x.text_hash === entry.decisionHash && sha256(x.text) === entry.decisionHash);
+      const note = notes.find(x => x.operation_id === entry.operationId && x.text_hash === entry.decisionHash && textCommitmentHash(x.text, x.commitment_nonce) === entry.decisionHash);
       return { ...entry, note: note?.text ?? null };
     });
     const legacyClosure = n!.legacy_closure ?? (history.length === 0 && n!.closed_qty > 0 ? { qty: n!.closed_qty, lastReason: n!.close_reason } : null);
@@ -264,10 +265,11 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     const reason = text(b, 'reason', { min: await minReason() }, fail)!;
     const n = await loadNeed(String(req.params.id));
     if (!n) fail(404, 'NOT_FOUND', 'Not found');
+    const reasonCommitment = protectText(reason);
     await op(req, res, 'ops', {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'DecidePurchaseNeed', refType: 'pn', refId: n!.need_id, identity: identity('wq-management'),
-      http: http(req, '/ops/purchase-needs/:id/decision'), ledgerArgs: { needId: n!.need_id, approve: b.approve, decisionHash: sha256(reason) },
-      tx1: content('pn', n!.need_id, req.gp2!.id, [{ field: 'decision', text: reason }])
+      http: http(req, '/ops/purchase-needs/:id/decision'), ledgerArgs: { needId: n!.need_id, approve: b.approve, decisionHash: reasonCommitment!.hash },
+      tx1: content('pn', n!.need_id, req.gp2!.id, [{ field: 'decision', text: reason, commitment: reasonCommitment }])
     });
   }));
 
@@ -278,10 +280,11 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     const note = text(b, 'note', { min: await minReason() }, fail)!;
     const n = await loadNeed(String(req.params.id));
     if (!n) fail(404, 'NOT_FOUND', 'Not found');
+    const noteCommitment = protectText(note);
     await op(req, res, 'ops', {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'RejectPurchase', refType: 'pn', refId: n!.need_id, identity: identity('wq-procurement'),
-      http: http(req, '/ops/purchase-needs/:id/purchase-rejection'), ledgerArgs: { needId: n!.need_id, reason: b.reason, decisionHash: sha256(note) },
-      tx1: content('pn', n!.need_id, req.gp2!.id, [{ field: 'purchase_rejection', text: note }])
+      http: http(req, '/ops/purchase-needs/:id/purchase-rejection'), ledgerArgs: { needId: n!.need_id, reason: b.reason, decisionHash: noteCommitment!.hash },
+      tx1: content('pn', n!.need_id, req.gp2!.id, [{ field: 'purchase_rejection', text: note, commitment: noteCommitment }])
     });
   }));
 
@@ -349,11 +352,12 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     const reason = text(b, 'reason', { min: await minReason() }, fail)!;
     const o = await loadPo(String(req.params.id));
     if (!o) fail(404, 'NOT_FOUND', 'Not found');
+    const reasonCommitment = protectText(reason);
     await op(req, res, 'ops', {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'DecideDeliveryDate', refType: 'po', refId: o!.po_id, identity: identity('wq-procurement'),
       http: http(req, '/ops/purchase-orders/:id/date-decision'),
-      ledgerArgs: { poId: o!.po_id, proposalId: b.proposalId, proposedDate, approve: b.approve, decisionHash: sha256(reason) },
-      tx1: content('po', o!.po_id, req.gp2!.id, [{ field: 'date_decision', text: reason }])
+      ledgerArgs: { poId: o!.po_id, proposalId: b.proposalId, proposedDate, approve: b.approve, decisionHash: reasonCommitment!.hash },
+      tx1: content('po', o!.po_id, req.gp2!.id, [{ field: 'date_decision', text: reason, commitment: reasonCommitment }])
     });
   }));
 
@@ -437,11 +441,13 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     const sids = serials.length ? serials.map(n => serialId(pepper(), d!.part_id, n)) : undefined;
     // FDP-07: an outbound Reissue may raise a shortfall need for what stock cannot cover; its id is drawn here
     const needId = b.resolution === 'Reissue' ? await seqId(db, 'gp2_need_seq', 'PN') : undefined;
+    const decisionCommitment = protectText(decision);
+    const dispositionCommitment = protectText(disposition);
     await op(req, res, 'ops', {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'ResolveDiscrepancy', refType: 'dsc', refId: d!.discrepancy_id, identity: identity('wq-management'),
       http: http(req, '/ops/discrepancies/:id/resolution'),
-      ledgerArgs: { discrepancyId: d!.discrepancy_id, resolution: b.resolution, qty: quantity, ...(sids ? { sids } : {}), ...(needId ? { needId } : {}), decisionHash: sha256(decision), ...(disposition ? { dispositionHash: sha256(disposition) } : {}) },
-      tx1: content('dsc', d!.discrepancy_id, req.gp2!.id, [{ field: 'decision', text: decision }, { field: 'disposition', text: disposition }])
+      ledgerArgs: { discrepancyId: d!.discrepancy_id, resolution: b.resolution, qty: quantity, ...(sids ? { sids } : {}), ...(needId ? { needId } : {}), decisionHash: decisionCommitment!.hash, ...(disposition ? { dispositionHash: dispositionCommitment!.hash } : {}) },
+      tx1: content('dsc', d!.discrepancy_id, req.gp2!.id, [{ field: 'decision', text: decision, commitment: decisionCommitment }, { field: 'disposition', text: disposition, commitment: dispositionCommitment }])
     });
   }));
 
@@ -475,11 +481,12 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     if (b.expectedDate !== undefined) calendarDate(b.expectedDate, 'expectedDate');
     const reason = text(b, 'reason', { min: await minReason(), optional: b.accept === true }, fail);
     const o = await ownPo(req);
+    const reasonCommitment = protectText(reason);
     await op(req, res, 'supplier', {
       userId: req.gp2!.id, portal: 'supplier', idempotencyKey: key, kind: 'RespondToPurchaseOrder', refType: 'po', refId: o.po_id, identity: await supplierIdentity(o.supplier_id),
       http: http(req, '/supplier/purchase-orders/:id/response'),
-      ledgerArgs: { poId: o.po_id, accept: b.accept, ...(b.expectedDate ? { expectedDate: b.expectedDate } : {}), ...(!b.accept && reason ? { declineReasonHash: sha256(reason) } : {}) },
-      tx1: content('po', o.po_id, req.gp2!.id, [{ field: b.accept ? 'acceptance' : 'decline_reason', text: reason }])
+      ledgerArgs: { poId: o.po_id, accept: b.accept, ...(b.expectedDate ? { expectedDate: b.expectedDate } : {}), ...(!b.accept && reason ? { declineReasonHash: reasonCommitment!.hash } : {}) },
+      tx1: content('po', o.po_id, req.gp2!.id, [{ field: b.accept ? 'acceptance' : 'decline_reason', text: reason, commitment: reasonCommitment }])
     });
   }));
 
@@ -490,11 +497,12 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     const proposedDate = calendarDate(b.proposedDate, 'proposedDate');
     const reason = text(b, 'reason', { min: await minReason() }, fail)!;
     const o = await ownPo(req);
+    const reasonCommitment = protectText(reason);
     await op(req, res, 'supplier', {
       userId: req.gp2!.id, portal: 'supplier', idempotencyKey: key, kind: 'ProposeDeliveryDate', refType: 'po', refId: o.po_id, identity: await supplierIdentity(o.supplier_id),
       http: http(req, '/supplier/purchase-orders/:id/date-proposal'),
-      ledgerArgs: { poId: o.po_id, proposedDate, reasonHash: sha256(reason) },
-      tx1: content('po', o.po_id, req.gp2!.id, [{ field: 'date_reason', text: reason }])
+      ledgerArgs: { poId: o.po_id, proposedDate, reasonHash: reasonCommitment!.hash },
+      tx1: content('po', o.po_id, req.gp2!.id, [{ field: 'date_reason', text: reason, commitment: reasonCommitment }])
     });
   }));
 

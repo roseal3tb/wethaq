@@ -14,9 +14,9 @@
  *
  * The API checks input, role and scope only; every business rule is the chaincode's and is recorded (API Design §2.6).
  */
+import { protectText } from './textCommitment.js';
 import type { Response, Router } from 'express';
 import type { Queryable } from '../db.js';
-import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
 import { runOperation, type Portal } from './operations.js';
 import { ID, content, qty, setting, text, type Phase01Context, type Req } from './phase01Routes.js';
 import { discrepancyRows, iso, receiptArgs, shipmentSerials, type ReceiptShipment } from './phase03Routes.js';
@@ -118,10 +118,11 @@ export function phase04Routes(router: Router, c: Phase01Context) {
     const reason = text(b, 'reason', { min: await minReason() }, fail)!;
     const r = (await db.query<{ request_id: string }>("SELECT request_id FROM supply_requests WHERE request_id = $1 AND ledger_kind = 'supply'", [String(req.params.id)])).rows[0];
     if (!r) fail(404, 'NOT_FOUND', 'Not found');
+    const reasonCommitment = protectText(reason);
     await op(req, res, 'ops', {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'SettleQuantity', refType: 'req', refId: r!.request_id, identity: identity('wq-management'),
-      http: http(req, '/ops/requests/:id/settlements'), ledgerArgs: { requestId: r!.request_id, qty: quantity, reasonHash: sha256(reason) },
-      tx1: content('req', r!.request_id, req.gp2!.id, [{ field: 'settlement_reason', text: reason }])
+      http: http(req, '/ops/requests/:id/settlements'), ledgerArgs: { requestId: r!.request_id, qty: quantity, reasonHash: reasonCommitment!.hash },
+      tx1: content('req', r!.request_id, req.gp2!.id, [{ field: 'settlement_reason', text: reason, commitment: reasonCommitment }])
     });
   }));
 
@@ -181,11 +182,12 @@ export function phase04Routes(router: Router, c: Phase01Context) {
     if (typeof b.accept !== 'boolean') fail(400, 'VALIDATION_FAILED', 'accept must be true or false', { field: 'accept' });
     const reason = text(b, 'reason', { min: await minReason(), optional: b.accept === true }, fail);
     const s = await ownAssignment(req);
+    const reasonCommitment = protectText(reason);
     await op(req, res, 'delivery', {
       userId: req.gp2!.id, portal: 'delivery', idempotencyKey: key, kind: 'RespondToAssignment', refType: 'shp', refId: s.shipment_id, identity: await carrierIdentity(s.carrier_id!),
       http: http(req, '/delivery/assignments/:id/response'),
-      ledgerArgs: { shipmentId: s.shipment_id, accept: b.accept, ...(!b.accept && reason ? { reasonHash: sha256(reason) } : {}) },
-      tx1: content('shp', s.shipment_id, req.gp2!.id, [{ field: 'carrier_decline', text: b.accept ? undefined : reason }])
+      ledgerArgs: { shipmentId: s.shipment_id, accept: b.accept, ...(!b.accept && reason ? { reasonHash: reasonCommitment!.hash } : {}) },
+      tx1: content('shp', s.shipment_id, req.gp2!.id, [{ field: 'carrier_decline', text: b.accept ? undefined : reason, commitment: reasonCommitment }])
     });
   }));
 
@@ -195,11 +197,12 @@ export function phase04Routes(router: Router, c: Phase01Context) {
     if (!EVENTS.includes(String(b.event))) fail(400, 'VALIDATION_FAILED', `event must be one of ${EVENTS.join(', ')}`, { field: 'event' });
     const note = text(b, 'note', { min: await minReason(), optional: b.event !== 'Issue' }, fail);
     const s = await ownAssignment(req);
+    const noteCommitment = protectText(note);
     await op(req, res, 'delivery', {
       userId: req.gp2!.id, portal: 'delivery', idempotencyKey: key, kind: 'RecordTransport', refType: 'shp', refId: s.shipment_id, identity: await carrierIdentity(s.carrier_id!),
       http: http(req, '/delivery/assignments/:id/transport'),
-      ledgerArgs: { shipmentId: s.shipment_id, event: b.event, ...(note ? { noteHash: sha256(note) } : {}) },
-      tx1: content('shp', s.shipment_id, req.gp2!.id, [{ field: 'transport_note', text: note }])
+      ledgerArgs: { shipmentId: s.shipment_id, event: b.event, ...(note ? { noteHash: noteCommitment!.hash } : {}) },
+      tx1: content('shp', s.shipment_id, req.gp2!.id, [{ field: 'transport_note', text: note, commitment: noteCommitment }])
     });
   }));
 }

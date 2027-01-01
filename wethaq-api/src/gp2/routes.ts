@@ -15,6 +15,7 @@
  * Checks in order: token (401 UNAUTHENTICATED / TOKEN_REVOKED), portal (403 WRONG_PORTAL), role (403
  * FORBIDDEN_ROLE), then resource scope (404 NOT_FOUND, the same answer as a resource that does not exist).
  */
+import { protectText } from './textCommitment.js';
 import { randomUUID } from 'node:crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
@@ -23,11 +24,10 @@ import { checkPassword, findUser, temporaryPasswordExpired } from '../auth.js';
 import type { Db } from '../db.js';
 import { logger } from '../logger.js';
 import { audit } from '../services/audit.js';
-import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
 import type { RoleIdentity, SupplyLedger } from './ledger.js';
 import { OperationError, getOperation, runOperation, view, PENDING_HOLDS_SELECT, type Deps, type OperationRow, type Portal } from './operations.js';
 import { resumeOne } from './resumer.js';
-import { phase01Routes, setting } from './phase01Routes.js';
+import { phase01Routes, setting, content } from './phase01Routes.js';
 import { phase02Routes } from './phase02Routes.js';
 import { phase03Routes } from './phase03Routes.js';
 import { phase04Routes } from './phase04Routes.js';
@@ -244,10 +244,12 @@ export function gp2Router(o: Gp2Options) {
     if (!signer) throw new ApiError(500, 'INTERNAL', `Unknown identity ${target.fabric_identity}`);
     const targetScope: Record<string, string> = { msp: signer.msp, role: signer.role };
     if (signer.scopeAttr && signer.scopeValue) targetScope[signer.scopeAttr.replace('wq.', '')] = signer.scopeValue;
+    const reasonCommitment = protectText(reason);
     const r = await runOperation(deps(), {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'VoidOperation', refType: 'operation', refId: target.operation_id, identity: 'wq-reconciler',
       http: { method: 'POST', route: '/api/v1/ops/reconciliation/operations/:operationId/void', params: { operationId: target.operation_id }, body: { reason } },
-      ledgerArgs: { targetOperationId: target.operation_id, targetOpType: target.kind, targetScope, targetPayloadHash: target.ledger_payload_hash, reasonHash: sha256(reason) }
+      ledgerArgs: { targetOperationId: target.operation_id, targetOpType: target.kind, targetScope, targetPayloadHash: target.ledger_payload_hash, reasonHash: reasonCommitment!.hash },
+      tx1: content('operation', target.operation_id, req.gp2!.id, [{ field: 'void_reason', text: reason, commitment: reasonCommitment }])
     });
     if (!r.replayed) await audit(db, { action: 'gp2.reconciliation.void', outcome: r.operation.state === 'committed' ? 'ok' : r.operation.state === 'rejected' || r.operation.state === 'failed' ? r.operation.state : 'pending', userId: req.gp2!.id, target: target.operation_id, requestId: requestId(req), detail: { reason, operationId: r.operation.operationId } });
     sendOperation(req, res, 'ops', r);
