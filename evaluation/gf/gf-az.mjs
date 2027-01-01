@@ -481,6 +481,27 @@ if (process.env.GP2_AZ_FRESH === '1') {
   const next=await waitFor(async()=> (await fetchAlerts()).find(x=>x.forecast.runId===second.detail.runId),'new forecast shortage');
   check(next.alertId!==a.alertId&&!next.conversion&&next.forecast.ip===0&&(await fetchStock()).onHand===0,
     'S17 feedback loop raises a distinct actionable shortage after replenishment is consumed');
+
+  step('S18 Management rejects the forecast need -> only a later run plans again');
+  const getAlert = async id => (await http('wh','GET','/ops/alerts/'+id)).body;
+  const convert = (id,reason) => write('wh','POST','/ops/alerts/'+id+'/purchase-need',{reason});
+  const refused=must(await convert(next.alertId,'Synthetic forecast need that Management will reject'),'S18 convert the new shortage into a need').result.needId;
+  must(await write('mgt','POST','/ops/purchase-needs/'+refused+'/decision',{approve:false,reason:'Synthetic rejection: wait for the next forecast'}),'S18 Management rejects the need');
+  const again=await convert(next.alertId,'Second conversion of the same alert must be refused');
+  const held=await getAlert(next.alertId);
+  check(again.http===409&&again.state!=='committed'&&held.status==='Open'&&(await fetchAlerts()).length===1,
+    'S18 within the same run the rejection stands: no second conversion and no new alert',{http:again.http});
+  const third=await runForecast();
+  const replanned=await waitFor(async()=> (await fetchAlerts()).find(x=>x.forecast.runId===third.detail.runId&&x.alertId!==next.alertId),'new alert after the rejected need');
+  const old=await getAlert(next.alertId);
+  check(old.status==='Closed'&&old.conversion?.needId===refused&&!replanned.conversion&&(await fetchAlerts()).length===1,
+    'S18 the later run closes the old alert, keeps its trace, and raises one new alert',{old:old.alertId,new:replanned.alertId});
+  const pn2=must(await convert(replanned.alertId,'Synthetic forecast need after the rejected one'),'S18 a person converts the new alert').result.needId;
+  const rows=(await pg.query('SELECT need_id, status, source_alert_id, forecast_hash FROM purchase_needs WHERE need_id = ANY($1)',[[refused,pn2]])).rows;
+  const r0=rows.find(r=>r.need_id===refused), r1=rows.find(r=>r.need_id===pn2);
+  check(pn2!==refused&&r0.status==='Rejected'&&r1.status==='Raised'&&r1.source_alert_id===replanned.alertId&&r1.forecast_hash===third.detail.sha256,
+    'S18 the rejected need stays rejected and the new need waits for Management');
+  must(await write('mgt','POST','/ops/purchase-needs/'+pn2+'/decision',{approve:true,reason:'Reviewed again after the later forecast'}),'S18 Management approves the new need');
 }
 
 await pg.end(); gclient.close();

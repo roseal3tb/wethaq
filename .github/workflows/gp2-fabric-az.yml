@@ -89,7 +89,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/gp2-forecast-venv"
           "$RUNNER_TEMP/gp2-forecast-venv/bin/python" -m pip install -r forecast-service/requirements.txt
           echo "$RUNNER_TEMP/gp2-forecast-venv/bin" >> "$GITHUB_PATH"
-      - name: Run the full A-Z acceptance scenario (S0-S17)
+      - name: Run the full A-Z acceptance scenario (S0-S18)
         working-directory: wethaq-api
         env:
           GP2_AZ_FRESH: '1'
@@ -105,6 +105,7 @@ jobs:
           grep -F 'PASS both trial requests cancel cleanly and restore the prior shortfall and quota' ../gp2-fabric-az-evidence/acceptance.txt
           grep -F 'PASS S17 physical replenishment reconciles and closes the purchase order and need' ../gp2-fabric-az-evidence/acceptance.txt
           grep -F 'PASS S17 feedback loop raises a distinct actionable shortage after replenishment is consumed' ../gp2-fabric-az-evidence/acceptance.txt
+          grep -F 'PASS S18 the later run closes the old alert, keeps its trace, and raises one new alert' ../gp2-fabric-az-evidence/acceptance.txt
       - name: Check ledger invariants and replay after the acceptance scenario
         working-directory: wethaq-api
         run: |
