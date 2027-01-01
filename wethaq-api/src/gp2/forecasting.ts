@@ -311,6 +311,17 @@ export function forecastRoutes(router: Router, c: Phase01Context) {
       if (a!.basis_status !== 'valid') fail(409, 'FORECAST_STALE', 'The forecast behind this alert is no longer valid; run a new forecast first');
     }
     if (!a!.sha) fail(409, 'FORECAST_HASH_MISSING', 'The forecast run of this alert has no sha256');
+    if (!replay) {
+      // The evaluator runs asynchronously: do not rely only on the cached status of the alert.
+      const basis = await forecastBasis(db);
+      if (basis.status !== 'valid' || basis.run?.run_id !== a!.forecast_run_id)
+        fail(409, 'FORECAST_STALE', 'A newer or expired forecast requires a fresh alert evaluation before conversion');
+      const run = basis.run!;
+      const rows = (await db.query<ValueRow>('SELECT * FROM forecast_values WHERE run_id = $1', [run.run_id])).rows;
+      const recomputed = createHash('sha256').update(canonicalRun(run, rows)).digest('hex');
+      if (run.sha256 !== a!.sha || recomputed !== run.sha256)
+        fail(409, 'FORECAST_INTEGRITY_MISMATCH', 'Stored forecast values do not match their run hash; review the run before converting');
+    }
     const quantity = b.qty === undefined ? a!.recommended_qty! : qty(b.qty, 'qty', fail);
     const reason = text(b, 'reason', { min: Number(await setting(db, 'min_reason_chars', 15)) }, fail)!;
     const needId = await seqId(db, 'gp2_need_seq', 'PN');

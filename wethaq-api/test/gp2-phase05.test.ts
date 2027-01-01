@@ -171,6 +171,36 @@ describe('Alert Evaluator and alert -> purchase need (FDP-10, CR-16, CR-17)', ()
     expect(def).toMatch(/on_hand \+ s\.on_order\) - s\.reserved\) - s\.shortfall/);   // in_transit (outbound, display only) is not in ip
   });
 
+  it('refuses new conversion when a stored forecast value was modified, before any operation or need is created', async () => {
+    const before = (await db.query<{ n: number }>("SELECT count(*)::int AS n FROM operations WHERE kind = 'RaisePurchaseNeed'")).rows[0].n;
+    await db.query("UPDATE forecast_values SET value = value + 1 WHERE run_id = $1 AND part_id = 'SP-001' AND month = '2027-01'", [run2]);
+    try {
+      const response = await post('wh', `/ops/alerts/${alertId}/purchase-need`, { reason: REASON });
+      expect(response.status).toBe(409);
+      expect(response.body.error.code).toBe('FORECAST_INTEGRITY_MISMATCH');
+      expect((await db.query<{ n: number }>("SELECT count(*)::int AS n FROM operations WHERE kind = 'RaisePurchaseNeed'")).rows[0].n).toBe(before);
+      expect((await get('wh', `/ops/alerts/${alertId}`)).body.conversion).toBeNull();
+    } finally {
+      await db.query("UPDATE forecast_values SET value = value - 1 WHERE run_id = $1 AND part_id = 'SP-001' AND month = '2027-01'", [run2]);
+    }
+    expect((await get('aud', `/ops/forecasts/runs/${run2}`)).body.verification.matches).toBe(true);
+  });
+
+  it('refuses a cached still-valid alert for a run that is now expired or no longer latest, before the evaluator runs', async () => {
+    const saved = (await db.query<{ finished_at: string }>('SELECT finished_at FROM forecast_runs WHERE run_id = $1', [run2])).rows[0].finished_at;
+    await db.query("UPDATE forecast_runs SET finished_at = now() - interval '40 days' WHERE run_id = $1", [run2]);
+    try {
+      const cached = (await get('wh', `/ops/alerts/${alertId}`)).body;
+      expect(cached.forecast.basisStatus).toBe('valid');
+      const response = await post('wh', `/ops/alerts/${alertId}/purchase-need`, { reason: REASON });
+      expect(response.status).toBe(409);
+      expect(response.body.error.code).toBe('FORECAST_STALE');
+      expect((await get('wh', `/ops/alerts/${alertId}`)).body.conversion).toBeNull();
+    } finally {
+      await db.query('UPDATE forecast_runs SET finished_at = $2 WHERE run_id = $1', [run2, saved]);
+    }
+  });
+
   it('only Warehouse converts; the need carries the alert, the run and forecastHash = the run sha256 (AI-T6); a second conversion is 409', async () => {
     expect((await post('mgt', `/ops/alerts/${alertId}/purchase-need`, { reason: REASON })).status).toBe(403);
     expect((await post('proc', `/ops/alerts/${alertId}/purchase-need`, { reason: REASON })).status).toBe(403);
