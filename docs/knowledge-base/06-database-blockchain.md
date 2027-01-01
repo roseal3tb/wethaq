@@ -11,7 +11,7 @@
 | Fabric | 2.5.12، وCA 1.5.15 | مؤكدة |
 | القناة | `wethaq` | مؤكدة |
 | الحزمة | العقدان معًا: `ShipmentContract` (GP1) و`WethaqSupply` (GP2) | مؤكدة |
-| نسخة العقد | 1.3، sequence 3، من `b53bf87` | مؤكدة: `docs/gp2/evidence/wa16-delivery-date-20261227/10-mac.txt` |
+| نسخة العقد على جهاز rose | 1.3، sequence 3، من `b53bf87`. كود العقد على main تغيّر بعدها (PR 85 و87) ولم يُنقل إلى الجهاز | مؤكدة: `docs/gp2/evidence/wa16-delivery-date-20261227/10-mac.txt` |
 | الارتفاع | 348 في 29 ديسمبر 2026 | مؤكدة وقت القياس |
 | التأييد | `AND('Org1MSP.peer','Org2MSP.peer')` | مؤكدة |
 | وقت الكتلة | 500 مللي ثانية | مؤكدة |
@@ -76,7 +76,7 @@
 | CC-22 | `ReceiveSupply` | Org1: warehouse | `SupplyReceived` | `DiscrepancyExists`، `InvalidState`، `ReceiptExists`، `SerialNotInShipment` | `chaincode/shipment/src/supply/phase03.ts:410` |
 | CC-23 | `ConfirmReceipt` | Org2: receiver | `ReceiptConfirmed` | `DiscrepancyExists`، `InvalidState`، `ReceiptExists`، `SOD_VIOLATION`، `SerialNotInShipment` | `chaincode/shipment/src/supply/phase04.ts:118` |
 | CC-24 | `ResolveDiscrepancy` | Org1: management | `DiscrepancyResolved` | `InvalidState`، `QtyExceedsDispute`، `ResolutionNotAllowed`، `ResolutionSerialMismatch`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase03.ts:487` |
-| CC-25 | `SettleQuantity` | Org1: management | `QuantitySettled` | `InvalidState`، `QtyExceedsUnallocated`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase04.ts:191` |
+| CC-25 | `SettleQuantity` | Org1: management | `QuantitySettled` | `InvalidState`، `PendingCancellation`، `QtyExceedsUnallocated`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase04.ts:191` |
 | CC-26 | `ProposeDeliveryDate` | Org3: supplier | `DeliveryDateProposed` | `DateProposalPending`، `InvalidState`، `SameDate` | `chaincode/shipment/src/supply/phase03.ts:297` |
 | CC-27 | `DecideDeliveryDate` | Org1: procurement | `DeliveryDateDecided` | `NoSuchDateProposal`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase03.ts:317` |
 <!-- /gen -->
@@ -125,7 +125,7 @@
 | `NothingToAllocate` | `phase02.ts` |
 | `OperationAlreadyResolved` | `functions.ts` |
 | `PartMismatch` | `phase03.ts` |
-| `PendingCancellation` | `phase01.ts` |
+| `PendingCancellation` | `phase01.ts`، `phase04.ts` |
 | `PurchaseOrderExists` | `phase03.ts` |
 | `QtyExceedsCancellable` | `phase01.ts` |
 | `QtyExceedsDispute` | `phase03.ts` |
@@ -211,7 +211,7 @@
 الأعمدة كما في الترحيلات. "عدّلها" هو رقم الترحيل اللاحق.
 
 <!-- gen:db-tables -->
-العدد: 53 جدولًا و3 views في 22 ملف ترحيل.
+العدد: 53 جدولًا و3 views في 23 ملف ترحيل.
 
 | الاسم | النوع | أنشأه | عدّله | الأعمدة (وما أُضيف لاحقًا بعد +) |
 |---|---|---|---|---|
@@ -249,7 +249,7 @@
 | `processed_events` | جدول | 010 |  | `block`، `tx_index`، `tx_id`، `validation_code`، `applied`، `operation_id`، `processed_at` |
 | `app_settings` | جدول | 012 |  | `key`، `value`، `updated_by`، `updated_at` |
 | `fifo_waits` | جدول | 012 |  | `part_id`، `location_id`، `approval_seq`، `request_id`، `ledger_block`، `ledger_tx_index` |
-| `gp2_content` | جدول | 012 |  | `ref_type`، `ref_id`، `field`، `operation_id`، `text`، `text_hash`، `created_by`، `created_at` |
+| `gp2_content` | جدول | 012 | 023 | `ref_type`، `ref_id`، `field`، `operation_id`، `text`، `text_hash`، `created_by`، `created_at` + `commitment_nonce` |
 | `gp2_stock` | جدول | 012 |  | `part_id`، `location_id`، `on_hand`، `reserved`، `quarantined`، `shortfall`، `on_order`، `opening_qty`، `opening_tx_id`، `ledger_block`، `ledger_tx_index` |
 | `policies` | جدول | 012 |  | `unit_location_id`، `part_id`، `authorized`، `monthly_quota`، `valid_from`، `valid_to`، `set_by`، `ledger_block`، `ledger_tx_index` |
 | `purchase_needs` | جدول | 012 | 018 | `need_id`، `part_id`، `location_id`، `qty`، `unordered_qty`، `on_order_qty`، `delivered_qty`، `closed_qty`، `close_reason`، `source`، `request_id`، `source_alert_id`، `forecast_hash`، `status`، `raised_by`، `decided_by`، `ledger_block`، `ledger_tx_index` + `triggered_by`، `source_operation_id` |
