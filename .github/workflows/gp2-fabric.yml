@@ -7,6 +7,7 @@ on:
       - '.github/workflows/gp2-fabric.yml'
       - 'e2e-gp2/guide-cycle.spec.ts'
       - 'evaluation/gf/peer-recovery-ci.mjs'
+      - 'evaluation/gf/actor-revocation-ci.mts'
 permissions:
   contents: read
 jobs:
@@ -144,6 +145,14 @@ jobs:
           npm run gp2:rebuild | tee ../gp2-fabric-evidence/repair-copy-rebuild.txt
           test "$(docker exec wethaq-pg psql -At -U wethaq -d wethaq_repair -c "SELECT on_hand FROM gp2_stock WHERE part_id='SP-004' AND location_id='LOC-CW'")" = 3
           test "$(docker exec wethaq-pg psql -At -U wethaq -d wethaq -c "SELECT on_hand FROM gp2_stock WHERE part_id='SP-004' AND location_id='LOC-CW'")" = 3
+      - name: Check revocation across interrupted pre-submit and post-submit operations
+        working-directory: wethaq-api
+        env:
+          WETHAQ_REVOCATION_DRILL: disposable
+        run: |
+          set -euo pipefail
+          npx tsx ../evaluation/gf/actor-revocation-ci.mts | tee ../gp2-fabric-evidence/actor-revocation.txt
+          grep -F 'Actor revocation drill: 3 PASS, 0 FAIL' ../gp2-fabric-evidence/actor-revocation.txt
       - name: Upload non-secret evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
