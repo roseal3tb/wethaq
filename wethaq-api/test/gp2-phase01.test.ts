@@ -1,6 +1,7 @@
 // Phase 01 API (P1-05, P1-10..P1-12): the request loop through the portals on the local supply ledger (the real
 // WethaqSupply code in-process, never Fabric evidence) and PGlite, with the projector running.
 // API-AC-02..06, 09, 10, 25, 26; SoD and scope checks (403 / 404); the typed projection equals ledger_state.
+import { textCommitmentHash } from '../src/gp2/textCommitment.js';
 import { fileURLToPath } from 'node:url';
 import type { Express } from 'express';
 import request from 'supertest';
@@ -91,6 +92,12 @@ describe('P1-05 submit (API-AC-02..04)', () => {
     const row = (await db.query<{ value: { reasonHash: string; reason?: string } }>(`SELECT value FROM ledger_state WHERE object_type = 'req' AND attributes[1] = $1`, [id])).rows[0];
     expect(row.value.reason).toBeUndefined();
     expect(row.value.reasonHash).toMatch(/^[0-9a-f]{64}$/);
+    const saved = (await db.query<{ text_hash: string; commitment_nonce: string | null }>("SELECT text_hash, commitment_nonce FROM gp2_content WHERE ref_id = $1 AND field = 'reason'", [id])).rows[0];
+    expect(saved.commitment_nonce).toMatch(/^[0-9a-f]{64}$/);
+    expect(row.value.reasonHash).toBe(textCommitmentHash(REASON, saved.commitment_nonce));
+    expect(row.value.reasonHash).not.toBe(textCommitmentHash(REASON));
+    expect(JSON.stringify(row.value)).not.toContain(saved.commitment_nonce);
+    expect(JSON.stringify(r.body)).not.toContain(saved.commitment_nonce);
   });
 
   it('replays the same key with the same body and refuses it with another body (API-AC-03)', async () => {
@@ -218,7 +225,10 @@ describe('P1-10 cancellation (API-AC-26) and scope', () => {
     // a changed reason text is an Integrity Mismatch, recorded once (RST-2 frame); the text is not changed back
     await db.query(`UPDATE gp2_content SET text = 'edited later' WHERE ref_type = 'req' AND ref_id = $1 AND field = 'reason'`, [id]);
     const v2 = await get('mgt', `/ops/requests/${id}/verify`);
-    expect(v2.body).toMatchObject({ verified: false, reason: { status: 'Integrity Mismatch' } });
+    expect(v2.status, JSON.stringify(v2.body)).toBe(200);
+    const { commitment_nonce: nonce } = (await db.query<{ commitment_nonce: string }>("SELECT commitment_nonce FROM gp2_content WHERE ref_type = 'req' AND ref_id = $1 AND field = 'reason'", [id])).rows[0];
+    expect(v2.body).toMatchObject({ verified: false, reason: { status: 'Integrity Mismatch', textHash: textCommitmentHash('edited later', nonce) } });
+    expect(v2.body.reason.textHash).not.toBe(textCommitmentHash('edited later'));
     expect((await db.query(`SELECT kind FROM integrity_findings WHERE ref_id = $1`, [id])).rows).toEqual([{ kind: 'Integrity Mismatch' }]);
   });
 

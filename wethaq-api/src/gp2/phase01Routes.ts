@@ -19,6 +19,7 @@
  *   Operations roles read /ops/purchase-needs.
  * The API checks input, role and scope only; every business rule is the chaincode's and is recorded (API Design §2.6).
  */
+import { protectText, textCommitmentHash, type TextCommitment } from './textCommitment.js';
 import { createHmac } from 'node:crypto';
 import type { Router, Request, Response, NextFunction } from 'express';
 import type { Db, Queryable } from '../db.js';
@@ -147,7 +148,7 @@ export async function repeatWarning(q: Queryable, r: { request_id: string; locat
   return { required: prior.length > 0, days, prior: prior.map(p => ({ requestId: p.request_id, requestedAt: new Date(p.requested_at).toISOString(), status: p.status, requestedQty: p.requested_qty })) };
 }
 
-/** Text whose SHA-256 goes on the ledger; the text itself is written in TX1 (gp2_content). */
+/** Validates text kept off-chain; new ledger commitments use a private nonce. */
 export function text(body: Record<string, unknown>, field: string, { min, max = 2000, optional = false }: { min: number; max?: number; optional?: boolean }, fail: Phase01Context['fail']): string | undefined {
   const v = body[field];
   if (v === undefined || v === null || v === '') { if (optional) return undefined; fail(422, 'REASON_TOO_SHORT', `${field} is required (at least ${min} characters)`, { field, min }); }
@@ -161,9 +162,12 @@ export function qty(v: unknown, field: string, fail: Phase01Context['fail'], min
   if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < min || v > MAX_QTY) fail(400, 'VALIDATION_FAILED', `${field} must be a whole number from ${min} to ${MAX_QTY}`, { field });
   return v as number;
 }
-export const content = (refType: string, refId: string, userId: string, items: { field: string; text?: string }[]) => async (q: Queryable, operationId: string) => {
+export const content = (refType: string, refId: string, userId: string, items: { field: string; text?: string; commitment?: TextCommitment }[]) => async (q: Queryable, operationId: string) => {
   for (const i of items) if (i.text !== undefined) {
-    await q.query('INSERT INTO gp2_content (ref_type, ref_id, field, operation_id, text, text_hash, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7)', [refType, refId, i.field, operationId, i.text, sha256(i.text), userId]);
+    const nonce = i.commitment?.nonce ?? null;
+    const hash = textCommitmentHash(i.text, nonce);
+    if (i.commitment && hash !== i.commitment.hash) throw new Error('Text commitment does not match its text');
+    await q.query('INSERT INTO gp2_content (ref_type, ref_id, field, operation_id, text, text_hash, created_by, commitment_nonce) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [refType, refId, i.field, operationId, i.text, hash, userId, nonce]);
   }
 };
 
@@ -240,11 +244,12 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     const reason = text(b, 'reason', { min: Number(await setting(db, 'min_reason_chars', 15)) }, fail)!;
     // A replay with the same key finds the first operation; the number drawn here is then unused (a gap, never a duplicate).
     const requestId = await seqId(db, 'gp2_request_seq', 'RQ');
+    const reasonCommitment = protectText(reason);
     await op(req, res, 'unit', {
       userId: user.id, portal: 'unit', idempotencyKey: key, kind: 'SubmitRequest', refType: 'req', refId: requestId, identity: identity(`wq-requester-${unit}`), createdStatus: 201,
       http: http(req, '/unit/requests'),
-      ledgerArgs: { requestId, ...(b.requestGroupId ? { requestGroupId: b.requestGroupId } : {}), unitId: unit, partId: b.partId, requestedQty, priority: b.priority, reasonCode: b.reasonCode, reasonHash: sha256(reason) },
-      tx1: content('req', requestId, user.id, [{ field: 'reason', text: reason }])
+      ledgerArgs: { requestId, ...(b.requestGroupId ? { requestGroupId: b.requestGroupId } : {}), unitId: unit, partId: b.partId, requestedQty, priority: b.priority, reasonCode: b.reasonCode, reasonHash: reasonCommitment!.hash },
+      tx1: content('req', requestId, user.id, [{ field: 'reason', text: reason, commitment: reasonCommitment }])
     });
   }));
 
@@ -252,10 +257,11 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     const key = c.idempotencyKey(req);
     const r = await ownRequest(req);
     const reason = text(req.body ?? {}, 'reason', { min: Number(await setting(db, 'min_reason_chars', 15)) }, fail)!;
+    const reasonCommitment = protectText(reason);
     await op(req, res, 'unit', {
       userId: req.gp2!.id, portal: 'unit', idempotencyKey: key, kind: 'CancelRequest', refType: 'req', refId: r.request_id, identity: identity(`wq-requester-${r.location_id}`),
-      http: http(req, '/unit/requests/:id/cancel'), ledgerArgs: { requestId: r.request_id, reasonHash: sha256(reason) },
-      tx1: content('req', r.request_id, req.gp2!.id, [{ field: 'cancel_reason', text: reason }])
+      http: http(req, '/unit/requests/:id/cancel'), ledgerArgs: { requestId: r.request_id, reasonHash: reasonCommitment!.hash },
+      tx1: content('req', r.request_id, req.gp2!.id, [{ field: 'cancel_reason', text: reason, commitment: reasonCommitment }])
     });
   }));
 
@@ -265,10 +271,11 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     const b = (req.body ?? {}) as Record<string, unknown>;
     const quantity = qty(b.quantity, 'quantity', fail);
     const reason = text(b, 'reason', { min: Number(await setting(db, 'min_reason_chars', 15)) }, fail)!;
+    const reasonCommitment = protectText(reason);
     await op(req, res, 'unit', {
       userId: req.gp2!.id, portal: 'unit', idempotencyKey: key, kind: 'RequestCancellation', refType: 'req', refId: r.request_id, identity: identity(`wq-requester-${r.location_id}`), createdStatus: 201,
-      http: http(req, '/unit/requests/:id/cancellation-requests'), ledgerArgs: { requestId: r.request_id, qty: quantity, reasonHash: sha256(reason) },
-      tx1: content('req', r.request_id, req.gp2!.id, [{ field: 'cancellation_reason', text: reason }])
+      http: http(req, '/unit/requests/:id/cancellation-requests'), ledgerArgs: { requestId: r.request_id, qty: quantity, reasonHash: reasonCommitment!.hash },
+      tx1: content('req', r.request_id, req.gp2!.id, [{ field: 'cancellation_reason', text: reason, commitment: reasonCommitment }])
     });
   }));
 
@@ -347,16 +354,18 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     }
     const warningReason = warning.required ? text(b, 'repeatWarningReason', { min }, fail) : undefined;
     const needId = await seqId(db, 'gp2_need_seq', 'PN');
+    const reductionReasonCommitment = protectText(reductionReason);
+    const warningReasonCommitment = protectText(warningReason);
     await op(req, res, 'ops', {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'ApproveRequest', refType: 'req', refId: r.request_id, identity: identity('wq-management'), dated: true,
       http: http(req, '/ops/requests/:id/approval'),
       ledgerArgs: {
-        requestId: r.request_id, approvedQty, ...(reductionReason ? { reductionReasonHash: sha256(reductionReason) } : {}),
-        repeatWarningRequired: warning.required, repeatWarningAcknowledged: warning.required && ack, ...(warning.required && warningReason ? { repeatWarningReasonHash: sha256(warningReason) } : {}),
+        requestId: r.request_id, approvedQty, ...(reductionReason ? { reductionReasonHash: reductionReasonCommitment!.hash } : {}),
+        repeatWarningRequired: warning.required, repeatWarningAcknowledged: warning.required && ack, ...(warning.required && warningReason ? { repeatWarningReasonHash: warningReasonCommitment!.hash } : {}),
         shortfallNeedId: needId
       },
       holds: [{ kind: 'quota', partId: r.part_id, locationId: r.location_id, qty: approvedQty }, { kind: 'stock', partId: r.part_id, locationId: r.warehouse_id, qty: approvedQty }],
-      tx1: content('req', r.request_id, req.gp2!.id, [{ field: 'reduction_reason', text: reductionReason }, { field: 'repeat_warning_reason', text: warning.required ? warningReason : undefined }])
+      tx1: content('req', r.request_id, req.gp2!.id, [{ field: 'reduction_reason', text: reductionReason, commitment: reductionReasonCommitment }, { field: 'repeat_warning_reason', text: warning.required ? warningReason : undefined, commitment: warningReasonCommitment }])
     });
   }));
 
@@ -364,10 +373,11 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     const key = c.idempotencyKey(req);
     const r = await anyRequest(req);
     const reason = text(req.body ?? {}, 'reason', { min: Number(await setting(db, 'min_reason_chars', 15)) }, fail)!;
+    const reasonCommitment = protectText(reason);
     await op(req, res, 'ops', {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'RejectRequest', refType: 'req', refId: r.request_id, identity: identity('wq-management'),
-      http: http(req, '/ops/requests/:id/rejection'), ledgerArgs: { requestId: r.request_id, decisionHash: sha256(reason) },
-      tx1: content('req', r.request_id, req.gp2!.id, [{ field: 'decision', text: reason }])
+      http: http(req, '/ops/requests/:id/rejection'), ledgerArgs: { requestId: r.request_id, decisionHash: reasonCommitment!.hash },
+      tx1: content('req', r.request_id, req.gp2!.id, [{ field: 'decision', text: reason, commitment: reasonCommitment }])
     });
   }));
 
@@ -377,10 +387,11 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     const b = (req.body ?? {}) as Record<string, unknown>;
     if (typeof b.approve !== 'boolean') fail(400, 'VALIDATION_FAILED', 'approve must be true or false', { field: 'approve' });
     const reason = text(b, 'reason', { min: Number(await setting(db, 'min_reason_chars', 15)) }, fail)!;
+    const reasonCommitment = protectText(reason);
     await op(req, res, 'ops', {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'DecideCancellation', refType: 'req', refId: r.request_id, identity: identity('wq-management'),
-      http: http(req, '/ops/requests/:id/cancellation-decision'), ledgerArgs: { requestId: r.request_id, approve: b.approve, decisionHash: sha256(reason) },
-      tx1: content('req', r.request_id, req.gp2!.id, [{ field: 'cancellation_decision', text: reason }])
+      http: http(req, '/ops/requests/:id/cancellation-decision'), ledgerArgs: { requestId: r.request_id, approve: b.approve, decisionHash: reasonCommitment!.hash },
+      tx1: content('req', r.request_id, req.gp2!.id, [{ field: 'cancellation_decision', text: reason, commitment: reasonCommitment }])
     });
   }));
 
@@ -492,12 +503,13 @@ export function phase01Routes(router: Router, c: Phase01Context) {
       serials = (b.serials as string[]).map(s => ({ serialNo: s, sid: serialId(c.serialPepper!, String(b.partId), s) }));
       sids = serials.map(s => s.sid);
     } else if (b.serials !== undefined) fail(400, 'VALIDATION_FAILED', 'This part is not serialized', { field: 'serials' });
+    const sourceCommitment = protectText(source);
     await op(req, res, 'ops', {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'RegisterOpeningStock', refType: 'stock', refId: `${b.partId}/${b.locationId}`, identity: identity('wq-warehouse'), createdStatus: 201,
       http: http(req, '/ops/inventory/opening-stock'),
-      ledgerArgs: { partId: b.partId, locationId: b.locationId, onHand, ...(sids ? { sids } : {}), sourceHash: sha256(source) },
+      ledgerArgs: { partId: b.partId, locationId: b.locationId, onHand, ...(sids ? { sids } : {}), sourceHash: sourceCommitment!.hash },
       tx1: async (q, operationId) => {
-        await content('stock', `${b.partId}/${b.locationId}`, req.gp2!.id, [{ field: 'opening_source', text: source }])(q, operationId);
+        await content('stock', `${b.partId}/${b.locationId}`, req.gp2!.id, [{ field: 'opening_source', text: source, commitment: sourceCommitment }])(q, operationId);
         for (const s of serials) await q.query('INSERT INTO serial_numbers (sid, part_id, serial_no, operation_id) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [s.sid, b.partId, s.serialNo, operationId]);
       }
     });
@@ -592,15 +604,22 @@ export async function verifyRequest(db: Db, r: RequestRow, readLedger: () => Pro
   }
   if (settled) for (const c of checks) if (!c.ok) await find(c.field, 'Integrity Mismatch', sha256(JSON.stringify(c.ledger)), sha256(JSON.stringify(c.projection)));
 
-  const texts = (await db.query<{ field: string; text: string; text_hash: string }>(`SELECT field, text, text_hash FROM gp2_content WHERE ref_type = 'req' AND ref_id = $1 AND field = 'reason'`, [r.request_id])).rows;
+  const texts = (await db.query<{ field: string; text: string; text_hash: string; commitment_nonce: string | null }>(`SELECT field, text, text_hash, commitment_nonce FROM gp2_content WHERE ref_type = 'req' AND ref_id = $1 AND field = 'reason'`, [r.request_id])).rows;
   const hash = String(onChain.reasonHash);
   const current = texts.find(x => x.text_hash === hash);
-  const shownWrong = r.reason !== null && sha256(r.reason) !== hash;       // supply_requests.reason is the copy the screens show
+  // A current row supplies the private nonce; without it an old plain SHA-256 check would falsely reject a valid new commitment.
+  const shownWrong = current && r.reason !== null && textCommitmentHash(r.reason, current.commitment_nonce) !== hash;
   let reason: { status: 'Verified' | 'Missing Content' | 'Integrity Mismatch'; onChainHash: string; textHash?: string };
-  if (shownWrong) reason = { status: 'Integrity Mismatch', onChainHash: hash, textHash: sha256(r.reason!) };
-  else if (current && sha256(current.text) === hash) reason = { status: 'Verified', onChainHash: hash, textHash: hash };
+  if (shownWrong) reason = { status: 'Integrity Mismatch', onChainHash: hash, textHash: textCommitmentHash(r.reason!, current!.commitment_nonce) };
+  else if (current && textCommitmentHash(current.text, current.commitment_nonce) === hash) reason = { status: 'Verified', onChainHash: hash, textHash: hash };
   else if (!texts.length) reason = { status: 'Missing Content', onChainHash: hash };
-  else reason = { status: 'Integrity Mismatch', onChainHash: hash, textHash: sha256((current ?? texts[0]).text) };
+  else {
+    // integrity_findings requires an off-chain hash for mismatches. Recompute with the row's nonce,
+    // never downgrade a new commitment to a public unsalted SHA-256 digest.
+    const candidate = current ?? texts[0];
+    const recomputed = textCommitmentHash(candidate.text, candidate.commitment_nonce);
+    reason = { status: 'Integrity Mismatch', onChainHash: hash, textHash: recomputed === hash ? candidate.text_hash : recomputed };
+  }
   if (reason.status !== 'Verified') await find('reason', reason.status, hash, reason.textHash ?? null);
   const same = checks.length > 0 && checks.every(c => c.ok);
   return { requestId: r.request_id, verified: same && reason.status === 'Verified', onLedger: true, demoHistory: false, catchingUp: !same && !settled, ledger, checks, reason };

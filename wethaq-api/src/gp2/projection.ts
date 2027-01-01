@@ -266,7 +266,7 @@ export const TYPED_TABLES: TypedTable[] = [
       cancelled_qty: qty('cancelled'), repeat_warning_required: "(s.value->'repeatWarning'->>'required')::boolean", repeat_warning_acknowledged: "(s.value->'repeatWarning'->>'acknowledged')::boolean",
       repeat_warning_reason_hash: "s.value->'repeatWarning'->>'reasonHash'",
       // The text shown on the screens is off-chain: equal to itself only when its hash is the ledger's hash. NULL = Missing Content, which Verify reports.
-      reason: `CASE WHEN x.reason IS NULL OR ${SHA_OF('x.reason')} = s.value->>'reasonHash' THEN x.reason END`,
+      reason: `CASE WHEN x.reason IS NULL OR ${SHA_OF('x.reason')} = s.value->>'reasonHash' OR EXISTS (SELECT 1 FROM gp2_content c WHERE c.ref_type = 'req' AND c.ref_id = x.request_id AND c.field = 'reason' AND c.text_hash = s.value->>'reasonHash' AND c.commitment_nonce IS NOT NULL AND encode(sha256(convert_to('wethaq:text:v1:' || x.reason || ':' || c.commitment_nonce, 'UTF8')), 'hex') = s.value->>'reasonHash') THEN x.reason END`,
       // Columns of the GP1 request loop: always empty on a GP2 row.
       decision_note: 'NULL::text', shipment_id: 'NULL::text', last_tx_id: 'NULL::text' } },
   { type: 'shp', table: 'gp2_shipments', key: { shipment_id: attr(1) },
