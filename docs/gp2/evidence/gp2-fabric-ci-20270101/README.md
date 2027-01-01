@@ -42,3 +42,24 @@ The A–Z run provides live Fabric evidence for request-reason verification and 
 ## Follow-up: two receipts through the browser (PR #100)
 
 [Fabric run 53075559566](https://github.com/roseal3tb/wethaq/actions/runs/53075559566), job 164352983762, artifact 18376275541, head `4408f6792b2975b6ceffb99a079486ba2885fb6b`, checked-out PR merge `0946cc00c303d5f4c1041f0a90fd9847fa0051ea` (base `f74c9ce12261d8b647172541d6126929c9bc8b66`), squash merge `ab1cf0f4b7a486d25cc21b9f841850632d9896cb`. All 13 ordinary checks and the Fabric job succeeded. The modified guide passed 8/8 in 29.6 s, with the two-receipt step in 3.5 s. For a shipment of two, the browser confirmed one receipt, waited for projection, reopened the form with one remaining and a fresh operation, confirmed the second receipt without a page load, showed the all-accounted-for message, and then verified completed request and correct warehouse stock. Rebuild: 47 blocks, 49 keys, zero ledger or typed-table differences; copy-only repair also succeeded (one row). This adds bounded KB-17 evidence; it does not replace broader receipt/discrepancy tests or human usability sessions. The previous paragraph records the scope of the earlier jobs, not the state after this follow-up.
+
+## Follow-ups: KB-9 and KB-14 (PRs #101, #102)
+
+| Evidence | KB-9: private request commitments | KB-14: pre-submit peer outage |
+|---|---|---|
+| Run | [53076188560](https://github.com/roseal3tb/wethaq/actions/runs/53076188560) | [53076359014](https://github.com/roseal3tb/wethaq/actions/runs/53076359014) |
+| Job | 164355004141 | 164355544157 |
+| Artifact | [18376506143](https://github.com/roseal3tb/wethaq/actions/runs/53076188560/artifacts/18376506143) | [18374924574](https://github.com/roseal3tb/wethaq/actions/runs/53076359014/artifacts/18374924574) |
+| PR head | `1b6f097dcc7616162d66ec93b6bfce2f178cbe50` | `aa87b566dbf81ed28f27d51e14ce25eac800dd5b` |
+| Actual tested PR merge | `052e96c070b8671564d3e57044d6048db40f056a` | `dacc534a62b3ec3ad8511bcea7ee9e327c5a29ce` |
+| Squash merge | `ef8265a3cf0857cbf9ee5ef29bb2e2d9b575cbd4` | `726df61317e499dc4bbeb223986e3a656f407bff` |
+| Result | S0–S15b: 120 PASS, 0 FAIL, including 8 new privacy checks | 8/8 browser (31.6 s), 7/7 peer-recovery checks |
+| Replay | 85 blocks, 205 keys, 0 ledger differences, 0 typed-table differences | 48 blocks, 53 keys, 0 ledger differences, 0 typed-table differences |
+| Repair | Offline dry run passed | Offline dry run and one-row repair on restored copy passed |
+| Ordinary checks | 13/13 | 13/13 |
+
+S15b on fresh synthetic data intentionally used identical request reasons. Both committed reason hashes differed, both recomputed using their own private 256-bit nonce, and both verified against Fabric. The sampled request, operation and verification DTOs did not disclose the nonce. All 12 newly stored private nonces were distinct. An exact UTF-8 byte search of all 85 raw QSCC blocks found both commitment hashes, no occurrence of the known request plaintext and no occurrence of any of the 12 sampled nonce strings. A wrong nonce in PostgreSQL gave Integrity Mismatch; restoring the original nonce restored Verified. This is a bounded string/DTO test, not an exhaustive disclosure test across every API or possible encoding, nor evidence for historical GP1/GP2 hashes; private text is not encrypted by the commitment.
+
+The peer drill stopped only peer0.org2 on its disposable hosted runner: readiness 503; a new request returned retryable 503, failed, not recorded on ledger; the same key replayed that failure; the operation had no submitted, possibly-submitted or valid attempt. Restarting the peer restored readiness 200, and a new key committed and projected one new request. A raw block scan found the recovered operation but neither the failed operation nor its reserved request ID. This tests explicit pre-submit failure, not after-submit uncertainty, orderer failure, multi-host failover or high availability.
+
+These are separate run-specific results, not one combined test run. No team/production network, participant data, human evaluation or organizational-independence claim. The previous historical scope notes are retained; the named KB-9 and KB-14 gaps above are now covered to the stated extent.
