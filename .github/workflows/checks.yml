@@ -202,6 +202,14 @@ jobs:
           persist-credentials: false
       - name: Result files and the scripts that produced them are unchanged since MANIFEST.json
         run: python3 -I analysis/scripts/check_manifest.py
+      - name: No known raw RAF input files tracked (KB-8)
+        run: |
+          set -e
+          tracked="$(git ls-files -- ':(glob,icase)**/RAF_long.csv' ':(glob,icase)**/01_RAF_Spare_Parts_Demand/**' ':(glob,icase)**/Wethaq_Datasets/**')"
+          if [ -n "$tracked" ]; then
+            echo "Raw dataset path must not be committed; keep the research inputs outside the repository."
+            exit 1
+          fi
       - name: The dashboard's copies of the exported results are the published ones
         run: |
           cmp analysis/results/raf-forecasts.json src/data/raf-forecasts.json && echo "src/data/raf-forecasts.json matches analysis/results"
