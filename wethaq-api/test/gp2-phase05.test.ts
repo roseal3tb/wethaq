@@ -215,6 +215,37 @@ describe('Alert Evaluator and alert -> purchase need (FDP-10, CR-16, CR-17)', ()
     await newRun(flat('SP-001', 1)); await evaluateForecastAlerts(db);
   });
 
+  it('after Management rejects the need, only a later run raises a new alert; each alert is still converted once (CR-16)', async () => {
+    const first = await newRun(flat('SP-001', 40)); await evaluateForecastAlerts(db);
+    const [a] = await openAlerts('SP-001');
+    const needId = (await ok('wh', `/ops/alerts/${a.alertId}/purchase-need`, { reason: REASON }, 201)).result.needId as string;
+    // while the need is open, a later run only updates the alert
+    await newRun(flat('SP-001', 41)); await evaluateForecastAlerts(db);
+    expect((await openAlerts('SP-001')).map((x: { alertId: string }) => x.alertId)).toEqual([a.alertId]);
+    await ok('mgt', `/ops/purchase-needs/${needId}/decision`, { approve: false, reason: 'The budget of this month does not allow it' });
+    // the same run does not undo the decision, even when the part is evaluated again
+    await db.query("DELETE FROM alert_evaluations WHERE part_id = 'SP-001'");
+    await evaluateForecastAlerts(db);
+    const [same] = await openAlerts('SP-001');
+    expect(same.alertId).toBe(a.alertId);
+    expect((await post('wh', `/ops/alerts/${a.alertId}/purchase-need`, { reason: REASON })).body.error.code).toBe('ALERT_ALREADY_CONVERTED');
+    // a later run still shows the shortage: the old alert closes with its need, and a new one can be converted by a person
+    await newRun(flat('SP-001', 42));
+    const r = await evaluateForecastAlerts(db);
+    expect(r.closed).toEqual([a.alertId]); expect(r.raised.length).toBe(1);
+    const [b] = await openAlerts('SP-001');
+    expect(b.alertId).toBe(r.raised[0]); expect(b.conversion).toBeNull();
+    const old = (await get('wh', `/ops/alerts/${a.alertId}`)).body;
+    expect(old).toMatchObject({ status: 'Closed', conversion: { needId, needStatus: 'Rejected' } });
+    const again = (await ok('wh', `/ops/alerts/${b.alertId}/purchase-need`, { reason: REASON }, 201)).result.needId as string;
+    expect(again).not.toBe(needId);
+    expect((await db.query<{ status: string }>('SELECT status FROM purchase_needs WHERE need_id = ANY($1) ORDER BY need_id', [[needId, again]])).rows.map(x => x.status)).toEqual(['Rejected', 'Raised']);
+    expect((await get('aud', `/ops/forecasts/runs/${first}`)).body.verification.matches).toBe(true);
+    await ok('mgt', `/ops/purchase-needs/${again}/decision`, { approve: false, reason: 'End of this test, nothing is ordered' });
+    await newRun(flat('SP-001', 1)); await evaluateForecastAlerts(db);
+    expect(await openAlerts('SP-001')).toEqual([]);
+  });
+
   it('a run detail recomputes the sha256 from the stored values (FR-AI-05); a changed value no longer matches', async () => {
     const d = (await get('aud', `/ops/forecasts/runs/${run2}`)).body;
     expect(d).toMatchObject({ runId: run2, state: 'succeeded', sha256: sha2, parts: 2, regimes: { established: 2 }, verification: { matches: true, recomputedSha256: sha2 } });

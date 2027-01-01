@@ -70,6 +70,9 @@ export interface EvaluationResult { basis: ForecastBasis['status']; runId: strin
  *        already in on_order, AI-T1); expected demand during the lead time = the first forecast month x lead_days / 30.
  *   IP < expected demand: one open Forecast shortage alert per part and warehouse, raised or updated (AI-T5),
  *        recommended_qty = ceil(expected - IP). Otherwise the open alert is closed.
+ * An alert is converted once (CR-16). When its need is finished (rejected, or closed with nothing left to order or
+ * receive) and a later run still shows the shortage, the old alert is closed and a new one is raised, so people can
+ * plan again. Within the same run nothing is raised: the decision on the need stands until there is a new forecast.
  * A part without a forecast gets no alert (CR-17, AI-T2). When the latest run is stale or there is none (c), open
  * alerts are marked basis_status 'stale' and no alert is raised.
  */
@@ -85,13 +88,14 @@ export async function evaluateForecastAlerts(q: Queryable, now = new Date()): Pr
   const first = monthAdd(run.data_cutoff!, 1);
   // every in-scope part at every warehouse: with a stock row its position, without one a position of zero
   const due = (await q.query<{ part_id: string; location_id: string; ip: number; stock_block: string | null; stock_tx: number | null; lead_days: number; value: string | null;
-    alert_id: string | null; alert_run: string | null }>(
+    alert_id: string | null; alert_run: string | null; done_need: string | null; done_status: string | null }>(
     `SELECT p.part_id, w.location_id, COALESCE(v.ip, 0)::int AS ip, v.ledger_block AS stock_block, v.ledger_tx_index AS stock_tx, p.lead_days,
-            f.value, a.alert_id, a.forecast_run_id AS alert_run
+            f.value, a.alert_id, a.forecast_run_id AS alert_run, n.need_id AS done_need, n.status AS done_status
        FROM part_lead_days p CROSS JOIN locations w
        LEFT JOIN inventory_position v ON v.part_id = p.part_id AND v.location_id = w.location_id
        LEFT JOIN forecast_values f ON f.run_id = $1 AND f.part_id = p.part_id AND f.month = $2
        LEFT JOIN alerts a ON a.type = 'Forecast shortage' AND a.status = 'Open' AND a.part_id = p.part_id AND a.location_id = w.location_id
+       LEFT JOIN purchase_needs n ON n.source_alert_id = a.alert_id AND (n.status = 'Rejected' OR n.status LIKE 'Closed%')
        LEFT JOIN alert_evaluations e ON e.part_id = p.part_id AND e.location_id = w.location_id
       WHERE w.kind = 'warehouse' AND (p.in_scope OR a.alert_id IS NOT NULL)
         AND (e.part_id IS NULL OR e.run_id IS DISTINCT FROM $1 OR e.stock_block IS DISTINCT FROM v.ledger_block OR e.stock_tx IS DISTINCT FROM v.ledger_tx_index
@@ -112,7 +116,13 @@ export async function evaluateForecastAlerts(q: Queryable, now = new Date()): Pr
       const recommended = Math.max(1, Math.ceil(expected - d.ip - 1e-9));
       const severity = d.ip <= 0 ? 'High' : 'Medium';
       const detail = `Inventory position ${d.ip} is below the expected demand of ${expected.toFixed(1)} during the ${d.lead_days}-day lead time (forecast ${run.run_id}). Recommended order: ${recommended}.`;
-      if (d.alert_id) {
+      const replan = d.alert_id !== null && d.done_need !== null && d.alert_run !== run.run_id;
+      if (replan) {
+        await q.query(`UPDATE alerts SET status = 'Closed', closed_at = $2, evaluated_at = $2, resolution_note = $3, acknowledged = TRUE, acknowledged_at = $2 WHERE alert_id = $1`,
+          [d.alert_id, now, `Need ${d.done_need} ended as ${d.done_status} and the shortage remains in run ${run.run_id}; a new alert replaces this one`]);
+        out.closed.push(d.alert_id!);
+      }
+      if (d.alert_id && !replan) {
         await q.query(`UPDATE alerts SET severity = $2, detail = $3, forecast_run_id = $4, basis_status = 'valid', ip = $5, expected_demand = $6, lead_days = $7, recommended_qty = $8,
             evaluated_at = $9 WHERE alert_id = $1`, [d.alert_id, severity, detail, run.run_id, d.ip, expected.toFixed(4), d.lead_days, recommended, now]);
         out.updated.push(d.alert_id);
