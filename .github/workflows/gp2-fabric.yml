@@ -85,12 +85,12 @@ jobs:
           grep -q 'supply ledger: fabric' api.log
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: GP2 guide cycle through the four-role workflow
+      - name: GP2 stock fulfilment guide cycle (five roles, three portals)
         run: |
           set -o pipefail
           mkdir -p gp2-fabric-evidence
           git rev-parse HEAD > gp2-fabric-evidence/commit.txt
-          npx playwright test -c playwright.gp2.config.ts guide-cycle --trace off --screenshot off | tee gp2-fabric-evidence/guide-cycle.txt
+          npx playwright test -c playwright.gp2.config.ts guide-cycle --trace off | tee gp2-fabric-evidence/guide-cycle.txt
           grep -Eq '8 passed' gp2-fabric-evidence/guide-cycle.txt
       - name: Check ledger invariants, replay and repair dry run
         working-directory: wethaq-api
