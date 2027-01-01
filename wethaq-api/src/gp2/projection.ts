@@ -333,6 +333,31 @@ export async function verifyTypedProjection(q: Queryable): Promise<TypedDifferen
   return [...out, ...moves.map(m => ({ type: 'movement', key: m.key, detail: 'serial_movements: a row whose serial or shipment is not on the ledger' }))];
 }
 
+/**
+ * Repair only existing, ledger-derived columns. Caller must have independently verified ledger_state
+ * against a complete replay and hold exclusive writer locks. No row is inserted/deleted; private text
+ * is not recoverable from a commitment. Refuse all changes if any discrepancy is outside that scope.
+ */
+export async function repairExistingTyped(q: Queryable, plan: TypedDifference[]): Promise<number> {
+  if (plan.some(d => !d.fields?.length || d.fields.includes('reason'))) {
+    throw new Error('Repair refused: missing/extra rows, serial history or private text require restore/manual investigation');
+  }
+  let repaired = 0;
+  for (const d of TYPED_TABLES) {
+    const expected = plan.filter(p => p.type === d.type).length;
+    if (!expected) continue;
+    const columns = Object.entries({ ...d.columns, ...POSITION }).filter(([c]) => c !== 'reason');
+    const changed = columns.map(([c, e]) => `x.${c} IS DISTINCT FROM ${e}`).join(' OR ');
+    const result = await q.query(`UPDATE ${d.table} x SET ${columns.map(([c, e]) => `${c} = ${e}`).join(', ')}
+      FROM ledger_state s WHERE s.object_type = $1 AND s.deleted_at IS NULL AND ${joined(d)}
+      AND (${d.only ?? 'true'}) AND (${changed}) RETURNING 1`, [d.type]);
+    if (result.rows.length !== expected) throw new Error('Repair refused: plan changed during transaction');
+    repaired += result.rows.length;
+  }
+  if (repaired !== plan.length || (await verifyTypedProjection(q)).length) throw new Error('Repair failed verification; transaction rolled back');
+  return repaired;
+}
+
 /** How many synthetic demonstration rows (demo-env/fixtures/historical-demand.sql) the database holds: they are shown, never compared. */
 export async function demoRows(q: Queryable): Promise<number> {
   let total = 0;
