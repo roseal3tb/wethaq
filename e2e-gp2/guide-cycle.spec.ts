@@ -100,15 +100,34 @@ test.describe.serial('installation guide, steps 8 and 9', () => {
     expect(loads).toBe(0);
   });
 
-  test('9.7: the receiver records the receipt', async ({ page }) => {
+  test('9.7: the receiver records two partial receipts without reloading', async ({ page }) => {
     await signIn(page, 'unit', 'receiver.ds@wethaq.demo');
+    let loads = 0;
+    page.on('load', () => { loads += 1; });
     await open(page, 'Shipments');
     await page.getByRole('link', { name: shipmentId }).click();
+    const accepted = page.locator('#rc-acc');
+    const finalCount = page.getByRole('checkbox', { name: /Final count/ });
+    await expect(accepted).toHaveValue('2');
+    await expect(finalCount).not.toBeChecked();
+    await accepted.fill('1');
+    await press(page, 'Record receipt');
+    await confirmed(page);
+    await expect(page.getByText('All units in this shipment are accounted for.')).toHaveCount(0);
+    const again = page.getByRole('button', { name: 'Record another receipt', exact: true });
+    // The action becomes available only after the first receipt's projection is applied.
+    await expect(again).toBeVisible({ timeout: 30_000 });
+    await again.click();
+    await expect(accepted).toHaveValue('1');
+    await expect(finalCount).not.toBeChecked();
+    await expect(page.getByRole('region', { name: 'Receive', exact: true }).getByTestId('operation-status')).toHaveCount(0);
     await press(page, 'Record receipt');
     await confirmed(page);
     await expect(page.getByRole('button', { name: 'Record receipt', exact: true })).toHaveCount(0);
     await expect(page.getByText('All units in this shipment are accounted for.')).toBeVisible();
+    await expect(again).toHaveCount(0);
     await expect(page.getByText('Only 0 units are still awaited in this shipment.')).toHaveCount(0);
+    expect(loads).toBe(0);
   });
 
   test('9.8 and 9.9: the request is closed and the stock is right', async ({ page }) => {
