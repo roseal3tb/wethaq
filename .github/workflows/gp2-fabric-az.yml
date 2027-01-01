@@ -75,7 +75,8 @@ jobs:
         working-directory: wethaq-api
         run: |
           set -eu
-          nohup npm start > api.log 2>&1 &
+          nohup node --import tsx src/server.ts > api.log 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/gp2-api.pid"
           for i in $(seq 1 90); do
             if curl -fsS http://127.0.0.1:4000/api/health/ready > /tmp/wethaq-ready.json; then break; fi
             sleep 2
@@ -106,7 +107,17 @@ jobs:
           curl -fsS http://127.0.0.1:4000/api/health/ready | tee ../gp2-fabric-az-evidence/ready.json
           npx tsx src/cli/blockcheck.ts --part P-1042 | tee ../gp2-fabric-az-evidence/blockcheck.txt
           npm run gp2:rebuild | tee ../gp2-fabric-az-evidence/rebuild.txt
-          npm run gp2:repair | tee ../gp2-fabric-az-evidence/repair-dry-run.txt
+          # Repair is deliberately offline, including dry runs. Stop the exact runner API process.
+          api_pid=$(cat "$RUNNER_TEMP/gp2-api.pid")
+          kill -TERM "$api_pid"
+          for i in $(seq 1 60); do
+            if ! kill -0 "$api_pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if kill -0 "$api_pid" 2>/dev/null; then echo "API did not stop"; exit 1; fi
+          if curl -fsS --max-time 2 http://127.0.0.1:4000/api/health/ready >/dev/null 2>&1; then echo "API is still reachable"; exit 1; fi
+          npm run --silent gp2:repair | tee ../gp2-fabric-az-evidence/repair-dry-run.txt
+          jq -e '.repairable and (.applied == false) and (.ledgerDifferences == 0) and (.typedDifferences | length == 0)' ../gp2-fabric-az-evidence/repair-dry-run.txt
       - name: Upload synthetic acceptance evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
