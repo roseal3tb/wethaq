@@ -87,4 +87,51 @@ const stock=(await get('wh','/ops/inventory')).items.find(s=>s.partId===part&&s.
 assert.equal(req.status,'Closed – Fulfilled');assert.equal(req.quantities.received,2);assert.equal(order.status,'Closed');
 assert.equal(stock.onHand,0);assert.equal(stock.reserved,0);assert.equal(stock.inTransit,0);
 pass('four-portal procurement and fulfillment loop closes; quantities reconcile');
+// KB-1: protect a pending cancellation from overlapping settlement, on the same isolated Fabric.
+const rq2=(await write('unit','POST','/unit/requests',{...body,quantity:5,reason:'Synthetic cancellation and settlement regression'})).result.requestId;
+await write('mgt','POST','/ops/requests/'+rq2+'/approval',{approvedQty:5,acknowledgeRepeatWarning:true,repeatWarningReason:'Separate synthetic cancellation regression'});
+let before=await get('mgt','/ops/requests/'+rq2);
+assert.equal(before.quantities.unallocated,5);
+await write('unit','POST','/unit/requests/'+rq2+'/cancellation-requests',{quantity:2,reason:'Two units are no longer required'});
+const pending=await get('mgt','/ops/requests/'+rq2);
+assert.equal(pending.pendingAction,'CancellationRequested');assert.equal(pending.pendingCancelQty,2);
+const bad=await call('ops','POST','/api/v1/ops/requests/'+rq2+'/settlements',{token:tokens.ops,body:{qty:4,reason:'Overlapping settlement regression'},key:randomUUID()});
+assert.ok([409,202].includes(bad.status));
+const badId=bad.data.operationId??bad.data.error?.operationId;assert.ok(badId);
+let refused;
+for(let i=0;i<180;i++){
+  const op=await get('mgt','/ops/operations/'+badId);
+  if(op.state==='rejected'&&op.projectionStatus==='applied'){refused=op;break}
+  if(['failed','committed','voided','needs_reconciliation'].includes(op.state))throw Error('overlapping settlement unexpectedly '+op.state);
+  await sleep(500);
+}
+assert.ok(refused);assert.equal(refused.rule,'PendingCancellation');
+const unchanged=await get('mgt','/ops/requests/'+rq2);
+assert.deepEqual(unchanged.quantities,pending.quantities);assert.equal(unchanged.pendingCancelQty,2);
+pass('KB-1 overlapping settlement rejected and pending cancellation quantities unchanged');
+await write('mgt','POST','/ops/requests/'+rq2+'/settlements',{qty:3,reason:'Settle only three unallocated units outside the cancellation'});
+await write('mgt','POST','/ops/requests/'+rq2+'/cancellation-decision',{approve:true,reason:'Approve two remaining cancellation units'});
+const closed=await get('mgt','/ops/requests/'+rq2);
+assert.equal(closed.pendingAction,undefined);assert.equal(closed.quantities.unallocated,0);assert.equal(closed.quantities.reserved,0);
+assert.equal(closed.quantities.settled,3);assert.equal(closed.quantities.cancelled,2);assert.equal(closed.quantities.received,0);
+pass('KB-1 non-overlapping settlement and cancellation close exactly five units without false receipt');
+
+// KB-3: retain separate closure decisions and notes after supplier decline.
+const need2=(await write('wh','POST','/ops/purchase-needs',{partId:part,qty:5,reason:'Synthetic two-stage need closure regression'})).result.needId;
+await write('mgt','POST','/ops/purchase-needs/'+need2+'/decision',{approve:true,reason:writeReason});
+const po2=(await write('proc','POST','/ops/purchase-orders',{supplierId:'SUP-1',partId:part,needs:[{needId:need2,qty:2}],expectedDate})).result.poId;
+const note1='First remaining quantity is no longer required';
+const note2='Supplier decline returned units no longer needed';
+const close1=await write('proc','POST','/ops/purchase-needs/'+need2+'/purchase-rejection',{reason:'Rejected',note:note1});
+await write('supplier','POST','/supplier/purchase-orders/'+po2+'/response',{accept:false,reason:'No available production capacity'});
+const close2=await write('proc','POST','/ops/purchase-needs/'+need2+'/purchase-rejection',{reason:'Rejected',note:note2});
+const detail=await get('proc','/ops/purchase-needs/'+need2);
+assert.equal(detail.quantities.closed,5);assert.equal(detail.quantities.unordered,0);assert.equal(detail.quantities.onOrder,0);
+assert.equal(detail.legacyClosure,null);
+assert.deepEqual(detail.closureHistory.map(x=>({qty:x.qty,reason:x.reason,operationId:x.operationId,note:x.note})),[
+  {qty:3,reason:'PurchaseRejected',operationId:close1.operationId,note:note1},
+  {qty:2,reason:'PurchaseRejected',operationId:close2.operationId,note:note2}
+]);
+assert.notEqual(detail.closureHistory[0].decisionHash,detail.closureHistory[1].decisionHash);
+pass('KB-3 both closure decisions and verified notes retained in order (3 + 2)');
 console.log('Portal isolation lab: '+passes+' PASS, 0 FAIL');

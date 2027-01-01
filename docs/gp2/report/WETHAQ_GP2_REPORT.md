@@ -413,6 +413,7 @@ usability sessions with people.
 | GP2 browser partial receipts (1 Jan 2027) | fresh isolated Fabric; PR #100 checkout `0946cc0` | 8/8 including two sequential receipts without reload; 47 blocks, 49 keys, zero differences; copy-only repair succeeded |
 | GP2 A–Z plus private request commitments (1 Jan 2027) | fresh isolated Fabric; PR #101 checkout `052e96c` | 120 PASS, 0 FAIL (eight new privacy checks); 85 blocks, 205 keys, 0 ledger/typed differences; bounded nonce and request-plaintext checks |
 | GP2 peer failure and recovery (1 Jan 2027) | fresh isolated Fabric; PR #102 checkout `dacc534` | 8/8 browser, 7/7 peer fault checks; 48 blocks, 53 keys, zero differences; one-row copy repair passed |
+| Four isolated GP2 portal containers (1 Jan 2027) | fresh Docker Compose lab, Fabric, PostgreSQL; PR #104 checkout `311a7d3` | 44 PASS, 0 FAIL; 16 VALID committed attempts (blocks 9–24); separate identity mounts and JWTs; 4×4 boundary matrix and full procurement/fulfillment reconciliation; shared DB/gateway |
 | Unauthorised calls (historical) | Fabric / API | 204/204 chaincode calls and 581/581 API calls refused |
 | Tampering (historical) | Fabric + PostgreSQL | 7/7 tampering cases detected; 0 violations over 2,349 blocks |
 | Tampering, every column of the twelve projected tables | versions `2010bf5` and `207eb47` against `b7d1fb6`, on databases filled from the blocks of a disposable Fabric 2.5.12 network and of the recovered network, 27 Dec 2026 | 189 columns edited one at a time: 189 found by the new versions, 94 by `b7d1fb6` |
