@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/gp2-fabric.yml'
       - 'e2e-gp2/guide-cycle.spec.ts'
+      - 'evaluation/gf/peer-recovery-ci.mjs'
 permissions:
   contents: read
 jobs:
@@ -94,6 +95,14 @@ jobs:
           git rev-parse HEAD > gp2-fabric-evidence/commit.txt
           npx playwright test -c playwright.gp2.config.ts guide-cycle --trace off | tee gp2-fabric-evidence/guide-cycle.txt
           grep -Eq '8 passed' gp2-fabric-evidence/guide-cycle.txt
+      - name: Exercise explicit pre-submit peer loss and recovery
+        working-directory: wethaq-api
+        env:
+          WETHAQ_FAULT_DRILL: disposable
+        run: |
+          set -euo pipefail
+          node ../evaluation/gf/peer-recovery-ci.mjs | tee ../gp2-fabric-evidence/peer-recovery.txt
+          grep -F 'Peer recovery drill: 7 PASS, 0 FAIL' ../gp2-fabric-evidence/peer-recovery.txt
       - name: Check ledger invariants, replay and repair dry run
         working-directory: wethaq-api
         run: |
