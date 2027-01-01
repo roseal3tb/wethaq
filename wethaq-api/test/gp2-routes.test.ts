@@ -10,7 +10,7 @@ import { createApp } from '../src/app.js';
 import type { Db } from '../src/db.js';
 import { readRoleIdentities } from '../src/gp2/ledger.js';
 import { localSupplyLedger, type LocalSupplyLedger } from '../src/gp2/localSupplyLedger.js';
-import { SimulatedCrash, runOperation } from '../src/gp2/operations.js';
+import { SimulatedCrash, runOperation, type OperationRequest } from '../src/gp2/operations.js';
 import { PORTALS } from '../src/gp2/routes.js';
 import { localLedger } from '../src/ledger/local.js';
 import { seed } from '../src/seed.js';
@@ -25,12 +25,12 @@ const bearer = (who: string) => ({ Authorization: `Bearer ${tok[who]}` });
 let n = 0; const key = () => `test-key-${++n}-${Date.now()}`;
 
 /** A Management operation left without an outcome (as after a crash before endorsement), then marked unknown. */
-async function stuckOperation(target: string, crashAt: 'afterPrepared' | 'afterSubmit' = 'afterPrepared') {
+async function stuckOperation(target: string, crashAt: 'afterPrepared' | 'afterSubmit' = 'afterPrepared', holds?: OperationRequest['holds']) {
   const mgt = (await db.query<{ user_id: string }>("SELECT user_id FROM users WHERE email = 'management@wethaq.demo'")).rows[0].user_id;
   const k = key();
   await runOperation({ db, ledger: supply, faults: { [crashAt]: () => { throw new SimulatedCrash(crashAt); } } }, {
     userId: mgt, portal: 'ops', idempotencyKey: k, kind: 'VoidOperation', refType: 'operation', refId: target, identity: 'wq-reconciler',
-    http: { method: 'POST', route: '/test', params: {}, body: { target } },
+    http: { method: 'POST', route: '/test', params: {}, body: { target } }, holds,
     ledgerArgs: { targetOperationId: target, targetOpType: 'SubmitRequest', targetScope: { msp: 'Org2MSP', role: 'requester', unit: 'LOC-DS' }, targetPayloadHash: H('b'), reasonHash: H('c') }
   }).catch(e => { if (!(e instanceof SimulatedCrash)) throw e; });
   const id = (await db.query<{ operation_id: string }>('SELECT operation_id FROM operations WHERE idempotency_key = $1', [k])).rows[0].operation_id;
@@ -177,6 +177,30 @@ describe('P0-18 operations and events', () => {
     expect((await request(app).get('/api/v1/ops/operations?state=bogus').set(bearer('mgt'))).body.error.code).toBe('INVALID_FILTER');
     const open = await request(app).get('/api/v1/ops/operations?mine=true&state=open').set(bearer('mgt'));
     expect(open.body.items.every((i: { state: string }) => ['pending', 'in_flight', 'unknown', 'needs_reconciliation'].includes(i.state))).toBe(true);
+  });
+
+  it('KB-4: displays pending quantities only within the authorized operation scope; known outcome removes them', async () => {
+    const id = await stuckOperation('T-PENDING-HOLDS', 'afterPrepared', [
+      { kind: 'stock', partId: 'SP-001', locationId: 'LOC-CW', qty: 3 },
+      { kind: 'quota', partId: 'SP-001', locationId: 'LOC-DS', qty: 2 }
+    ]);
+    const pending = [
+      { kind: 'stock', partId: 'SP-001', locationId: 'LOC-CW', qty: 3, month: null },
+      { kind: 'quota', partId: 'SP-001', locationId: 'LOC-DS', qty: 2, month: expect.stringMatching(/^\d{4}-\d{2}$/) }
+    ];
+    const detail = await request(app).get(`/api/v1/ops/operations/${id}`).set(bearer('mgt'));
+    expect(detail.body).toMatchObject({ state: 'unknown', pendingHolds: pending });
+    const mine = await request(app).get('/api/v1/ops/operations?mine=true&state=open').set(bearer('mgt'));
+    expect(mine.body.items.find((i: { operationId: string }) => i.operationId === id)).toMatchObject({ pendingHolds: pending });
+    const reconciliation = await request(app).get('/api/v1/ops/reconciliation/operations').set(bearer('admin'));
+    expect(reconciliation.body.items.find((i: { operationId: string }) => i.operationId === id)).toMatchObject({ pendingHolds: pending });
+    expect((await request(app).get(`/api/v1/ops/operations/${id}`).set(bearer('wh'))).status).toBe(404);
+    expect((await request(app).get('/api/v1/ops/reconciliation/operations').set(bearer('wh'))).status).toBe(403);
+    const checked = await request(app).post(`/api/v1/ops/reconciliation/operations/${id}/check`).set(bearer('mgt')).set('Idempotency-Key', key()).send({});
+    expect(checked.body.state).toBe('committed');
+    const final = await request(app).get(`/api/v1/ops/operations/${id}`).set(bearer('mgt'));
+    expect(final.body).toMatchObject({ state: 'committed', pendingHolds: [] });
+    expect((await db.query("SELECT state FROM holds WHERE operation_id = $1 ORDER BY hold_id", [id])).rows).toEqual([{ state: 'replaced' }, { state: 'replaced' }]);
   });
 
   it('WA-47: the Idempotency-Key finds the one operation it created, for its own user only', async () => {

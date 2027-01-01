@@ -25,7 +25,7 @@ import { logger } from '../logger.js';
 import { audit } from '../services/audit.js';
 import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
 import type { RoleIdentity, SupplyLedger } from './ledger.js';
-import { OperationError, getOperation, runOperation, view, type Deps, type OperationRow, type Portal } from './operations.js';
+import { OperationError, getOperation, runOperation, view, PENDING_HOLDS_SELECT, type Deps, type OperationRow, type Portal } from './operations.js';
 import { resumeOne } from './resumer.js';
 import { phase01Routes, setting } from './phase01Routes.js';
 import { phase02Routes } from './phase02Routes.js';
@@ -131,6 +131,7 @@ export function gp2Router(o: Gp2Options) {
     try { p = jwt.verify(token, o.jwtSecret, { algorithms: ['HS256'] }) as jwt.JwtPayload; } catch { throw new ApiError(401, 'UNAUTHENTICATED', 'Session expired. Sign in again.'); }
     // A GP1 token has no portal and is not accepted on GP2 routes.
     if (!PORTALS.includes(p.portal)) throw new ApiError(401, 'UNAUTHENTICATED', 'Sign in to a portal');
+    if (!o.portals.includes(p.portal)) throw new ApiError(403, 'WRONG_PORTAL', 'This server does not serve the token portal');
     if (portal && p.portal !== portal) throw new ApiError(403, 'WRONG_PORTAL', `This token is for the ${p.portal} portal`);
     const loaded = await loadUser(String(p.sub), p.portal);
     if (!loaded || !loaded.active) throw new ApiError(401, 'UNAUTHENTICATED', 'Account is not active');
@@ -168,7 +169,7 @@ export function gp2Router(o: Gp2Options) {
     const op = r.operation;
     if (r.status === 202) {
       res.setHeader('Location', `/api/v1/${portal}/operations/${op.operationId}`); res.setHeader('Retry-After', '2');
-      return res.status(202).json({ operationId: op.operationId, state: op.state, ledgerStatus: op.ledgerStatus, projectionStatus: op.projectionStatus });
+      return res.status(202).json({ operationId: op.operationId, state: op.state, ledgerStatus: op.ledgerStatus, projectionStatus: op.projectionStatus, pendingHolds: op.pendingHolds });
     }
     if (r.status < 400) return res.status(r.status).json(op);
     const rule = op.rule ?? 'INTERNAL';
@@ -191,7 +192,7 @@ export function gp2Router(o: Gp2Options) {
       const key = req.query.idempotencyKey;
       if (key !== undefined && (typeof key !== 'string' || !IDEMPOTENCY_KEY.test(key))) throw new ApiError(400, 'INVALID_FILTER', 'idempotencyKey must be 8-128 characters: letters, digits, . _ : -');
       const rows = (await db.query<OperationRow>(`SELECT operation_id, user_id, portal, kind, ref_type, ref_id, fabric_identity, ledger_args, ledger_payload_hash, request_payload_hash,
-          state, rule, result, projection_status, created_at, resolved_at FROM operations WHERE user_id = $1 AND portal = $2 AND ($3::text[] IS NULL OR state = ANY($3)) AND ($4::text IS NULL OR idempotency_key = $4) ORDER BY created_at DESC LIMIT 100`,
+          state, rule, result, projection_status, created_at, resolved_at, ${PENDING_HOLDS_SELECT} FROM operations o WHERE user_id = $1 AND portal = $2 AND ($3::text[] IS NULL OR state = ANY($3)) AND ($4::text IS NULL OR idempotency_key = $4) ORDER BY created_at DESC LIMIT 100`,
       [req.gp2!.id, portal, states, key ?? null])).rows;
       res.json({ items: rows.map(r => ({ ...view(r), createdAt: new Date(r.created_at).toISOString() })) });
     }));
@@ -209,10 +210,10 @@ export function gp2Router(o: Gp2Options) {
   router.get('/ops/reconciliation/operations', roles('Management', 'Auditor', 'Admin'), wrap(async (req, res) => {
     const states = parseStates(req.query.state ?? 'unknown,needs_reconciliation');
     const rows = (await db.query<OperationRow & { attempts: number }>(`SELECT o.operation_id, o.user_id, o.portal, o.kind, o.ref_type, o.ref_id, o.state, o.rule, o.projection_status, o.created_at,
-        (SELECT count(*)::int FROM operation_attempts a WHERE a.operation_id = o.operation_id) AS attempts
+        (SELECT count(*)::int FROM operation_attempts a WHERE a.operation_id = o.operation_id) AS attempts, ${PENDING_HOLDS_SELECT}
       FROM operations o WHERE ($1::text[] IS NULL OR o.state = ANY($1)) ORDER BY o.created_at LIMIT 200`, [states])).rows;
     res.json({ items: rows.map(r => ({ operationId: r.operation_id, portal: r.portal, userId: r.user_id, kind: r.kind, ref: { type: r.ref_type, id: r.ref_id }, state: r.state, rule: r.rule ?? undefined,
-      projectionStatus: r.projection_status, attempts: r.attempts, createdAt: new Date(r.created_at).toISOString() })) });
+      projectionStatus: r.projection_status, attempts: r.attempts, pendingHolds: r.pending_holds ?? [], createdAt: new Date(r.created_at).toISOString() })) });
   }));
 
   router.post('/ops/reconciliation/operations/:operationId/check', roles('Management'), wrap(async (req, res) => {

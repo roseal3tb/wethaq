@@ -12,7 +12,7 @@ import * as grpc from '@grpc/grpc-js';
 import { connect, EndorseError as GatewayEndorseError, GatewayError, hash, signers, type Commit, type Gateway, type Network } from '@hyperledger/fabric-gateway';
 import { common, ledger as fabricLedgerProtos, peer } from '@hyperledger/fabric-protos';
 import { logger } from '../logger.js';
-import { EndorseError, LedgerUnavailable, chaincodeErrorCode, type BlockHandler, type BlockTx, type PreparedAttempt, type RoleIdentity, type SupplyLedger, type TxLookup } from './ledger.js';
+import { EndorseError, LedgerUnavailable, chaincodeErrorCode, endorsementErrorCode, type BlockHandler, type BlockTx, type PreparedAttempt, type RoleIdentity, type SupplyLedger, type TxLookup } from './ledger.js';
 
 export interface FabricSupplyConfig {
   testNetworkPath: string;
@@ -94,10 +94,10 @@ export async function fabricSupplyLedger(cfg: FabricSupplyConfig): Promise<Suppl
   const contract = (name: string) => network(name).getContract(cfg.chaincode, 'WethaqSupply');
   // Channel reads (qscc, block events) use any identity this process holds; every member may read the channel.
   const reader = network([...gateways.keys()][0]);
-  const chaincodeError = (err: unknown): never => {
+  const chaincodeError = (err: unknown, endorsing = false): never => {
     if (unavailable(err)) throw new LedgerUnavailable(`Fabric is not reachable: ${detailText(err)}`);
     const text = detailText(err);
-    throw new EndorseError(chaincodeErrorCode(text), text);
+    throw new EndorseError(endorsing ? endorsementErrorCode(text) : chaincodeErrorCode(text), text);
   };
 
   return {
@@ -109,7 +109,7 @@ export async function fabricSupplyLedger(cfg: FabricSupplyConfig): Promise<Suppl
         txId: proposal.getTransactionId(),
         async endorse() {
           try { endorsed = await proposal.endorse(); } catch (err) {
-            if (err instanceof GatewayEndorseError || (err instanceof GatewayError && !unavailable(err))) return chaincodeError(err);
+            if (err instanceof GatewayEndorseError || (err instanceof GatewayError && !unavailable(err))) return chaincodeError(err, true);
             if (unavailable(err)) throw new LedgerUnavailable(`Fabric is not reachable: ${detailText(err)}`);
             throw err;
           }

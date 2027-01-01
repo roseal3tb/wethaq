@@ -9,7 +9,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { type LucideIcon, ArrowRight, Bell, Boxes, CalendarClock, ChartLine, ChevronRight, CircleX, ClipboardCheck, ClipboardList, FilePlus2, LayoutGrid, ListTodo, LogOut, PackageCheck, PackageOpen, Radio, Scale, ScrollText, Settings2, ShieldCheck, ShoppingCart, TriangleAlert, Truck, Users } from 'lucide-react';
 import { PortalApiError, portalApi, portalSession, subscribeEvents, type PortalEvent, type PortalUser } from './api';
-import { ErrorBanner, NotAvailable, OperationCenter, OperationStatusCard, TableRegion } from './components';
+import { ErrorBanner, NotAvailable, OperationCenter, OperationStatusCard, PendingHolds, TableRegion } from './components';
 import { ForecastAlertPage, ForecastAlerts, ForecastRunPage, Forecasts } from './ForecastPages';
 import { AssignmentDetail, DeliveryAssignments, UnitDiscrepancies, UnitShipmentDetail, UnitShipments } from './DeliveryPages';
 import { OPEN_STATES, PORTALS, PORTAL_NAME, newIdempotencyKey, type OperationView, type Portal } from './operation';
@@ -475,10 +475,10 @@ function Reconciliation() {
         {items.length === 0 ? <p className="gp2-empty">No operations need reconciliation.</p> : (
           <TableRegion label="Operations requiring reconciliation"><table className="gp2-table">
             <caption className="gp2-sr">Operations in unknown or needs_reconciliation</caption>
-            <thead><tr><th scope="col">Operation</th><th scope="col">Portal</th><th scope="col">Kind</th><th scope="col">State</th><th scope="col">Attempts</th><th scope="col">Started</th>{manage && <th scope="col">Actions</th>}</tr></thead>
+            <thead><tr><th scope="col">Operation</th><th scope="col">Portal</th><th scope="col">Kind</th><th scope="col">State</th><th scope="col">Attempts</th><th scope="col">Pending quantities</th><th scope="col">Started</th>{manage && <th scope="col">Actions</th>}</tr></thead>
             <tbody>
               {items.map(i => <tr key={i.operationId}>
-                <td><code>{i.operationId}</code></td><td>{i.portal}</td><td>{i.kind}</td><td>{i.state === 'needs_reconciliation' ? 'Needs reconciliation' : 'Unknown'}</td><td>{i.attempts}</td>
+                <td><code>{i.operationId}</code></td><td>{i.portal}</td><td>{i.kind}</td><td>{i.state === 'needs_reconciliation' ? 'Needs reconciliation' : 'Unknown'}</td><td>{i.attempts}</td><td>{i.pendingHolds?.length ? <PendingHolds holds={i.pendingHolds} /> : '—'}</td>
                 <td>{i.createdAt ? new Date(i.createdAt).toLocaleString() : ''}</td>
                 {manage && <td className="gp2-actions"><button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void check(i.operationId)}>Check</button><button type="button" className="gp2-btn gp2-btn-danger" onClick={() => setSelected(i.operationId)}>Void…</button></td>}
               </tr>)}

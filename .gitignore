@@ -48,3 +48,8 @@ dist-live/
 
 # Python virtual environment (Runbook section 2)
 .venv/
+
+# KB-8: local raw RAF research inputs are not for repository redistribution.
+Wethaq_Datasets/
+01_RAF_Spare_Parts_Demand/
+RAF_long.csv

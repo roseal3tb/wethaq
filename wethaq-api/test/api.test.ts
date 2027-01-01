@@ -67,10 +67,19 @@ describe('shipment workflow', () => {
     const body = { partId: 'SP-004', location: 'Deployment Site', qty: 10, month: '2026-12', note: 'Planner reviewed' };
     expect((await request(app).post('/api/shipments').set(as('Dispatcher')).send(body)).status).toBe(403);
     expect((await request(app).post('/api/shipments').set(as('Planner')).send({ ...body, qty: 0 })).status).toBe(400);
+    const previous = (await db.query<{ shipment_id: string }>('SELECT shipment_id FROM shipments')).rows;
+    const beforeYear = new Date().getUTCFullYear();
     const res = await request(app).post('/api/shipments').set(as('Planner')).send(body);
     expect(res.status).toBe(201);
     id = res.body.id;
-    expect(id).toMatch(/^SHP-\d{4}-0049$/);
+    const match = /^SHP-(\d{4})-(\d{4,})$/.exec(id);
+    expect(match).not.toBeNull();
+    const year = Number(match![1]);
+    expect([beforeYear, new Date().getUTCFullYear()]).toContain(year);
+    // The fixture contains 2026 shipments; a new calendar year restarts the sequence.
+    const priorMax = Math.max(0, ...previous.filter(r => r.shipment_id.startsWith(`SHP-${year}-`))
+      .map(r => Number(r.shipment_id.split('-')[2])));
+    expect(Number(match![2])).toBe(priorMax + 1);
     expect((await request(app).get(`/api/shipments/${id}/verify`).set(as('Planner'))).body).toMatchObject({ onLedger: true, match: true });
   });
   it('rejects a dispatch by the wrong role in the application, off the ledger', async () => {

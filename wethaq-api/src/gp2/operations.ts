@@ -9,6 +9,7 @@
  *       to mvcc_retries. op~ in the chaincode is the business outcome (DBC-07). Nothing is ever closed by age.
  */
 import { randomBytes } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { Db, Queryable } from '../db.js';
 import { logger } from '../logger.js';
 import { sha256, stableStringify } from '../../../chaincode/shipment/src/supply/canonical.js';
@@ -45,15 +46,17 @@ export interface OperationRequest {
   tx1?: (q: Queryable, operationId: string) => Promise<void>;
 }
 
+/** A pending hold is informational only, not a stock reservation or a quota deduction. */
+export interface PendingHold { holdId: string; kind: 'stock' | 'quota'; partId: string; locationId: string; month: string | null; qty: number }
 export interface OperationRow {
   operation_id: string; user_id: string; portal: Portal; kind: string; ref_type: string; ref_id: string; fabric_identity: string;
   ledger_args: Record<string, unknown>; ledger_payload_hash: string; request_payload_hash: string; state: OperationState; rule: string | null;
-  result: Record<string, unknown> | null; projection_status: string; created_at: string; resolved_at: string | null;
+  result: Record<string, unknown> | null; projection_status: string; created_at: string; resolved_at: string | null; pending_holds?: PendingHold[];
 }
-export interface OperationView { operationId: string; state: OperationState; ledgerStatus: OperationState; projectionStatus: string; rule?: string; result?: Record<string, unknown>; kind: string; ref: { type: string; id: string } }
+export interface OperationView { operationId: string; state: OperationState; ledgerStatus: OperationState; projectionStatus: string; rule?: string; result?: Record<string, unknown>; kind: string; ref: { type: string; id: string }; pendingHolds: PendingHold[] }
 export const view = (r: OperationRow): OperationView => ({
   operationId: r.operation_id, state: r.state, ledgerStatus: r.state, projectionStatus: r.projection_status,
-  ...(r.rule ? { rule: r.rule } : {}), ...(r.result ? { result: r.result } : {}), kind: r.kind, ref: { type: r.ref_type, id: r.ref_id }
+  ...(r.rule ? { rule: r.rule } : {}), ...(r.result ? { result: r.result } : {}), kind: r.kind, ref: { type: r.ref_type, id: r.ref_id }, pendingHolds: r.pending_holds ?? []
 });
 
 export class OperationError extends Error {
@@ -81,7 +84,12 @@ export function ledgerPayloadHash(kind: string, envelope: Record<string, unknown
   return sha256(stableStringify({ opType: kind, input: rest }));
 }
 
-const SELECT = `SELECT operation_id, user_id, portal, kind, ref_type, ref_id, fabric_identity, ledger_args, ledger_payload_hash, request_payload_hash, state, rule, result, projection_status, created_at, resolved_at FROM operations`;
+/** Used only in reads; the outer query must scope operations and use alias o. A resolved operation never shows a pending hold. */
+export const PENDING_HOLDS_SELECT = `CASE WHEN o.resolved_at IS NOT NULL THEN '[]'::jsonb ELSE COALESCE(
+  (SELECT jsonb_agg(jsonb_build_object('holdId', h.hold_id::text, 'kind', h.kind, 'partId', h.part_id,
+    'locationId', h.location_id, 'month', h.month, 'qty', h.qty) ORDER BY h.hold_id)
+    FROM holds h WHERE h.operation_id = o.operation_id AND h.state = 'pending'), '[]'::jsonb) END AS pending_holds`;
+const SELECT = `SELECT operation_id, user_id, portal, kind, ref_type, ref_id, fabric_identity, ledger_args, ledger_payload_hash, request_payload_hash, state, rule, result, projection_status, created_at, resolved_at, ${PENDING_HOLDS_SELECT} FROM operations o`;
 export const getOperation = async (q: Queryable, id: string) => (await q.query<OperationRow>(`${SELECT} WHERE operation_id = $1`, [id])).rows[0];
 
 export async function notice(q: Queryable, row: Pick<OperationRow, 'operation_id' | 'portal' | 'user_id'>, kind: string, payload: Record<string, unknown>) {
@@ -91,7 +99,7 @@ export async function notice(q: Queryable, row: Pick<OperationRow, 'operation_id
 /** Moves an operation to a state, releasing its holds when the state is final, and announces it. */
 export async function setState(q: Queryable, id: string, state: OperationState, extra: { rule?: string | null; result?: Record<string, unknown> | null } = {}) {
   const final = FINAL.includes(state);
-  const row = (await q.query<OperationRow>(`UPDATE operations SET state = $2, rule = COALESCE($3, rule), result = COALESCE($4, result),
+  const row = (await q.query<OperationRow>(`UPDATE operations SET state = $2, rule = CASE WHEN $5 AND rule = 'ACTOR_ACCESS_REVOKED' THEN $3 ELSE COALESCE($3, rule) END, result = COALESCE($4, result),
       resolved_at = CASE WHEN $5 THEN COALESCE(resolved_at, now()) ELSE NULL END
     WHERE operation_id = $1 AND state NOT IN ('committed', 'rejected', 'failed', 'voided') RETURNING *`,
   [id, state, extra.rule ?? null, extra.result ? JSON.stringify(extra.result) : null, final])).rows[0];
@@ -157,6 +165,36 @@ export function ruleStatus(rule: string): number {
   return 422;
 }
 
+const ACCESS_REVOKED = 'ACTOR_ACCESS_REVOKED';
+
+/**
+ * DBC-11: the saved signing identity is not a perpetual grant. Check current account, portal, role and scope
+ * against the same signer naming/mapping used by the portal routes. The reconciler is a Management-only signer.
+ * Once blocked, only an authoritative ledger outcome or void can resolve this operation; reactivation alone
+ * does not authorize replay of the old intent.
+ */
+export async function blockRevokedActor(deps: Deps, op: OperationRow): Promise<boolean> {
+  const authorized = op.rule !== ACCESS_REVOKED && (await deps.db.query(`SELECT 1
+    FROM users u JOIN user_roles ur ON ur.user_id = u.user_id
+    LEFT JOIN suppliers s ON s.supplier_id = u.supplier_id
+    LEFT JOIN carriers c ON c.carrier_id = u.carrier_id
+    WHERE u.user_id = $1 AND u.active AND u.portal = $2 AND (
+      (ur.role = 'Management' AND $3 IN ('wq-management', 'wq-reconciler')) OR
+      (ur.role = 'Warehouse' AND $3 = 'wq-warehouse') OR
+      (ur.role = 'Procurement' AND $3 = 'wq-procurement') OR
+      (ur.role = 'Requester' AND $3 = 'wq-requester-' || u.location_id) OR
+      (ur.role = 'Receiver' AND $3 = 'wq-receiver-' || u.location_id) OR
+      (ur.role = 'Supplier' AND s.active AND $3 = s.fabric_identity) OR
+      (ur.role = 'Delivery' AND c.active AND $3 = c.fabric_identity)
+    )`, [op.user_id, op.portal, op.fabric_identity])).rows.length > 0;
+  if (authorized) return false;
+  if (op.state !== 'needs_reconciliation' || op.rule !== ACCESS_REVOKED) {
+    await setState(deps.db, op.operation_id, 'needs_reconciliation', { rule: ACCESS_REVOKED });
+    await notice(deps.db, op, 'reconciliation', { state: 'needs_reconciliation', rule: ACCESS_REVOKED });
+  }
+  return true;
+}
+
 async function fault(deps: Deps, point: FaultPoint) { await deps.faults?.[point]?.(); }
 
 /** Takes the operation's lease, or returns false if another process holds it (DBC-06). */
@@ -165,6 +203,9 @@ export async function lease(deps: Deps, id: string, s: Gp2Settings): Promise<boo
     WHERE operation_id = $1 AND resolved_at IS NULL AND (lease_until IS NULL OR lease_until < now() OR lease_owner = $2) RETURNING operation_id`,
   [id, s.processId, String(s.leaseMs)])).rows.length === 1;
 }
+// Renew only a lease this driver still owns; never continue after losing it while waiting to retry.
+const renew = async (deps: Deps, id: string, s: Gp2Settings) => (await deps.db.query(`UPDATE operations SET lease_until = now() + ($3 || ' milliseconds')::interval
+  WHERE operation_id = $1 AND lease_owner = $2 AND lease_until > now() AND resolved_at IS NULL RETURNING operation_id`, [id, s.processId, String(s.leaseMs)])).rows.length === 1;
 const unlease = (deps: Deps, id: string, s: Gp2Settings) => deps.db.query('UPDATE operations SET lease_owner = NULL, lease_until = NULL WHERE operation_id = $1 AND lease_owner = $2', [id, s.processId]);
 
 /**
@@ -179,9 +220,16 @@ export async function drive(deps: Deps, id: string): Promise<void> {
     for (;;) {
       const op = await getOperation(deps.db, id);
       if (FINAL.includes(op.state)) return;
+      if (!(await renew(deps, id, s))) return;
+      if (await blockRevokedActor(deps, op)) return;
       // Each operation gets mvcc_retries new attempts after a concurrency conflict, across restarts too.
       const conflicts = (await deps.db.query<{ n: number }>(`SELECT count(*)::int AS n FROM operation_attempts WHERE operation_id = $1 AND state = 'invalid' AND validation_code IN ('MVCC_READ_CONFLICT', 'PHANTOM_READ_CONFLICT')`, [id])).rows[0].n;
-      if (conflicts > s.mvccRetries) { await setState(deps.db, id, 'failed', { rule: 'CONCURRENT_UPDATE' }); return; }
+      // Pre-submit mismatches are separate from block validation conflicts; persisted diagnostics survive restart.
+      const mismatches = (await deps.db.query<{ n: number }>(`SELECT count(*)::int AS n FROM operation_attempts WHERE operation_id = $1 AND state = 'endorse_failed' AND error LIKE 'ENDORSEMENT_MISMATCH:%'`, [id])).rows[0].n;
+      const mismatchRetries = Math.min(2, s.mvccRetries);
+      if (conflicts > s.mvccRetries || mismatches > mismatchRetries) {
+        await conflictExhausted(deps, id); return;
+      }
       const attemptNo = ((await deps.db.query<{ n: number }>('SELECT COALESCE(max(attempt_no), 0)::int AS n FROM operation_attempts WHERE operation_id = $1', [id])).rows[0].n) + 1;
       let attempt;
       try { attempt = await deps.ledger.prepare(op.fabric_identity, op.kind, [JSON.stringify(op.ledger_args)]); } catch (err) {
@@ -193,7 +241,15 @@ export async function drive(deps: Deps, id: string): Promise<void> {
       let resultText: string;
       try { resultText = await attempt.endorse(); } catch (err) {
         if (err instanceof EndorseError) {
-          await deps.db.query(`UPDATE operation_attempts SET state = 'endorse_failed', error = $2, updated_at = now() WHERE tx_id = $1`, [attempt.txId, err.message.slice(0, 2000)]);
+          await deps.db.query(`UPDATE operation_attempts SET state = 'endorse_failed', error = $2, updated_at = now() WHERE tx_id = $1`, [attempt.txId, (err.code === 'ENDORSEMENT_MISMATCH' ? 'ENDORSEMENT_MISMATCH: ' + err.message : err.message).slice(0, 2000)]);
+          if (err.code === 'ENDORSEMENT_MISMATCH') {
+            // No submit was invoked. Record a distinct diagnostic, not a made-up block validation code.
+            if (mismatches < mismatchRetries) {
+              // Fresh proposal/txId, identical operationId and frozen ledger_args. Short jitter avoids a synchronized retry.
+              await delay(75 * (mismatches + 1) + Math.floor(Math.random() * 75));
+            }
+            continue; // durable budget check and lease renewal before retrying
+          }
           // The chaincode threw: nothing reached the orderer. OPERATION_VOIDED means the operation was voided earlier.
           await setState(deps.db, id, err.code === 'OPERATION_VOIDED' ? 'voided' : 'failed', { rule: err.code });
           return;
@@ -207,6 +263,11 @@ export async function drive(deps: Deps, id: string): Promise<void> {
         // op~ already holds the outcome of an earlier attempt: it is the answer, and this attempt need not be sent.
         await deps.db.query(`UPDATE operation_attempts SET state = 'not_sent', error = 'IDEMPOTENT_REPLAY', updated_at = now() WHERE tx_id = $1`, [attempt.txId]);
         await setState(deps.db, id, result.outcome === 'Committed' ? 'committed' : 'rejected', { rule: result.rule ?? null });
+        return;
+      }
+      // Permission may have changed during endorsement. This attempt has not been submitted yet.
+      if (await blockRevokedActor(deps, op)) {
+        await deps.db.query(`UPDATE operation_attempts SET state = 'not_sent', error = $2, updated_at = now() WHERE tx_id = $1`, [attempt.txId, ACCESS_REVOKED]);
         return;
       }
       try { await attempt.submit(); } catch (err) {
@@ -241,6 +302,13 @@ export async function drive(deps: Deps, id: string): Promise<void> {
     // A simulated crash leaves the lease to expire, as a stopped process would.
     if (!crashed) await unlease(deps, id, s).catch(() => undefined);
   }
+}
+
+/** Exhaustion must not conceal an earlier possibly submitted transaction (DBC-08). */
+async function conflictExhausted(deps: Deps, id: string) {
+  const unresolved = (await deps.db.query<{ n: number }>(`SELECT count(*)::int AS n FROM operation_attempts WHERE operation_id = $1 AND state IN ('prepared', 'submitted', 'possibly_submitted', 'valid')`, [id])).rows[0].n;
+  if (unresolved) { await setState(deps.db, id, 'unknown'); return; }
+  await setState(deps.db, id, 'failed', { rule: 'CONCURRENT_UPDATE' });
 }
 
 /** An error before anything was sent, in this live process: failed only if no earlier attempt may have been sent (DBC-08). */

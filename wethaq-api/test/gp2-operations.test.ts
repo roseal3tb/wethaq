@@ -4,7 +4,7 @@
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../src/db.js';
-import { pgKey, readRoleIdentities, type SupplyLedger } from '../src/gp2/ledger.js';
+import { EndorseError, endorsementErrorCode, pgKey, readRoleIdentities, type SupplyLedger } from '../src/gp2/ledger.js';
 import { localSupplyLedger, type LocalSupplyLedger } from '../src/gp2/localSupplyLedger.js';
 import { OperationError, SimulatedCrash, getOperation, runOperation, type Deps, type OperationRequest } from '../src/gp2/operations.js';
 import { markAfterRestart, resumeOnce } from '../src/gp2/resumer.js';
@@ -104,6 +104,74 @@ describe('P0-15 operation lifecycle', () => {
     expect(loser).toMatchObject({ status: 409, operation: { state: 'failed', rule: 'CONCURRENT_UPDATE' } });
   });
 
+  // KB-6: fault-inject the Fabric diagnostic before submit; local ledger does not simulate divergent peers.
+  const mismatch = () => new EndorseError('ENDORSEMENT_MISMATCH', 'ProposalResponsePayloads do not match');
+  function mismatchLedger(failures: number) {
+    const proposals: { txId: string; args: string[] }[] = [];
+    let submits = 0;
+    const wrapped: SupplyLedger = { ...ledger, async prepare(identity, fn, args) {
+      const attempt = await ledger.prepare(identity, fn, args);
+      proposals.push({ txId: attempt.txId, args });
+      const fails = proposals.length <= failures;
+      return { ...attempt, async endorse() { if (fails) throw mismatch(); return attempt.endorse(); },
+        async submit() { submits++; return attempt.submit(); } };
+    } };
+    return { wrapped, proposals, submits: () => submits };
+  }
+
+  it('classifies explicit peer mismatch but not deterministic chaincode errors or vague gateway failures', () => {
+    expect(endorsementErrorCode('failed to collect enough transaction endorsements; Org2MSP: ProposalResponsePayloads do not match')).toBe('ENDORSEMENT_MISMATCH');
+    expect(endorsementErrorCode('failed to collect enough transaction endorsements')).toBe('INTERNAL');
+    expect(endorsementErrorCode('INVALID_INPUT: invalid quantity; ProposalResponsePayloads do not match')).toBe('INVALID_INPUT');
+    expect(endorsementErrorCode('UNAUTHORIZED_IDENTITY: denied')).toBe('UNAUTHORIZED_IDENTITY');
+  });
+
+  it('retries an unsent endorsement mismatch with fresh txId, same payload and one submission', async () => {
+    const m = mismatchLedger(1);
+    const result = await runOperation({ ...deps, ledger: m.wrapped }, voidReq('T-kb6', 'k6-once'));
+    expect(result).toMatchObject({ status: 200, operation: { state: 'committed' } });
+    expect(await attempts(result.operation.operationId)).toMatchObject([
+      { state: 'endorse_failed', validation_code: null, error: expect.stringContaining('ENDORSEMENT_MISMATCH:') },
+      { state: 'valid', validation_code: 'VALID' }
+    ]);
+    expect(m.proposals).toHaveLength(2);
+    expect(m.proposals[1].txId).not.toBe(m.proposals[0].txId);
+    expect(m.proposals[1].args).toEqual(m.proposals[0].args);
+    expect(m.submits()).toBe(1);
+    const replay = await runOperation({ ...deps, ledger: m.wrapped }, voidReq('T-kb6', 'k6-once'));
+    expect(replay).toMatchObject({ replayed: true, operation: { operationId: result.operation.operationId } });
+    expect(m.submits()).toBe(1);
+  });
+
+  it('caps persistent mismatches at two retries, returns 409 and submits nothing', async () => {
+    const m = mismatchLedger(100);
+    const result = await runOperation({ ...deps, settings: { ...deps.settings, mvccRetries: 20 }, ledger: m.wrapped }, voidReq('T-kb6', 'k6-persistent'));
+    expect(result).toMatchObject({ status: 409, operation: { state: 'failed', rule: 'CONCURRENT_UPDATE' } });
+    expect(m.proposals).toHaveLength(3);
+    expect(m.submits()).toBe(0);
+    expect(ledger.height()).toBe(0);
+    expect(await attempts(result.operation.operationId)).toHaveLength(3);
+  });
+
+  it('honors zero retries and preserves an unresolved earlier submission on retry exhaustion', async () => {
+    const first = mismatchLedger(100);
+    const stopped = await runOperation({ ...deps, ledger: first.wrapped, settings: { ...deps.settings, mvccRetries: 0 } }, voidReq('T-kb6a', 'k6-zero'));
+    expect(stopped).toMatchObject({ status: 409, operation: { state: 'failed', rule: 'CONCURRENT_UPDATE' } });
+    expect(first.proposals).toHaveLength(1);
+    // A preceding submission may still commit. The next proposal's mismatch cannot justify releasing the operation.
+    ledger.setAutoCut(false);
+    await expect(runOperation({ ...deps, faults: { afterSubmit: () => { throw new SimulatedCrash('afterSubmit'); } } }, voidReq('T-kb6b', 'k6-unknown'))).rejects.toBeInstanceOf(SimulatedCrash);
+    await markAfterRestart(deps, ['ops']);
+    const second = mismatchLedger(100);
+    await resumeOnce({ ...deps, ledger: second.wrapped, settings: { ...deps.settings, mvccRetries: 0 } }, { portals: ['ops'], reconcileAlertMs: 60_000 });
+    const id = await opIdOf('k6-unknown');
+    expect(await getOperation(db, id)).toMatchObject({ state: 'unknown', resolved_at: null });
+    expect(second.submits()).toBe(0);
+    await ledger.cut();
+    await resumeOnce(deps, { portals: ['ops'], reconcileAlertMs: 60_000 });
+    expect(await getOperation(db, id)).toMatchObject({ state: 'committed' });
+  });
+
   it('answers 202 when the commit status does not come within commit_wait_ms', async () => {
     deps.settings = { ...deps.settings, commitWaitMs: 30 };
     ledger.setAutoCut(false);
@@ -146,6 +214,68 @@ describe('P0-16 Resumer (API-RC)', () => {
     await resumeOnce(deps, opts);
     expect(await getOperation(db, id)).toMatchObject({ state: 'committed' });
     expect(await attempts(id)).toMatchObject([{ attempt_no: 1, state: 'possibly_submitted' }, { attempt_no: 2, state: 'valid' }]);
+  });
+
+  it('DBC-11 blocks a disabled actor, leaves the operation open, and never resends even after reactivation', async () => {
+    const pending = voidReq('T-1', 'k1');
+    await expect(runOperation(crashAt('afterPrepared'), pending)).rejects.toBeInstanceOf(SimulatedCrash);
+    const id = await opIdOf('k1');
+    await db.query("UPDATE users SET active = false WHERE user_id = 'U-MGT'");
+    await markAfterRestart(deps, ['ops']);
+    await resumeOnce(deps, opts);
+    expect(await getOperation(db, id)).toMatchObject({ state: 'needs_reconciliation', rule: 'ACTOR_ACCESS_REVOKED', resolved_at: null });
+    expect(await attempts(id)).toHaveLength(1);
+    expect(ledger.height()).toBe(0);
+    await db.query("UPDATE users SET active = true WHERE user_id = 'U-MGT'");
+    await resumeOnce(deps, opts);
+    expect(await attempts(id)).toHaveLength(1);
+    expect((await db.query("SELECT 1 FROM gp2_events WHERE operation_id = $1 AND kind = 'reconciliation'", [id])).rows).toHaveLength(1);
+  });
+
+  it('DBC-11 preserves a known committed outcome even after the actor is disabled', async () => {
+    await expect(runOperation(crashAt('afterSubmit'), voidReq('T-1', 'k1'))).rejects.toBeInstanceOf(SimulatedCrash);
+    const id = await opIdOf('k1');
+    await until(async () => ledger.height() === 1);
+    await db.query("UPDATE users SET active = false WHERE user_id = 'U-MGT'");
+    await markAfterRestart(deps, ['ops']);
+    await resumeOnce(deps, opts);
+    expect(await getOperation(db, id)).toMatchObject({ state: 'committed', rule: null });
+    expect(await attempts(id)).toMatchObject([{ state: 'valid' }]);
+  });
+
+  it('DBC-11 reconciles an earlier attempt that commits after it was blocked without resending', async () => {
+    ledger.setAutoCut(false);
+    await expect(runOperation(crashAt('afterSubmit'), voidReq('T-1', 'k1'))).rejects.toBeInstanceOf(SimulatedCrash);
+    const id = await opIdOf('k1');
+    await db.query("UPDATE users SET active = false WHERE user_id = 'U-MGT'");
+    await markAfterRestart(deps, ['ops']);
+    await resumeOnce(deps, opts);
+    expect(await getOperation(db, id)).toMatchObject({ state: 'needs_reconciliation', rule: 'ACTOR_ACCESS_REVOKED' });
+    expect(await attempts(id)).toHaveLength(1);
+    await ledger.cut(); ledger.setAutoCut(true);
+    await resumeOnce(deps, opts);
+    expect(await getOperation(db, id)).toMatchObject({ state: 'committed', rule: null });
+    expect(await attempts(id)).toMatchObject([{ state: 'valid' }]);
+  });
+
+  it('DBC-11 blocks a removed Management role even while the account remains active', async () => {
+    await expect(runOperation(crashAt('afterEndorse'), voidReq('T-1', 'k1'))).rejects.toBeInstanceOf(SimulatedCrash);
+    const id = await opIdOf('k1');
+    await db.query("DELETE FROM user_roles WHERE user_id = 'U-MGT' AND role = 'Management'");
+    await markAfterRestart(deps, ['ops']);
+    await resumeOnce(deps, opts);
+    expect(await getOperation(db, id)).toMatchObject({ state: 'needs_reconciliation', rule: 'ACTOR_ACCESS_REVOKED' });
+    expect(await attempts(id)).toHaveLength(1);
+    expect(ledger.height()).toBe(0);
+  });
+
+  it('DBC-11 rechecks authorization after endorsement but before submit', async () => {
+    const r = await runOperation({ ...deps, faults: { afterEndorse: async () => {
+      await db.query("UPDATE users SET active = false WHERE user_id = 'U-MGT'");
+    } } }, voidReq('T-1', 'k1'));
+    expect(r).toMatchObject({ status: 202, operation: { state: 'needs_reconciliation', rule: 'ACTOR_ACCESS_REVOKED' } });
+    expect(await attempts(r.operation.operationId)).toMatchObject([{ state: 'not_sent', error: 'ACTOR_ACCESS_REVOKED' }]);
+    expect(ledger.height()).toBe(0);
   });
 
   it('RC-3 resend while the first attempt is still in flight: op~ lets only one commit, the second replays', async () => {

@@ -8,9 +8,10 @@ export const PORTAL_NAME: Record<Portal, string> = { ops: 'Operations', unit: 'U
 
 export type OperationState = 'pending' | 'in_flight' | 'committed' | 'rejected' | 'failed' | 'unknown' | 'needs_reconciliation' | 'voided';
 export const OPEN_STATES: OperationState[] = ['pending', 'in_flight', 'unknown', 'needs_reconciliation'];
+export interface PendingHold { holdId: string; kind: 'stock' | 'quota'; partId: string; locationId: string; month: string | null; qty: number }
 export interface OperationView {
   operationId: string; state: OperationState; ledgerStatus?: string; projectionStatus?: string;
-  rule?: string | null; result?: Record<string, unknown>; kind?: string; ref?: { type: string; id: string }; createdAt?: string;
+  rule?: string | null; result?: Record<string, unknown>; kind?: string; ref?: { type: string; id: string }; createdAt?: string; pendingHolds?: PendingHold[];
   /** OFF operations (no Fabric, FDP-09): ledgerStatus not_applicable. */
 }
 export interface ApiErrorBody { code: string; message?: string; operationId?: string; rule?: string; recordedOnLedger?: boolean; retryable?: boolean; state?: OperationState; details?: Record<string, unknown> }
@@ -34,7 +35,7 @@ export function statusView(op: OperationView | null, sending = false, opts: { ca
     case 'failed':
       return { tone: 'danger', title: 'Not completed', detail: failedText(op.rule ?? ''), recordedOnLedger: false, final: true, action: 'try-again-new' };
     case 'unknown': case 'needs_reconciliation':
-      return { tone: 'warning', title: 'Outcome not yet known — under reconciliation', detail: 'Do not submit it again. The reserved quantity stays shown until the ledger answers.', recordedOnLedger: false, final: false, action: opts.canCheck ? 'check' : 'none' };
+      return { tone: 'warning', title: 'Outcome not yet known — under reconciliation', detail: op.rule === 'ACTOR_ACCESS_REVOKED' ? 'The originating account no longer has access. No new attempt will be sent. Management must reconcile any previous attempts.' : 'Do not submit it again. Any pending quantity indicators are informational until the ledger answers.', recordedOnLedger: false, final: false, action: opts.canCheck ? 'check' : 'none' };
     case 'voided':
       return { tone: 'neutral', title: 'Cancelled by reconciliation. Nothing changed.', detail: 'The operation was voided on the ledger before it could run.', recordedOnLedger: true, final: true, action: 'submit-new' };
   }

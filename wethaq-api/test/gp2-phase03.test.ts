@@ -224,6 +224,24 @@ describe('decline, manual needs and serials', () => {
   });
 });
 
+describe('KB-3 closure history API', () => {
+  it('exposes each committed closure, with the matching off-chain note, after a supplier decline', async () => {
+    const id = (await ok('wh', '/ops/purchase-needs', { partId: 'SP-001', qty: 5, reason: 'Extra units for the closure history test' }, 201)).result.needId;
+    await ok('mgt', `/ops/purchase-needs/${id}/decision`, { approve: true, reason: NOTE });
+    const order = (await ok('proc', '/ops/purchase-orders', { supplierId: 'SUP-2', partId: 'SP-001', needs: [{ needId: id, qty: 2 }], expectedDate: '2027-02-01' }, 201)).result.poId;
+    const firstNote = 'First remaining quantity is no longer required';
+    const secondNote = 'Supplier decline returned units no longer needed';
+    const first = await ok('proc', `/ops/purchase-needs/${id}/purchase-rejection`, { reason: 'Rejected', note: firstNote });
+    await ok('sup2', `/supplier/purchase-orders/${order}/response`, { accept: false, reason: 'No available production capacity' });
+    const second = await ok('proc', `/ops/purchase-needs/${id}/purchase-rejection`, { reason: 'Rejected', note: secondNote });
+    expect(await need(id)).toMatchObject({ quantities: { closed: 5, unordered: 0, onOrder: 0 }, legacyClosure: null,
+      closureHistory: [
+        { qty: 3, reason: 'PurchaseRejected', operationId: first.operationId, decisionHash: sha256(firstNote), note: firstNote },
+        { qty: 2, reason: 'PurchaseRejected', operationId: second.operationId, decisionHash: sha256(secondNote), note: secondNote }
+      ] });
+  });
+});
+
 describe('projection and per-block check', () => {
   it('typed projection equals ledger_state (po, pol, rcv, dsc too) and no block breaks PO-INV-1, PN-INV-1 or onOrder', async () => {
     expect(await verifyTypedProjection(db)).toEqual([]);
