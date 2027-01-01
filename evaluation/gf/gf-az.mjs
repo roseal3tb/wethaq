@@ -408,6 +408,81 @@ if (process.env.GP2_AZ_FRESH === '1') {
   await invariants('S16 cleanup');
 }
 
+// S17: close the proactive replenishment loop, using a distinct clean synthetic part.
+if (process.env.GP2_AZ_FRESH === '1') {
+  step('S17 approved demand -> forecast -> purchase -> receipt -> renewed demand and forecast');
+  const part = 'P-1043';
+  if(P === part) throw Error('S17 requires the reserved independent part P-1043');
+  const fetchStock = async () => (await http('wh','GET','/ops/inventory')).body.items.find(s=>s.partId===part&&s.locationId==='LOC-CW');
+  const fetchAlerts = async () => (await http('wh','GET','/ops/alerts?status=Open')).body.items.filter(a=>a.partId===part&&a.locationId==='LOC-CW'&&a.type==='Forecast shortage');
+  const waitFor = async (f,label) => {
+    for(let i=0;i<90;i++){const v=await f();if(v)return v;await sleep(500);}
+    throw Error('S17 timeout: '+label);
+  };
+  const demand = async cutoff => (await pg.query('SELECT approved_qty FROM approved_demand_monthly WHERE part_id=$1 AND month=$2',[part,cutoff])).rows[0]?.approved_qty ?? 0;
+  const runForecast = async () => {
+    const q=await http('wh','POST','/ops/forecasts/runs');
+    if(q.status!==202) throw Error('S17 forecast queue failed: '+q.status);
+    const output=execFileSync('python3',['-m','wethaq_forecast.service','--once','--no-monthly'],{cwd:FDIR,env:process.env,encoding:'utf8'}).trim();
+    if(!output.includes(q.body.runId+' succeeded')) throw Error('S17 forecast worker did not succeed');
+    const detail=(await http('proc','GET','/ops/forecasts/runs/'+q.body.runId)).body;
+    const forecast=(await http('wh','GET','/ops/forecasts?partId='+part)).body.items[0];
+    check(detail.state==='succeeded'&&detail.verification?.matches===true&&forecast.forecastStatus==='valid'&&forecast.values.length===6,
+      'S17 forecast run succeeded with verified digest and valid six-month forecast',{runId:detail.runId,cutoff:detail.dataCutoff,first:forecast.values[0]?.value});
+    return {detail,forecast};
+  };
+  const fresh = await pg.query('SELECT count(*)::int AS n FROM supply_requests WHERE part_id=$1',[part]);
+  if(fresh.rows[0].n!==0||await fetchStock()) throw Error('S17 requires unused part and no stock row');
+  const initialSerials=[part+'-F1',part+'-F2'];
+  must(await write('mgt','PUT','/ops/policies/LOC-DS/'+part,{authorized:true,monthlyQuota:500,validFrom:today}),'S17 authorize distinct part');
+  must(await write('wh','POST','/ops/inventory/opening-stock',{partId:part,locationId:'LOC-CW',onHand:2,serials:initialSerials,source:'Synthetic physical count for feedback loop'}),'S17 register two units');
+  const fulfill = async (serials,reason) => {
+    const n=serials.length;
+    const rq=must(await write('unitA','POST','/unit/requests',{partId:part,quantity:n,priority:'Routine',reasonCode:'SCHEDULED_MAINTENANCE',reason}),'S17 submit demand').result.requestId;
+    must(await write('mgt','POST','/ops/requests/'+rq+'/approval',{approvedQty:n,acknowledgeRepeatWarning:true,repeatWarningReason:'Separate synthetic maintenance demand'}),'S17 approve demand');
+    const sh=must(await write('wh','POST','/ops/shipments',{requestId:rq,qty:n,serials,carrierId:'CAR-1'}),'S17 dispatch reserved stock').result.shipmentId;
+    await transport(sh);
+    must(await write('unitA','POST','/unit/shipments/'+sh+'/receipts',{acceptedQty:n,acceptedSerials:serials,final:true}),'S17 receive demand at unit');
+    const rr=await req(rq);
+    check(rr.status==='Closed – Fulfilled'&&rr.quantities.received===n&&rr.approvedQty===n,'S17 fulfilled request quantity reconciles',{requestId:rq,quantity:n});
+  };
+  await fulfill(initialSerials,'Initial synthetic maintenance demand for the feedback loop');
+  const first=await runForecast();
+  check(await demand(first.detail.dataCutoff)===2,'S17 first forecast input reflects two approved units, not purchase receipts');
+  const a=await waitFor(async()=> (await fetchAlerts()).find(x=>x.forecast.runId===first.detail.runId),'first forecast shortage');
+  const qty=a.forecast.recommendedQty;
+  if(!Number.isInteger(qty)||qty<1||qty>25) throw Error('S17 synthetic order must be within the test allocation cap (1–25)');
+  check(a.forecast.ip===0&&qty===Math.ceil(a.forecast.expectedDemand-1e-9),'S17 shortage recommendation corresponds to inventory position and lead-time demand',{qty,forecast:a.forecast});
+  const conv=must(await write('wh','POST','/ops/alerts/'+a.alertId+'/purchase-need',{reason:'Synthetic forecast replenishment to cover lead-time demand'}),'S17 convert shortage into a need');
+  const pn=conv.result.needId;
+  const pnRow=(await pg.query('SELECT source, source_alert_id, forecast_hash, qty, status FROM purchase_needs WHERE need_id=$1',[pn])).rows[0];
+  check(pnRow.source==='forecast'&&pnRow.source_alert_id===a.alertId&&pnRow.forecast_hash===first.detail.sha256&&pnRow.qty===qty&&pnRow.status==='Raised',
+    'S17 forecast need is linked to its run hash and awaits human approval');
+  must(await write('mgt','POST','/ops/purchase-needs/'+pn+'/decision',{approve:true,reason:'Reviewed forecast replenishment for the synthetic trial'}),'S17 Management approves the need');
+  const purchase=must(await write('proc','POST','/ops/purchase-orders',{supplierId:'SUP-1',partId:part,needs:[{needId:pn,qty}],expectedDate:expected}),'S17 procurement issues replenishment').result.poId;
+  const ordered=await fetchStock();
+  check(ordered.onHand===0&&ordered.onOrder===qty&&ordered.ip===qty,'S17 inventory position includes open order, not physical receipt',{onHand:ordered.onHand,onOrder:ordered.onOrder,ip:ordered.ip});
+  const closed=await waitFor(async()=>{const x=(await http('wh','GET','/ops/alerts/'+a.alertId)).body;return x.status==='Closed'?x:null;},'alert closes on inventory position coverage');
+  check(closed.conversion?.needId===pn&&closed.forecast.ip===qty,'S17 alert closes on order coverage while the need remains traceable');
+  must(await write('sup1','POST','/supplier/purchase-orders/'+purchase+'/response',{accept:true,expectedDate:expected}),'S17 supplier accepts replenishment');
+  const incomingSerials=Array.from({length:qty},(_,i)=>part+'-R'+(i+1));
+  const incoming=must(await write('sup1','POST','/supplier/purchase-orders/'+purchase+'/shipments',{qty,serials:incomingSerials}),'S17 supplier ships replenishment').result.shipmentId;
+  must(await write('wh','POST','/ops/inbound-shipments/'+incoming+'/receipts',{acceptedQty:qty,acceptedSerials:incomingSerials,final:true}),'S17 warehouse receives replenishment');
+  const received=await fetchStock(), needDetail=(await http('proc','GET','/ops/purchase-needs/'+pn)).body;
+  check(received.onHand===qty&&received.onOrder===0&&received.ip===qty&&needDetail.status==='Closed – Fulfilled'&&(await po(purchase)).status==='Closed',
+    'S17 physical replenishment reconciles and closes the purchase order and need');
+  check(await demand(first.detail.dataCutoff)===2,'S17 procurement receipt does not double-count demand');
+  await fulfill(incomingSerials,'New synthetic approved maintenance demand consumes the replenishment');
+  const second=await runForecast();
+  check(second.detail.runId!==first.detail.runId&&second.detail.dataCutoff===first.detail.dataCutoff&&await demand(second.detail.dataCutoff)===2+qty,
+    'S17 second run sees subsequent approved demand in the same monthly input',{first:first.detail.runId,second:second.detail.runId,approved:2+qty});
+  const prior=(await http('proc','GET','/ops/forecasts/runs/'+first.detail.runId)).body;
+  check(prior.sha256===first.detail.sha256&&prior.verification?.matches===true,'S17 earlier forecast run remains immutable and verifiable');
+  const next=await waitFor(async()=> (await fetchAlerts()).find(x=>x.forecast.runId===second.detail.runId),'new forecast shortage');
+  check(next.alertId!==a.alertId&&!next.conversion&&next.forecast.ip===0&&(await fetchStock()).onHand===0,
+    'S17 feedback loop raises a distinct actionable shortage after replenishment is consumed');
+}
+
 await pg.end(); gclient.close();
 log(`GF A–Z: ${passes} PASS, ${failures} FAIL`, { R1, R2, PO1, PO2, PN1, PN2, PN3, PN4, DSC1, DSC2 });
 process.exit(failures ? 1 : 0);
