@@ -89,7 +89,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/gp2-forecast-venv"
           "$RUNNER_TEMP/gp2-forecast-venv/bin/python" -m pip install -r forecast-service/requirements.txt
           echo "$RUNNER_TEMP/gp2-forecast-venv/bin" >> "$GITHUB_PATH"
-      - name: Run the full A-Z acceptance scenario (S0-S15)
+      - name: Run the full A-Z acceptance scenario (S0-S15b)
         working-directory: wethaq-api
         env:
           GP2_AZ_FRESH: '1'
@@ -100,6 +100,8 @@ jobs:
           python3 --version > ../gp2-fabric-az-evidence/python.txt
           PASS="$DEMO_PASSWORD" node ../evaluation/gf/gf-az.mjs P-1042 | tee ../gp2-fabric-az-evidence/acceptance.txt
           grep -Eq 'GF A–Z: [0-9]+ PASS, 0 FAIL' ../gp2-fabric-az-evidence/acceptance.txt
+          grep -F 'PASS raw Fabric blocks contain both commitments' ../gp2-fabric-az-evidence/acceptance.txt
+          grep -F 'PASS restoring the original private nonce restores verification' ../gp2-fabric-az-evidence/acceptance.txt
       - name: Check ledger invariants and replay after the acceptance scenario
         working-directory: wethaq-api
         run: |

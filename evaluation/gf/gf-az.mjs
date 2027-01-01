@@ -147,7 +147,10 @@ check(cat.usedThisMonth === 10, 'quota used 10', cat);
 await invariants('S3');
 
 step('S4 R2: request 2; repeat warning must be acknowledged');
-const R2 = must(await write('unitA', 'POST', '/unit/requests', { partId: P, quantity: 2, priority: 'Routine', reasonCode: 'SCHEDULED_MAINTENANCE', reason: 'Second radar set needs the same module' }), 'R2 submitted').result.requestId;
+// A fresh isolated run deliberately uses the same synthetic reason as R1 to exercise randomized commitments.
+const r2Op = must(await write('unitA', 'POST', '/unit/requests', { partId: P, quantity: 2, priority: 'Routine', reasonCode: 'SCHEDULED_MAINTENANCE',
+  reason: process.env.GP2_AZ_FRESH === '1' ? 'Radar overhaul of the squadron this month' : 'Second radar set needs the same module' }), 'R2 submitted');
+const R2 = r2Op.result.requestId;
 reqIds.push(R2);
 const noAck = await http('mgt', 'POST', `/ops/requests/${R2}/approval`, { approvedQty: 2 });
 check(noAck.status === 422 && noAck.body.error.code === 'REPEAT_WARNING_NOT_ACKNOWLEDGED' && !noAck.body.error.operationId, 'approval without acknowledgement: 422 before sending', noAck.body.error?.code);
@@ -310,6 +313,59 @@ const rej = await http('aud', 'GET', `/ops/shipments/${SH3}`);
 check(rej.status === 200, `Auditor reads shipment ${SH3} (the S11 rejected receipt is on the ledger and in operations)`);
 const rejRow = (await pg.query("SELECT state, rule FROM operations WHERE kind = 'ConfirmReceipt' AND ref_id = $1 AND state = 'rejected'", [SH3])).rows;
 check(rejRow.some(x => x.rule === 'SerialNotInShipment'), 'the rejected receipt attempt is recorded', rejRow);
+
+// ---- S15b: private text commitments, disposable CI only; never print text or nonce values -------------------------
+if (process.env.GP2_AZ_FRESH === '1') {
+  step('S15b: private randomized commitments (fresh Fabric only)');
+  const rows = (await pg.query("SELECT operation_id, ref_id, text, text_hash, commitment_nonce FROM gp2_content WHERE ref_type = 'req' AND ref_id = ANY($1) AND field = 'reason'", [[R1, R2]])).rows;
+  const a = rows.find(x => x.ref_id === R1), b = rows.find(x => x.ref_id === R2);
+  if (rows.length !== 2 || !a || !b || ![a,b].every(x => /^[0-9a-f]{64}$/.test(x.commitment_nonce ?? ''))) {
+    throw new Error('Expected two fresh request reason commitments with private 256-bit nonces');
+  }
+  check(a.text === b.text && a.commitment_nonce !== b.commitment_nonce && a.text_hash !== b.text_hash,
+    'same request reason generates different private nonces and commitments');
+  check([a,b].every(x => x.text_hash === H('wethaq:text:v1:' + x.text + ':' + x.commitment_nonce) && x.text_hash !== H(x.text)),
+    'both commitments recompute from their private nonce, not plain SHA-256');
+  const av = (await http('aud', 'GET', `/ops/requests/${R1}/verify`)).body;
+  const bv = (await http('aud', 'GET', `/ops/requests/${R2}/verify`)).body;
+  check(av.verified === true && bv.verified === true && av.reason.onChainHash === a.text_hash && bv.reason.onChainHash === b.text_hash,
+    'Auditor verifies both commitments against Fabric');
+  const apiBodies = [av, bv, s1, r2Op, await req(R1), await req(R2)];
+  const serialized = JSON.stringify(apiBodies);
+  check([a,b].every(x => !serialized.includes(x.commitment_nonce)) && !/"(?:commitment_nonce|commitmentNonce|nonce)"\s*:/i.test(serialized),
+    'sampled request, verification and operation DTOs contain no nonce');
+  const allPrivate = (await pg.query('SELECT commitment_nonce FROM gp2_content WHERE commitment_nonce IS NOT NULL')).rows.map(x => x.commitment_nonce);
+  check(allPrivate.length >= 2 && allPrivate.every(n => /^[0-9a-f]{64}$/.test(n)) && new Set(allPrivate).size === allPrivate.length,
+    'all new private content rows in this run have distinct 256-bit nonces', { rows: allPrivate.length });
+  // Read full serialized blocks from Fabric's QSCC, including proposal arguments and write sets (not the DB projection).
+  // Exact UTF-8 byte search of known synthetic plaintext and nonce strings, not a general proof against all encodings.
+  const { common } = require('@hyperledger/fabric-protos');
+  const qscc = gw('wq-auditor').getNetwork('wethaq').getContract('qscc');
+  const info = common.BlockchainInfo.deserializeBinary(await qscc.evaluateTransaction('GetChainInfo', 'wethaq'));
+  const height = Number(info.getHeight());
+  if (!Number.isSafeInteger(height) || height < 1 || height > 1000) throw new Error('Unexpected disposable channel height');
+  let nonceFound = false, textFound = false;
+  const foundHashes = new Set();
+  for (let i = 0; i < height; i++) {
+    const bytes = Buffer.from(await qscc.evaluateTransaction('GetBlockByNumber', 'wethaq', String(i)));
+    if (allPrivate.some(n => bytes.includes(Buffer.from(n, 'utf8')))) nonceFound = true;
+    if (bytes.includes(Buffer.from(a.text, 'utf8'))) textFound = true;
+    for (const x of [a,b]) if (bytes.includes(Buffer.from(x.text_hash, 'utf8'))) foundHashes.add(x.text_hash);
+  }
+  check(!nonceFound && !textFound && foundHashes.size === 2,
+    'raw Fabric blocks contain both commitments but neither known request plaintext nor any sampled private nonce',
+    { blocks: height, nonceRows: allPrivate.length, matchedCommitments: foundHashes.size });
+  // Bounded reversible fault injection on the disposable CI database only.
+  try {
+    await pg.query("UPDATE gp2_content SET commitment_nonce = $2 WHERE operation_id = $1 AND field = 'reason'", [a.operation_id, b.commitment_nonce]);
+    const changed = (await http('aud', 'GET', `/ops/requests/${R1}/verify`)).body;
+    check(changed.verified === false && changed.reason.status === 'Integrity Mismatch', 'wrong private nonce detected as Integrity Mismatch');
+  } finally {
+    await pg.query("UPDATE gp2_content SET commitment_nonce = $2 WHERE operation_id = $1 AND field = 'reason'", [a.operation_id, a.commitment_nonce]);
+  }
+  check((await http('aud', 'GET', `/ops/requests/${R1}/verify`)).body.reason.status === 'Verified',
+    'restoring the original private nonce restores verification');
+}
 
 await pg.end(); gclient.close();
 log(`GF A–Z: ${passes} PASS, ${failures} FAIL`, { R1, R2, PO1, PO2, PN1, PN2, PN3, PN4, DSC1, DSC2 });
