@@ -67,3 +67,30 @@ These are separate run-specific results, not one combined test run. No team/prod
 ## Follow-up: four-container isolation (PR #104)
 
 [Run 53079948130](https://github.com/roseal3tb/wethaq/actions/runs/53079948130), job 164367054877, artifact 18378365285, PR head `33cdafed9d140535a09d7271b0d0e37d4c51e0b0`, actual merge checkout `311a7d3eb0076fc5233b5d83747e42feb134f834`, squash merge `8d8b5d53bc78c7acd19ed47d3bb049f0d18cd395`. 44 PASS, 0 FAIL; 16 committed VALID attempts across blocks 9–24. Four distinct containers, own identity mounts, independent JWT secrets, 4×4 route and authentication matrix, no GP1 routes, end-to-end procurement and fulfillment with idempotent replay and final quantity reconciliation. See [lab handover](../../handover/PORTAL_ISOLATION_LAB.md). Shared database and gateway on a disposable runner; no separate-host, post-submit restart or production evidence.
+
+
+## Follow-ups: cancellation, actor revocation and concurrent approvals (PRs #105–#107)
+
+Each PR passed 11 quality jobs, two browser jobs and its specialized Fabric job. All three were merged after the successful checks; their prior PR merge checkouts used the earlier common base, so these are separate run-specific results, not a claim that the combined main head was tested by all three.
+
+| Evidence | #105 | #106 | #107 |
+|---|---|---|---|
+| Specialized run | [53089518034](https://github.com/roseal3tb/wethaq/actions/runs/53089518034) | [53089613016](https://github.com/roseal3tb/wethaq/actions/runs/53089613016) (second attempt) | [53089823649](https://github.com/roseal3tb/wethaq/actions/runs/53089823649) |
+| Specialized job | 164397555838 | 164399028794 | 164398539671 |
+| Artifact | 18380439519 | 18382076274 | 18381676976 |
+| PR head | `97d9e3b151248128682460fcb1c6d7e24ec7bddd` | `e1da3a3d4561334142ee3d1d7a9c89f5ff7b9a06` | `fb5892ef71c1da1e82e03c4c63d14f55f81b71ce` |
+| Main merge | `3b6ad95403cbd32365cbeacc6346f227760d0891` | `4f7af27a384ba188423ed08f7944b701d2afece9` | `3fd2c64d205b443013adeca2fefee8f896588e81` |
+| Result | 58 PASS, 0 FAIL (portal isolation) | 8 browser, 7 peer recovery, 3 actor revocation checks passed | 131 PASS, 0 FAIL (A–Z S0–S16) |
+| Replay and invariant evidence | Portal-specific evidence | 48 blocks, 53 keys, zero violations/differences before actor drill | 92 blocks, 237 keys, zero violations/differences |
+
+- KB-1: overlapping settlement rejected; pending cancellation quantities remained unchanged. A settlement of three and cancellation of two closed five approved units without creating a fictitious receipt.
+- KB-3: two closure decisions (three and two) and their verified notes retained, in order.
+- KB-2: the direct controlled interruption harness retained an already committed outcome after a user was disabled, refused resending an unresolved prepared attempt and flagged it for reconciliation; reactivation did not authorize replay of that old operation. This was not a process crash or independent remote organization test.
+- KB-14: the first attempt of run 53089613016 failed at the pre-existing peer-recovery drill's new-key request immediately after the restart, before actor revocation was exercised. The second attempt passed all seven checks; no evidence identifies the first failure's root cause. Retain this failure as a repeatability limitation, not proof of high availability.
+- KB-6/S16: two concurrent same-part approvals committed, generated one purchase need each, conserved stock and quota, and cancelled cleanly. Both committed on their first invocation; forced divergent endorsement and MVCC exhaustion were not demonstrated by this run.
+
+### Planned follow-up: S17 proactive replenishment feedback
+
+S14 demonstrates forecast-to-need and the human rejection path, but not the authorized purchase and inventory feedback path. S17 adds a second clean synthetic part on the disposable runner, with demand committed through the API, real forecast worker, a human-role purchase decision, supplier shipment, warehouse receipt, another approved and fulfilled demand, a new forecast, and a new actionable alert. It tests that purchase receipts are not demand and that the first forecast remains independently verifiable. Inventory-position coverage may close an alert while a purchase is still open; physical receipt and purchase closure are asserted separately. Results must be recorded only after the new full CI run succeeds. No claim of actual forecast accuracy or operational benefit follows from this scenario.
+
+An open converted alert with a rejected/closed unfulfilled need can be blocked from conversion until its shortage clears and a new alert is raised. The current rule is one conversion per alert; a follow-up review should define whether explicit authorized re-planning after rejected or under-sized purchases is required, without automatically placing orders or erasing the original forecast provenance. The input is approved demand (not physical consumption); cancellations and partial fulfillment therefore require domain validation before altering that definition.
