@@ -4,7 +4,7 @@ import { filterList, truncationNote, type ListOptions, type ListOrder } from './
 import type { ListRows } from './api';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, CircleSlash, Clock3, ShieldCheck, XCircle } from 'lucide-react';
-import { errorText, signInErrorText, statusView, type ApiErrorBody, type OperationView, type Tone } from './operation';
+import { errorText, signInErrorText, statusView, type ApiErrorBody, type OperationView, type PendingHold, type Tone } from './operation';
 
 const ICON: Record<Tone, React.ElementType> = { waiting: Clock3, success: CheckCircle2, danger: XCircle, neutral: CircleSlash, warning: AlertTriangle };
 const shortId = (id: string) => `${id.slice(0, 6)}…${id.slice(-4)}`;
@@ -12,6 +12,16 @@ const time = (iso?: string) => iso ? new Date(iso).toLocaleTimeString([], { hour
 
 export function RecordedBadge() {
   return <span className="gp2-badge"><ShieldCheck size={13} aria-hidden="true" /> Recorded on ledger</span>;
+}
+
+/** Pending quantities are shown per operation, never combined with available/reserved stock or quota. */
+export function PendingHolds({ holds }: { holds?: PendingHold[] }) {
+  if (!holds?.length) return null;
+  return <div className="gp2-note" data-testid="pending-holds">
+    <strong>Pending quantities — informational only</strong>
+    <div>{holds.map(h => <div key={h.holdId}>{h.kind === 'stock' ? 'Stock' : 'Quota'}: {h.qty} units · {h.partId} · {h.locationId}{h.month ? ` · ${h.month}` : ''}</div>)}</div>
+    <small>Not a reservation or quota deduction. The ledger determines the outcome.</small>
+  </div>;
 }
 
 export function OperationStatusCard({ title, operation, sending, canCheck, onAction }: {
@@ -30,6 +40,7 @@ export function OperationStatusCard({ title, operation, sending, canCheck, onAct
         {operation ? <>Operation <code title={operation.operationId}>{shortId(operation.operationId)}</code>{operation.createdAt ? ` · started ${time(operation.createdAt)}` : ''}</> : 'Sending…'}
         {v.recordedOnLedger && <> · <RecordedBadge /></>}
       </p>
+      {operation && <PendingHolds holds={operation.pendingHolds} />}
       {v.action !== 'none' && v.action !== 'open' && onAction && <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => onAction(v.action as never)}>{label[v.action]}</button>}
     </section>
   );
@@ -65,6 +76,7 @@ export function OperationCenter({ items, loading, error }: { items: OperationVie
               <span className="gp2-oplist-kind">{op.kind ?? 'Operation'}{op.ref ? ` · ${op.ref.type} ${op.ref.id.length > 16 ? shortId(op.ref.id) : op.ref.id}` : ''}</span>
               <span className="gp2-oplist-state">{v.title}</span>
               <code title={op.operationId}>{shortId(op.operationId)}</code>
+              {!!op.pendingHolds?.length && <div style={{ flexBasis: '100%' }}><PendingHolds holds={op.pendingHolds} /></div>}
             </li>;
           })}
         </ul>

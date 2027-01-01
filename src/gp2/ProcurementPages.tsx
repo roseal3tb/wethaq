@@ -136,8 +136,16 @@ export function NeedDetailPage() {
       </section>
       <section className="gp2-panel" aria-labelledby="nq-title"><h2 id="nq-title">This need</h2>
         <dl className="gp2-facts"><dt>Quantity</dt><dd>{d.qty}</dd><dt>Unordered</dt><dd>{d.quantities.unordered}</dd><dt>On order</dt><dd>{d.quantities.onOrder}</dd>
-          <dt>Delivered</dt><dd>{d.quantities.delivered}</dd><dt>Closed</dt><dd>{d.quantities.closed}{d.closeReason ? ` (${d.closeReason})` : ''}</dd>
+          <dt>Delivered</dt><dd>{d.quantities.delivered}</dd><dt>Closed</dt><dd>{d.quantities.closed}</dd>
           <dt>Raised by</dt><dd>{d.raisedBy ?? '—'}{d.triggeredBy ? `, from the decision of ${d.triggeredBy}` : ''}</dd><dt>Decided by</dt><dd>{d.decidedBy ?? '—'}</dd>{d.reason && <><dt>Reason</dt><dd>{d.reason}</dd></>}</dl>
+        {d.quantities.closed > 0 && <>
+          <h3>Closure history</h3>
+          {d.legacyClosure && <p className="gp2-note">{d.legacyClosure.qty} units closed before detailed history was available.{d.legacyClosure.lastReason ? ` Last recorded reason: ${d.legacyClosure.lastReason}.` : ''} Individual decisions are not attributed here.</p>}
+          {d.closureHistory && d.closureHistory.length > 0 ? <TableRegion label="Closure history"><table className="gp2-table"><caption>Recorded closure decisions</caption>
+            <thead><tr><th scope="col">Quantity</th><th scope="col">Reason</th><th scope="col">Actor ID</th><th scope="col">Date</th><th scope="col">Note</th><th scope="col">Operation</th></tr></thead>
+            <tbody>{d.closureHistory.map(h => <tr key={h.operationId}><td>{h.qty}</td><td>{h.reason === 'Covered' ? 'Covered' : 'Purchase rejected'}</td><td>{h.actorId}</td><td>{new Date(h.at).toLocaleString()}</td><td>{h.note ?? 'Verified note unavailable'}</td><td>{h.operationId}</td></tr>)}</tbody>
+          </table></TableRegion> : !d.legacyClosure && <p className="gp2-note">Detailed closure history is not available.{d.closeReason ? ` Last recorded reason: ${d.closeReason}.` : ''}</p>}
+        </>}
         {d.orders.length > 0 && <TableRegion label="Orders for this need"><table className="gp2-table"><caption>Orders for this need</caption><thead><tr><th scope="col">Order</th><th scope="col">Supplier</th><th scope="col">Linked</th><th scope="col">Delivered</th><th scope="col">Returned</th><th scope="col">Order status</th></tr></thead>
           <tbody>{d.orders.map(o => <tr key={o.poId}><td><Link to={`/portal/ops/purchase-orders/${o.poId}`}>{o.poId}</Link></td><td>{o.supplierId}</td><td>{o.qty}</td><td>{o.delivered}</td><td>{o.returned}</td><td>{o.status}</td></tr>)}</tbody></table></TableRegion>}
       </section>

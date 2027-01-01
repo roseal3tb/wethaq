@@ -128,7 +128,8 @@ describe('CC-13 RaisePurchaseNeed and CC-14 DecidePurchaseNeed', () => {
     expect((await rejected(ids.management, 'DecidePurchaseNeed', { ...mg, needId: 'N1', approve: false, decisionHash: H('d') })).rule).toBe('InvalidState');
     await ok(ids.warehouse, 'RaisePurchaseNeed', { ...wh, needId: 'N2', partId: 'SP-001', qty: 4, source: 'manual', reasonHash: H('r') });
     await ok(ids.management, 'DecidePurchaseNeed', { ...mg, needId: 'N2', approve: false, decisionHash: H('d') });
-    expect(pn('N2')).toMatchObject({ status: 'Rejected', unordered: 0, closed: 4, closeReason: 'PurchaseRejected' });
+    expect(pn('N2')).toMatchObject({ status: 'Rejected', unordered: 0, closed: 4, closeReason: 'PurchaseRejected',
+      closureHistory: [{ qty: 4, reason: 'PurchaseRejected', actorId: mg.actorId, decisionHash: H('d'), at: iso(clock) }] });
   });
 });
 
@@ -187,6 +188,45 @@ describe('CC-15 IssuePurchaseOrder and CC-16 RejectPurchase (FDP-02, FDP-03)', (
     await ok(ids.procurement, 'RejectPurchase', { ...pr, needId: 'NM', reason: 'Rejected', decisionHash: H('c') });
     expect(pn('NM')).toMatchObject({ status: 'Closed – Purchase Rejected', closed: 3 });
     expect((await rejected(ids.procurement, 'RejectPurchase', { ...pr, needId: 'NM', reason: 'Rejected', decisionHash: H('c') })).rule).toBe('InvalidState');   // CT-16-1
+    consistent();
+  });
+});
+
+describe('KB-3 purchase need closure history', () => {
+  it('preserves Covered then PurchaseRejected decisions after a supplier decline reopens the remainder', async () => {
+    await setup();
+    const a = await shortfall('R1', 40);
+    expect((await issue('PO-1', [{ needId: a, qty: 15 }])).outcome).toBe('Committed');
+    await ok(ids.requesterDS, 'RequestCancellation', { actorId: 'u-req-1', requestId: 'R1', qty: 25, reasonHash: H('cx') });
+    await ok(ids.management, 'DecideCancellation', { ...mg, requestId: 'R1', approve: true, decisionHash: H('ok') });
+    const first = { ...pr, operationId: 'close-covered', needId: a, reason: 'Covered', decisionHash: H('covered') };
+    await ok(ids.procurement, 'RejectPurchase', first);
+    const h1 = pn(a).closureHistory[0];
+    expect(h1).toMatchObject({ qty: 25, reason: 'Covered', operationId: 'close-covered', actorId: pr.actorId, decisionHash: H('covered'), at: iso(clock) });
+    await ok(ids.procurement, 'RejectPurchase', first); // same operation is a replay, not a new closure
+    expect(pn(a).closureHistory).toEqual([h1]);
+    await ok(ids.supplier1, 'RespondToPurchaseOrder', { ...sp, poId: 'PO-1', accept: false, declineReasonHash: H('decline') });
+    expect(pn(a)).toMatchObject({ unordered: 15, closed: 25, closureHistory: [h1] });
+    await ok(ids.procurement, 'RejectPurchase', { ...pr, operationId: 'close-rejected', needId: a, reason: 'Rejected', decisionHash: H('reject') });
+    expect(pn(a)).toMatchObject({ closed: 40, unordered: 0, onOrder: 0, closeReason: 'PurchaseRejected',
+      closureHistory: [h1, { qty: 15, reason: 'PurchaseRejected', operationId: 'close-rejected', actorId: pr.actorId, decisionHash: H('reject'), at: iso(clock) }] });
+    expect((await rejected(ids.procurement, 'RejectPurchase', { ...pr, needId: a, reason: 'Rejected', decisionHash: H('reject') })).rule).toBe('InvalidState');
+    expect(pn(a).closureHistory).toHaveLength(2);
+    consistent();
+  });
+
+  it('preserves a legacy closed total and its last reason without fabricating earlier entries', async () => {
+    await setup();
+    const a = await shortfall('R1', 40);
+    await issue('PO-1', [{ needId: a, qty: 15 }]);
+    await ok(ids.requesterDS, 'RequestCancellation', { actorId: 'u-req-1', requestId: 'R1', qty: 25, reasonHash: H('cx') });
+    await ok(ids.management, 'DecideCancellation', { ...mg, requestId: 'R1', approve: true, decisionHash: H('ok') });
+    await ok(ids.procurement, 'RejectPurchase', { ...pr, needId: a, reason: 'Covered', decisionHash: H('c') });
+    const old = pn(a); delete old.closureHistory; // simulate state written by pre-upgrade chaincode
+    stub.committed.set(key('pn', a), Buffer.from(JSON.stringify(old)));
+    await ok(ids.supplier1, 'RespondToPurchaseOrder', { ...sp, poId: 'PO-1', accept: false, declineReasonHash: H('decline') });
+    await ok(ids.procurement, 'RejectPurchase', { ...pr, needId: a, reason: 'Rejected', decisionHash: H('r') });
+    expect(pn(a)).toMatchObject({ closed: 40, closeReason: 'PurchaseRejected', legacyClosure: { qty: 25, lastReason: 'Covered' }, closureHistory: [{ qty: 15, reason: 'PurchaseRejected' }] });
     consistent();
   });
 });

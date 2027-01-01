@@ -322,6 +322,44 @@ describe('CC-24 ResolveDiscrepancy outbound (P4-03)', () => {
 });
 
 describe('CC-25 SettleQuantity (P4-04)', () => {
+  it('rejects settlement overlapping a full pending cancellation and allows it after rejection (DBC-28, KB-1)', async () => {
+    await setup(0); await approved('R1', 5);
+    await ok(ids.requesterDS, 'RequestCancellation', { actorId: 'u-req-1', requestId: 'R1', qty: 5, reasonHash: H('cancel') });
+    expect((await rejected(ids.management, 'SettleQuantity', { ...mg, requestId: 'R1', qty: 1, reasonHash: H('r') })).rule).toBe('PendingCancellation');
+    expect(req('R1')).toMatchObject({ pendingAction: 'CancellationRequested', qty: { unallocated: 5, settled: 0 } });
+    expect(stock()).toMatchObject({ shortfall: 5 });
+    expect(waiting()).toHaveLength(1);
+    await ok(ids.management, 'DecideCancellation', { ...mg, requestId: 'R1', approve: false, decisionHash: H('reject') });
+    await ok(ids.management, 'SettleQuantity', { ...mg, requestId: 'R1', qty: 5, reasonHash: H('r') });
+    expect(req('R1').pendingAction).toBeUndefined();
+    expect(req('R1').qty).toMatchObject({ unallocated: 0, settled: 5, cancelled: 0 });
+    expect(stock()).toMatchObject({ shortfall: 0 });
+    expect(waiting()).toEqual([]);
+  });
+  it('allows only non-overlapping settlement and preserves approval of a pending cancellation (DBC-27/28)', async () => {
+    await setup(2); await approved('R1', 5);
+    expect(req('R1').qty).toMatchObject({ reserved: 2, unallocated: 3 });
+    await ok(ids.requesterDS, 'RequestCancellation', { actorId: 'u-req-1', requestId: 'R1', qty: 3, reasonHash: H('cancel') });
+    expect((await rejected(ids.management, 'SettleQuantity', { ...mg, requestId: 'R1', qty: 3, reasonHash: H('r') })).rule).toBe('PendingCancellation');
+    await ok(ids.management, 'SettleQuantity', { ...mg, requestId: 'R1', qty: 2, reasonHash: H('r') });
+    expect(req('R1')).toMatchObject({ pendingAction: 'CancellationRequested', qty: { unallocated: 1, reserved: 2, settled: 2 } });
+    expect(stock()).toMatchObject({ shortfall: 1, reserved: 2 });
+    await ok(ids.management, 'DecideCancellation', { ...mg, requestId: 'R1', approve: true, decisionHash: H('approve') });
+    expect(req('R1').pendingAction).toBeUndefined();
+    expect(req('R1').qty).toMatchObject({ unallocated: 0, reserved: 0, settled: 2, cancelled: 3 });
+    expect(stock()).toMatchObject({ shortfall: 0, reserved: 0 });
+    expect(waiting()).toEqual([]);
+  });
+  it('allows settling all unallocated units when reserved units cover the cancellation (DBC-27/28)', async () => {
+    await setup(2); await approved('R1', 5);
+    await ok(ids.requesterDS, 'RequestCancellation', { actorId: 'u-req-1', requestId: 'R1', qty: 2, reasonHash: H('cancel') });
+    await ok(ids.management, 'SettleQuantity', { ...mg, requestId: 'R1', qty: 3, reasonHash: H('r') });
+    expect(req('R1')).toMatchObject({ pendingAction: 'CancellationRequested', qty: { unallocated: 0, reserved: 2, settled: 3 } });
+    await ok(ids.management, 'DecideCancellation', { ...mg, requestId: 'R1', approve: true, decisionHash: H('approve') });
+    expect(req('R1').pendingAction).toBeUndefined();
+    expect(req('R1').qty).toMatchObject({ unallocated: 0, reserved: 0, settled: 3, cancelled: 2 });
+    expect(waiting()).toEqual([]);
+  });
   it('settles part of the unallocated, refuses more, and drops the wait key at 0 (CT-25-1..3)', async () => {
     await setup(0); await approved('R1', 5);
     expect(waiting().length).toBe(1);

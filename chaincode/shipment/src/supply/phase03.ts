@@ -11,7 +11,7 @@
 import { WqError } from './errors';
 import { allocateFifo } from './fifo';
 import {
-  deriveNeedStatus, derivePOStatus, emptyStock, keys, poOpen, SHORTFALL_SOURCES, SYSTEM_ACTOR,
+  closeNeed, deriveNeedStatus, derivePOStatus, emptyStock, keys, poOpen, SHORTFALL_SOURCES, SYSTEM_ACTOR,
   type DateDecision, type DiscrepancyRecord, type NeedOriginRecord, type NeedRecord, type RequestRecord, type PoLinkRecord, type PurchaseOrderRecord, type ReceiptRecord,
   type SerialRecord, type ShipmentRecord, type StockRecord
 } from './model';
@@ -139,7 +139,7 @@ export const DECIDE_PURCHASE_NEED: WriteSpec<DecideNeedInput> = {
   grants: [{ msp: ORG1, roles: ['management'] }],
   schema: { needId: { type: 'id' }, approve: { type: 'bool' }, decisionHash: { type: 'hash' } },
   ref: i => i.needId,
-  async execute(tx, i) {
+  async execute(tx, i, op) {
     const nk = keys.pn(tx, i.needId);
     const need = await tx.get<NeedRecord>(nk);
     if (!need) return OUT_OF_SCOPE;
@@ -151,7 +151,7 @@ export const DECIDE_PURCHASE_NEED: WriteSpec<DecideNeedInput> = {
     } else if (need.raisedBy === i.actorId) return { reject: 'SOD_VIOLATION' };                              // CT-14-1 (SelfApproval)
     need.decidedBy = i.actorId;
     if (i.approve) need.status = deriveNeedStatus(need);
-    else { need.closed += need.unordered; need.unordered = 0; need.closeReason = 'PurchaseRejected'; need.status = 'Rejected'; }
+    else { closeNeed(need, { reason: 'PurchaseRejected', operationId: op.operationId, actorId: i.actorId, at: at(op), decisionHash: i.decisionHash }); need.status = 'Rejected'; }
     tx.put(nk, need);
     return { result: { needId: i.needId, status: need.status } };
   }
@@ -227,7 +227,7 @@ export const REJECT_PURCHASE: WriteSpec<RejectPurchaseInput> = {
   grants: [{ msp: ORG1, roles: ['procurement'] }],
   schema: { needId: { type: 'id' }, reason: { type: 'enum', values: ['Covered', 'Rejected'] }, decisionHash: { type: 'hash' } },
   ref: i => i.needId,
-  async execute(tx, i) {
+  async execute(tx, i, op) {
     const nk = keys.pn(tx, i.needId);
     const need = await tx.get<NeedRecord>(nk);
     if (!need) return OUT_OF_SCOPE;
@@ -238,7 +238,7 @@ export const REJECT_PURCHASE: WriteSpec<RejectPurchaseInput> = {
       if (uncovered(stock) > 0) return { reject: 'NotCovered', detail: { uncovered: uncovered(stock) } };          // CT-PN-7
     }
     const closed = need.unordered;
-    need.closed += closed; need.unordered = 0; need.closeReason = i.reason === 'Covered' ? 'Covered' : 'PurchaseRejected';
+    closeNeed(need, { reason: i.reason === 'Covered' ? 'Covered' : 'PurchaseRejected', operationId: op.operationId, actorId: i.actorId, at: at(op), decisionHash: i.decisionHash });
     need.status = deriveNeedStatus(need);
     tx.put(nk, need);
     return { result: { needId: i.needId, status: need.status, closed } };

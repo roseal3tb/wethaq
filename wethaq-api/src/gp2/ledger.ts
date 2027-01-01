@@ -57,6 +57,15 @@ export function chaincodeErrorCode(message: string): string {
   return CODES.find(c => message.includes(`${c}:`) || message.endsWith(c) || message.includes(`${c} `) || message.includes(`${c},`)) ?? 'INTERNAL';
 }
 
+/** Only an explicit peer response mismatch is safe to classify as a pre-submit concurrency conflict.
+ * Keep recognized deterministic chaincode errors authoritative; a generic gateway failure is not proof of a mismatch.
+ */
+export function endorsementErrorCode(message: string): string {
+  const rule = chaincodeErrorCode(message);
+  return rule === 'INTERNAL' && /ProposalResponsePayloads do not match/i.test(message)
+    ? 'ENDORSEMENT_MISMATCH' : rule;
+}
+
 /** One role identity from fabric/role-identities.conf. */
 export interface RoleIdentity { org: 1 | 2 | 3 | 4; name: string; msp: string; role: string; scopeAttr: string | null; scopeValue: string | null }
 

@@ -8,10 +8,11 @@
  *   2. none found -> a new attempt with the same operationId and ledger_args and a new txId. Safe: if an earlier
  *      attempt committed, the new one reads op~ and replays; if both are in flight, op~ lets only one commit.
  *   3. the ledger cannot be reached -> 'unknown', the hold stays; after reconcile_alert_ms -> 'needs_reconciliation'.
+ * A revoked user/role/scope (DBC-11) is never resent; earlier attempts are still looked up.
  * Nothing is ever closed because of its age or a block height; only a committed VoidOperation or a known outcome.
  */
 import { logger } from '../logger.js';
-import { drive, getOperation, lease, notice, setState, DEFAULT_SETTINGS, type Deps, type OperationState, type Portal } from './operations.js';
+import { blockRevokedActor, drive, getOperation, lease, notice, setState, DEFAULT_SETTINGS, type Deps, type OperationState, type Portal } from './operations.js';
 
 export interface ResumerOptions {
   portals: Portal[]; reconcileAlertMs: number;
@@ -49,7 +50,7 @@ export async function resumeOne(deps: Deps, id: string, reconcileAlertMs: number
     if (!(await lease(deps, id, s))) return false;
     const op = await getOperation(deps.db, id);
     if (!op || op.resolved_at) { await release(deps, id, s.processId); return false; }
-    const attempts = (await deps.db.query<{ tx_id: string }>(`SELECT tx_id FROM operation_attempts WHERE operation_id = $1 AND state IN ('prepared', 'submitted', 'possibly_submitted') ORDER BY attempt_no`, [id])).rows;
+    const attempts = (await deps.db.query<{ tx_id: string }>(`SELECT tx_id FROM operation_attempts WHERE operation_id = $1 AND state IN ('prepared', 'submitted', 'possibly_submitted', 'valid') ORDER BY attempt_no`, [id])).rows;
     let validTx: string | null = null; let unreachable = false;
     for (const a of attempts) {
       try {
@@ -60,17 +61,24 @@ export async function resumeOne(deps: Deps, id: string, reconcileAlertMs: number
         if (found.code === 'VALID') validTx = a.tx_id;
       } catch (err) { unreachable = true; logger.warn('gp2_resumer_lookup_failed', { operationId: id, error: String(err) }); break; }
     }
-    if (unreachable) {
-      const late = Date.now() - new Date(op.created_at).getTime() > reconcileAlertMs;
-      await setState(deps.db, id, late ? 'needs_reconciliation' : 'unknown');
-      if (late && op.state !== 'needs_reconciliation') await notice(deps.db, op, 'reconciliation', { state: 'needs_reconciliation' });
-      await release(deps, id, s.processId); return true;
-    }
     if (validTx) {
       try {
         const rec = JSON.parse(await deps.ledger.evaluate(op.fabric_identity, 'GetOperation', [id])) as { outcome: string; rule?: string };
         await setState(deps.db, id, OUTCOME[rec.outcome] ?? 'unknown', { rule: rec.rule ?? null });
-      } catch (err) { logger.warn('gp2_resumer_outcome_failed', { operationId: id, error: String(err) }); }
+      } catch (err) {
+        logger.warn('gp2_resumer_outcome_failed', { operationId: id, error: String(err) });
+        await blockRevokedActor(deps, op);
+      }
+      await release(deps, id, s.processId); return true;
+    }
+    // Check the current grant even when the ledger is unreachable: a revoked actor cannot be retried.
+    if (await blockRevokedActor(deps, op)) {
+      await release(deps, id, s.processId); return true;
+    }
+    if (unreachable) {
+      const late = Date.now() - new Date(op.created_at).getTime() > reconcileAlertMs;
+      await setState(deps.db, id, late ? 'needs_reconciliation' : 'unknown');
+      if (late && op.state !== 'needs_reconciliation') await notice(deps.db, op, 'reconciliation', { state: 'needs_reconciliation' });
       await release(deps, id, s.processId); return true;
     }
     // No attempt is known to the ledger: send a new one with the same ledger_args (drive takes the lease again).
