@@ -106,3 +106,14 @@ Started by hand on `f3b33efcefe0d675a5b3b5125e5ddaeee2f7a702`, each on its own d
 | Isolation of the four portals | [53092336580](https://github.com/roseal3tb/wethaq/actions/runs/53092336580) | 58 PASS, 0 FAIL | not part of this workflow |
 
 The limits above still hold: one computer per run, synthetic data, automated checks only. This is not a human evaluation, and rose's computer still runs `c62d271` with contract 1.3.
+
+## S18: planning again after a rejected need (PR #110)
+
+This closes the gap named under "Planned follow-up" above for needs that are rejected or closed. An order that was too small is still covered only through the inventory position of the next run.
+
+| Attempt | Run | Result |
+|---|---|---|
+| First, PR head `99f493e` | [53092540197](https://github.com/roseal3tb/wethaq/actions/runs/53092540197) | 176 PASS, 1 FAIL. The system answered 409 as it should; the check followed the earlier operation named in that answer and read it as committed. Only the check was corrected |
+| Second, PR head `11061e5` | [53093038811](https://github.com/roseal3tb/wethaq/actions/runs/53093038811) | 177 PASS, 0 FAIL. 120 blocks, 356 keys, 0 differences |
+
+Management rejected the need of a forecast alert. In the same forecast run a second conversion was refused (`ALERT_ALREADY_CONVERTED`) and no new alert appeared. The next run closed the old alert, kept its link to the rejected need, and raised one new alert. A person converted it, and Management approved the new need. The system ordered nothing by itself. Synthetic data, one disposable computer.

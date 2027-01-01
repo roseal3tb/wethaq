@@ -96,9 +96,9 @@
 | PATCH | `/ops/admin/users/:id` | Admin | `wethaq-api/src/gp2/adminRoutes.ts:167` |
 | GET | `/ops/admin/users` | Admin | `wethaq-api/src/gp2/adminRoutes.ts:129` |
 | POST | `/ops/admin/users` | Admin | `wethaq-api/src/gp2/adminRoutes.ts:141` |
-| POST | `/ops/alerts/:id/purchase-need` | Warehouse | `wethaq-api/src/gp2/forecasting.ts:291` |
-| GET | `/ops/alerts/:id` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/forecasting.ts:284` |
-| GET | `/ops/alerts` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/forecasting.ts:275` |
+| POST | `/ops/alerts/:id/purchase-need` | Warehouse | `wethaq-api/src/gp2/forecasting.ts:301` |
+| GET | `/ops/alerts/:id` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/forecasting.ts:294` |
+| GET | `/ops/alerts` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/forecasting.ts:285` |
 | POST | `/ops/allocations/continue` | Warehouse | `wethaq-api/src/gp2/phase02Routes.ts:99` |
 | GET | `/ops/audit/integrity-findings` | Auditor، Management | `wethaq-api/src/gp2/adminRoutes.ts:255` |
 | GET | `/ops/audit/ledger-records` | Auditor، Management | `wethaq-api/src/gp2/adminRoutes.ts:242` |
@@ -110,12 +110,12 @@
 | POST | `/ops/discrepancies/:id/resolution` | Management | `wethaq-api/src/gp2/phase03Routes.ts:429` |
 | GET | `/ops/discrepancies/:id` | Management، Warehouse، Procurement، Auditor | `wethaq-api/src/gp2/phase03Routes.ts:411` |
 | GET | `/ops/discrepancies` | Management، Warehouse، Procurement، Auditor | `wethaq-api/src/gp2/phase03Routes.ts:402` |
-| GET | `/ops/forecasts/manual-estimates` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/forecasting.ts:267` |
-| POST | `/ops/forecasts/manual-estimates` | Warehouse، Procurement | `wethaq-api/src/gp2/forecasting.ts:243` |
-| GET | `/ops/forecasts/runs/:id` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/forecasting.ts:198` |
-| GET | `/ops/forecasts/runs` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/forecasting.ts:192` |
-| POST | `/ops/forecasts/runs` | Warehouse، Procurement | `wethaq-api/src/gp2/forecasting.ts:178` |
-| GET | `/ops/forecasts` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/forecasting.ts:212` |
+| GET | `/ops/forecasts/manual-estimates` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/forecasting.ts:277` |
+| POST | `/ops/forecasts/manual-estimates` | Warehouse، Procurement | `wethaq-api/src/gp2/forecasting.ts:253` |
+| GET | `/ops/forecasts/runs/:id` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/forecasting.ts:208` |
+| GET | `/ops/forecasts/runs` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/forecasting.ts:202` |
+| POST | `/ops/forecasts/runs` | Warehouse، Procurement | `wethaq-api/src/gp2/forecasting.ts:188` |
+| GET | `/ops/forecasts` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/forecasting.ts:222` |
 | GET | `/ops/fulfilment-queue` | Warehouse، Management | `wethaq-api/src/gp2/phase02Routes.ts:60` |
 | POST | `/ops/inbound-shipments/:id/receipts` | Warehouse | `wethaq-api/src/gp2/phase03Routes.ts:388` |
 | GET | `/ops/inbound-shipments/:id` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/phase03Routes.ts:371` |
