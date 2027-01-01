@@ -149,7 +149,7 @@
 ## 12. ملفات الاختبار
 
 <!-- gen:tests -->
-84 ملف اختبار فيها 745 تعريف اختبار في النص. العدد عند التشغيل أكبر، لأن تعريفًا واحدًا قد يعمل على عدة حالات.
+87 ملف اختبار فيها 775 تعريف اختبار في النص. العدد عند التشغيل أكبر، لأن تعريفًا واحدًا قد يعمل على عدة حالات.
 
 | الملف | تعريفات | ماذا يختبر |
 |---|---|---|
@@ -160,8 +160,8 @@
 | `chaincode/shipment/test/supply/foundations.test.ts` | 24 | البديل نفسه، وذاكرة المعاملة، ومقدمة العمليات |
 | `chaincode/shipment/test/supply/phase01.test.ts` | 35 | الطلب والاعتماد والحصة والإلغاء |
 | `chaincode/shipment/test/supply/phase02.test.ts` | 13 | الصرف والسيريال ومتابعة التوزيع |
-| `chaincode/shipment/test/supply/phase03.test.ts` | 22 | الاحتياج والأمر والمورد والاستلام والاختلاف وتاريخ التسليم |
-| `chaincode/shipment/test/supply/phase04.test.ts` | 19 | الناقل واستلام الوحدة والتسوية |
+| `chaincode/shipment/test/supply/phase03.test.ts` | 24 | الاحتياج والأمر والمورد والاستلام والاختلاف وتاريخ التسليم |
+| `chaincode/shipment/test/supply/phase04.test.ts` | 22 | الناقل واستلام الوحدة والتسوية |
 | `e2e-deploy/csp.spec.ts` | 1 | الواجهة تعمل تحت سياسة CSP بلا مخالفات |
 | `e2e-fabric/fabric.spec.ts` | 1 | مسار GP1 كامل على Fabric ويبقى بعد إعادة تشغيل الـAPI |
 | `e2e-gp2/admin.spec.ts` | 1 | الأدمن يدير حسابًا، والمدقق يقرأ التغيير |
@@ -198,7 +198,7 @@
 | `tests/gp2-forecasting.test.ts` | 6 | متى يُسمح بتحويل التنبيه |
 | `tests/gp2-operation.test.ts` | 19 | نصوص حالة العملية: لا نجاح قبل الالتزام |
 | `tests/gp2-parity.test.ts` | 7 | البحث والتصفية والفرز |
-| `tests/gp2-procurement.test.ts` | 10 | فحوص إصدار الأمر والتغطية |
+| `tests/gp2-procurement.test.ts` | 11 | فحوص إصدار الأمر والتغطية |
 | `tests/gp2-reason-rule.test.ts` | 7 | تحديث الحد الأدنى للمبرر |
 | `tests/gp2-requests.test.ts` | 17 | شريط الكميات السبع |
 | `tests/sidebar-palette.test.ts` | 3 | ألوان القائمة وتباينها |
@@ -216,18 +216,20 @@
 | `wethaq-api/test/failures.test.ts` | 6 | انقطاع القاعدة أو الخادم والعمليات المتزامنة |
 | `wethaq-api/test/gp1-gp2-isolation.test.ts` | 17 | حسابات GP2 لا تدخل لوحة GP1 |
 | `wethaq-api/test/gp2-admin.test.ts` | 15 | إدارة الحسابات وقراءة المدقق |
-| `wethaq-api/test/gp2-operations.test.ts` | 18 | دورة العملية والأعطال والمتابِع |
+| `wethaq-api/test/gp2-operations.test.ts` | 28 | دورة العملية والأعطال والمتابِع |
 | `wethaq-api/test/gp2-phase01.test.ts` | 19 | الطلب والاعتماد عبر الـAPI |
 | `wethaq-api/test/gp2-phase02.test.ts` | 9 | الصرف عبر الـAPI |
-| `wethaq-api/test/gp2-phase03.test.ts` | 13 | الشراء والمورد عبر الـAPI |
+| `wethaq-api/test/gp2-phase03.test.ts` | 14 | الشراء والمورد عبر الـAPI |
 | `wethaq-api/test/gp2-phase04.test.ts` | 12 | النقل والاستلام عبر الـAPI |
-| `wethaq-api/test/gp2-phase05.test.ts` | 19 | التنبؤ والتنبيه والتحويل |
-| `wethaq-api/test/gp2-routes.test.ts` | 14 | دخول البوابات وعزلها والمطابقة |
+| `wethaq-api/test/gp2-phase05.test.ts` | 21 | التنبؤ والتنبيه والتحويل |
+| `wethaq-api/test/gp2-routes.test.ts` | 15 | دخول البوابات وعزلها والمطابقة |
 | `wethaq-api/test/gp2-schema.test.ts` | 15 | قيود القاعدة وأدوارها |
 | `wethaq-api/test/integrity.test.ts` | 19 | الترحيلات والقيود والمطابقة |
 | `wethaq-api/test/ledger-identifiers.test.ts` | 7 | رقم مستخدم على الدفتر وغير معروف للقاعدة |
 | `wethaq-api/test/policy.test.ts` | 8 | سياسة الحلقة القديمة |
+| `wethaq-api/test/portal-isolation.test.ts` | 1 | حدود البوابات الأربع على دفتر محلي |
 | `wethaq-api/test/pr3-audit-findings.test.ts` | 15 | التكرار والإعدادات وتغطية الاحتياج |
+| `wethaq-api/test/projection-repair.test.ts` | 7 | حدود إصلاح النسخة وحالات الرفض |
 | `wethaq-api/test/projection-tampering.test.ts` | 7 | كشف تعديل كل عمود (WA-20) |
 | `wethaq-api/test/projector-ledger-reset.test.ts` | 3 | كشف دفتر أُعيد إنشاؤه |
 | `wethaq-api/test/projector-lock.test.ts` | 6 | قفل المتابِع وعودته بعد خطأ (WA-69) |
@@ -237,4 +239,5 @@
 | `wethaq-api/test/seed-reset-projection.test.ts` | 2 | إعادة البذر تمسح أثر الدفتر القديم (PR 60) |
 | `wethaq-api/test/sessions.test.ts` | 8 | الخروج وإلغاء الجلسات |
 | `wethaq-api/test/sync.test.ts` | 18 | نتائج غير معروفة ومطابقتها في GP1 |
+| `wethaq-api/test/text-commitment.test.ts` | 2 | صيغة البصمة القديمة والجديدة |
 <!-- /gen -->

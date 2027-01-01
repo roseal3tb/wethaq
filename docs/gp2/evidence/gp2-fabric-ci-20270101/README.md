@@ -94,3 +94,15 @@ Each PR passed 11 quality jobs, two browser jobs and its specialized Fabric job.
 S14 demonstrates forecast-to-need and the human rejection path, but not the authorized purchase and inventory feedback path. S17 adds a second clean synthetic part on the disposable runner, with demand committed through the API, real forecast worker, a human-role purchase decision, supplier shipment, warehouse receipt, another approved and fulfilled demand, a new forecast, and a new actionable alert. It tests that purchase receipts are not demand and that the first forecast remains independently verifiable. Inventory-position coverage may close an alert while a purchase is still open; physical receipt and purchase closure are asserted separately. Results must be recorded only after the new full CI run succeeds. No claim of actual forecast accuracy or operational benefit follows from this scenario.
 
 An open converted alert with a rejected/closed unfulfilled need can be blocked from conversion until its shortage clears and a new alert is raised. The current rule is one conversion per alert; a follow-up review should define whether explicit authorized re-planning after rejected or under-sized purchases is required, without automatically placing orders or erasing the original forecast provenance. The input is approved demand (not physical consumption); cancellations and partial fulfillment therefore require domain validation before altering that definition.
+
+## All three Fabric workflows on one main head (`f3b33ef`, after PRs #108 and #109)
+
+Started by hand on `f3b33efcefe0d675a5b3b5125e5ddaeee2f7a702`, each on its own disposable runner, first attempt each. This is the first time the three workflows ran on the same combined main head.
+
+| Workflow | Run | Result | Ledger replay |
+|---|---|---|---|
+| A–Z, S0–S17 | [53092334653](https://github.com/roseal3tb/wethaq/actions/runs/53092334653) | 169 PASS, 0 FAIL | 118 blocks, 340 keys, 0 differences |
+| Guide, peer recovery, actor revocation | [53092333008](https://github.com/roseal3tb/wethaq/actions/runs/53092333008) | 8 browser, 7 and 3 checks passed | 48 blocks, 53 keys, 0 differences |
+| Isolation of the four portals | [53092336580](https://github.com/roseal3tb/wethaq/actions/runs/53092336580) | 58 PASS, 0 FAIL | not part of this workflow |
+
+The limits above still hold: one computer per run, synthetic data, automated checks only. This is not a human evaluation, and rose's computer still runs `c62d271` with contract 1.3.
