@@ -367,6 +367,47 @@ if (process.env.GP2_AZ_FRESH === '1') {
     'restoring the original private nonce restores verification');
 }
 
+// S16: same-part concurrent approvals, isolated synthetic case (no forced endorsement divergence).
+if (process.env.GP2_AZ_FRESH === '1') {
+  step('S16 concurrent approval safety and cleanup');
+  const baseline = await stock();
+  const quota0 = (await http('unitA','GET','/unit/catalog')).body.items.find(i=>i.partId===P).usedThisMonth;
+  const requests = await Promise.all([1,2].map(n=>write('unitA','POST','/unit/requests',{partId:P,quantity:1,priority:'Routine',
+    reasonCode:'SCHEDULED_MAINTENANCE',reason:'Synthetic concurrent approval trial '+n})));
+  if(!requests.every(o=>o.state==='committed'&&o.result?.requestId)) throw Error('Concurrent test setup did not commit');
+  const ids=requests.map(o=>o.result.requestId);
+  reqIds.push(...ids);
+  const approve=(i)=>write(i===0?'mgt':'mgt2','POST',`/ops/requests/${ids[i]}/approval`,{approvedQty:1,acknowledgeRepeatWarning:true,repeatWarningReason:'Concurrent independent synthetic request'});
+  const first=await Promise.all([0,1].map(approve));
+  check(first.every(o=>o.state==='committed'||(o.state==='failed'&&o.rule==='CONCURRENT_UPDATE')),
+    'concurrent approvals either commit or explicitly refuse a bounded concurrency conflict',first.map(o=>({state:o.state,rule:o.rule})));
+  const final=[];
+  for(let i=0;i<2;i++){
+    if(first[i].state==='failed'&&first[i].rule==='CONCURRENT_UPDATE') final.push(await approve(i)); // explicit new key, no blind duplicate retry
+    else final.push(first[i]);
+  }
+  check(final.every(o=>o.state==='committed'),'both requests eventually commit one approval each');
+  const opIds=[...new Set([...first,...final].map(o=>o.operationId).filter(Boolean))];
+  const att=(await pg.query('SELECT state, validation_code FROM operation_attempts WHERE operation_id = ANY($1)',[opIds])).rows;
+  log('INFO concurrency observations (not a forced divergent-peer case)',{attempts:att.length,endorseFailed:att.filter(x=>x.state==='endorse_failed').length,
+    invalid:att.filter(x=>x.state==='invalid').length,valid:att.filter(x=>x.state==='valid').length});
+  const rr=await Promise.all(ids.map(req)), nn=(await needs()).filter(n=>ids.includes(n.requestId));
+  const ss=await stock(), quota1=(await http('unitA','GET','/unit/catalog')).body.items.find(i=>i.partId===P).usedThisMonth;
+  check(rr.every(r=>r.approvedQty===1&&r.quantities.unallocated===1)&&nn.length===2&&ids.every(id=>nn.filter(n=>n.requestId===id&&n.qty===1).length===1),
+    'each request has one unallocated unit and one purchase need with no duplicate issuance');
+  check(ss.shortfall===baseline.shortfall+2&&ss.onHand===baseline.onHand&&ss.reserved===baseline.reserved&&quota1===quota0+2,
+    'both approvals conserve stock and consume exactly two quota units');
+  await invariants('S16 concurrent approvals');
+  for(const id of ids){
+    must(await write('unitA','POST',`/unit/requests/${id}/cancellation-requests`,{quantity:1,reason:'Cleanup of synthetic concurrent approval trial'}),'request cancellation after concurrence');
+    must(await write('mgt','POST',`/ops/requests/${id}/cancellation-decision`,{approve:true,reason:'Close synthetic concurrent approval trial'}),'approve cancellation after concurrence');
+  }
+  check((await Promise.all(ids.map(req))).every(r=>r.status==='Cancelled'&&r.quantities.cancelled===1)&&
+    (await stock()).shortfall===baseline.shortfall&&(await http('unitA','GET','/unit/catalog')).body.items.find(i=>i.partId===P).usedThisMonth===quota0,
+    'both trial requests cancel cleanly and restore the prior shortfall and quota');
+  await invariants('S16 cleanup');
+}
+
 await pg.end(); gclient.close();
 log(`GF A–Z: ${passes} PASS, ${failures} FAIL`, { R1, R2, PO1, PO2, PN1, PN2, PN3, PN4, DSC1, DSC2 });
 process.exit(failures ? 1 : 0);
