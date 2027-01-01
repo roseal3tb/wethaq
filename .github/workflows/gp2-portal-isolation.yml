@@ -1,0 +1,105 @@
+name: GP2 Fabric portal isolation lab (disposable)
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/gp2-portal-isolation.yml'
+      - 'deploy/compose.portal-isolation.yml'
+      - 'evaluation/gf/portal-isolation-ci.mjs'
+permissions:
+  contents: read
+jobs:
+  portal-isolation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Sign in to Docker Hub when credentials are configured (base images; Fabric images come from ghcr.io first, Docker Hub second)
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            echo "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+          else
+            echo "No Docker Hub credentials configured: anonymous pulls (rate-limited by Docker Hub)"
+          fi
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.0.1
+        with:
+          node-version: 22
+      - name: Pull the chaincode's base image (Docker Hub, then the public.ecr.aws and mirror.gcr.io copies; bounded attempts)
+        run: echo "WETHAQ_NODE_IMAGE=$(.github/scripts/pull-image.sh node:22-bookworm-slim public.ecr.aws/docker/library/node:22-bookworm-slim mirror.gcr.io/library/node:22-bookworm-slim)" >> "$GITHUB_ENV"
+      - name: Install Fabric
+        run: ./fabric/install.sh
+      - name: Start the network (CA, channel, chaincode, identities) and verify it
+        run: ./fabric/up.sh
+      - name: Configure isolated lab secrets and read-only identity mounts
+        run: |
+          set -euo pipefail
+          for var in LAB_DB_PASSWORD LAB_JWT_OPS LAB_JWT_UNIT LAB_JWT_SUPPLIER LAB_JWT_DELIVERY DEMO_PASSWORD; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            echo "$var=$value" >> "$GITHUB_ENV"
+          done
+          network=$(docker inspect peer0.org1.example.com --format '{{range $name, $v := .NetworkSettings.Networks}}{{$name}}{{end}}')
+          test -n "$network"
+          docker network inspect "$network" >/dev/null
+          echo "LAB_FABRIC_NETWORK=$network" >> "$GITHUB_ENV"
+          echo "LAB_FABRIC_CHANNEL=wethaq" >> "$GITHUB_ENV"
+          lab="$RUNNER_TEMP/wethaq-isolation"
+          mkdir -p "$lab/identities"
+          cp -a fabric/identities/org{1,2,3,4} "$lab/identities/"
+          # Change ownership of the ephemeral copy ONLY so the Docker image's node user can read its mount.
+          sudo chown -R 1000:1000 "$lab/identities"
+          cp fabric/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt "$lab/ca.crt"
+          chmod 644 "$lab/ca.crt"
+          echo "LAB_IDENTITY_DIR=$lab/identities" >> "$GITHUB_ENV"
+          echo "LAB_PEER_TLS_CA=$lab/ca.crt" >> "$GITHUB_ENV"
+      - name: Build the portal image and initialize its disposable database
+        run: |
+          set -euo pipefail
+          PG_IMAGE=$(.github/scripts/pull-image.sh postgres:16-alpine public.ecr.aws/docker/library/postgres:16-alpine mirror.gcr.io/library/postgres:16-alpine)
+          docker tag "$PG_IMAGE" postgres:16-alpine
+          docker build --build-arg "NODE_IMAGE=$WETHAQ_NODE_IMAGE" -f wethaq-api/Dockerfile -t wethaq-isolation-api:local .
+          docker compose -f deploy/compose.portal-isolation.yml config --quiet
+          docker compose -f deploy/compose.portal-isolation.yml up -d --wait postgres
+          docker compose -f deploy/compose.portal-isolation.yml run --rm --no-deps migrate
+          # Synthetic bootstrap only: local legacy seeder initializes reference accounts/catalog in disposable PostgreSQL;
+          # no combined server is launched and the local seeder never connects to the real Fabric channel.
+          docker compose -f deploy/compose.portal-isolation.yml run --rm --no-deps -e NODE_ENV=development -e LEDGER_MODE=local -e DEMO_PASSWORD migrate node_modules/.bin/tsx src/cli/seed.ts
+          docker compose -f deploy/compose.portal-isolation.yml exec -T postgres psql -v ON_ERROR_STOP=1 -U wethaq -d wethaq < evaluation/demo/gp2-demo-reference.sql
+      - name: Start the four GP2-only containers
+        run: docker compose -f deploy/compose.portal-isolation.yml up -d --no-build ops unit supplier delivery
+      - name: Verify portal boundaries and complete procurement and fulfilment on actual Fabric
+        env:
+          WETHAQ_ISOLATION_DRILL: disposable
+        run: |
+          set -euo pipefail
+          mkdir -p gp2-portal-isolation-evidence
+          git rev-parse HEAD > gp2-portal-isolation-evidence/commit.txt
+          # Wait for each HTTP server to start; the script then tests Fabric readiness and role isolation.
+          for port in 8401 8402 8403 8404; do
+            for i in $(seq 1 60); do curl -fsS --max-time 2 "http://127.0.0.1:$port/api/health/live" >/dev/null && break; sleep 2; done
+            curl -fsS "http://127.0.0.1:$port/api/health/live" >/dev/null
+          done
+          node evaluation/gf/portal-isolation-ci.mjs | tee gp2-portal-isolation-evidence/isolation.txt
+          grep -Eq 'Portal isolation lab: [0-9]+ PASS, 0 FAIL' gp2-portal-isolation-evidence/isolation.txt
+          # Retain only operation metadata, never tokens or keys.
+          docker compose -f deploy/compose.portal-isolation.yml exec -T postgres psql -v ON_ERROR_STOP=1 -U wethaq -d wethaq -c "SELECT o.portal,o.kind,o.state,a.tx_id,a.validation_code,a.block FROM operations o JOIN operation_attempts a USING(operation_id) ORDER BY a.block,a.attempt_no" | tee gp2-portal-isolation-evidence/operations.txt
+      - name: Upload non-secret evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gp2-portal-isolation-evidence
+          path: gp2-portal-isolation-evidence/
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Clean up the disposable lab only
+        if: always()
+        run: |
+          if [ -n "${LAB_FABRIC_NETWORK:-}" ] && [ -n "${LAB_DB_PASSWORD:-}" ]; then docker compose -f deploy/compose.portal-isolation.yml down -v; fi
+          ./fabric/reset.sh --yes
