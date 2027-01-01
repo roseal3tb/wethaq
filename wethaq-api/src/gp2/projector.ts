@@ -13,7 +13,7 @@ import { pgKey, type BlockTx, type SupplyLedger, type Write } from './ledger.js'
 import { applyTyped, TYPED } from './projection.js';
 
 export const CHECKPOINT = 'gp2-projector';
-const LOCK_ID = 7_141_201;   // pg advisory lock: one projector at a time (DBC-17)
+export const LOCK_ID = 7_141_201;   // pg advisory lock: one projector at a time (DBC-17)
 // Opt-in diagnostics (WETHAQ_PROJECTOR_DEBUG=1): trace lock acquisition, start block and each projected block.
 const DBG = process.env.WETHAQ_PROJECTOR_DEBUG === '1';
 
