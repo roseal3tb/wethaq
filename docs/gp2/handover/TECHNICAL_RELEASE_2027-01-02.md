@@ -8,7 +8,7 @@ Automated technical validation with synthetic data on disposable networks. Not a
 |---|---|---|
 | a. Separation of duties after a role change | Reproduced on `a87f362` (8 of 9 new contract tests failed), **resolved on main** | [authorization](../evidence/authorization-20270102/README.md), PR 113 |
 | b. Warehouse and Procurement saw too many requests | Reproduced, **resolved on main** | same |
-| c. Ten writes on one part exceeded 2,000 ms | Reproduced (p95 5,110 ms), **resolved on new networks** (358 ms or less, 0 of 400 failed); the team's network is unchanged | [NFR-03](../evidence/nfr03-20270102/README.md), PR 114 |
+| c. Ten writes on one part exceeded 2,000 ms | Reproduced (p95 5,110 ms), **resolved on new networks** (laboratory: 358 ms or less, 0 of 400 failed; final hosted runs: 318 to 491 ms); the team's network is unchanged | [NFR-03](../evidence/nfr03-20270102/README.md), PR 114 |
 | d. 48 of 59 functional requirements | Confirmed in `RTM_FINAL.csv`; with the five non-functional rows 48 of 64. On main 51 of 59 are proposed | [matrices](../evidence/technical-matrix-20270102/README.md) |
 | e. No independent installation (WA-59) | **Open.** Only automated installations exist (section 3) | – |
 | f. Changes not on the team's network | **Open by design**; the gap is in section 4 | – |
@@ -67,6 +67,18 @@ The team's computer runs `c62d271`, contract 1.3 (recorded 30 December; not insp
 
 Until the upgrade, WA-01, 02, 08 and 10 are still present there, and no result of this round may be described as a property of that computer. Nothing was deployed, and no real account or data was used.
 
-## 5. Repeat the validation
+## 5. Final validation
+
+One commit, `fe065d2` (main after PR 118), five separate runs on separate machines. Do not add their numbers together.
+
+| Workflow | Result |
+|---|---|
+| [A–Z](https://github.com/roseal3tb/wethaq/actions/runs/53231973225) | 224 pass, 0 fail. NFR-03 writes, p95 of 100: 77 ms one at a time, 491 ms ten at a time. Rebuild of 669 blocks: 1,907 keys, 0 differences |
+| [Guide, peer recovery, actor revocation](https://github.com/roseal3tb/wethaq/actions/runs/53231975113) | Browser guide 8 of 8, recovery 7 of 7, revocation 3 of 3, rebuild 0 differences |
+| [Portal isolation](https://github.com/roseal3tb/wethaq/actions/runs/53231976895) | 58 pass, 0 fail |
+| [Quality checks](https://github.com/roseal3tb/wethaq/actions/runs/53231978900) | Passed. API tests: 442 passed, 11 skipped (they need a Fabric network) |
+| [Browser QA](https://github.com/roseal3tb/wethaq/actions/runs/53231980761) | Passed |
+
+## 6. Repeat the validation
 
 On GitHub, run these on `main` with "Run workflow": *GP2 Fabric A-Z acceptance*, *GP2 Fabric guide cycle*, *GP2 Fabric portal isolation lab*, *Wethaq quality checks*. Artifacts are deleted after seven days; the evidence folders keep the results.
