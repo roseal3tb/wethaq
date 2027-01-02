@@ -43,6 +43,9 @@ python3 "$S/inventory_export.py" "$OUT/sprint4/inventory_sim.json" "$OUT/invento
 echo "7b/8 Walk-forward of the GP2 forecast service model on RAF (Phase 05, P5-08)"
 python3 "$S/walkforward_service.py" "$RAF" "$S/forecast.py" "$HERE/../forecast-service" "$OUT/sprint4" > "$OUT/walkforward_service.log"
 
+echo "7c/8 The same walk-forward by kind of demand, simulated new parts and the range"
+python3 "$S/segments_raf.py" "$RAF" "$S/forecast.py" "$HERE/../forecast-service" "$OUT/sprint4/raf_walkforward_service.json" "$OUT/sprint4"
+
 echo "8/8 Checksums of the results, scripts and datasets (MANIFEST.json)"
 python3 "$S/write_manifest.py" "$OUT" "$DATA" "$S"
 

@@ -1,0 +1,1041 @@
+{
+ "all_series": {
+  "Croston": {
+   "Bias (ME)": 0.674382,
+   "Forecast/Actual total": 1.5423,
+   "MAE": 2.835451,
+   "MASE": 1.230375,
+   "RMSE": 14.458124,
+   "RMSSE": 0.627084,
+   "series_windows": 20000
+  },
+  "Moving average 12m": {
+   "Bias (ME)": 0.036221,
+   "Forecast/Actual total": 1.0291,
+   "MAE": 2.326749,
+   "MASE": 1.053856,
+   "RMSE": 14.452874,
+   "RMSSE": 0.601529,
+   "series_windows": 20000
+  },
+  "Naive": {
+   "Bias (ME)": -0.154108,
+   "Forecast/Actual total": 0.8761,
+   "MAE": 2.249642,
+   "MASE": 1.023949,
+   "RMSE": 18.632786,
+   "RMSSE": 0.62572,
+   "series_windows": 20000
+  },
+  "SBA": {
+   "Bias (ME)": 0.578485,
+   "Forecast/Actual total": 1.4652,
+   "MAE": 2.754097,
+   "MASE": 1.200336,
+   "RMSE": 14.399641,
+   "RMSSE": 0.619621,
+   "series_windows": 20000
+  },
+  "SES": {
+   "Bias (ME)": 0.057959,
+   "Forecast/Actual total": 1.0466,
+   "MAE": 2.333026,
+   "MASE": 1.052222,
+   "RMSE": 14.277448,
+   "RMSSE": 0.594284,
+   "series_windows": 20000
+  },
+  "TSB": {
+   "Bias (ME)": 0.103277,
+   "Forecast/Actual total": 1.083,
+   "MAE": 2.365445,
+   "MASE": 1.059222,
+   "RMSE": 14.193025,
+   "RMSSE": 0.595064,
+   "series_windows": 20000
+  },
+  "Wethaq service model": {
+   "Bias (ME)": 0.314544,
+   "Forecast/Actual total": 1.2529,
+   "MAE": 2.527312,
+   "MASE": 1.118407,
+   "RMSE": 14.151696,
+   "RMSSE": 0.600904,
+   "series_windows": 20000
+  },
+  "Zero (always 0)": {
+   "Bias (ME)": -1.243558,
+   "Forecast/Actual total": 0.0,
+   "MAE": 1.243558,
+   "MASE": 0.636668,
+   "RMSE": 14.283708,
+   "RMSSE": 0.504231,
+   "series_windows": 20000
+  }
+ },
+ "all_series service minus other": {
+  "Moving average 12m MASE": {
+   "difference": 0.0646,
+   "high95": 0.0745,
+   "low95": 0.0548
+  },
+  "Moving average 12m RMSSE": {
+   "difference": -0.0006,
+   "high95": 0.0019,
+   "low95": -0.0032
+  },
+  "SES MASE": {
+   "difference": 0.0662,
+   "high95": 0.075,
+   "low95": 0.0576
+  },
+  "SES RMSSE": {
+   "difference": 0.0066,
+   "high95": 0.0086,
+   "low95": 0.0045
+  },
+  "TSB MASE": {
+   "difference": 0.0592,
+   "high95": 0.0656,
+   "low95": 0.0526
+  },
+  "TSB RMSSE": {
+   "difference": 0.0058,
+   "high95": 0.0075,
+   "low95": 0.0042
+  }
+ },
+ "design": {
+  "bootstrap_samples": 2000,
+  "groups": 10,
+  "horizon": 6,
+  "origins": [
+   60,
+   66,
+   72,
+   78
+  ],
+  "seed": 20270102,
+  "segments_from": "months up to the origin only",
+  "series": 5000
+ },
+ "environment": {
+  "numpy": "2.5.5",
+  "pandas": "3.1.1",
+  "python": "3.13.18"
+ },
+ "input_sha256": "271d5e262963ddbf039d60ff44046bca066df2c69d6875f3e7a036820aa72166",
+ "model": {
+  "model_py_sha256": "442b6c7e97dd9016f3209a600f785516c60650250ec8cb17799dcaa54f214ebc",
+  "params": {
+   "adi_cutoff": 1.32,
+   "gamma": 1.0,
+   "horizon": 6,
+   "smoothing": 0.1,
+   "warm_up_months": 6
+  },
+  "version": "wethaq-forecast 1.3"
+ },
+ "note": "RAF is another organisation's demand, not Wethaq demand. Cold start and short histories are made on purpose from full series.",
+ "range_coverage": {
+  "all months": 0.9489,
+  "by class, months with demand": {
+   "Intermittent": 0.305,
+   "Lumpy": 0.6652
+  },
+  "lower limit is 0": 1.0,
+  "months with demand": 0.4431,
+  "nominal": 0.9
+ },
+ "same_as_recorded_walkforward": true,
+ "segments": {
+  "class: Intermittent": {
+   "methods": {
+    "Croston": {
+     "Bias (ME)": 0.293132,
+     "Forecast/Actual total": 1.3081,
+     "MAE": 1.959997,
+     "MASE": 1.296813,
+     "RMSE": 11.533754,
+     "RMSSE": 0.715285,
+     "series_windows": 12367
+    },
+    "Moving average 12m": {
+     "Bias (ME)": -0.114729,
+     "Forecast/Actual total": 0.878,
+     "MAE": 1.647099,
+     "MASE": 1.137637,
+     "RMSE": 11.615863,
+     "RMSSE": 0.694271,
+     "series_windows": 12367
+    },
+    "Naive": {
+     "Bias (ME)": -0.278299,
+     "Forecast/Actual total": 0.7053,
+     "MAE": 1.560461,
+     "MASE": 1.082326,
+     "RMSE": 13.780629,
+     "RMSSE": 0.71703,
+     "series_windows": 12367
+    },
+    "SBA": {
+     "Bias (ME)": 0.231103,
+     "Forecast/Actual total": 1.2427,
+     "MAE": 1.908624,
+     "MASE": 1.2674,
+     "RMSE": 11.511027,
+     "RMSSE": 0.707855,
+     "series_windows": 12367
+    },
+    "SES": {
+     "Bias (ME)": -0.102317,
+     "Forecast/Actual total": 0.8911,
+     "MAE": 1.649534,
+     "MASE": 1.136274,
+     "RMSE": 11.534839,
+     "RMSSE": 0.687126,
+     "series_windows": 12367
+    },
+    "TSB": {
+     "Bias (ME)": -0.094608,
+     "Forecast/Actual total": 0.8989,
+     "MAE": 1.653715,
+     "MASE": 1.139652,
+     "RMSE": 11.512622,
+     "RMSSE": 0.687669,
+     "series_windows": 12367
+    },
+    "Wethaq service model": {
+     "Bias (ME)": 0.042024,
+     "Forecast/Actual total": 1.0429,
+     "MAE": 1.750887,
+     "MASE": 1.191414,
+     "RMSE": 11.410472,
+     "RMSSE": 0.690459,
+     "series_windows": 12367
+    },
+    "Zero (always 0)": {
+     "Bias (ME)": -0.94745,
+     "Forecast/Actual total": 0.0,
+     "MAE": 0.94745,
+     "MASE": 0.712032,
+     "RMSE": 11.655634,
+     "RMSSE": 0.592398,
+     "series_windows": 12367
+    }
+   },
+   "service minus other": {
+    "SES MASE": {
+     "difference": 0.0523,
+     "high95": 0.0611,
+     "low95": 0.044
+    },
+    "SES RMSSE": {
+     "difference": 0.0023,
+     "high95": 0.0046,
+     "low95": 0.0001
+    },
+    "TSB MASE": {
+     "difference": 0.0512,
+     "high95": 0.0583,
+     "low95": 0.0442
+    },
+    "TSB RMSSE": {
+     "difference": 0.0024,
+     "high95": 0.0043,
+     "low95": 0.0005
+    }
+   }
+  },
+  "class: Lumpy": {
+   "methods": {
+    "Croston": {
+     "Bias (ME)": 1.297944,
+     "Forecast/Actual total": 1.7521,
+     "MAE": 4.254643,
+     "MASE": 1.120299,
+     "RMSE": 18.163359,
+     "RMSSE": 0.482508,
+     "series_windows": 7633
+    },
+    "Moving average 12m": {
+     "Bias (ME)": 0.28455,
+     "Forecast/Actual total": 1.1645,
+     "MAE": 3.425484,
+     "MASE": 0.915658,
+     "RMSE": 18.032428,
+     "RMSSE": 0.449396,
+     "series_windows": 7633
+    },
+    "Naive": {
+     "Bias (ME)": 0.03632,
+     "Forecast/Actual total": 1.0291,
+     "MAE": 3.351396,
+     "MASE": 0.924872,
+     "RMSE": 24.038533,
+     "RMSSE": 0.475227,
+     "series_windows": 7633
+    },
+    "SBA": {
+     "Bias (ME)": 1.146991,
+     "Forecast/Actual total": 1.6645,
+     "MAE": 4.12454,
+     "MASE": 1.089235,
+     "RMSE": 18.062531,
+     "RMSSE": 0.474965,
+     "series_windows": 7633
+    },
+    "SES": {
+     "Bias (ME)": 0.322448,
+     "Forecast/Actual total": 1.1859,
+     "MAE": 3.43931,
+     "MASE": 0.913539,
+     "RMSE": 17.752964,
+     "RMSSE": 0.441984,
+     "series_windows": 7633
+    },
+    "TSB": {
+     "Bias (ME)": 0.429834,
+     "Forecast/Actual total": 1.248,
+     "MAE": 3.518875,
+     "MASE": 0.926596,
+     "RMSE": 17.610395,
+     "RMSSE": 0.443196,
+     "series_windows": 7633
+    },
+    "Wethaq service model": {
+     "Bias (ME)": 0.759796,
+     "Forecast/Actual total": 1.441,
+     "MAE": 3.784128,
+     "MASE": 0.997662,
+     "RMSE": 17.634562,
+     "RMSSE": 0.45405,
+     "series_windows": 7633
+    },
+    "Zero (always 0)": {
+     "Bias (ME)": -1.721113,
+     "Forecast/Actual total": 0.0,
+     "MAE": 1.721113,
+     "MASE": 0.512026,
+     "RMSE": 17.638651,
+     "RMSSE": 0.359141,
+     "series_windows": 7633
+    }
+   },
+   "service minus other": {
+    "SES MASE": {
+     "difference": 0.0451,
+     "high95": 0.0663,
+     "low95": 0.0238
+    },
+    "SES RMSSE": {
+     "difference": 0.0023,
+     "high95": 0.007,
+     "low95": -0.0026
+    },
+    "TSB MASE": {
+     "difference": 0.0535,
+     "high95": 0.0665,
+     "low95": 0.0406
+    },
+    "TSB RMSSE": {
+     "difference": 0.0064,
+     "high95": 0.0092,
+     "low95": 0.0034
+    }
+   }
+  },
+  "recency: 24 months ago or more": {
+   "methods": {
+    "Croston": {
+     "Bias (ME)": -0.407704,
+     "Forecast/Actual total": 0.8995,
+     "MAE": 4.502869,
+     "MASE": 2.764191,
+     "RMSE": 18.168524,
+     "RMSSE": 1.328119,
+     "series_windows": 343
+    },
+    "Moving average 12m": {
+     "Bias (ME)": -2.877394,
+     "Forecast/Actual total": 0.0,
+     "MAE": 2.877394,
+     "MASE": 2.097947,
+     "RMSE": 18.597299,
+     "RMSSE": 1.364462,
+     "series_windows": 343
+    },
+    "Naive": {
+     "Bias (ME)": -2.877394,
+     "Forecast/Actual total": 0.0,
+     "MAE": 2.877394,
+     "MASE": 2.097947,
+     "RMSE": 18.597299,
+     "RMSSE": 1.364462,
+     "series_windows": 343
+    },
+    "SBA": {
+     "Bias (ME)": -0.531188,
+     "Forecast/Actual total": 0.8545,
+     "MAE": 4.416689,
+     "MASE": 2.729583,
+     "RMSE": 18.118193,
+     "RMSSE": 1.326347,
+     "series_windows": 343
+    },
+    "SES": {
+     "Bias (ME)": -2.700443,
+     "Forecast/Actual total": 0.0609,
+     "MAE": 2.980694,
+     "MASE": 2.151291,
+     "RMSE": 18.470582,
+     "RMSSE": 1.353542,
+     "series_windows": 343
+    },
+    "TSB": {
+     "Bias (ME)": -2.714664,
+     "Forecast/Actual total": 0.0575,
+     "MAE": 2.972188,
+     "MASE": 2.149513,
+     "RMSE": 18.470901,
+     "RMSSE": 1.353731,
+     "series_windows": 343
+    },
+    "Wethaq service model": {
+     "Bias (ME)": -1.503192,
+     "Forecast/Actual total": 0.4822,
+     "MAE": 3.711763,
+     "MASE": 2.488749,
+     "RMSE": 17.78622,
+     "RMSSE": 1.314796,
+     "series_windows": 343
+    },
+    "Zero (always 0)": {
+     "Bias (ME)": -2.877394,
+     "Forecast/Actual total": 0.0,
+     "MAE": 2.877394,
+     "MASE": 2.097947,
+     "RMSE": 18.597299,
+     "RMSSE": 1.364462,
+     "series_windows": 343
+    }
+   },
+   "service minus other": {
+    "SES MASE": {
+     "difference": 0.3415,
+     "high95": 0.3642,
+     "low95": 0.3196
+    },
+    "SES RMSSE": {
+     "difference": -0.0373,
+     "high95": -0.0317,
+     "low95": -0.0429
+    },
+    "TSB MASE": {
+     "difference": 0.3432,
+     "high95": 0.3659,
+     "low95": 0.3232
+    },
+    "TSB RMSSE": {
+     "difference": -0.0375,
+     "high95": -0.032,
+     "low95": -0.0428
+    }
+   }
+  },
+  "recency: 6 to 23 months ago": {
+   "methods": {
+    "Croston": {
+     "Bias (ME)": 0.670228,
+     "Forecast/Actual total": 1.538,
+     "MAE": 2.852404,
+     "MASE": 1.368348,
+     "RMSE": 13.650984,
+     "RMSSE": 0.680419,
+     "series_windows": 10226
+    },
+    "Moving average 12m": {
+     "Bias (ME)": -0.490055,
+     "Forecast/Actual total": 0.6133,
+     "MAE": 1.917589,
+     "MASE": 1.007689,
+     "RMSE": 13.510263,
+     "RMSSE": 0.619286,
+     "series_windows": 10226
+    },
+    "Naive": {
+     "Bias (ME)": -1.257696,
+     "Forecast/Actual total": 0.0,
+     "MAE": 1.257696,
+     "MASE": 0.73699,
+     "RMSE": 13.403198,
+     "RMSSE": 0.558957,
+     "series_windows": 10226
+    },
+    "SBA": {
+     "Bias (ME)": 0.573831,
+     "Forecast/Actual total": 1.4611,
+     "MAE": 2.770667,
+     "MASE": 1.336378,
+     "RMSE": 13.583463,
+     "RMSSE": 0.672891,
+     "series_windows": 10226
+    },
+    "SES": {
+     "Bias (ME)": -0.457264,
+     "Forecast/Actual total": 0.6388,
+     "MAE": 1.924827,
+     "MASE": 1.004354,
+     "RMSE": 13.288621,
+     "RMSSE": 0.608186,
+     "series_windows": 10226
+    },
+    "TSB": {
+     "Bias (ME)": -0.441125,
+     "Forecast/Actual total": 0.6517,
+     "MAE": 1.930864,
+     "MASE": 1.00747,
+     "RMSE": 13.242593,
+     "RMSSE": 0.607666,
+     "series_windows": 10226
+    },
+    "Wethaq service model": {
+     "Bias (ME)": 0.247371,
+     "Forecast/Actual total": 1.2017,
+     "MAE": 2.492416,
+     "MASE": 1.22712,
+     "RMSE": 13.323759,
+     "RMSSE": 0.648679,
+     "series_windows": 10226
+    },
+    "Zero (always 0)": {
+     "Bias (ME)": -1.257696,
+     "Forecast/Actual total": 0.0,
+     "MAE": 1.257696,
+     "MASE": 0.73699,
+     "RMSE": 13.403198,
+     "RMSSE": 0.558957,
+     "series_windows": 10226
+    }
+   },
+   "service minus other": {
+    "SES MASE": {
+     "difference": 0.2096,
+     "high95": 0.2171,
+     "low95": 0.2018
+    },
+    "SES RMSSE": {
+     "difference": 0.0368,
+     "high95": 0.039,
+     "low95": 0.0347
+    },
+    "TSB MASE": {
+     "difference": 0.2062,
+     "high95": 0.2125,
+     "low95": 0.2
+    },
+    "TSB RMSSE": {
+     "difference": 0.0376,
+     "high95": 0.0395,
+     "low95": 0.0358
+    }
+   }
+  },
+  "recency: demand in last 6 months": {
+   "methods": {
+    "Croston": {
+     "Bias (ME)": 0.702329,
+     "Forecast/Actual total": 1.6029,
+     "MAE": 2.777627,
+     "MASE": 1.03297,
+     "RMSE": 15.073509,
+     "RMSSE": 0.547267,
+     "series_windows": 9431
+    },
+    "Moving average 12m": {
+     "Bias (ME)": 0.696851,
+     "Forecast/Actual total": 1.5952,
+     "MAE": 2.77409,
+     "MASE": 1.075392,
+     "RMSE": 15.179427,
+     "RMSSE": 0.55958,
+     "series_windows": 9431
+    },
+    "Naive": {
+     "Bias (ME)": 1.155746,
+     "Forecast/Actual total": 1.9571,
+     "MAE": 3.360286,
+     "MASE": 1.305357,
+     "RMSE": 23.150796,
+     "RMSSE": 0.676146,
+     "series_windows": 9431
+    },
+    "SBA": {
+     "Bias (ME)": 0.607722,
+     "Forecast/Actual total": 1.5227,
+     "MAE": 2.696866,
+     "MASE": 1.005299,
+     "RMSE": 15.02255,
+     "RMSSE": 0.539752,
+     "series_windows": 9431
+    },
+    "SES": {
+     "Bias (ME)": 0.700059,
+     "Forecast/Actual total": 1.5997,
+     "MAE": 2.774693,
+     "MASE": 1.073042,
+     "RMSE": 15.050592,
+     "RMSSE": 0.556201,
+     "series_windows": 9431
+    },
+    "TSB": {
+     "Bias (ME)": 0.780381,
+     "Forecast/Actual total": 1.6666,
+     "MAE": 2.838399,
+     "MASE": 1.084749,
+     "RMSE": 14.925568,
+     "RMSSE": 0.558424,
+     "series_windows": 9431
+    },
+    "Wethaq service model": {
+     "Bias (ME)": 0.438651,
+     "Forecast/Actual total": 1.3783,
+     "MAE": 2.544705,
+     "MASE": 0.959303,
+     "RMSE": 14.793552,
+     "RMSSE": 0.526918,
+     "series_windows": 9431
+    },
+    "Zero (always 0)": {
+     "Bias (ME)": -1.189797,
+     "Forecast/Actual total": 0.0,
+     "MAE": 1.189797,
+     "MASE": 0.48474,
+     "RMSE": 14.937782,
+     "RMSSE": 0.419132,
+     "series_windows": 9431
+    }
+   },
+   "service minus other": {
+    "SES MASE": {
+     "difference": -0.1146,
+     "high95": -0.1026,
+     "low95": -0.1266
+    },
+    "SES RMSSE": {
+     "difference": -0.0313,
+     "high95": -0.0277,
+     "low95": -0.0346
+    },
+    "TSB MASE": {
+     "difference": -0.1259,
+     "high95": -0.1187,
+     "low95": -0.1335
+    },
+    "TSB RMSSE": {
+     "difference": -0.0337,
+     "high95": -0.0316,
+     "low95": -0.0359
+    }
+   }
+  },
+  "volume: high third": {
+   "methods": {
+    "Croston": {
+     "Bias (ME)": 1.948149,
+     "Forecast/Actual total": 1.629,
+     "MAE": 7.295192,
+     "MASE": 1.092928,
+     "RMSE": 24.727507,
+     "RMSSE": 0.517071,
+     "series_windows": 6668
+    },
+    "Moving average 12m": {
+     "Bias (ME)": 0.248325,
+     "Forecast/Actual total": 1.0802,
+     "MAE": 5.932168,
+     "MASE": 0.887852,
+     "RMSE": 24.716117,
+     "RMSSE": 0.479694,
+     "series_windows": 6668
+    },
+    "Naive": {
+     "Bias (ME)": -0.223655,
+     "Forecast/Actual total": 0.9278,
+     "MAE": 5.769646,
+     "MASE": 0.876253,
+     "RMSE": 31.994734,
+     "RMSSE": 0.505704,
+     "series_windows": 6668
+    },
+    "SBA": {
+     "Bias (ME)": 1.69588,
+     "Forecast/Actual total": 1.5475,
+     "MAE": 7.080257,
+     "MASE": 1.061579,
+     "RMSE": 24.625228,
+     "RMSSE": 0.508906,
+     "series_windows": 6668
+    },
+    "SES": {
+     "Bias (ME)": 0.309562,
+     "Forecast/Actual total": 1.0999,
+     "MAE": 5.952891,
+     "MASE": 0.885402,
+     "RMSE": 24.410824,
+     "RMSSE": 0.473087,
+     "series_windows": 6668
+    },
+    "TSB": {
+     "Bias (ME)": 0.434143,
+     "Forecast/Actual total": 1.1402,
+     "MAE": 6.040829,
+     "MASE": 0.895122,
+     "RMSE": 24.262619,
+     "RMSSE": 0.474224,
+     "series_windows": 6668
+    },
+    "Wethaq service model": {
+     "Bias (ME)": 0.99473,
+     "Forecast/Actual total": 1.3212,
+     "MAE": 6.473125,
+     "MASE": 0.962207,
+     "RMSE": 24.19129,
+     "RMSSE": 0.484455,
+     "series_windows": 6668
+    },
+    "Zero (always 0)": {
+     "Bias (ME)": -3.097231,
+     "Forecast/Actual total": 0.0,
+     "MAE": 3.097231,
+     "MASE": 0.482021,
+     "RMSE": 24.417818,
+     "RMSSE": 0.383214,
+     "series_windows": 6668
+    }
+   },
+   "service minus other": {
+    "SES MASE": {
+     "difference": 0.047,
+     "high95": 0.0676,
+     "low95": 0.0271
+    },
+    "SES RMSSE": {
+     "difference": 0.0041,
+     "high95": 0.009,
+     "low95": -0.0009
+    },
+    "TSB MASE": {
+     "difference": 0.051,
+     "high95": 0.064,
+     "low95": 0.0374
+    },
+    "TSB RMSSE": {
+     "difference": 0.0062,
+     "high95": 0.0098,
+     "low95": 0.0029
+    }
+   }
+  },
+  "volume: low third": {
+   "methods": {
+    "Croston": {
+     "Bias (ME)": -0.01227,
+     "Forecast/Actual total": 0.9313,
+     "MAE": 0.314913,
+     "MASE": 1.423416,
+     "RMSE": 1.730316,
+     "RMSSE": 0.776275,
+     "series_windows": 6668
+    },
+    "Moving average 12m": {
+     "Bias (ME)": -0.057364,
+     "Forecast/Actual total": 0.6789,
+     "MAE": 0.281415,
+     "MASE": 1.270766,
+     "RMSE": 1.738119,
+     "RMSSE": 0.764614,
+     "series_windows": 6668
+    },
+    "Naive": {
+     "Bias (ME)": -0.088057,
+     "Forecast/Actual total": 0.5071,
+     "MAE": 0.257573,
+     "MASE": 1.215444,
+     "RMSE": 1.800448,
+     "RMSSE": 0.784391,
+     "series_windows": 6668
+    },
+    "SBA": {
+     "Bias (ME)": -0.020588,
+     "Forecast/Actual total": 0.8848,
+     "MAE": 0.308096,
+     "MASE": 1.393917,
+     "RMSE": 1.730089,
+     "RMSSE": 0.769575,
+     "series_windows": 6668
+    },
+    "SES": {
+     "Bias (ME)": -0.058215,
+     "Forecast/Actual total": 0.6741,
+     "MAE": 0.279816,
+     "MASE": 1.267385,
+     "RMSE": 1.734728,
+     "RMSSE": 0.756148,
+     "series_windows": 6668
+    },
+    "TSB": {
+     "Bias (ME)": -0.057588,
+     "Forecast/Actual total": 0.6776,
+     "MAE": 0.280261,
+     "MASE": 1.268304,
+     "RMSE": 1.733689,
+     "RMSSE": 0.755712,
+     "series_windows": 6668
+    },
+    "Wethaq service model": {
+     "Bias (ME)": -0.040306,
+     "Forecast/Actual total": 0.7744,
+     "MAE": 0.292521,
+     "MASE": 1.323886,
+     "RMSE": 1.730114,
+     "RMSSE": 0.756154,
+     "series_windows": 6668
+    },
+    "Zero (always 0)": {
+     "Bias (ME)": -0.178639,
+     "Forecast/Actual total": 0.0,
+     "MAE": 0.178639,
+     "MASE": 0.833647,
+     "RMSE": 1.739191,
+     "RMSSE": 0.662971,
+     "series_windows": 6668
+    }
+   },
+   "service minus other": {
+    "SES MASE": {
+     "difference": 0.0699,
+     "high95": 0.0815,
+     "low95": 0.0583
+    },
+    "SES RMSSE": {
+     "difference": 0.0015,
+     "high95": 0.0045,
+     "low95": -0.0013
+    },
+    "TSB MASE": {
+     "difference": 0.0667,
+     "high95": 0.0766,
+     "low95": 0.0571
+    },
+    "TSB RMSSE": {
+     "difference": 0.0015,
+     "high95": 0.004,
+     "low95": -0.001
+    }
+   }
+  },
+  "volume: middle third": {
+   "methods": {
+    "Croston": {
+     "Bias (ME)": 0.086914,
+     "Forecast/Actual total": 1.1913,
+     "MAE": 0.895085,
+     "MASE": 1.174748,
+     "RMSE": 3.357906,
+     "RMSSE": 0.587881,
+     "series_windows": 6664
+    },
+    "Moving average 12m": {
+     "Bias (ME)": -0.08237,
+     "Forecast/Actual total": 0.8187,
+     "MAE": 0.765727,
+     "MASE": 1.002921,
+     "RMSE": 3.378399,
+     "RMSSE": 0.560254,
+     "series_windows": 6664
+    },
+    "Naive": {
+     "Bias (ME)": -0.15061,
+     "Forecast/Actual total": 0.6685,
+     "MAE": 0.720788,
+     "MASE": 0.980124,
+     "RMSE": 3.690436,
+     "RMSSE": 0.587043,
+     "series_windows": 6664
+    },
+    "SBA": {
+     "Bias (ME)": 0.059852,
+     "Forecast/Actual total": 1.1317,
+     "MAE": 0.872809,
+     "MASE": 1.14548,
+     "RMSE": 3.355789,
+     "RMSSE": 0.580359,
+     "series_windows": 6664
+    },
+    "SES": {
+     "Bias (ME)": -0.07755,
+     "Forecast/Actual total": 0.8293,
+     "MAE": 0.76543,
+     "MASE": 1.003848,
+     "RMSE": 3.360297,
+     "RMSSE": 0.553593,
+     "series_windows": 6664
+    },
+    "TSB": {
+     "Bias (ME)": -0.066826,
+     "Forecast/Actual total": 0.8529,
+     "MAE": 0.774292,
+     "MASE": 1.014213,
+     "RMSE": 3.357488,
+     "RMSSE": 0.555232,
+     "series_windows": 6664
+    },
+    "Wethaq service model": {
+     "Bias (ME)": -0.010989,
+     "Forecast/Actual total": 0.9758,
+     "MAE": 0.815264,
+     "MASE": 1.069096,
+     "RMSE": 3.349124,
+     "RMSSE": 0.562079,
+     "series_windows": 6664
+    },
+    "Zero (always 0)": {
+     "Bias (ME)": -0.454332,
+     "Forecast/Actual total": 0.0,
+     "MAE": 0.454332,
+     "MASE": 0.59431,
+     "RMSE": 3.380874,
+     "RMSSE": 0.466485,
+     "series_windows": 6664
+    }
+   },
+   "service minus other": {
+    "SES MASE": {
+     "difference": 0.0371,
+     "high95": 0.0546,
+     "low95": 0.0199
+    },
+    "SES RMSSE": {
+     "difference": 0.0011,
+     "high95": 0.0055,
+     "low95": -0.0035
+    },
+    "TSB MASE": {
+     "difference": 0.0435,
+     "high95": 0.0548,
+     "low95": 0.0328
+    },
+    "TSB RMSSE": {
+     "difference": 0.0038,
+     "high95": 0.0068,
+     "low95": 0.0007
+    }
+   }
+  }
+ },
+ "service_methods_by_origin": {
+  "60": {
+   "SBA": 5000
+  },
+  "66": {
+   "SBA": 5000
+  },
+  "72": {
+   "SBA": 5000
+  },
+  "78": {
+   "SBA": 5000
+  }
+ },
+ "short_histories": {
+  "cold_start": {
+   "methods": {
+    "Moving average 12m, full history": {
+     "Bias (ME)": 0.101542,
+     "Forecast/Actual total": 1.0747,
+     "MAE": 2.614444,
+     "MASE": 1.057214,
+     "RMSE": 15.974391,
+     "RMSSE": 0.606535,
+     "series_windows": 2000
+    },
+    "Wethaq service model": {
+     "Bias (ME)": 0.476923,
+     "Forecast/Actual total": 1.3508,
+     "MAE": 2.916826,
+     "MASE": 4.122448,
+     "RMSE": 15.091107,
+     "RMSSE": 1.632765,
+     "series_windows": 2000
+    },
+    "Wethaq service model, full history": {
+     "Bias (ME)": 0.271776,
+     "Forecast/Actual total": 1.1999,
+     "MAE": 2.722417,
+     "MASE": 1.112581,
+     "RMSE": 15.227776,
+     "RMSSE": 0.604559,
+     "series_windows": 2000
+    },
+    "Zero (always 0)": {
+     "Bias (ME)": -1.359667,
+     "Forecast/Actual total": 0.0,
+     "MAE": 1.359667,
+     "MASE": 0.637573,
+     "RMSE": 15.11384,
+     "RMSSE": 0.510733,
+     "series_windows": 2000
+    }
+   },
+   "regimes the service used": {
+    "cold_start": 2000
+   }
+  },
+  "short history, last 1 to 5 months": {
+   "methods": {
+    "Moving average 12m, full history": {
+     "Bias (ME)": -0.086792,
+     "Forecast/Actual total": 0.9396,
+     "MAE": 2.597625,
+     "MASE": 1.031666,
+     "RMSE": 17.402287,
+     "RMSSE": 0.590897,
+     "series_windows": 2000
+    },
+    "Wethaq service model": {
+     "Bias (ME)": 0.836609,
+     "Forecast/Actual total": 1.582,
+     "MAE": 3.395368,
+     "MASE": 4.124733,
+     "RMSE": 17.446241,
+     "RMSSE": 1.598217,
+     "series_windows": 2000
+    },
+    "Wethaq service model, full history": {
+     "Bias (ME)": 0.161537,
+     "Forecast/Actual total": 1.1124,
+     "MAE": 2.743287,
+     "MASE": 1.097483,
+     "RMSE": 16.710909,
+     "RMSSE": 0.589361,
+     "series_windows": 2000
+    },
+    "Zero (always 0)": {
+     "Bias (ME)": -1.4375,
+     "Forecast/Actual total": 0.0,
+     "MAE": 1.4375,
+     "MASE": 0.612241,
+     "RMSE": 16.950903,
+     "RMSSE": 0.490867,
+     "series_windows": 2000
+    }
+   },
+   "regimes the service used": {
+    "cold_start": 1489,
+    "warm_up": 511
+   }
+  }
+ },
+ "title": "RAF walk-forward by kind of demand, with cold start, short histories and the range (GP2)"
+}

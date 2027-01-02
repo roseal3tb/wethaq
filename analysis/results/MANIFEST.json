@@ -28,7 +28,8 @@
     "inventory_sim.py": "b2ea636bec15ec897f4cfda9f3337a2b325a76e47ea313f6625356bed219ce0a",
     "raf_export.py": "16c8e355d02979605f04433e12a4605e1f1b5b176fc90e27914c23ac4a26ce49",
     "rolling_raf.py": "c50d3f2ed569975e919d2bba23b3d72b92b9fa1703fd85a0b210c626e1a232b5",
-    "walkforward_service.py": "a5a21d9fd0a81a9dcaedb681f03c66700c5bc56937596ea4a1ff4a1de4c8f6e7"
+    "walkforward_service.py": "a5a21d9fd0a81a9dcaedb681f03c66700c5bc56937596ea4a1ff4a1de4c8f6e7",
+    "segments_raf.py": "87fc6e274a61e909131c8fb77c9b8fece6d9c95c1f693b72b02492dfddb75d36"
   },
   "results": {
     "assessment.json": {
@@ -116,6 +117,25 @@
       "input": {
         "file": "obj1_synthetic_demand.csv",
         "sha256": "570ec2bcecf8e8e756e5cc5ab4645652a680a7943d6a0341c6370405e023c64b"
+      }
+    },
+    "raf_segments.json": {
+      "sha256": "91d4a2e6a24eb518f511909fafe8c50db55e0040cdb2d1ccd9b5756943d009de",
+      "bytes": 22998,
+      "scripts": [
+        "segments_raf.py",
+        "forecast.py"
+      ],
+      "producedAt": "2027-01-02T01:13:43Z",
+      "python": "3.13.18",
+      "packages": {
+        "pandas": "3.1.1",
+        "numpy": "2.5.5",
+        "scikit-learn": "1.10.0"
+      },
+      "input": {
+        "file": "RAF_long.csv",
+        "sha256": "271d5e262963ddbf039d60ff44046bca066df2c69d6875f3e7a036820aa72166"
       }
     }
   }

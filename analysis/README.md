@@ -23,7 +23,7 @@ These scripts produce the forecasting and inventory results that the dashboard s
    python3 scripts/write_manifest.py results ~/path/to/Wethaq_Datasets scripts
    ```
 When only one result was produced again, `write_manifest.py --only <result> results <input file> scripts` updates that entry alone and records its own date, versions and input file.
-`scripts/check_manifest.py` (run in CI) also fails when `raf_walkforward_service.json` was made with another version of the service's `model.py`, and when a generated table of report section 7.6 differs from the result files (`scripts/report_tables.py --check`; `--write` writes the tables).
+`scripts/check_manifest.py` (run in CI) also fails when `raf_walkforward_service.json` or `raf_segments.json` was made with another version of the service's `model.py`, and when a generated table of report section 7.6 differs from the result files (`scripts/report_tables.py --check`; `--write` writes the tables).
 
 The datasets are not stored in this repository. `raf-forecasts.json` holds the aggregate RAF results and 40 synthetic demonstration series; until 29 December 2026 it held the real history of 40 RAF parts, which older commits still contain. Sources and licenses: [docs/DATASETS.md](../docs/DATASETS.md). The scripts read:
 
@@ -43,6 +43,7 @@ The datasets are not stored in this repository. `raf-forecasts.json` holds the a
 | `raf_export.py` | Collects the aggregate RAF results and makes 40 synthetic demonstration series with their forecasts for the dashboard's forecasting page. Needs no dataset | `raf-forecasts.json` |
 | `rolling_raf.py` | Rolling-origin evaluation of the RAF forecasts over four windows | `sprint4/raf_rolling.json` |
 | `walkforward_service.py` | GP2 Phase 05 (P5-08): the same four RAF windows for the forecast service's own model (`forecast-service/wethaq_forecast/model.py`), against Naive, MA12 and Zero | `sprint4/raf_walkforward_service.json` |
+| `segments_raf.py` | The same windows by kind of demand (class, volume, time since the last demand), simulated new parts, and how often demand lies inside the service's range | `sprint4/raf_segments.json` |
 | `inventory_sim.py` | Monthly periodic-review simulation comparing the current policy, a fixed threshold and forecast-based reorder points (2022 warm-up, 2023 measured, z = 1.645) | `sprint4/inventory_sim.json` |
 | `inventory_export.py` | Exports the simulation results for the dashboard | `inventory-sim.json` |
 | `write_manifest.py` | Records the checksums of the results, scripts and datasets | `MANIFEST.json` |
