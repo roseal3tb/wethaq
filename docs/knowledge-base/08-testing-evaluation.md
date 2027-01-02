@@ -149,7 +149,7 @@
 ## 12. ملفات الاختبار
 
 <!-- gen:tests -->
-87 ملف اختبار فيها 776 تعريف اختبار في النص. العدد عند التشغيل أكبر، لأن تعريفًا واحدًا قد يعمل على عدة حالات.
+89 ملف اختبار فيها 791 تعريف اختبار في النص. العدد عند التشغيل أكبر، لأن تعريفًا واحدًا قد يعمل على عدة حالات.
 
 | الملف | تعريفات | ماذا يختبر |
 |---|---|---|
@@ -162,6 +162,7 @@
 | `chaincode/shipment/test/supply/phase02.test.ts` | 13 | الصرف والسيريال ومتابعة التوزيع |
 | `chaincode/shipment/test/supply/phase03.test.ts` | 24 | الاحتياج والأمر والمورد والاستلام والاختلاف وتاريخ التسليم |
 | `chaincode/shipment/test/supply/phase04.test.ts` | 22 | الناقل واستلام الوحدة والتسوية |
+| `chaincode/shipment/test/supply/sod-role-change.test.ts` | 9 | فصل المهام بعد تغيير الدور، وما يقرؤه كل دور من الدفتر (WA-01، WA-02، WA-08، WA-10) |
 | `e2e-deploy/csp.spec.ts` | 1 | الواجهة تعمل تحت سياسة CSP بلا مخالفات |
 | `e2e-fabric/fabric.spec.ts` | 1 | مسار GP1 كامل على Fabric ويبقى بعد إعادة تشغيل الـAPI |
 | `e2e-gp2/admin.spec.ts` | 1 | الأدمن يدير حسابًا، والمدقق يقرأ التغيير |
@@ -238,6 +239,7 @@
 | `wethaq-api/test/rules.test.ts` | 11 | قواعد شحن GP1 |
 | `wethaq-api/test/seed-reset-projection.test.ts` | 2 | إعادة البذر تمسح أثر الدفتر القديم (PR 60) |
 | `wethaq-api/test/sessions.test.ts` | 8 | الخروج وإلغاء الجلسات |
+| `wethaq-api/test/sod-visibility.test.ts` | 6 | رؤية الطلبات والشحنات والأرقام لكل دور، ورفض الخطوة المتعارضة بعد تغيير الدور |
 | `wethaq-api/test/sync.test.ts` | 18 | نتائج غير معروفة ومطابقتها في GP1 |
 | `wethaq-api/test/text-commitment.test.ts` | 2 | صيغة البصمة القديمة والجديدة |
 <!-- /gen -->

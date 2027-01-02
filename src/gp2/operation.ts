@@ -50,7 +50,7 @@ function failedText(rule: string) {
 const RULE_TEXT: Record<string, string> = {
   OperationAlreadyResolved: 'The target operation already has an outcome on the ledger.',
   NOT_FOUND_OR_OUT_OF_SCOPE: 'Not found or not available to you.',
-  SOD_VIOLATION: 'Separation of duties: you raised this item, or you approved a need in this order, yourself (BR-06, FDP-08).',
+  SOD_VIOLATION: 'Separation of duties: this account already did a conflicting step on this item, also under an earlier role (BR-06, FDP-08).',
   INVALID_ATTRIBUTION: 'The ledger record of who raised or approved this need is missing or does not match. Nothing changed.',
   RequestExists: 'A request with this number already exists.',
   ItemNotAuthorized: 'This part is not authorized for the unit (BR-01).',

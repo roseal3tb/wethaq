@@ -5874,7 +5874,7 @@
     },
     "/v1/ops/requests": {
       "get": {
-        "summary": "Requests (filters status, unitId, partId, from, to, pendingAction)",
+        "summary": "Requests: every one for Management and Auditor, approved ones for Warehouse, those a purchase need came from for Procurement (filters status, unitId, partId, from, to, pendingAction)",
         "tags": [
           "GP2 requests"
         ],
@@ -5951,7 +5951,7 @@
     },
     "/v1/ops/requests/{id}": {
       "get": {
-        "summary": "One request with its timeline",
+        "summary": "One request with its timeline; outside the caller's rows it is 404, and Procurement gets no outbound shipments",
         "tags": [
           "GP2 requests"
         ],
@@ -7092,7 +7092,7 @@
     },
     "/v1/ops/shipments": {
       "get": {
-        "summary": "GP2 outbound shipments, then GP1 shipments marked legacy:true (read-only); ?legacy=false leaves GP1 out",
+        "summary": "GP2 outbound shipments, then GP1 shipments marked legacy:true (read-only); ?legacy=false leaves GP1 out (Warehouse, Management, Auditor)",
         "tags": [
           "GP2 fulfilment"
         ],
@@ -7213,7 +7213,7 @@
     },
     "/v1/ops/shipments/{id}": {
       "get": {
-        "summary": "One shipment with its serials and request",
+        "summary": "One shipment with its serials and request (Warehouse, Management, Auditor)",
         "tags": [
           "GP2 fulfilment"
         ],
@@ -7777,7 +7777,7 @@
     },
     "/v1/ops/inbound-shipments/{id}": {
       "get": {
-        "summary": "One inbound shipment with its serials, receipts and the next receipt number",
+        "summary": "One inbound shipment with its serials (none for Procurement), receipts and the next receipt number",
         "tags": [
           "GP2 procurement and supplier"
         ],
@@ -7937,7 +7937,7 @@
     },
     "/v1/ops/discrepancies": {
       "get": {
-        "summary": "Discrepancies; ?direction=inbound|outbound, ?status=open|Open|Partially Resolved|Resolved",
+        "summary": "Discrepancies (Procurement: inbound only); ?direction=inbound|outbound, ?status=open|Open|Partially Resolved|Resolved",
         "tags": [
           "GP2 procurement and supplier"
         ],
@@ -7982,7 +7982,7 @@
     },
     "/v1/ops/discrepancies/{id}": {
       "get": {
-        "summary": "One discrepancy with expected and presented serials and its resolutions",
+        "summary": "One discrepancy with expected and presented serials (none for Procurement) and its resolutions",
         "tags": [
           "GP2 procurement and supplier"
         ],

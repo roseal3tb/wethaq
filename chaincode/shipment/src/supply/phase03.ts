@@ -187,7 +187,8 @@ export const ISSUE_PURCHASE_ORDER: WriteSpec<IssuePOInput> = {
       // FDP-08 (CC-15): who approved the need does not approve its purchase, for every need, legacy ones included.
       // Any violation rejects the whole order (the rejection writes nothing but op~ and rej~).
       if (!isEmployeeActorId(rec.decidedBy)) return { reject: 'INVALID_ATTRIBUTION', detail: { needId: n.needId } };   // missing, malformed or system
-      if (rec.decidedBy === i.actorId) return { reject: 'SOD_VIOLATION', detail: { needId: n.needId } };
+      // Baseline 5.1 (WA-02): neither does who raised it. An automatic need is raised by the system, not by an employee.
+      if (rec.decidedBy === i.actorId || rec.raisedBy === i.actorId) return { reject: 'SOD_VIOLATION', detail: { needId: n.needId } };
       needs.push({ key, rec, qty: n.qty });
     }
     const loc = needs[0].rec.loc;
@@ -423,6 +424,10 @@ export const RECEIVE_SUPPLY: WriteSpec<ReceiveSupplyInput> = {
     if (!shp || shp.direction !== 'inbound' || !shp.poId) return OUT_OF_SCOPE;
     // §2.12: received from Delivered, Partially Received or In Transit (no carrier confirmation), never before pickup
     if (!['In Transit', 'Delivered', 'Partially Received'].includes(shp.status)) return { reject: 'InvalidState', detail: { status: shp.status } };   // CT-22-5
+    const pk = keys.po(tx, shp.poId);
+    const po = (await tx.get<PurchaseOrderRecord>(pk))!;
+    // Baseline 5.1 (WA-02): who issued the order or shipped it for the supplier does not receive it, whatever its role is now.
+    if (i.actorId === po.issuedBy || i.actorId === shp.dispatchedBy) return { reject: 'SOD_VIOLATION' };
     const rk = keys.rcv(tx, i.shipmentId, i.receiptNo);
     if (await tx.get(rk)) return { reject: 'ReceiptExists' };
     const core = receiptCore(shp, i);
@@ -438,8 +443,6 @@ export const RECEIVE_SUPPLY: WriteSpec<ReceiveSupplyInput> = {
       const rec = await tx.get<SerialRecord>(keys.ser(tx, shp.partId, sid));
       if (!rec || rec.custodyType !== 'shipment' || rec.custodyRef !== shp.shipmentId || rec.status !== 'In Transit') return { reject: 'SerialNotInShipment', detail: { sid } };   // CT-22-3
     }
-    const pk = keys.po(tx, shp.poId);
-    const po = (await tx.get<PurchaseOrderRecord>(pk))!;
     const sk = keys.stock(tx, shp.partId, shp.to);
     const stock = (await tx.get<StockRecord>(sk)) ?? emptyStock();
     // writes: shipment, receipt, order, stock, links, serials, discrepancies, then FIFO
@@ -499,7 +502,9 @@ export const RESOLVE_DISCREPANCY: WriteSpec<ResolveInput> = {
     if (d.status === 'Resolved') return { reject: 'InvalidState', detail: { status: d.status } };
     const allowed = d.direction === 'inbound' ? ['Found', 'Replace', 'CloseShort'] : ['Found', 'Reissue', 'Settle'];
     if (!allowed.includes(i.resolution)) return { reject: 'ResolutionNotAllowed', detail: { direction: d.direction } };
-    if (d.raisedBy === i.actorId) return { reject: 'SOD_VIOLATION' };                                       // FDP-08: not who received
+    // FDP-08: not who received. WA-10: nor who dispatched or carried the shipment, before a role change.
+    const moved = await tx.get<ShipmentRecord>(keys.shp(tx, d.shipmentId));
+    if ([d.raisedBy, moved?.dispatchedBy, moved?.carrierActor].includes(i.actorId)) return { reject: 'SOD_VIOLATION' };
     const left = d.qty - d.resolvedQty;
     if (i.qty > left) return { reject: 'QtyExceedsDispute', detail: { open: left } };                        // CT-PO-5, CT-SN-6
     const serialized = d.expectedSids.length > 0;

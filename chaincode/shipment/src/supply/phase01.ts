@@ -7,7 +7,7 @@
 import { WqError } from './errors';
 import { allocateFifo } from './fifo';
 import {
-  deriveRequestStatus, emptyStock, keys, openQty, zeroQuantities, SYSTEM_ACTOR,
+  deriveRequestStatus, dispatchedFor, emptyStock, keys, openQty, zeroQuantities, SYSTEM_ACTOR,
   type NeedOriginRecord, type NeedRecord, type PolicyRecord, type QuotaRecord, type RequestRecord, type SerialRecord, type StockRecord
 } from './model';
 import type { OpContext, WriteSpec } from './operation';
@@ -302,7 +302,7 @@ export const DECIDE_CANCELLATION: WriteSpec<DecideCancellationInput> = {
     const req = await tx.get<RequestRecord>(reqKey);
     if (!req) return OUT_OF_SCOPE;
     if (req.pendingAction !== 'CancellationRequested' || !req.cancelRequest || !req.qty || req.approvedQty === undefined) return { reject: 'InvalidState', detail: { status: req.status } };
-    if (i.actorId === req.submittedBy || i.actorId === req.cancelRequest.actorId) return { reject: 'SOD_VIOLATION' };
+    if (i.actorId === req.submittedBy || i.actorId === req.cancelRequest.actorId || dispatchedFor(req, i.actorId)) return { reject: 'SOD_VIOLATION' };
     const cr = req.cancelRequest;
     const q = req.qty;
     const record = { qty: cr.qty, approved: i.approve, requestedBy: cr.actorId, decidedBy: i.actorId, decisionHash: i.decisionHash, decidedAt: iso(op) };

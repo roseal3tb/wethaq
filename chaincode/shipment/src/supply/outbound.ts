@@ -11,7 +11,7 @@
  */
 import { WqError } from './errors';
 import { allocateFifo } from './fifo';
-import { deriveRequestStatus, emptyStock, keys, type DiscrepancyRecord, type NeedOriginRecord, type NeedRecord, type RequestRecord, type SerialRecord, type StockRecord, SYSTEM_ACTOR } from './model';
+import { deriveRequestStatus, dispatchedFor, emptyStock, keys, withActor, type DiscrepancyRecord, type NeedOriginRecord, type NeedRecord, type RequestRecord, type SerialRecord, type StockRecord, SYSTEM_ACTOR } from './model';
 import type { Decision } from './operation';
 import type { TxState } from './txstate';
 
@@ -22,6 +22,8 @@ export async function resolveOutbound(tx: TxState, d: DiscrepancyRecord, i: Outb
   const rk = keys.req(tx, d.requestId!);
   const req = (await tx.get<RequestRecord>(rk))!;
   if (!req.qty || req.approvedQty === undefined || req.qty.disputed < i.qty) throw new WqError('INVARIANT_VIOLATION', `request ${d.requestId} disputed ${req.qty?.disputed} < ${i.qty}`);
+  if (dispatchedFor(req, i.actorId)) return { reject: 'SOD_VIOLATION' };           // WA-10: who dispatched any part of this request
+  req.managedBy = withActor(req.managedBy, i.actorId);
   const quarantined = d.type === 'Damaged';
   const uk = keys.stock(tx, d.partId, d.loc);                                   // the unit's stock (d.loc = the unit)
   const unitStock = (await tx.get<StockRecord>(uk)) ?? emptyStock();

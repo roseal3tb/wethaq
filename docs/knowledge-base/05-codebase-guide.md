@@ -103,11 +103,11 @@
 | GET | `/ops/audit/integrity-findings` | Auditor، Management | `wethaq-api/src/gp2/adminRoutes.ts:255` |
 | GET | `/ops/audit/ledger-records` | Auditor، Management | `wethaq-api/src/gp2/adminRoutes.ts:242` |
 | GET | `/ops/audit/log` | Auditor | `wethaq-api/src/gp2/adminRoutes.ts:232` |
-| GET | `/ops/audit/objects/req/:id/history` | Management، Auditor | `wethaq-api/src/gp2/phase01Routes.ts:556` |
+| GET | `/ops/audit/objects/req/:id/history` | Management، Auditor | `wethaq-api/src/gp2/phase01Routes.ts:571` |
 | GET | `/ops/audit/permission-changes` | Auditor | `wethaq-api/src/gp2/adminRoutes.ts:223` |
 | GET | `/ops/carriers` | Warehouse، Management، Auditor | `wethaq-api/src/gp2/phase04Routes.ts:88` |
 | GET | `/ops/catalog` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/phase02Routes.ts:36` |
-| POST | `/ops/discrepancies/:id/resolution` | Management | `wethaq-api/src/gp2/phase03Routes.ts:429` |
+| POST | `/ops/discrepancies/:id/resolution` | Management | `wethaq-api/src/gp2/phase03Routes.ts:430` |
 | GET | `/ops/discrepancies/:id` | Management، Warehouse، Procurement، Auditor | `wethaq-api/src/gp2/phase03Routes.ts:411` |
 | GET | `/ops/discrepancies` | Management، Warehouse، Procurement، Auditor | `wethaq-api/src/gp2/phase03Routes.ts:402` |
 | GET | `/ops/forecasts/manual-estimates` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/forecasting.ts:277` |
@@ -120,61 +120,61 @@
 | POST | `/ops/inbound-shipments/:id/receipts` | Warehouse | `wethaq-api/src/gp2/phase03Routes.ts:388` |
 | GET | `/ops/inbound-shipments/:id` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/phase03Routes.ts:371` |
 | GET | `/ops/inbound-shipments` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/phase03Routes.ts:365` |
-| POST | `/ops/inventory/opening-stock` | Warehouse | `wethaq-api/src/gp2/phase01Routes.ts:491` |
+| POST | `/ops/inventory/opening-stock` | Warehouse | `wethaq-api/src/gp2/phase01Routes.ts:506` |
 | GET | `/ops/inventory` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/phase02Routes.ts:46` |
-| PUT | `/ops/ledger-config/:key` | Management | `wethaq-api/src/gp2/phase01Routes.ts:428` |
-| PUT | `/ops/policies/:unitId/:partId` | Management | `wethaq-api/src/gp2/phase01Routes.ts:410` |
-| GET | `/ops/policies` | Management، Auditor | `wethaq-api/src/gp2/phase01Routes.ts:402` |
+| PUT | `/ops/ledger-config/:key` | Management | `wethaq-api/src/gp2/phase01Routes.ts:443` |
+| PUT | `/ops/policies/:unitId/:partId` | Management | `wethaq-api/src/gp2/phase01Routes.ts:425` |
+| GET | `/ops/policies` | Management، Auditor | `wethaq-api/src/gp2/phase01Routes.ts:417` |
 | GET | `/ops/profile` | Warehouse، Management، Procurement، Auditor، Admin | `wethaq-api/src/gp2/phase02Routes.ts:31` |
 | POST | `/ops/purchase-needs/:id/decision` | Management | `wethaq-api/src/gp2/phase03Routes.ts:261` |
 | POST | `/ops/purchase-needs/:id/purchase-rejection` | Procurement | `wethaq-api/src/gp2/phase03Routes.ts:276` |
 | GET | `/ops/purchase-needs/:id` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/phase03Routes.ts:227` |
-| GET | `/ops/purchase-needs` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/phase01Routes.ts:525` |
+| GET | `/ops/purchase-needs` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/phase01Routes.ts:540` |
 | POST | `/ops/purchase-needs` | Warehouse | `wethaq-api/src/gp2/phase03Routes.ts:202` |
 | POST | `/ops/purchase-orders/:id/date-decision` | Procurement | `wethaq-api/src/gp2/phase03Routes.ts:346` |
 | GET | `/ops/purchase-orders/:id` | Procurement، Management، Warehouse، Auditor | `wethaq-api/src/gp2/phase03Routes.ts:338` |
 | GET | `/ops/purchase-orders` | Procurement، Management، Warehouse، Auditor | `wethaq-api/src/gp2/phase03Routes.ts:332` |
 | POST | `/ops/purchase-orders` | Procurement | `wethaq-api/src/gp2/phase03Routes.ts:312` |
-| PATCH | `/ops/reason-codes/:code` | Management | `wethaq-api/src/gp2/phase01Routes.ts:477` |
-| GET | `/ops/reason-codes` | Management، Auditor | `wethaq-api/src/gp2/phase01Routes.ts:464` |
-| POST | `/ops/reason-codes` | Management | `wethaq-api/src/gp2/phase01Routes.ts:468` |
+| PATCH | `/ops/reason-codes/:code` | Management | `wethaq-api/src/gp2/phase01Routes.ts:492` |
+| GET | `/ops/reason-codes` | Management، Auditor | `wethaq-api/src/gp2/phase01Routes.ts:479` |
+| POST | `/ops/reason-codes` | Management | `wethaq-api/src/gp2/phase01Routes.ts:483` |
 | POST | `/ops/reconciliation/operations/:operationId/check` | Management | `wethaq-api/src/gp2/routes.ts:219` |
 | POST | `/ops/reconciliation/operations/:operationId/void` | Management | `wethaq-api/src/gp2/routes.ts:233` |
 | GET | `/ops/reconciliation/operations` | Management، Auditor، Admin | `wethaq-api/src/gp2/routes.ts:210` |
-| POST | `/ops/requests/:id/approval` | Management | `wethaq-api/src/gp2/phase01Routes.ts:343` |
-| POST | `/ops/requests/:id/cancellation-decision` | Management | `wethaq-api/src/gp2/phase01Routes.ts:388` |
-| POST | `/ops/requests/:id/rejection` | Management | `wethaq-api/src/gp2/phase01Routes.ts:376` |
-| GET | `/ops/requests/:id/review` | Management | `wethaq-api/src/gp2/phase01Routes.ts:312` |
+| POST | `/ops/requests/:id/approval` | Management | `wethaq-api/src/gp2/phase01Routes.ts:358` |
+| POST | `/ops/requests/:id/cancellation-decision` | Management | `wethaq-api/src/gp2/phase01Routes.ts:403` |
+| POST | `/ops/requests/:id/rejection` | Management | `wethaq-api/src/gp2/phase01Routes.ts:391` |
+| GET | `/ops/requests/:id/review` | Management | `wethaq-api/src/gp2/phase01Routes.ts:327` |
 | POST | `/ops/requests/:id/settlements` | Management | `wethaq-api/src/gp2/phase04Routes.ts:114` |
-| GET | `/ops/requests/:id/verify` | Management، Auditor | `wethaq-api/src/gp2/phase01Routes.ts:551` |
-| GET | `/ops/requests/:id` | Management، Warehouse، Procurement، Auditor | `wethaq-api/src/gp2/phase01Routes.ts:303` |
-| GET | `/ops/requests` | Management، Warehouse، Procurement، Auditor | `wethaq-api/src/gp2/phase01Routes.ts:287` |
-| PUT | `/ops/settings/:key` | Management | `wethaq-api/src/gp2/phase01Routes.ts:453` |
-| GET | `/ops/settings` | Management، Auditor | `wethaq-api/src/gp2/phase01Routes.ts:448` |
+| GET | `/ops/requests/:id/verify` | Management، Auditor | `wethaq-api/src/gp2/phase01Routes.ts:566` |
+| GET | `/ops/requests/:id` | Management، Warehouse، Procurement، Auditor | `wethaq-api/src/gp2/phase01Routes.ts:316` |
+| GET | `/ops/requests` | Management، Warehouse، Procurement، Auditor | `wethaq-api/src/gp2/phase01Routes.ts:300` |
+| PUT | `/ops/settings/:key` | Management | `wethaq-api/src/gp2/phase01Routes.ts:468` |
+| GET | `/ops/settings` | Management، Auditor | `wethaq-api/src/gp2/phase01Routes.ts:463` |
 | POST | `/ops/shipments/:id/carrier` | Warehouse | `wethaq-api/src/gp2/phase04Routes.ts:100` |
-| GET | `/ops/shipments/:id` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/phase02Routes.ts:128` |
-| GET | `/ops/shipments` | Warehouse، Management، Procurement، Auditor | `wethaq-api/src/gp2/phase02Routes.ts:109` |
+| GET | `/ops/shipments/:id` | Warehouse، Management، Auditor | `wethaq-api/src/gp2/phase02Routes.ts:128` |
+| GET | `/ops/shipments` | Warehouse، Management، Auditor | `wethaq-api/src/gp2/phase02Routes.ts:109` |
 | POST | `/ops/shipments` | Warehouse | `wethaq-api/src/gp2/phase02Routes.ts:66` |
 | GET | `/ops/suppliers` | Procurement، Management، Warehouse، Auditor | `wethaq-api/src/gp2/phase03Routes.ts:299` |
-| GET | `/supplier/discrepancies` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:544` |
+| GET | `/supplier/discrepancies` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:545` |
 | GET | `/supplier/profile` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:292` |
-| POST | `/supplier/purchase-orders/:id/date-proposal` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:494` |
-| POST | `/supplier/purchase-orders/:id/response` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:477` |
-| POST | `/supplier/purchase-orders/:id/shipments` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:509` |
-| GET | `/supplier/purchase-orders/:id` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:470` |
-| GET | `/supplier/purchase-orders` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:465` |
-| GET | `/supplier/shipments/:id` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:538` |
-| GET | `/supplier/shipments` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:533` |
-| GET | `/unit/catalog` | Requester | `wethaq-api/src/gp2/phase01Routes.ts:185` |
+| POST | `/supplier/purchase-orders/:id/date-proposal` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:495` |
+| POST | `/supplier/purchase-orders/:id/response` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:478` |
+| POST | `/supplier/purchase-orders/:id/shipments` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:510` |
+| GET | `/supplier/purchase-orders/:id` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:471` |
+| GET | `/supplier/purchase-orders` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:466` |
+| GET | `/supplier/shipments/:id` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:539` |
+| GET | `/supplier/shipments` | Supplier | `wethaq-api/src/gp2/phase03Routes.ts:534` |
+| GET | `/unit/catalog` | Requester | `wethaq-api/src/gp2/phase01Routes.ts:198` |
 | GET | `/unit/discrepancies` | Receiver، Requester | `wethaq-api/src/gp2/phase04Routes.ts:160` |
-| GET | `/unit/profile` | Requester، Receiver | `wethaq-api/src/gp2/phase01Routes.ts:204` |
-| GET | `/unit/reason-codes` | Requester | `wethaq-api/src/gp2/phase01Routes.ts:199` |
-| POST | `/unit/requests/:id/cancel` | Requester | `wethaq-api/src/gp2/phase01Routes.ts:260` |
-| POST | `/unit/requests/:id/cancellation-requests` | Requester | `wethaq-api/src/gp2/phase01Routes.ts:272` |
-| GET | `/unit/requests/:id/verify` | Requester، Receiver | `wethaq-api/src/gp2/phase01Routes.ts:550` |
-| GET | `/unit/requests/:id` | Requester، Receiver | `wethaq-api/src/gp2/phase01Routes.ts:222` |
-| GET | `/unit/requests` | Requester، Receiver | `wethaq-api/src/gp2/phase01Routes.ts:211` |
-| POST | `/unit/requests` | Requester | `wethaq-api/src/gp2/phase01Routes.ts:237` |
+| GET | `/unit/profile` | Requester، Receiver | `wethaq-api/src/gp2/phase01Routes.ts:217` |
+| GET | `/unit/reason-codes` | Requester | `wethaq-api/src/gp2/phase01Routes.ts:212` |
+| POST | `/unit/requests/:id/cancel` | Requester | `wethaq-api/src/gp2/phase01Routes.ts:273` |
+| POST | `/unit/requests/:id/cancellation-requests` | Requester | `wethaq-api/src/gp2/phase01Routes.ts:285` |
+| GET | `/unit/requests/:id/verify` | Requester، Receiver | `wethaq-api/src/gp2/phase01Routes.ts:565` |
+| GET | `/unit/requests/:id` | Requester، Receiver | `wethaq-api/src/gp2/phase01Routes.ts:235` |
+| GET | `/unit/requests` | Requester، Receiver | `wethaq-api/src/gp2/phase01Routes.ts:224` |
+| POST | `/unit/requests` | Requester | `wethaq-api/src/gp2/phase01Routes.ts:250` |
 | POST | `/unit/shipments/:id/receipts` | Receiver | `wethaq-api/src/gp2/phase04Routes.ts:150` |
 | GET | `/unit/shipments/:id` | Receiver، Requester | `wethaq-api/src/gp2/phase04Routes.ts:142` |
 | GET | `/unit/shipments` | Receiver، Requester | `wethaq-api/src/gp2/phase04Routes.ts:130` |

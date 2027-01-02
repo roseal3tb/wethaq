@@ -23,7 +23,7 @@ import { sidListHash } from '../../../chaincode/shipment/src/supply/phase02.js';
 import { runOperation, type Portal } from './operations.js';
 import { seqId } from './ids.js';
 import type { DateDecision, DateProposal, NeedClosure, LegacyNeedClosure } from '../../../chaincode/shipment/src/supply/model.js';
-import { ID, content, qty, serialId, setting, text, type Phase01Context, type Req, closableAsCovered } from './phase01Routes.js';
+import { ID, content, qty, serialId, setting, text, type Phase01Context, type Req, closableAsCovered, supplierSideOnly } from './phase01Routes.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SERIAL = /^[A-Za-z0-9._/-]{1,64}$/;
@@ -374,7 +374,7 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     const receipts = (await db.query<{ receipt_no: number; accepted_qty: number; damaged_qty: number; shortage_qty: number; mismatch_qty: number; final: boolean; discrepancy_ids: string[]; name: string | null; received_at: string }>(
       `SELECT r.receipt_no, r.accepted_qty, r.damaged_qty, r.shortage_qty, r.mismatch_qty, r.final, r.discrepancy_ids, u.name, r.received_at FROM receipts r LEFT JOIN users u ON u.user_id = r.received_by
         WHERE r.shipment_id = $1 ORDER BY r.receipt_no`, [s.shipmentId])).rows;
-    res.json({ ...s, serials: await shipmentSerials(db, s.shipmentId),
+    res.json({ ...s, serials: supplierSideOnly(req.gp2!) ? [] : await shipmentSerials(db, s.shipmentId),
       receipts: receipts.map(r => ({ receiptNo: r.receipt_no, accepted: r.accepted_qty, damaged: r.damaged_qty, shortage: r.shortage_qty, mismatch: r.mismatch_qty, final: r.final,
         discrepancyIds: r.discrepancy_ids, receivedBy: r.name, receivedAt: iso(r.received_at) })),
       nextReceiptNo: (receipts.at(-1)?.receipt_no ?? 0) + 1 });
@@ -400,7 +400,7 @@ export function phase03Routes(router: Router, c: Phase01Context) {
 
   // ---- Discrepancies (CC-24 inbound) -------------------------------------------------------------------------------
   router.get('/ops/discrepancies', roles('Management', 'Warehouse', 'Procurement', 'Auditor'), wrap(async (req, res) => {
-    const args: unknown[] = []; let where = '';
+    const args: unknown[] = []; let where = supplierSideOnly(req.gp2!) ? " AND d.direction = 'inbound'" : '';
     if (typeof req.query.direction === 'string') { args.push(req.query.direction); where += ` AND d.direction = $${args.length}`; }
     if (req.query.status === 'open') where += " AND d.status <> 'Resolved'";
     else if (typeof req.query.status === 'string') { args.push(req.query.status); where += ` AND d.status = $${args.length}`; }
@@ -410,7 +410,8 @@ export function phase03Routes(router: Router, c: Phase01Context) {
 
   router.get('/ops/discrepancies/:id', roles('Management', 'Warehouse', 'Procurement', 'Auditor'), wrap(async (req, res) => {
     const [d] = await discrepancyRows(db, 'AND d.discrepancy_id = $1', [String(req.params.id)]);
-    if (!d) fail(404, 'NOT_FOUND', 'Not found');
+    const inboundOnly = supplierSideOnly(req.gp2!);
+    if (!d || (inboundOnly && d.direction !== 'inbound')) fail(404, 'NOT_FOUND', 'Not found');
     const v = (await db.query<{ value: { expectedSids?: string[]; presentedSids?: string[]; resolutions?: { resolution: string; qty: number; sids?: string[]; by: string; at: string }[] } }>(
       `SELECT value FROM ledger_state WHERE object_type = 'dsc' AND attributes = ARRAY[$1]::text[] AND deleted_at IS NULL`, [d.discrepancyId])).rows[0]?.value ?? {};
     const names = async (sids: string[]) => sids.length ? (await db.query<{ sid: string; serial_no: string }>('SELECT sid, serial_no FROM serial_numbers WHERE sid = ANY($1)', [sids])).rows : [];
@@ -420,9 +421,9 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     const users = new Map((await db.query<{ user_id: string; name: string }>('SELECT user_id, name FROM users WHERE user_id = ANY($1)', [(v.resolutions ?? []).map(r => r.by)])).rows.map(u => [u.user_id, u.name]));
     const texts = (await db.query<{ field: string; text: string }>(`SELECT field, text FROM gp2_content WHERE ref_type = 'dsc' AND ref_id = $1 ORDER BY created_at`, [d.discrepancyId])).rows;
     res.json({ ...d, reason: texts.find(t => t.field === 'reason')?.text ?? null,
-      expectedSerials: (v.expectedSids ?? []).map(sid => ({ serialNo: no(sid), resolved: resolvedSids.has(sid) })),
-      presentedSerials: (v.presentedSids ?? []).map(sid => ({ serialNo: no(sid) })),
-      resolutions: (v.resolutions ?? []).map(r => ({ resolution: r.resolution, qty: r.qty, serials: (r.sids ?? []).map(no), by: users.get(r.by) ?? r.by, at: r.at })),
+      expectedSerials: (inboundOnly ? [] : v.expectedSids ?? []).map(sid => ({ serialNo: no(sid), resolved: resolvedSids.has(sid) })),
+      presentedSerials: (inboundOnly ? [] : v.presentedSids ?? []).map(sid => ({ serialNo: no(sid) })),
+      resolutions: (v.resolutions ?? []).map(r => ({ resolution: r.resolution, qty: r.qty, serials: inboundOnly ? [] : (r.sids ?? []).map(no), by: users.get(r.by) ?? r.by, at: r.at })),
       allowedResolutions: d.direction === 'inbound' ? ['Found', 'Replace', 'CloseShort'] : ['Found', 'Reissue', 'Settle'] });
   }));
 

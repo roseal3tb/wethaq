@@ -505,6 +505,56 @@ if (process.env.GP2_AZ_FRESH === '1') {
   must(await write('mgt','POST','/ops/purchase-needs/'+pn2+'/decision',{approve:true,reason:'Reviewed again after the later forecast'}),'S18 Management approves the new need');
 }
 
+// S19: separation of duties follows the person's account, not the role it has today, and each Operations role reads only its
+// rows (Baseline V1.3 5.1 and 5.2; WA-01, WA-02, WA-08). The same role identities as the API, straight to the gateway.
+if (process.env.GP2_AZ_FRESH === '1') {
+  step('S19 conflicting steps by one account after a role change, and what each Operations role may read');
+  const direct = async (identity, fn, input) => { const operationId = `gf-s19-${randomUUID()}`;
+    try { return JSON.parse(Buffer.from(await supply(identity).submitTransaction(fn, JSON.stringify({ operationId, ...input }))).toString()); } catch (e) { return { err: gmsg(e) }; } };
+  const reads = async (identity, type, id) => { try { await supply(identity).evaluateTransaction('GetObject', type, JSON.stringify([id])); return 'read'; }
+    catch (e) { return gmsg(e).includes('NOT_FOUND_OR_OUT_OF_SCOPE') ? 'hidden' : gmsg(e); } };
+  const sodRejected = (r, what) => check(r.outcome === 'Rejected' && r.rule === 'SOD_VIOLATION', `S19 ${what}: SOD_VIOLATION recorded`, r);
+
+  const rq = must(await write('unitA', 'POST', '/unit/requests', { partId: P, quantity: 1, priority: 'Routine', reasonCode: 'SCHEDULED_MAINTENANCE', reason: 'Synthetic request for the visibility check' }), 'S19 request submitted').result.requestId;
+  reqIds.push(rq);
+  const seen = async () => ({ wh: (await http('wh', 'GET', `/ops/requests/${rq}`)).status, proc: (await http('proc', 'GET', `/ops/requests/${rq}`)).status, mgt: (await http('mgt', 'GET', `/ops/requests/${rq}`)).status,
+    whList: (await http('wh', 'GET', '/ops/requests')).body.items.some(x => x.requestId === rq), procList: (await http('proc', 'GET', '/ops/requests')).body.items.some(x => x.requestId === rq),
+    whLedger: await reads('wq-warehouse', 'req', rq), procLedger: await reads('wq-procurement', 'req', rq), mgtLedger: await reads('wq-management', 'req', rq) });
+  const a = await seen();
+  check(a.wh === 404 && a.proc === 404 && a.mgt === 200 && !a.whList && !a.procList && a.whLedger === 'hidden' && a.procLedger === 'hidden' && a.mgtLedger === 'read',
+    'S19 a request waiting for approval is hidden from Warehouse and Procurement, in the API and on the ledger', a);
+  must(await write('mgt', 'POST', `/ops/requests/${rq}/approval`, { approvedQty: 1, acknowledgeRepeatWarning: true, repeatWarningReason: 'Separate synthetic request for the check' }), 'S19 approve the request');
+  const b = await seen();
+  check(b.wh === 200 && b.proc === 200 && b.whList && b.procList && b.whLedger === 'read' && b.procLedger === 'read', 'S19 once approved with a shortfall, Warehouse and Procurement may read it', b);
+  const ship = await Promise.all([http('proc', 'GET', '/ops/shipments'), http('proc', 'GET', `/ops/shipments/${SH3}`)]);
+  const shipLedger = { proc: await reads('wq-procurement', 'shp', SH3), wh: await reads('wq-warehouse', 'shp', SH3) };
+  check(ship.every(x => x.status === 403) && shipLedger.proc === 'hidden' && shipLedger.wh === 'read', 'S19 Procurement reads no outbound shipment, in the API or on the ledger', { http: ship.map(x => x.status), shipLedger });
+
+  const before = (await req(rq)).quantities;
+  sodRejected(await direct('wq-warehouse', 'DispatchShipment', { actorId: users.mgt.id, shipmentId: `SH-S19-${Date.now()}`, requestId: rq, qty: 1 }), 'the manager who approved the request dispatches it as Warehouse');
+  check(JSON.stringify((await req(rq)).quantities) === JSON.stringify(before), 'S19 the refused dispatch changed no quantity', before);
+
+  // The need raised by the warehouse account in S18 and approved by Management: ordered, shipped and received by the right people only.
+  const pn = (await http('mgt', 'GET', '/ops/purchase-needs')).body.items.find(n => n.partId === 'P-1043' && n.status === 'Approved' && n.unordered > 0);
+  if (!pn) throw Error('S19 needs the approved need of S18');
+  const order = { supplierId: 'SUP-1', partId: 'P-1043', needs: [{ needId: pn.needId, qty: pn.unordered }], expectedDate: expected };
+  sodRejected(await direct('wq-procurement', 'IssuePurchaseOrder', { actorId: users.wh.id, poId: `PO-S19-${Date.now()}`, ...order }), 'the account that raised the need issues its order as Procurement');
+  const poId = must(await write('proc', 'POST', '/ops/purchase-orders', order), 'S19 another Procurement account issues the order').result.poId;
+  must(await write('sup1', 'POST', `/supplier/purchase-orders/${poId}/response`, { accept: true, expectedDate: expected }), 'S19 supplier accepts');
+  const sns = Array.from({ length: pn.unordered }, (_, i) => `P-1043-V${i + 1}`);
+  const inb = must(await write('sup1', 'POST', `/supplier/purchase-orders/${poId}/shipments`, { qty: pn.unordered, serials: sns }), 'S19 supplier ships').result.shipmentId;
+  sodRejected(await direct('wq-warehouse', 'ReceiveSupply', { actorId: users.proc.id, shipmentId: inb, receiptNo: 1, acceptedQty: pn.unordered, damagedQty: 0, shortageQty: 0, mismatchQty: 0, final: true }), 'the account that issued the order receives it as Warehouse');
+  must(await write('wh', 'POST', `/ops/inbound-shipments/${inb}/receipts`, { acceptedQty: pn.unordered, acceptedSerials: sns, final: true }), 'S19 the warehouse account receives the supply');
+  const inbProc = await http('proc', 'GET', `/ops/inbound-shipments/${inb}`), inbWh = await http('wh', 'GET', `/ops/inbound-shipments/${inb}`);
+  check(inbProc.status === 200 && !JSON.stringify(inbProc.body).includes('P-1043-V') && JSON.stringify(inbWh.body).includes('P-1043-V1') && await reads('wq-procurement', 'shp', inb) === 'read',
+    'S19 Procurement follows its order to the inbound shipment without serial numbers; Warehouse sees them');
+  check((await http('proc', 'GET', `/ops/purchase-needs/${pn.needId}`)).body.status === 'Closed – Fulfilled', 'S19 the replanned need is fulfilled: the loop of S18 is closed too', { needId: pn.needId, poId });
+
+  must(await write('unitA', 'POST', `/unit/requests/${rq}/cancellation-requests`, { quantity: 1, reason: 'Cleanup of the synthetic visibility check' }), 'S19 cancellation requested');
+  must(await write('mgt', 'POST', `/ops/requests/${rq}/cancellation-decision`, { approve: true, reason: 'Close the synthetic visibility check' }), 'S19 cancellation approved');
+  await invariants('S19');
+}
+
 await pg.end(); gclient.close();
 log(`GF A–Z: ${passes} PASS, ${failures} FAIL`, { R1, R2, PO1, PO2, PN1, PN2, PN3, PN4, DSC1, DSC2 });
 process.exit(failures ? 1 : 0);

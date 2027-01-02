@@ -214,8 +214,8 @@ function PortalSession() {
             <Route path="inventory" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <Inventory /> : <NotAvailable />} />
             <Route path="fulfilment" element={hasRole(user, 'Warehouse', 'Management') ? <FulfilmentQueue /> : <NotAvailable />} />
             <Route path="dispatch/:requestId" element={hasRole(user, 'Warehouse') ? <Dispatch /> : <NotAvailable />} />
-            <Route path="shipments" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <Shipments /> : <NotAvailable />} />
-            <Route path="shipments/:id" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <ShipmentDetailPage /> : <NotAvailable />} />
+            <Route path="shipments" element={hasRole(user, 'Warehouse', 'Management', 'Auditor') ? <Shipments /> : <NotAvailable />} />
+            <Route path="shipments/:id" element={hasRole(user, 'Warehouse', 'Management', 'Auditor') ? <ShipmentDetailPage /> : <NotAvailable />} />
             <Route path="purchase-needs" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <PurchaseNeeds /> : <NotAvailable />} />
             <Route path="purchase-needs/:id" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <NeedDetailPage /> : <NotAvailable />} />
             <Route path="purchase-orders" element={hasRole(user, 'Warehouse', 'Management', 'Procurement', 'Auditor') ? <PurchaseOrders /> : <NotAvailable />} />
@@ -276,7 +276,7 @@ function portalNav(portal: Portal, user: PortalUser): { label: string; items: Na
       { to: `${base}/inventory`, label: 'Inventory', icon: Boxes, show: hasRole(user, ...ANY_OPS) },
       { to: `${base}/catalog`, label: 'Parts catalog', icon: ClipboardList, show: hasRole(user, ...ANY_OPS) },
       { to: `${base}/fulfilment`, label: 'Fulfilment', icon: PackageCheck, show: hasRole(user, 'Warehouse', 'Management') },
-      { to: `${base}/shipments`, label: 'Shipments', icon: Truck, show: hasRole(user, ...ANY_OPS) }] });
+      { to: `${base}/shipments`, label: 'Shipments', icon: Truck, show: hasRole(user, 'Warehouse', 'Management', 'Auditor') }] });
     groups.push({ label: 'Directory', items: [
       { to: `${base}/suppliers`, label: 'Suppliers', icon: Users, show: hasRole(user, ...ANY_OPS) },
       { to: `${base}/carriers`, label: 'Carriers', icon: Truck, show: hasRole(user, 'Warehouse', 'Management', 'Auditor') }] });
