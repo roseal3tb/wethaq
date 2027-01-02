@@ -148,7 +148,7 @@ async function operations(q: Queryable, chain: Replay, untilBlock: number, s: Se
     if (wrong.length) s.differs(r.operation_id, wrong.join('; '));
     if (!wrong.length) trusted.set(r.operation_id, r.ledger_args);
   }
-  for (const id of chain.operations.keys()) if (!stored.has(id)) { s.checked(); s.differs(id, 'on the ledger, but not stored here'); }
+  for (const id of chain.operations.keys()) if (!stored.has(id)) { s.checked(); s.differs(id, 'on the ledger, but not stored here: made without the API, or removed'); }
   return trusted;
 }
 

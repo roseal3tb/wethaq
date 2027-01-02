@@ -139,7 +139,7 @@ jobs:
           npx tsx src/cli/blockcheck.ts --part P-1042 | tee ../gp2-fabric-az-evidence/blockcheck.txt
           npm run gp2:rebuild | tee ../gp2-fabric-az-evidence/rebuild.txt
           GP2_AZ_FRESH=1 ../evaluation/gf/content-tamper.sh | tee ../gp2-fabric-az-evidence/content-check.txt
-          grep -F 'WA-68 content check: 8 PASS, 0 FAIL' ../gp2-fabric-az-evidence/content-check.txt
+          grep -F 'WA-68 content check: 9 PASS, 0 FAIL' ../gp2-fabric-az-evidence/content-check.txt
           # Repair is deliberately offline, including dry runs. Stop the exact runner API process.
           api_pid=$(cat "$RUNNER_TEMP/gp2-api.pid")
           kill -TERM "$api_pid"

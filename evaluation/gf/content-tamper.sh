@@ -8,9 +8,18 @@ sql() { docker exec -i wethaq-pg psql -qAt -v ON_ERROR_STOP=1 -U wethaq -d wetha
 fail() { echo "FAIL $1"; exit 1; }
 out=$(mktemp)
 
-npm run --silent gp2:content > "$out" || { cat "$out"; fail "differences without any edit"; }
+# The A-Z scenario itself calls the contract four times without the API (S2 and S19), on purpose. The check must name exactly
+# those, and everything else must match.
+direct='"key":"gf-(sod|s19)-[0-9a-f-]+","detail":"on the ledger, but not stored here'
+unexpected() { grep '^{"object"' "$out" | grep -Ev "$direct" || true; }
+npm run --silent gp2:content > "$out" || true
 cat "$out"
-for object in operation text 'serial number' 'serial movement' 'forecast run'; do
+[ -s "$out" ] && grep -q '^Content check' "$out" || fail "the check did not run"
+[ -z "$(unexpected)" ] || fail "differences without any edit"
+[ "$(grep -Ec "$direct" "$out")" = 4 ] || fail "the four calls that bypassed the API were not all found"
+echo "PASS calls made without the API: all 4 found"
+grep -Eq "^  operation \(.*\): [1-9][0-9]* checked, 4 differ$" "$out" || fail "operation was not checked"
+for object in text 'serial number' 'serial movement' 'forecast run'; do
   grep -Eq "^  $object \(.*\): [1-9][0-9]* checked, 0 differ$" "$out" || fail "$object was not checked"
 done
 echo "PASS no edit: every kind of content was checked and matches"
@@ -23,7 +32,7 @@ try() {
   code=0; npm run --silent gp2:content > "$out" || code=$?
   sql "BEGIN; DELETE FROM $2; INSERT INTO $2 SELECT * FROM wa68_kept; DROP TABLE wa68_kept; COMMIT" >/dev/null
   [ "$code" = 1 ] || fail "$1: exit code $code"
-  grep -Fq "$4" "$out" || { cat "$out"; fail "$1: not reported"; }
+  unexpected | grep -Fq "$4" || { cat "$out"; fail "$1: not reported"; }
   echo "PASS $1: found (gp2:rebuild alone said: ${rebuild#*: })"
 }
 FORGED="commitment_nonce = NULL, text = 'Another story', text_hash = encode(sha256('Another story'::bytea), 'hex')"
@@ -37,6 +46,7 @@ RUN=$(sql "SELECT ledger_args->>'forecastRunId' FROM operations WHERE kind = 'Ra
 [ -n "$RUN" ] || fail 'no converted forecast run'
 try 'a converted forecast value' forecast_values "UPDATE forecast_values SET upper = upper + 1 WHERE ctid = (SELECT ctid FROM forecast_values WHERE run_id = '$RUN' LIMIT 1)" 'the stored forecast does not give the hash on the ledger'
 
-npm run --silent gp2:content > "$out" || { cat "$out"; fail "differences after the edits were undone"; }
+npm run --silent gp2:content > "$out" || true
+grep -q '^Content check' "$out" && [ -z "$(unexpected)" ] || { cat "$out"; fail "differences after the edits were undone"; }
 echo "PASS every edit undone: no differences"
-echo "WA-68 content check: 8 PASS, 0 FAIL"
+echo "WA-68 content check: 9 PASS, 0 FAIL"
