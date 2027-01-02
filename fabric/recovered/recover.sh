@@ -18,10 +18,12 @@
 #   ./recover.sh record-others "<reason>"        after Docker or the machine restarted the other containers: a new record of them
 #   ./recover.sh trial-batch-timeout 100ms 3    NFR-03 with another BatchTimeout, repeated, on a temporary clone
 #   ./recover.sh set-batch-timeout 100ms        that setting on the recovered network itself (backup first)
+#   ./recover.sh set-block-count 1              one transaction per block (10 = the earlier setting), on the recovered
+#                                               network itself (backup first); trial-contract.sh tries it on a copy
 #   ./recover.sh psql | peer <1|2> <args...>    database shell; peer CLI as an organization's admin
 #
 # It only reads the original folders and works on copies. It never runs up.sh, down.sh or restore.sh, and never touches a
-# container, volume or network outside the Compose projects wethaq-recovered and wethaq-recovered-eval.
+# container, volume or network outside the Compose projects wethaq-recovered and wethaq-recovered-$CLONE.
 # ~/wethaq-recovered holds private keys, passwords and ledgers: it is created with mode 700 and must stay on this machine.
 set -euo pipefail
 umask 077
@@ -49,7 +51,7 @@ FABRIC_VERSION="${FABRIC_VERSION:-2.5.12}"; CA_VERSION="${CA_VERSION:-1.5.15}"; 
 NODE_IMAGE="${NODE_IMAGE:-node:22-bookworm-slim}"; PYTHON_IMAGE="${PYTHON_IMAGE:-python:3.13-slim-bookworm}"; CADDY_IMAGE="${CADDY_IMAGE:-caddy:2-alpine}"
 BUILD_NETWORK="${BUILD_NETWORK:-default}"
 CHANNEL=wethaq; CC=wethaq; CC_POLICY="AND('Org1MSP.peer','Org2MSP.peer')"
-MAIN=wethaq-recovered; EVAL=wethaq-recovered-eval
+MAIN=wethaq-recovered; CLONE="${CLONE:-eval}"; EVAL="wethaq-recovered-$CLONE"     # the temporary copy: another name leaves an existing one alone
 VOLUMES="orderer:compose_orderer.example.com peer0org1:compose_peer0.org1.example.com peer0org2:compose_peer0.org2.example.com"
 EV="$STATE/evidence"; APP_DIR="$STATE/app"; OLD_DIR="$STATE/release-original"
 
@@ -68,7 +70,7 @@ end_log() { if [ $FAILS -eq 0 ]; then say "RESULT: PASS"; else say "RESULT: $FAI
 record() { local name="$1" code; shift; say "## $name"; if "$@" 2>&1 | clean | tee -a "$LOG"; then code=0; else code=${PIPESTATUS[0]}; [ "$code" != 0 ] || code=1; fi; check "$name, exit code" "$code" 0; }
 
 use() { # use <project>: selects the environment the helpers below work on
-  PROJECT="$1"; ENV_DIR="$STATE/$([ "$1" = $MAIN ] && echo env || echo eval)"; CONF="$ENV_DIR/compose.env"; }
+  PROJECT="$1"; ENV_DIR="$STATE/$([ "$1" = $MAIN ] && echo env || echo "$CLONE")"; CONF="$ENV_DIR/compose.env"; }
 use $MAIN
 dc() { docker compose --progress quiet -p "$PROJECT" --env-file "$CONF" -f "$KIT_DIR/compose.yml" "$@"; }
 get() { sed -n "s/^$1='\(.*\)'\$/\1/p" "$CONF"; }
@@ -339,7 +341,7 @@ clone_up() {
   put ENV_DIR "$ENV_DIR"; put PROJECT "$EVAL"; put WEB_PORT "$(free_port 8280)"; put API_PORT "$(free_port 4200)"; put JWT_SECRET "$(openssl rand -hex 32)"
   load_volumes "$from"; start_fabric; restore_db "$from" wethaq-db.dump wethaq; restore_db "$from" baseline-db.dump baseline; start_all
 }
-clone_down() { use $EVAL; [ -f "$CONF" ] || return 0; dc --profile tools down -v --remove-orphans >/dev/null 2>&1; case "$ENV_DIR" in "$STATE"/eval) rm -rf "$ENV_DIR" ;; esac; use $MAIN; }
+clone_down() { use $EVAL; [ -f "$CONF" ] || return 0; dc --profile tools down -v --remove-orphans >/dev/null 2>&1; case "$ENV_DIR" in "$STATE/$CLONE") rm -rf "$ENV_DIR" ;; esac; use $MAIN; }
 summary() { if grep -q '"verdict": {' "$1"; then echo "targets met: $(sed -n '/"verdict": {/,$p' "$1" | grep -c ': true'), not met: $(sed -n '/"verdict": {/,$p' "$1" | grep ': false' | cut -d'"' -f2 | paste -sd';' - | sed 's/^$/none/')"
   elif grep -q 'x10 concurrent' "$1"; then grep -E 'x10 concurrent.*[{] n:' "$1" | sed 's/^[0-9:.]* //' | paste -s -d';' -
   elif grep -q '"ok": true' "$1"; then echo "$(grep -c '"ok": true' "$1") PASS, $(grep -c '"ok": false' "$1" || true) FAIL"; else grep -vE '^(exit=|#)' "$1" | grep -E 'PASS|FAIL|passed|target|differences|violations' | tail -1 | cut -c1-160; fi; }
@@ -387,9 +389,13 @@ orderer_admin() { # a command of the Fabric tools as the orderer organization's 
     -e FABRIC_LOGGING_SPEC=ERROR -e CORE_PEER_TLS_ENABLED=true -e CORE_PEER_LOCALMSPID=OrdererMSP -e CORE_PEER_MSPCONFIGPATH=/o/ordererOrganizations/example.com/users/Admin@example.com/msp \
     "hyperledger/fabric-tools:$FABRIC_VERSION" bash -c "set -eo pipefail; $1" </dev/null; }
 batch_timeout() { channel_config now.json && sed -n 's/.*"timeout": "\([0-9a-z]*\)".*/\1/p' "$ENV_DIR/out/now.json" | head -1; }
-set_batch_timeout() { # one signed channel configuration update that changes BatchTimeout and nothing else
-  local h; h=$(info 1 | height); channel_config before.json
-  orderer_admin "cd /out; jq -S '.channel_group.groups.Orderer.values.BatchTimeout.value.timeout=\"$1\"' before.json > wanted.json
+block_count() { channel_config now.json && sed -n 's/.*"max_message_count": \([0-9]*\).*/\1/p' "$ENV_DIR/out/now.json" | head -1; }
+set_batch_timeout() { set_orderer_value BatchTimeout timeout "\"$1\""; check "BatchTimeout" "$(batch_timeout)" "$1"; }
+set_block_count() { set_orderer_value BatchSize max_message_count "$1"; check "transactions per block, at most" "$(block_count)" "$1"; }
+set_orderer_value() { # set_orderer_value <group> <key> <JSON value>: one signed channel configuration update that changes this value and nothing else
+  local h skip="\"$2\""; h=$(info 1 | height); channel_config before.json
+  printf '%s' ".channel_group.groups.Orderer.values.$1.value.$2=$3" > "$ENV_DIR/out/change.jq"
+  orderer_admin "cd /out; jq -S -f change.jq before.json > wanted.json
     for f in before wanted; do configtxlator proto_encode --input \$f.json --type common.Config --output \$f.pb; done
     configtxlator compute_update --channel_id $CHANNEL --original before.pb --updated wanted.pb --output u.pb
     configtxlator proto_decode --input u.pb --type common.ConfigUpdate | jq '{payload:{header:{channel_header:{channel_id:\"$CHANNEL\",type:2}},data:{config_update:.}}}' > e.json
@@ -397,15 +403,15 @@ set_batch_timeout() { # one signed channel configuration update that changes Bat
     peer channel update -f e.pb -c $CHANNEL $OARGS" >/dev/null 2>&1 || true
   for _ in $(seq 1 30); do [ "$(info 1 | height)/$(info 2 | height)" = "$((h+1))/$((h+1))" ] && break; sleep 1; done
   check "the configuration update is one new block on both peers" "$(info 1 | height)/$(info 2 | height)" "$((h+1))/$((h+1))"
-  check "BatchTimeout" "$(batch_timeout)" "$1"
-  check "nothing else in the channel configuration changed" "$(diff <(grep -v -e '"timeout"' -e '"version"' -e '"sequence"' "$ENV_DIR/out/before.json") <(grep -v -e '"timeout"' -e '"version"' -e '"sequence"' "$ENV_DIR/out/now.json") | grep -c '^[<>]' || true)" 0
+  channel_config now.json
+  check "nothing else in the channel configuration changed" "$(diff <(grep -v -e "$skip" -e '"version"' -e '"sequence"' "$ENV_DIR/out/before.json") <(grep -v -e "$skip" -e '"version"' -e '"sequence"' "$ENV_DIR/out/now.json") | grep -c '^[<>]' || true)" 0
   check "endorsement policy is the original one ($CC_POLICY)" "$(committed | field validation_parameter)" "$(get POLICY_BEFORE)"
 }
 p95s() { grep -hE '^[0-9:.]+ .*[{] n:' "$1" | sed 's/^[0-9:.]* //'; }
 cmd_trial() { # cmd_trial <timeout> <repetitions>
   open_log 11-batch-timeout-trial "NFR-03 with BatchTimeout $1, $2 repetitions, on a temporary clone (the same backup as the 500 ms evaluation)"
   local T="tools -w /work/app/wethaq-api" k f h
-  [ ! -e "$STATE/eval" ] || die "the evaluation clone exists: remove it with recover.sh discard-clone"
+  [ ! -e "$STATE/$CLONE" ] || die "the evaluation clone exists: remove it with recover.sh discard-clone"
   clone_up; dc stop forecast >/dev/null 2>&1
   h=$(info 1 | height); say "INFO  the clone starts at height $h with BatchTimeout $(batch_timeout); machine: $(docker info --format '{{.NCPU}} CPUs, {{.MemTotal}} bytes of memory for Docker'); other running containers: $(docker ps --format '{{.Names}}' | grep -vc "^$EVAL")"
   set_batch_timeout "$1"
@@ -438,6 +444,16 @@ cmd_set_timeout() {
   check "the projector reached the last block" "$(wait_projector && echo yes || echo no)" yes; check_blocks
   record "the original rows are still there" tools -w /work/kit tools node history.mjs
   end_log
+}
+cmd_set_block() {
+  open_log 13-block-count-change "At most $1 transaction(s) per block on the recovered network"
+  local was; was=$(block_count); say "INFO  transactions per block, at most: $was, BatchTimeout $(batch_timeout)"; [ "$was" != "$1" ] || die "it is set already; nothing was changed"
+  start_fabric; backup_env "before-block-count-$1-$(date +%m%d-%H%M)"; [ $FAILS -eq 0 ] || die "the backup is not good: recover.sh start"
+  start_all; set_block_count "$1"
+  check "the projector reached the last block" "$(wait_projector && echo yes || echo no)" yes; check_blocks; check_services
+  record "the original rows are still there" tools -w /work/kit tools node history.mjs
+  record "rebuild of ledger_state from every block (0 differences)" tools -w /work/app/wethaq-api tools tsx src/cli/rebuild.ts
+  say "INFO  back: recover.sh set-block-count $was"; end_log
 }
 forecast_synthetic() {
   dc exec -T postgres psql -U wethaq -d wethaq -v ON_ERROR_STOP=1 < "$APP_DIR/demo-env/fixtures/historical-demand.sql" | tail -4
@@ -489,6 +505,7 @@ case "${1:-}" in
   peer) o=$2; shift 2; cli "$o" peer "$@" </dev/null ;;
   trial-batch-timeout) cmd_trial "${2:-100ms}" "${3:-3}" ;;
   set-batch-timeout) [ -n "${2:-}" ] || { echo "Usage: recover.sh set-batch-timeout <100ms|500ms>" >&2; exit 2; }; cmd_set_timeout "$2" ;;
+  set-block-count) case "${2:-}" in 1|10) cmd_set_block "$2" ;; *) echo "Usage: recover.sh set-block-count <1|10>" >&2; exit 2 ;; esac ;;
   record-others) [ -n "${2:-}" ] || { echo 'Usage: recover.sh record-others "<what restarted them>"' >&2; exit 2; }; cmd_record_others "$2" ;;
   discard-clone) clone_down; start_all ;;
   discard) # only a recovery that was never accepted
@@ -497,5 +514,5 @@ case "${1:-}" in
     clone_down; use $MAIN; if [ -f "$CONF" ]; then dc --profile tools down -v --remove-orphans; fi; rm -rf "$STATE/env"
     for s in prepare baseline upgrade app backup2 evaluate final; do rm -f "$STATE/.done-$s"; done
     for b in 2-upgraded 3-accepted; do [ ! -d "$STATE/backups/$b" ] || mv "$STATE/backups/$b" "$STATE/backups/discarded-$(date +%m%d%H%M%S)-$b"; done ;;
-  *) sed -n '2,25p' "$0"; exit 2 ;;
+  *) sed -n '2,27p' "$0"; exit 2 ;;
 esac
