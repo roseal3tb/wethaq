@@ -125,7 +125,7 @@ now asks for confirmation like `reset.sh` (it used to delete without asking).
 | Endpoint | Meaning |
 | --- | --- |
 | `GET /api/health/live` | the process answers (no dependencies checked) |
-| `GET /api/health/ready` | 200 only when PostgreSQL answers, the ledger can accept writes (on Fabric: both endorsing peers and the orderer answer) and, where the GP2 projector runs, the database follows the ledger; 503 otherwise, with the reason |
+| `GET /api/health/ready` | 200 only when PostgreSQL answers, the ledger can accept writes (on Fabric: both endorsing peers and the orderer answer; after an outage that this route reported, they must keep answering for 10 seconds) and, where the GP2 projector runs, the database follows the ledger; 503 otherwise, with the reason |
 | `GET /api/admin/sync-status` (Admin) | event checkpoint, open ledger operations, last reconciliation |
 | `GET /api/admin/audit` (Admin) | audit log |
 

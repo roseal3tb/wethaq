@@ -7,6 +7,7 @@ on:
       - '.github/workflows/gp2-fabric.yml'
       - 'e2e-gp2/guide-cycle.spec.ts'
       - 'evaluation/gf/peer-recovery-ci.mjs'
+      - 'wethaq-api/src/ledger/fabric.ts'
       - 'evaluation/gf/actor-revocation-ci.mts'
 permissions:
   contents: read

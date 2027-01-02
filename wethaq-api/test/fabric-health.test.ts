@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { rootCertificates } from 'node:tls';
-import { checkOrderer, gatewayRouteCheck, healthDetail } from '../src/ledger/fabric.js';
+import { checkOrderer, gatewayRouteCheck, healthDetail, settleAfterOutage } from '../src/ledger/fabric.js';
 
 const names = ['peer0.org1', 'peer0.org2', 'orderer'];
 
@@ -32,6 +32,30 @@ describe('gatewayRouteCheck', () => {
   });
   it('fails while the gateway does not reach peer0.org2, also when that peer answers directly', async () => {
     await expect(gatewayRouteCheck({ evaluate: async () => { throw new Error('no peers available to evaluate'); } })).rejects.toThrow('no peers available');
+  });
+});
+
+describe('settleAfterOutage', () => {
+  const up = { ok: true, detail: 'ready' }, down = { ok: false, detail: 'peer0.org2' };
+  const at = () => { let t = 0; const settle = settleAfterOutage(10_000, () => t); return (ms: number, h: typeof up) => { t = ms; return settle(h); }; };
+  it('is ready at once when nothing failed before', () => {
+    expect(at()(0, up)).toEqual(up);
+  });
+  it('is ready only after the checks passed for the whole time, and then stays ready', () => {
+    const s = at();
+    expect(s(0, down)).toEqual(down);
+    expect(s(1_000, up)).toEqual({ ok: false, detail: 'Recovering from an outage: every part answers, and must keep answering for 10 more s' });
+    expect(s(10_999, up).ok).toBe(false);
+    expect(s(11_000, up)).toEqual(up);
+    expect(s(11_001, up)).toEqual(up);
+  });
+  it('starts again when the peer drops out a second time, as after a restart', () => {
+    const s = at();
+    s(0, down); s(1_000, up);
+    expect(s(1_200, down)).toEqual(down);
+    expect(s(6_000, up).ok).toBe(false);
+    expect(s(11_500, up).ok).toBe(false);
+    expect(s(16_000, up)).toEqual(up);
   });
 });
 
