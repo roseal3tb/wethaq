@@ -1,5 +1,6 @@
 // Phase 04 API (P4-05..P4-07): carrier assignment, the delivery portal, unit receipt, outbound discrepancies and
 // settlement on the local supply ledger (the real WethaqSupply code in-process, never Fabric evidence) and PGlite.
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Express } from 'express';
 import request from 'supertest';
@@ -10,6 +11,7 @@ import { readRoleIdentities } from '../src/gp2/ledger.js';
 import { localSupplyLedger, type LocalSupplyLedger } from '../src/gp2/localSupplyLedger.js';
 import { blockcheck } from '../src/cli/blockcheck.js';
 import { readCheckpoint, startProjector } from '../src/gp2/projector.js';
+import { contentCheck, TEXTS } from '../src/gp2/contentCheck.js';
 import { verifyTypedProjection } from '../src/gp2/projection.js';
 import { PORTALS } from '../src/gp2/routes.js';
 import { localLedger } from '../src/ledger/local.js';
@@ -222,6 +224,60 @@ describe('projection and per-block check', () => {
     const cp = (await readCheckpoint(db))!;
     const r = await blockcheck(supply, cp.complete ? cp.block : cp.block - 1);
     expect(r.violations).toEqual([]);
+  });
+
+  it('WA-68: texts, readable serials and movements match the ledger; what has no commitment is counted as not checked, never as a match', async () => {
+    const r = await contentCheck(db, supply, { serialPepper: 'test-pepper' });
+    expect(r.differences).toEqual([]);
+    const of = (o: string) => r.coverage.find(c => c.object === o)!;
+    for (const o of ['operation', 'text', 'serial number', 'serial movement']) expect(of(o).checked, o).toBeGreaterThan(0);
+    expect(of('text').notChecked).toEqual([{ count: expect.any(Number), why: expect.stringContaining('no hash of this text is sent') }]);   // the two receipt notes of this file
+    const blind = await contentCheck(db, supply, { serialPepper: null });
+    expect(blind.coverage.find(c => c.object === 'serial number')).toMatchObject({ checked: 0, notChecked: [{ why: expect.stringContaining('SERIAL_PEPPER') }] });
+  });
+
+  it('WA-68: every kind of text the API stores has a rule', async () => {
+    const kinds = new Set<string>();
+    for (const f of readdirSync(new URL('../src/gp2/', import.meta.url)).filter(x => x.endsWith('.ts'))) {
+      for (const line of readFileSync(new URL(`../src/gp2/${f}`, import.meta.url), 'utf8').split('\n')) {
+        const ref = /content\('([a-z]+)'/.exec(line)?.[1];
+        if (ref) for (const m of line.matchAll(/field: (?:b\.accept \? '([a-z_]+)' : )?'([a-z_]+)'/g)) for (const x of [m[1], m[2]]) if (x) kinds.add(`${ref}.${x}`);
+      }
+    }
+    expect([...kinds].sort()).toEqual(Object.keys(TEXTS).sort());
+  });
+
+  it('WA-68: an edit that also rewrites the stored hash is found, for each kind of content', async () => {
+    const found = async () => (await contentCheck(db, supply, { serialPepper: 'test-pepper' })).differences.map(d => ({ object: d.object, detail: d.detail }));
+    /** Saves the table, edits it, looks, and puts it back. */
+    const edited = async (table: string, sql: string, expected: { object: string; detail: string }[]) => {
+      await db.query(`CREATE TEMP TABLE kept AS SELECT * FROM ${table}`);
+      try { expect((await db.query(`${sql} RETURNING 1`)).rows, sql).toHaveLength(1); expect(await found(), sql).toEqual(expected); }
+      finally {
+        const cols = (await db.query<{ c: string }>('SELECT column_name AS c FROM information_schema.columns WHERE table_name = $1 ORDER BY ordinal_position', [table])).rows.map(x => x.c);
+        const pk = (await db.query<{ c: string }>(`SELECT a.attname AS c FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey) WHERE i.indisprimary AND i.indrelid = $1::regclass`, [table])).rows.map(x => x.c);
+        await db.query(`INSERT INTO ${table} SELECT * FROM kept ON CONFLICT (${pk.join(', ')}) DO UPDATE SET ${cols.filter(c => !pk.includes(c)).map(c => `${c} = EXCLUDED.${c}`).join(', ')}`);
+        await db.query('DROP TABLE kept');
+      }
+    };
+    const one = (table: string, id: string, where: string) => `(SELECT ${id} FROM ${table} WHERE ${where} LIMIT 1)`;
+    const altered = [{ object: 'text', detail: 'the text does not give the hash on the ledger' }];
+    for (const kind of ["ref_type = 'dsc' AND field = 'decision'", "ref_type = 'shp' AND field = 'carrier_decline'", "ref_type = 'req' AND field = 'settlement_reason'"]) {
+      const row = `ctid = ${one('gp2_content', 'ctid', kind)}`;
+      await edited('gp2_content', `UPDATE gp2_content SET text = 'Another story, written later' WHERE ${row}`, altered);
+      await edited('gp2_content', `UPDATE gp2_content SET text = 'Another story', commitment_nonce = NULL, text_hash = encode(sha256('Another story'::bytea), 'hex') WHERE ${row}`, altered);
+    }
+    await edited('gp2_content', `DELETE FROM gp2_content WHERE ctid = ${one('gp2_content', 'ctid', "ref_type = 'dsc' AND field = 'decision'")}`, [{ object: 'text', detail: 'the ledger has the hash of a text that is missing here' }]);
+    await edited('serial_numbers', `UPDATE serial_numbers SET serial_no = 'S4-ZZ' WHERE serial_no = 'S4-A'`, [{ object: 'serial number', detail: 'the readable number does not give the serial id on the ledger' }]);
+    await edited('serial_movements', `UPDATE serial_movements SET event = 'Found' WHERE event = 'Lost'`,
+      [{ object: 'serial movement', detail: 'a movement the ledger does not explain' }, { object: 'serial movement', detail: 'a movement on the ledger that is missing here' }]);
+    await edited('serial_movements', `DELETE FROM serial_movements WHERE event = 'Lost'`, [{ object: 'serial movement', detail: 'a movement on the ledger that is missing here' }]);
+    await edited('serial_movements', `UPDATE serial_movements SET to_ref = 'LOC-X' WHERE event = 'Lost'`, [{ object: 'serial movement', detail: 'differs in to' }]);
+    await db.query('ALTER TABLE operations DISABLE TRIGGER USER');   // the arguments are frozen by a trigger; the owner of the database can switch it off
+    await edited('operations', `UPDATE operations SET ledger_args = jsonb_set(ledger_args, '{qty}', '99'), ledger_payload_hash = repeat('a', 64) WHERE operation_id = ${one('operations', 'operation_id', "kind = 'DispatchShipment'")}`,
+      [{ object: 'operation', detail: 'the stored arguments do not give the hash on the ledger' }]);
+    await db.query('ALTER TABLE operations ENABLE TRIGGER USER');
+    expect(await found()).toEqual([]);
   });
 
   it('GF E-03: a hand edit of a field fixed at creation (requested qty, need part, shipment destination, supplier) is reported', async () => {

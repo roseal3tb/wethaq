@@ -70,6 +70,7 @@
 | `wethaq-api` | `npm run seed` | بيانات تجريبية |
 | `wethaq-api` | `npm run bootstrap` | تثبيت بلا بيانات تجريبية |
 | `wethaq-api` | `npm run gp2:rebuild` | يعيد قراءة الكتل في جدول منفصل ويقارنها بالنسخة. لا يغيّر النسخة ولا يصلحها |
+| `wethaq-api` | `npm run gp2:content` | يقارن النصوص والسيريال وسجل التنبؤ ببصماتها على الدفتر، ويطبع ما لم يُفحص. يقرأ فقط |
 | `wethaq-api` | `npm test` | اختبارات الـAPI |
 | `chaincode/shipment` | `npm test` | اختبارات العقد |
 | `forecast-service` | `python3 -m unittest discover -s tests` | اختبارات التنبؤ |
@@ -376,6 +377,7 @@
 | `wethaq-api/src/auth.ts` | كلمات المرور والتوكن وأدوار GP1 |
 | `wethaq-api/src/cli/blockcheck.ts` | يعيد كل بلوك ويفحص الثوابت بعده |
 | `wethaq-api/src/cli/bootstrap.ts` | أول تشغيل بأدمن واحد بلا بيانات عرض |
+| `wethaq-api/src/cli/contentcheck.ts` | يقارن النصوص والسيريال وسجل التنبؤ ببصماتها على الدفتر |
 | `wethaq-api/src/cli/isolate-gp2-demo-accounts.ts` | يعزل حسابات GP2 القديمة عن لوحة GP1 مع تراجع |
 | `wethaq-api/src/cli/memory-server.ts` | خادم في الذاكرة للعرض والاختبار |
 | `wethaq-api/src/cli/migrate.ts` | يطبق الترحيلات الناقصة |
@@ -389,6 +391,7 @@
 | `wethaq-api/src/env.ts` | يحمّل ملف `.env` |
 | `wethaq-api/src/events.ts` | إشعارات التغيير للوحة GP1 |
 | `wethaq-api/src/gp2/adminRoutes.ts` | مسارات الأدمن والمدقق |
+| `wethaq-api/src/gp2/contentCheck.ts` | مقارنة المحتوى المخزن خارج الدفتر ببصماته |
 | `wethaq-api/src/gp2/fabricSupplyLedger.ts` | تنفيذ واجهة الدفتر على Fabric |
 | `wethaq-api/src/gp2/forecasting.ts` | مسارات التنبؤ ومقيّم التنبيهات |
 | `wethaq-api/src/gp2/ids.ts` | الرقم التالي لكل كائن مع تجاوز المستخدم على الدفتر |
@@ -542,6 +545,7 @@
 | `evaluation/demo/gp2-demo-reference.sql` | موردون وناقلون وحسابات العرض لقاعدة جديدة |
 | `evaluation/f02/probe-history.mjs` | يفحص تاريخ الطلب على شبكة Fabric، ويكتب سجلات تجريبية |
 | `evaluation/gf/actor-revocation-ci.mts` | تجربة إيقاف حساب أثناء عملية معلقة على Fabric معزول |
+| `evaluation/gf/content-tamper.sh` | يجرب تعديل المحتوى على شبكة مؤقتة ويتأكد أن gp2:content يكشفه |
 | `evaluation/gf/e04-data-independence.mjs` | يثبت أن بيانات مهام الجلسات مستقلة عن بعضها |
 | `evaluation/gf/e04-prep.mjs` | يجهز بيانات مشارك واحد للجلسة |
 | `evaluation/gf/gf-az.mjs` | سيناريو القبول الكامل S0 إلى S15 على Fabric |

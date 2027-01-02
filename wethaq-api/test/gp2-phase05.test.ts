@@ -12,6 +12,7 @@ import type { Db } from '../src/db.js';
 import { readRoleIdentities } from '../src/gp2/ledger.js';
 import { localSupplyLedger, type LocalSupplyLedger } from '../src/gp2/localSupplyLedger.js';
 import { startProjector } from '../src/gp2/projector.js';
+import { contentCheck } from '../src/gp2/contentCheck.js';
 import { canonicalRun, evaluateForecastAlerts } from '../src/gp2/forecasting.js';
 import { PORTALS } from '../src/gp2/routes.js';
 import { localLedger } from '../src/ledger/local.js';
@@ -215,6 +216,24 @@ describe('Alert Evaluator and alert -> purchase need (FDP-10, CR-16, CR-17)', ()
     expect((await get('wh', `/ops/alerts/${alertId}`)).body.conversion).toMatchObject({ needId, needStatus: 'Raised' });
     const twice = await post('wh', `/ops/alerts/${alertId}/purchase-need`, { reason: REASON });
     expect(twice.status).toBe(409); expect(twice.body.error.code).toBe('ALERT_ALREADY_CONVERTED');
+  });
+
+  it('WA-68: a converted run is compared with the ledger, so values changed together with the stored hash are found; other runs are not checked', async () => {
+    const check = async () => { const r = await contentCheck(db, supply, { serialPepper: null }); return { differences: r.differences, run: r.coverage.find(c => c.object === 'forecast run')! }; };
+    expect(await check()).toMatchObject({ differences: [], run: { checked: 1, notChecked: [{ why: expect.stringContaining('no purchase need was made') }] } });
+    const part = (await db.query<{ part_id: string; month: string; upper: string }>('SELECT part_id, month, upper FROM forecast_values WHERE run_id = $1 LIMIT 1', [run2])).rows[0];
+    await db.query('UPDATE forecast_values SET upper = upper + 5 WHERE run_id = $1 AND part_id = $2 AND month = $3', [run2, part.part_id, part.month]);
+    const run = (await db.query<never>('SELECT * FROM forecast_runs WHERE run_id = $1', [run2])).rows[0];
+    const forged = createHash('sha256').update(canonicalRun(run, (await db.query<never>('SELECT * FROM forecast_values WHERE run_id = $1', [run2])).rows)).digest('hex');
+    await db.query('UPDATE forecast_runs SET sha256 = $2 WHERE run_id = $1', [run2, forged]);
+    try {
+      expect((await get('wh', `/ops/forecasts/runs/${run2}`)).body.verification.matches).toBe(true);                    // the run page alone is satisfied
+      expect((await check()).differences).toEqual([{ object: 'forecast run', key: String(run2), detail: 'the stored forecast does not give the hash on the ledger' }]);
+    } finally {
+      await db.query('UPDATE forecast_values SET upper = $4 WHERE run_id = $1 AND part_id = $2 AND month = $3', [run2, part.part_id, part.month, part.upper]);
+      await db.query('UPDATE forecast_runs SET sha256 = $2 WHERE run_id = $1', [run2, sha2]);
+    }
+    expect((await check()).differences).toEqual([]);
   });
 
   it('a stale forecast marks open alerts stale, raises none, and cannot be converted (FDP-10 c)', async () => {

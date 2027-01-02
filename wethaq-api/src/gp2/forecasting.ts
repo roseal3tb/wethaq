@@ -29,12 +29,12 @@ import { audit } from '../services/audit.js';
 export const FORECAST_ROLES = ['Warehouse', 'Management', 'Procurement', 'Auditor'] as const;
 const DAY_MS = 86_400_000;
 
-interface RunRow {
+export interface RunRow {
   run_id: string; trigger: string; triggered_by: string | null; triggered_by_name?: string | null; state: string; requested_at: string; started_at: string | null;
   finished_at: string | null; data_cutoff: string | null; code_version: string | null; params: Record<string, number> | null; sha256: string | null; error: string | null;
   alerts_evaluated_at: string | null;
 }
-interface ValueRow { run_id: string; part_id: string; month: string; method: string; regime: string; value: string; lower: string; upper: string; history_months: number; alpha: string | null }
+export interface ValueRow { run_id: string; part_id: string; month: string; method: string; regime: string; value: string; lower: string; upper: string; history_months: number; alpha: string | null }
 
 const monthAdd = (month: string, n: number) => { const t = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + n; return `${String(Math.floor(t / 12)).padStart(4, '0')}-${String(t % 12 + 1).padStart(2, '0')}`; };
 const f4 = (v: string | number | null) => (v === null ? null : Number(v).toFixed(4));

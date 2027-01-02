@@ -20,6 +20,7 @@
     "test:fabric": "FABRIC_IT=1 vitest run test/fabric.integration.test.ts",
     "smoke:supply": "node scripts/fabric-supply-smoke.cjs",
     "gp2:rebuild": "tsx src/cli/rebuild.ts",
+    "gp2:content": "tsx src/cli/contentcheck.ts",
     "gp2:repair": "tsx src/cli/repair.ts"
   },
   "dependencies": {

@@ -181,7 +181,7 @@ export function ForecastRunPage() {
             <dt>Alerts from this run</dt><dd>{d.alerts}</dd>
             <dt>SHA-256</dt><dd><code>{d.sha256 ?? '—'}</code></dd>
             <dt>Check</dt><dd data-testid="run-verification">{!d.verification ? '—' : d.verification.matches
-              ? <span className="gp2-badge"><span className="gp2-dot gp2-tone-success" aria-hidden="true" />Stored values match the SHA-256</span>
+              ? <span className="gp2-badge"><span className="gp2-dot gp2-tone-success" aria-hidden="true" />Stored values match the run's own SHA-256. After a purchase need is made from it, gp2:content compares it with the ledger</span>
               : <span className="gp2-badge"><span className="gp2-dot gp2-tone-danger" aria-hidden="true" />Stored values do not match: {d.verification.recomputedSha256}</span>}</dd>
             <dt>Alerts evaluated</dt><dd>{fmtDate(d.alertsEvaluatedAt) || 'Not yet'}</dd>
           </dl>

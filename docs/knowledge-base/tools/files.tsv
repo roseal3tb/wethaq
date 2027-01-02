@@ -113,6 +113,7 @@ evaluation/closure/admin-concurrency.mjs	تعديلات أدمن متزامنة 
 evaluation/closure/rollback-concurrency.mjs	التراجع عن عزل الحسابات أثناء تغييرات متزامنة
 evaluation/demo/gp2-demo-reference.sql	موردون وناقلون وحسابات العرض لقاعدة جديدة
 evaluation/f02/probe-history.mjs	يفحص تاريخ الطلب على شبكة Fabric، ويكتب سجلات تجريبية
+evaluation/gf/content-tamper.sh	يجرب تعديل المحتوى على شبكة مؤقتة ويتأكد أن gp2:content يكشفه
 evaluation/gf/actor-revocation-ci.mts	تجربة إيقاف حساب أثناء عملية معلقة على Fabric معزول
 evaluation/gf/e04-data-independence.mjs	يثبت أن بيانات مهام الجلسات مستقلة عن بعضها
 evaluation/gf/e04-prep.mjs	يجهز بيانات مشارك واحد للجلسة
@@ -311,6 +312,7 @@ wethaq-api/src/cli/memory-server.ts	خادم في الذاكرة للعرض وا
 wethaq-api/src/cli/migrate.ts	يطبق الترحيلات الناقصة
 wethaq-api/src/cli/nfr.ts	قياسات الأداء والأمان لـGP1
 wethaq-api/src/cli/portal-server.ts	يشغّل بوابة GP2 واحدة وحدها على Fabric
+wethaq-api/src/cli/contentcheck.ts	يقارن النصوص والسيريال وسجل التنبؤ ببصماتها على الدفتر
 wethaq-api/src/cli/rebuild.ts	يعيد بناء حالة الدفتر من البلوك 0 ويقارن
 wethaq-api/src/cli/repair.ts	إصلاح محدود لنسخة PostgreSQL مستعادة، والافتراضي فحص بلا تعديل
 wethaq-api/src/cli/seed.ts	أمر البذر
@@ -334,6 +336,7 @@ wethaq-api/src/gp2/portalApp.ts	تطبيق بوابة واحدة بلا مسار
 wethaq-api/src/gp2/projection.ts	يحول مفاتيح الدفتر إلى جداول ويقارنها عمودًا عمودًا
 wethaq-api/src/gp2/projector.ts	المتابِع: يقرأ البلوكات بالترتيب ويكتب الجداول
 wethaq-api/src/gp2/projectorHealth.ts	هل لحقت قاعدة البيانات بالدفتر
+wethaq-api/src/gp2/contentCheck.ts	مقارنة المحتوى المخزن خارج الدفتر ببصماته
 wethaq-api/src/gp2/rebuild.ts	إعادة البناء والمقارنة
 wethaq-api/src/gp2/repair.ts	يتحقق من الدفتر ثم يصلح الأعمدة المشتقة منه
 wethaq-api/src/gp2/resumer.ts	يكمل العمليات التي لم تُعرف نتيجتها

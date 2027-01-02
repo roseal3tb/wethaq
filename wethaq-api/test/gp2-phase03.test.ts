@@ -12,6 +12,7 @@ import { readRoleIdentities } from '../src/gp2/ledger.js';
 import { localSupplyLedger, type LocalSupplyLedger } from '../src/gp2/localSupplyLedger.js';
 import { blockcheck } from '../src/cli/blockcheck.js';
 import { readCheckpoint, startProjector } from '../src/gp2/projector.js';
+import { contentCheck } from '../src/gp2/contentCheck.js';
 import { verifyTypedProjection } from '../src/gp2/projection.js';
 import { PORTALS } from '../src/gp2/routes.js';
 import { localLedger } from '../src/ledger/local.js';
@@ -256,6 +257,7 @@ describe('projection and per-block check', () => {
     const r = await blockcheck(supply, cp.complete ? cp.block : cp.block - 1);
     expect(r.violations).toEqual([]);
     expect(r.blocks).toBeGreaterThan(20);
+    expect((await contentCheck(db, supply, { serialPepper: 'test-pepper' })).differences).toEqual([]);   // WA-68
   });
 });
 
