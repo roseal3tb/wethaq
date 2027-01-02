@@ -1,0 +1,64 @@
+FR-AI-01	Forecast the approved quantity per part from Wethaq's own requests	forecast-service/wethaq_forecast/model.py:forecast;wethaq-api/migrations/016_forecasting.sql:approved_demand_monthly	S14 S17	Verified	Synthetic demand only. A later cancellation does not lower the demand
+FR-AI-02	Monthly update, and a manual update for Warehouse or Procurement	wethaq-api/src/gp2/forecasting.ts:/ops/forecasts/runs;forecast-service/wethaq_forecast/service.py:def	S14 S17	Verified	
+FR-AI-03	Re-evaluate shortage alerts after each stock change with the last valid forecast; never use zero for unknown	wethaq-api/src/gp2/forecasting.ts:evaluateForecastAlerts	S14 S17 S18	Verified	The rule has no safety stock (WA-32) and uses the first month only
+FR-AI-04	Warehouse turns an alert into a purchase need; the model never approves or buys	wethaq-api/src/gp2/forecasting.ts:/ops/alerts/:id/purchase-need	S14 S17 S18	Verified	
+FR-AI-05	Keep the full forecast record; its hash goes to the ledger at conversion, once per alert	wethaq-api/src/gp2/forecasting.ts:canonicalRun;chaincode/shipment/src/supply/phase03.ts:AlertAlreadyConverted	S14 S17	Partial	A stale or altered forecast is refused at conversion. After conversion nothing compares the stored record with the hash on the ledger (WA-68)
+FR-AI-06	Offline walk-forward evaluation on RAF against naive and other methods, without leakage	analysis/scripts/walkforward_service.py:service_forecast;analysis/scripts/rolling_raf.py:smooth_forecasts;analysis/scripts/segments_raf.py:def main	analysis	Verified	The criterion asks for a comparison, not for the best method. SES and TSB score better than the service model on average
+FR-AI-07	Show a non-binding recommended quantity and keep it with the decision	wethaq-api/src/gp2/forecasting.ts:recommended	S14 S17	Verified	
+FR-AI-08	A new part uses its group's estimate, or a documented manual estimate	forecast-service/wethaq_forecast/model.py:group_estimate;wethaq-api/src/gp2/forecasting.ts:/ops/forecasts/manual-estimates	unit+API	Verified	The behaviour is verified, the accuracy is not good: on simulated new RAF parts MASE is 4.1 against 1.1 with full history
+FR-AI-09	Warm-up: weight min(1, k/N)^gamma between own and group estimate	forecast-service/wethaq_forecast/model.py:warm_up_alpha	unit+analysis	Partial	Formula tested. First walk-forward on simulated short histories (2 Jan 2027) shows large errors, so it does not support adopting the formula as good
+FR-AU-01	Independent Auditor reads history, decisions, permission changes and verification, and changes nothing	wethaq-api/src/gp2/adminRoutes.ts:/ops/audit/log;wethaq-api/src/gp2/phase01Routes.ts:/ops/audit/objects/req/:id/history	S15	Verified	
+FR-AU-02	Advanced oversight reports	-	-	Missing	Deferred by documented scope (Could)
+FR-BC-01	Every state change is a Fabric transaction with actor, role and time	chaincode/shipment/src/supply/operation.ts:actorId;chaincode/shipment/src/supply/history.ts:export	S0-S20	Verified	
+FR-BC-02	The contract enforces role, transitions, separation of duties, no repetition and quantities	chaincode/shipment/src/supply/contract.ts:runWrite;chaincode/shipment/src/supply/functions.ts:export	S2 S19	Verified	The missing pair (WA-01) is fixed on main. RTM_FINAL.csv still says "incomplete verification": raising it is the team's decision. Team computer: old contract
+FR-BC-03	A committed business rejection is recorded with its rule; earlier refusals go to the audit log	chaincode/shipment/src/supply/operation.ts:rej	S2 S19	Verified	
+FR-BC-04	Off-chain content has a hash on the ledger; differences are found and not silently corrected	wethaq-api/src/gp2/projection.ts:compareRequest	S15 S15b	Partial	True for the reason of a request. Serial lists and texts of needs and discrepancies are not compared (WA-68)
+FR-DL-01	Warehouse creates an outbound shipment from reserved stock and assigns a carrier	chaincode/shipment/src/supply/phase02.ts:DISPATCH_SHIPMENT;chaincode/shipment/src/supply/phase04.ts:ASSIGN_CARRIER	S5	Verified	
+FR-DL-02	The carrier accepts or declines with a reason	chaincode/shipment/src/supply/phase04.ts:RESPOND_TO_ASSIGNMENT	S5	Verified	A carrier that accepted and never came cannot be replaced (WA-14)
+FR-DL-03	Record picked up, in transit, delivered	chaincode/shipment/src/supply/phase04.ts:RECORD_TRANSPORT	S5	Verified	
+FR-DL-04	Record a transport problem as a note	chaincode/shipment/src/supply/phase04.ts:RECORD_TRANSPORT	contract	Verified	
+FR-DL-05	Only the receiving unit confirms receipt	chaincode/shipment/src/supply/phase04.ts:CONFIRM_RECEIPT	S5	Verified	
+FR-DL-06	Full or partial receipt; the difference stays open	chaincode/shipment/src/supply/phase04.ts:CONFIRM_RECEIPT	S11 S13	Verified	
+FR-DL-07	Serialized parts: match serials, refuse wrong or repeated ones, record it	chaincode/shipment/src/supply/phase04.ts:CONFIRM_RECEIPT;chaincode/shipment/src/supply/phase03.ts:RECEIVE_SUPPLY	S11	Partial	Wrong serials are refused and recorded. The alert in the criterion is not raised (WA-62)
+FR-DL-08	Four exceptions: short, excess, wrong serial, damaged	chaincode/shipment/src/supply/phase03.ts:RESOLVE_DISCREPANCY;chaincode/shipment/src/supply/phase04.ts:CONFIRM_RECEIPT	S8 S9 S11 S12	Verified	
+FR-DL-09	A request closes by itself when every quantity is decided	chaincode/shipment/src/supply/model.ts:Closed	S13	Verified	
+FR-DL-10	Administrative closure keeps the unmet quantity	chaincode/shipment/src/supply/phase04.ts:SETTLE_QUANTITY	isolation	Verified	
+FR-DL-11	Internal return from unit to warehouse	-	-	Missing	Deferred by documented scope (Could)
+FR-IN-01	Approval reserves min(approved, available) in the same transaction, after older waiters	chaincode/shipment/src/supply/phase01.ts:APPROVE_REQUEST	S3 S4	Verified	
+FR-IN-02	Two approvals never reserve the same units	chaincode/shipment/src/supply/phase01.ts:APPROVE_REQUEST	S16 NFR-03	Verified	
+FR-IN-03	A shortage raises a linked purchase need	chaincode/shipment/src/supply/phase01.ts:APPROVE_REQUEST	S3 S20	Verified	After Management rejects that need, a person must raise a new one
+FR-IN-04	Partial dispatch of reserved stock	chaincode/shipment/src/supply/phase02.ts:DISPATCH_SHIPMENT	S5 S11	Verified	
+FR-IN-05	Accepted supply goes to waiters by approval time	chaincode/shipment/src/supply/fifo.ts:export	S8 S13	Verified	"Urgent" does not change the order (WA-64)
+FR-IN-06	On hand, reserved, in transit and on order follow each operation; no manual edit	chaincode/shipment/src/supply/model.ts:onOrder;wethaq-api/src/gp2/projection.ts:applyTyped	S17 S20	Verified	
+FR-IN-07	Stock board per part and location	wethaq-api/src/gp2/phase02Routes.ts:/ops/inventory;src/gp2/FulfilmentPages.tsx:export	S17 S20	Verified	
+FR-IN-08	Stock-count adjustment approved by a second person	-	-	Missing	Deferred by documented scope (Could)
+FR-PR-01	A need comes from a shortage, an alert, or Warehouse with a reason	chaincode/shipment/src/supply/phase03.ts:RAISE_PURCHASE_NEED	S3 S14 S20	Verified	A manual need is not limited by an open one
+FR-PR-02	Procurement orders or refuses only after Management approved the need	chaincode/shipment/src/supply/phase03.ts:ISSUE_PURCHASE_ORDER;chaincode/shipment/src/supply/phase03.ts:REJECT_PURCHASE	S6 S20	Verified	
+FR-PR-03	Approving a need and ordering are two roles and two transactions	chaincode/shipment/src/supply/phase03.ts:DECIDE_PURCHASE_NEED	S6 S19	Verified	
+FR-PR-04	A simple purchase order without prices	chaincode/shipment/src/supply/phase03.ts:ISSUE_PURCHASE_ORDER	S6	Verified	
+FR-PR-05	The supplier accepts, declines or offers a date; only Procurement changes the date	chaincode/shipment/src/supply/phase03.ts:PROPOSE_DELIVERY_DATE;chaincode/shipment/src/supply/phase03.ts:DECIDE_DELIVERY_DATE	S7 contract	Verified	An order the supplier never answers cannot be cancelled (WA-13)
+FR-PR-06	The supplier ships all or part, with serials	chaincode/shipment/src/supply/phase03.ts:SHIP_PURCHASE_ORDER	S7 S9	Verified	
+FR-PR-07	Warehouse receives with matching, then stock and waiters are updated	chaincode/shipment/src/supply/phase03.ts:RECEIVE_SUPPLY	S8 S20	Verified	
+FR-PR-08	The expected date appears on linked requests	wethaq-api/src/gp2/phase01Routes.ts:/unit/requests/:id	API	Verified	
+FR-RQ-01	A unit submits a request with part, quantity, priority, reason code and details	chaincode/shipment/src/supply/phase01.ts:SUBMIT_REQUEST;src/gp2/RequestPages.tsx:export	S1	Verified	
+FR-RQ-02	No request without a valid reason	wethaq-api/src/gp2/phase01Routes.ts:/unit/requests	API	Verified	The length rule is in the API, not in the contract
+FR-RQ-03	No request for a part the unit is not authorized for	chaincode/shipment/src/supply/phase01.ts:ItemNotAuthorized	API+contract	Verified	
+FR-RQ-04	Monthly quota used atomically at approval	chaincode/shipment/src/supply/phase01.ts:QuotaExceeded	S4 S16	Verified	A manager may raise a quota and then approve on it (WA-11)
+FR-RQ-05	Warn about a repeated request; approval needs an acknowledgement	src/domain/requestPolicy.ts:export	S4	Verified	
+FR-RQ-06	The same operation never runs twice; quantities are never exceeded	chaincode/shipment/src/supply/operation.ts:operationId	S20 S16	Verified	
+FR-RQ-07	The approver sees history, remaining quota and each rule	wethaq-api/src/gp2/phase01Routes.ts:/ops/requests/:id/review	S4	Verified	
+FR-RQ-08	Management approves, or rejects with a reason	chaincode/shipment/src/supply/phase01.ts:REJECT_REQUEST	API+contract	Verified	
+FR-RQ-09	No account approves its own request	chaincode/shipment/src/supply/phase01.ts:SOD_VIOLATION	S2	Verified	Compares account ids, not people (WA-03)
+FR-RQ-10	Approve less than requested with a reason	chaincode/shipment/src/supply/phase01.ts:APPROVE_REQUEST	API+contract	Verified	
+FR-RQ-11	Cancel before approval; afterwards Management decides	chaincode/shipment/src/supply/phase01.ts:DECIDE_CANCELLATION	S16 S20	Verified	
+FR-RQ-12	The unit sees status, quantities, expected date and closure	wethaq-api/src/gp2/phase01Routes.ts:/unit/requests/:id	S20	Verified	
+FR-RQ-13	Management edits quotas, reason codes and settings; each change is recorded	wethaq-api/src/gp2/phase01Routes.ts:/ops/settings/:key;chaincode/shipment/src/supply/phase01.ts:SET_POLICY	S0	Verified	
+FR-SC-01	Sign-in and role check on the server for each route	wethaq-api/src/gp2/routes.ts:/auth/login	isolation	Verified	Sign-in limit is per IP address (WA-45)
+FR-SC-02	Separation of duties per transaction by actorId in the contract	chaincode/shipment/src/supply/outbound.ts:managedBy;chaincode/shipment/src/supply/phase04.ts:managedBy	S2 S19	Verified	Fixed on main (WA-01, 02, 10). RTM_FINAL.csv still says "contradicted in part": raising it is the team's decision. Team computer: old contract. actorId comes from the trusted API (CR-22)
+FR-SC-03	Admin manages accounts only, never its own role, quotas or operations	wethaq-api/src/gp2/adminRoutes.ts:/ops/admin/users	API	Partial	One administrator can create two accounts and use both (WA-03)
+FR-SC-04	Each party sees only what matrix 5.2 allows	chaincode/shipment/src/supply/access.ts:export;wethaq-api/src/gp2/phase01Routes.ts:/ops/requests	S19 isolation	Verified	Fixed on main (WA-08). RTM_FINAL.csv still says "contradicted in part": raising it is the team's decision. Team computer: old version
+NFR-01	100 % of forbidden actions are refused, per role and per conflict	chaincode/shipment/src/supply/access.ts:export;wethaq-api/src/gp2/routes.ts:/auth/login	S2 S19 isolation	Partial	The two known contradictions are fixed on main. The full sweep (204 + 581 refused calls) is historical and was not repeated on this commit
+NFR-02	Every edit of covered data is found; nothing is corrected silently	wethaq-api/src/gp2/projection.ts:verifyTypedProjection;wethaq-api/src/cli/blockcheck.ts:blockcheck	S15 replay	Partial	Twelve tables are compared in full. Serial lists and history, and the forecast record, are not (WA-68)
+NFR-03	Write p95 <= 2,000 ms and read p95 <= 500 ms, sequential and 10 concurrent	wethaq-api/src/gp2/operations.ts:inLane;fabric/block-per-transaction.sh:MaxMessageCount	NFR-03	Partial	Met on new laboratory networks (worst p95 358 ms, 0 of 400 failed). The team's network keeps the old setting (about 5.4 s)
+NFR-04	80 % of new users finish a basic task in five steps or fewer	-	-	Blocked	Needs sessions with people. None has been held
+NFR-05	Results can be reproduced and the evaluation has no leakage	analysis/scripts/leakage_check.py:origin;analysis/scripts/check_manifest.py:manifest;forecast-service/wethaq_forecast/model.py:digest	analysis	Partial	Reproduced, and no forecast of nine methods uses later months. The gradient boosting settings were chosen on months 73 to 78, inside the older windows

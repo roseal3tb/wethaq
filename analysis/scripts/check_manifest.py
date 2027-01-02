@@ -18,7 +18,7 @@ for name, entry in manifest['results'].items():
         if sha(os.path.join(scripts, script)) != manifest['scripts'][script]:
             problems.append(f'{name}: {script} changed after these results were produced (run run_all.sh again and rewrite the manifest)')
 model = os.path.join(here, '..', '..', 'forecast-service', 'wethaq_forecast', 'model.py')
-for name, key, script in (('raf_walkforward_service.json', 'model', 'walkforward_service.py'), ('inventory_backorder.json', 'service_model', 'inventory_backorder.py')):
+for name, key, script in (('raf_walkforward_service.json', 'model', 'walkforward_service.py'), ('inventory_backorder.json', 'service_model', 'inventory_backorder.py'), ('raf_segments.json', 'model', 'segments_raf.py')):
     path = os.path.join(results, name)
     if os.path.isfile(path) and os.path.isfile(model) and json.load(open(path, encoding='utf-8'))[key]['model_py_sha256'] != sha(model):
         problems.append(f'{name}: uses another version of forecast-service/wethaq_forecast/model.py (run {script} again)')

@@ -23,6 +23,7 @@ analysis/scripts/leakage_check.py	يثبت أن التنبؤ لا يتغير ع�
 analysis/scripts/raf_export.py	يجمع نتائج RAF المجمّعة ويولد 40 سلسلة اصطناعية للرسم، بلا أي سلسلة RAF
 analysis/scripts/report_tables.py	يكتب جداول القسم 7.6 من ملفات النتائج، ويفحص أنها لم تُعدّل باليد
 analysis/scripts/rolling_raf.py	تقييم متدرج بأربع نقاط بداية على RAF وضبط ثوابت التنعيم
+analysis/scripts/segments_raf.py	يقيّم نموذج الخدمة حسب نوع الطلب، ويحاكي القطع الجديدة، ويقيس تغطية المدى
 analysis/scripts/walkforward_service.py	يقيّم نموذج الخدمة نفسه على RAF بلا تعديل
 analysis/scripts/write_manifest.py	يكتب بصمات النتائج والسكربتات والبيانات والإصدارات
 chaincode/shipment/Dockerfile	صورة العقد الذكي التي تعمل بجانب كل peer

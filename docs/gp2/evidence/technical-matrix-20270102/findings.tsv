@@ -1,0 +1,69 @@
+WA-01	The approver of a request can dispatch it after a role change	Verified	Fixed on main (PR 113): SOD_VIOLATION. Reproduced before the fix	S19	Team computer runs the old contract. A settlement made before the upgrade leaves no id to compare
+WA-02	One person raises, orders and receives through role changes	Verified	Fixed on main (PR 113)	S19	Team computer. Warehouse may still receive what it asked for (matrix 5.1)
+WA-03	One administrator creates two accounts and uses both	Missing	No change	-	Needs a second person to activate sensitive accounts, or one identity per employee
+WA-04	The requester with the receiver role confirms the receipt of the same request	Missing	No change; accepted rule	-	Needs a decision about the matrix
+WA-05	The manager who approved a request approves the need it caused	Missing	No change; accepted rule (DBC-33)	-	Needs a decision about the matrix
+WA-06	The contract accepts an invented employee id	Missing	No change	-	The Fabric identity is per role (CR-22)
+WA-07	The Fabric certificate servers start with the default password	Missing	No change	-	Changing it on the team's network needs approval and a recovery plan
+WA-08	Procurement and Warehouse see more than the matrix allows	Verified	Fixed on main (PR 113) in the contract, API and screens	S19	Team computer runs the old version
+WA-09	Automatic allocation is recorded under a warehouse employee	Missing	No change	-	A service account is future work
+WA-10	A dispatcher who became a manager settles the shortage of the same shipment	Verified	Fixed on main (PR 113)	S19	Team computer runs the old contract
+WA-11	A manager raises a quota and then approves on it	Missing	No change	-	Visible in the audit log only
+WA-12	Opening stock has no upper limit and no correction	Missing	No change	-	Related to FR-IN-08, deferred
+WA-13	An order the supplier never answers cannot be cancelled	Missing	No change	-	A real operational gap: goods stay "on order"
+WA-14	A carrier that accepted and never came cannot be replaced	Missing	No change	-	A real operational gap
+WA-15	Past or very distant dates in a purchase order	Missing	No change	-	Display only
+WA-16	The supplier changed the delivery date alone	Verified	Closed earlier (PR 68)	contract	
+WA-17	GP1 and GP2 keep different stock books	Missing	No change	-	Use the GP2 portals only
+WA-18	A long serial list fails without a clear reason	Missing	No change	-	
+WA-19	An unknown account stopped the projection	Verified	Closed earlier (PR 65)	API	A missing part still stops it, and readiness says so
+WA-20	Edits of person, priority and date were not found	Verified	Closed earlier (PR 65)	API	Compared on demand, not continuously
+WA-21	"Rebuilt from blocks" is true for ledger tables only	Verified	Closed earlier (wording)	replay	Texts and logs need their own backup
+WA-22	The three database roles are not used by the programs	Missing	No change	-	
+WA-23	The projector lock could be lost after an idle connection	Verified	Closed earlier (PR 66)	API	
+WA-24	A restart clears reservations of another API process	Missing	No change	-	One API process is used. The pacing of PR 114 also assumes one
+WA-25	One party could rewrite history	Missing	No change; wording corrected	-	All organizations run on one computer
+WA-26	"Every refusal is recorded" was wrong	Verified	Closed earlier (wording)	document	
+WA-27	Two certificate servers use an unpinned version	Missing	No change	-	New installations only
+WA-28	A signed log could give most of the guarantees	Not applicable	A comparison, not a defect	-	
+WA-29	Wrong alpha values in table 7.6	Verified	Closed earlier; the table is generated	CI	
+WA-30	99.9 % does not come from the forecast	Verified	Closed earlier; claim withdrawn	analysis	
+WA-31	The simulation dropped unmet demand	Verified	Closed earlier; repeated with waiting demand	analysis	
+WA-32	The alert rule was not among the evaluated policies and serves less	Missing	Measured earlier (64.13 %); rule unchanged	analysis	No safety stock. Changing it changes FR-AI-03
+WA-33	Old demand of one part lowered the forecast of a newer one	Verified	Closed earlier (model 1.3)	analysis	Its cost is WA-67
+WA-34	Warm-up and cold start had no evaluation	Partial	First evaluation on simulated new parts (this evidence)	analysis	RAF has no real new parts, and groups were random, not class and criticality
+WA-35	Demand is the approved quantity; a manual run counts the unfinished month	Missing	No change	-	
+WA-36	A part nobody requests keeps a forecast	Missing	Cost measured: on parts idle for 6 to 23 months the model scores worse than SES and TSB	analysis	SBA does not fall while nothing is requested
+WA-37	The method choice ignores the variation of quantities	Missing	No change. On RAF the service used SBA for all 20,000 cases, so its SES branch is not evaluated there	analysis	
+WA-38	The machine-learning comparison is not fully equal	Missing	No change	-	Settings chosen once, few features
+WA-39	Published results on the same data are not discussed enough	Blocked	-	-	Team reads the papers
+WA-40	No multi-echelon method (METRIC)	Missing	No change	-	Out of scope
+WA-41	A result file carried an old model name	Verified	Closed earlier	CI	
+WA-42	"29 of 36" hid that the concurrent part is 8 of 15	Verified	Closed earlier	document	
+WA-43	Percentiles leave out failures; receipt was not measured alone	Partial	The NFR-03 record of 2 Jan 2027 counts failures and measures both receipts sequentially and concurrently	NFR-03	One laboratory computer
+WA-44	NFR-03 fails for ten writes on one part	Partial	Met on new networks (PR 114): worst p95 358 ms, 0 of 400 failed	NFR-03	The team's network keeps the old setting
+WA-45	Sign-in protection is per IP address	Missing	No change	-	
+WA-46	Some wrong inputs answer 500	Missing	Repeated on 2 Jan 2027 on a disposable network: the date filter 2026-13-99 and a body over 32 KB still answer 500. No internal text leaks	-	Low severity. The separate portal app already answers 413 for the body
+WA-47	After a lost answer the page said "nothing was sent"	Verified	Closed earlier (PR 65)	browser	
+WA-48	A wrong password showed "session ended"	Verified	Closed earlier (PR 65)	browser	
+WA-49	Sentences promised more than is recorded	Verified	Closed earlier	document	
+WA-50	Two contrast checks fail because of motion	Missing	No change	-	
+WA-51	Portal tests are not in CI	Partial	Three Fabric workflows run portal and A-Z scenarios since 1 Jan 2027	S0-S20 guide isolation	The A-Z runs when its files change, the other two by hand
+WA-52	The matrix said "verified" too often	Verified	Closed earlier	document	
+WA-53	Test counts differed between documents	Verified	Closed earlier	document	
+WA-54	Old sentences in the report	Verified	Closed earlier	document	
+WA-55	The supplier sentence in the brief is not accurate	Blocked	-	-	People
+WA-56	Promises to two experts without a decision	Blocked	-	-	People
+WA-57	The ordinary backup covers Fabric only	Missing	KB-10 added an offline repair of the projection; the backup itself is unchanged	guide	PostgreSQL needs its own backup
+WA-58	Two commands erase data in one step	Missing	No change	-	
+WA-59	No independent installation on a new computer	Blocked	CI installs from an empty runner each time; that is automated, not independent	S0-S20	A person must follow the guide without help
+WA-60	The demo demand history is written directly in the database	Missing	S17 creates demand through the real path; the seed is unchanged	S17	Say so before showing the forecast
+WA-61	No human evidence yet	Blocked	-	-	No session has been held
+WA-62	A wrong serial raises no alert	Missing	No change	-	FR-DL-07 stays partial
+WA-63	Automatic decisions have no owner and approvals no reason code	Missing	No change	-	
+WA-64	"Urgent" does not change who gets stock first	Missing	No change	-	By the FIFO rule
+WA-65	Two diagrams differed from the code	Verified	Closed earlier	document	
+WA-66	Not measured whether an alert comes early enough	Missing	No change	-	
+WA-67	Model 1.3 forecasts short, irregular histories too high	Missing	Confirmed: forecast 1.58 times the demand on parts with 1 to 5 months	analysis	The entry month of a part is not stored
+WA-68	Hashed content that no program compares	Partial	New texts use private random commitments (PR 94) and the forecast is checked before conversion (PR 109)	S15 S15b S17	Serial lists and history, need and discrepancy texts are still not compared
+WA-69	The projection did not resume after a stop	Verified	Closed earlier (PR 66)	guide	

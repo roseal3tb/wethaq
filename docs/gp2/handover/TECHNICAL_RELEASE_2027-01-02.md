@@ -1,0 +1,66 @@
+# Technical release notes and task register — 2 January 2027
+
+Automated technical validation with synthetic data on disposable networks. Not a human evaluation, not a deployment, and not a claim of production readiness. The tested commit and its runs are in [`run.json`](../evidence/technical-matrix-20270102/run.json).
+
+## 1. Findings that started this round
+
+| Finding | Result | Evidence |
+|---|---|---|
+| a. Separation of duties after a role change | Reproduced on `a87f362` (8 of 9 new contract tests failed), **resolved on main** | [authorization](../evidence/authorization-20270102/README.md), PR 113 |
+| b. Warehouse and Procurement saw too many requests | Reproduced, **resolved on main** | same |
+| c. Ten writes on one part exceeded 2,000 ms | Reproduced (p95 5,110 ms), **resolved on new networks** (358 ms or less, 0 of 400 failed); the team's network is unchanged | [NFR-03](../evidence/nfr03-20270102/README.md), PR 114 |
+| d. 48 of 59 functional requirements | Confirmed in `RTM_FINAL.csv`; with the five non-functional rows 48 of 64. On main 51 of 59 are proposed | [matrices](../evidence/technical-matrix-20270102/README.md) |
+| e. No independent installation (WA-59) | **Open.** Only automated installations exist (section 3) | – |
+| f. Changes not on the team's network | **Open by design**; the gap is in section 4 | – |
+
+Found on the way: when an endorsing peer stops, one form of the gateway's message gave 500 and not 503 (KB-14). Fixed in PR 114, and the drill passes.
+
+## 2. Task register
+
+Owner "Claude" means technical implementation; the team decides and accepts.
+
+| ID | Task | Owner | Priority | Depends on | Acceptance | Status | PR or commit | Evidence | Limitation |
+|---|---|---|---|---|---|---|---|---|---|
+| T1 | Reconcile main, runs and registers | Claude | High | – | Counts agree with the files | Done | `a87f362` | matrices | – |
+| T2 | Separation of duties, visibility | Claude | High | T1 | Conflicts refused in contract and API, tested on Fabric | Done | #113 | authorization-20270102 | Two people are not proven (WA-03) |
+| T3 | Concurrent writes on one part | Claude | High | T1 | p95 ≤ 2,000 ms, 100 per type, no failure, no weaker rule | Done for new networks | #114 | nfr03-20270102 | One machine, one API process |
+| T4 | Closed-loop exceptions | Claude | Medium | T2 | Each case followed to the end | Done, no defect found | #115 | closed-loop-20270102 | Synthetic |
+| T5 | Forecasting evidence pack | Claude | High | – | Data, splits, settings, segments, limits, repeatable | Done | with this file | forecasting-pack-20270102 | RAF is not Wethaq demand |
+| T6 | Matrices for 64 and 69 | Claude | High | T2 to T5 | Every id, no changed history | Done | with this file | technical-matrix-20270102 | Statuses are proposals |
+| T7 | Independent review | ChatGPT | High | T2 to T6 | Written answers to the handoff questions | Open | – | – | – |
+| T8 | Accept or refuse the three raised statuses and the WA-01, 02, 08, 10 closures | Team | High | T7 | Recorded decision | Open | – | – | – |
+| T9 | Upgrade the team's computer | Team approval | High | final main | Backup, trial on a copy, upgrade, six tasks, comparison, way back | Approved for the contract, waits for the final commit | – | – | The block setting needs its own yes |
+| T10 | Independent installation (WA-59) | A team member | High | – | README only, no help, every obstacle written down | Open | – | – | Cannot be done by AI |
+| T11 | Usability and expert sessions (NFR-04, WA-61) | Team | High | T9 | Real participants | Open | – | – | Never simulated |
+| T12 | Forecast model: keep 1.3, or plan an experiment | Team | Medium | T7 | Recorded decision | Open | – | pack, section 9 | – |
+| T13 | RAF terms of use, byte comparison of the synthetic panel | Team | Medium | – | Written answer, equal checksum | Open | – | `docs/DATASETS.md` | – |
+| T14 | Order without an answer, carrier who never comes (WA-13, WA-14) | Team decides | Medium | T8 | Contract change with tests | Not started | – | findings.csv | Would be one more contract upgrade |
+
+## 3. Clean installation
+
+The steps are in the [README](../../../README.md#run-the-complete-system-from-zero): clone, `npm ci` twice, Python environment, `fabric/install.sh`, `fabric/up.sh`, `.env`, database, seed, API, portals, forecast service.
+
+| What was shown | What was not |
+|---|---|
+| The A–Z and guide workflows start from an empty Linux runner each time and run the same scripts: network, migrations, seed, API, forecast service, full scenario | A person following the README without help |
+| The guide workflow also runs the first set-up through the browser | macOS or Windows from zero on this version |
+| One manual run on an empty cloud computer, 30 December | The time and the mistakes of a beginner |
+
+An installation by an AI or by CI **does not close WA-59**. For T10 use a computer that never had Wethaq, give only the repository link, write each obstacle with its time, and finish with `/api/health/ready`, `blockcheck` and `rebuild`.
+
+## 4. Gap between main and the team's computer
+
+The team's computer runs `c62d271`, contract 1.3 (recorded 30 December; not inspected in this round).
+
+| Change since then | Needs on that computer |
+|---|---|
+| Contract: role-change conflicts, visibility, settlement against a pending cancellation, kept decisions of needs | Contract upgrade by both organizations |
+| Database: migration 023 (private text commitments) | Migration after a backup |
+| API and portals: visibility, forecast check before conversion, pacing per part, 503 for a stopped peer | New application version, at the same time as the contract |
+| Channel: one transaction per block | Optional: `fabric/block-per-transaction.sh --apply` (undo: `--revert`). Without it, pacing neither helps nor harms, and NFR-03 stays unmet there |
+
+Until the upgrade, WA-01, 02, 08 and 10 are still present there, and no result of this round may be described as a property of that computer. Nothing was deployed, and no real account or data was used.
+
+## 5. Repeat the validation
+
+On GitHub, run these on `main` with "Run workflow": *GP2 Fabric A-Z acceptance*, *GP2 Fabric guide cycle*, *GP2 Fabric portal isolation lab*, *Wethaq quality checks*. Artifacts are deleted after seven days; the evidence folders keep the results.

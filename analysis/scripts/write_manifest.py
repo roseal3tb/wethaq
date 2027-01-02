@@ -22,6 +22,7 @@ RESULTS = {
     'inventory_sim.json': ['inventory_sim.py', 'forecast.py'],
     'inventory_backorder.json': ['inventory_backorder.py', 'inventory_sim.py', 'forecast.py'],
     'raf_walkforward_service.json': ['walkforward_service.py', 'forecast.py'],
+    'raf_segments.json': ['segments_raf.py', 'forecast.py'],
 }
 DATASETS = [
     '01_RAF_Spare_Parts_Demand/Data/RAF_long.csv',
