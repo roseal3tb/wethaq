@@ -7,6 +7,7 @@ refuse to start if another run is queued or running, so they never interfere wit
 """
 from __future__ import annotations
 
+import datetime as dt
 import os
 import threading
 import unittest
@@ -180,6 +181,32 @@ class RecoveryTest(unittest.TestCase):
         new_id = svc.ensure_monthly(other)
         self.assertIsNotNone(new_id)
         self.admin.execute("DELETE FROM forecast_runs WHERE run_id = %s", (new_id,))
+
+    def test_the_monthly_run_follows_the_calendar_in_riyadh(self):
+        # FR-AI-02: what the service decides on each pass, with the clock moved over two month ends. Years before this
+        # system, so no real run has these cutoffs.
+        at = lambda *a: dt.datetime(*a, tzinfo=dt.timezone.utc)
+        worker = self.conn(); made = []
+
+        def tick(now):
+            run_id = svc.ensure_monthly(worker, now)
+            if run_id:
+                made.append(run_id)
+                trigger, state, cutoff = self.admin.execute("SELECT trigger, state, data_cutoff FROM forecast_runs WHERE run_id = %s", (run_id,)).fetchone()
+                self.assertEqual((trigger, state), ("monthly", "queued"))
+                return cutoff
+            return None
+
+        try:
+            self.assertEqual(tick(at(1998, 2, 28, 20, 59, 59)), "1998-01")     # 23:59:59 on 28 February in Riyadh
+            self.assertIsNone(tick(at(1998, 2, 28, 20, 59, 59)))               # every later pass of the same month: nothing
+            self.assertIsNone(tick(at(1998, 2, 28, 21, 0, 0)))                 # March, but a run is still active: next pass
+            self.admin.execute("UPDATE forecast_runs SET state = 'failed', finished_at = now(), error = 'test' WHERE run_id = %s", (made[0],))
+            self.assertEqual(tick(at(1998, 2, 28, 21, 0, 0)), "1998-02")       # 00:00 on 1 March in Riyadh: the new month, once
+            self.assertIsNone(tick(at(1998, 3, 31, 20, 59, 59)))
+        finally:
+            for run_id in made:
+                self.admin.execute("DELETE FROM forecast_runs WHERE run_id = %s", (run_id,))
 
 
 if __name__ == "__main__":

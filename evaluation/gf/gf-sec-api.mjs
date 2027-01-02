@@ -48,11 +48,16 @@ const dir = `${REPO}/wethaq-api/src/gp2`;
 const routes = [];
 for (const f of readdirSync(dir).filter(f => f.endsWith('.ts'))) {
   const src = readFileSync(`${dir}/${f}`, 'utf8');
-  for (const m of src.matchAll(/router\.(get|post|put|patch)\('([^']+)', roles\(([^)]*)\)/g)) {
+  for (const m of src.matchAll(/router\.(get|post|put|patch|delete)\('([^']+)', roles\(([^)]*)\)/g)) {
     const allowed = m[3].includes('FORECAST_ROLES') ? ['Warehouse', 'Management', 'Procurement', 'Auditor'] : [...m[3].matchAll(/'([A-Za-z]+)'/g)].map(x => x[1]);
     routes.push({ method: m[1].toUpperCase(), path: m[2], allowed, file: f });
   }
 }
+// A route the sweep cannot read must be one of these: they are open to every signed-in account of the portal and show its own rows.
+const OPEN = ["'/auth/login'", "'/auth/me'", "'/auth/logout'", '`${base}/health`', '`${base}/operations`', '`${base}/operations/:operationId`', '`${base}/events`'];
+const unread = [];
+for (const f of readdirSync(dir).filter(f => f.endsWith('.ts'))) for (const m of readFileSync(`${dir}/${f}`, 'utf8').matchAll(/router\.(get|post|put|patch|delete)\(([^,]+),( roles\((?:'|\.\.\.FORECAST_ROLES))?/g)) if (!m[3] && !OPEN.includes(m[2])) unread.push(`${f} ${m[1]} ${m[2]}`);
+check(unread.length === 0 && routes.every(r => r.allowed.length), 'every route names its roles, except the seven open to any account of the portal', unread.length ? unread : undefined);
 const before = await opCount();
 let calls = 0; const leaks = [];
 for (const r of routes) {
@@ -99,7 +104,7 @@ async function listen(t, path, ms) {
 const dcStream = listen(tok.unitDC, '/unit/events', 8000);
 const dsStream = listen(tok.unitA, '/unit/events', 8000);
 await sleep(500);
-const s = await http(tok.unitA, 'POST', '/unit/requests', { partId: 'SP-085', quantity: 1, priority: 'Routine', reasonCode: 'SCHEDULED_MAINTENANCE', reason: 'SSE isolation check of the unit portal' });
+const s = await http(tok.unitA, 'POST', '/unit/requests', { partId: process.env.SEC_PART ?? 'SP-085', quantity: 1, priority: 'Routine', reasonCode: 'SCHEDULED_MAINTENANCE', reason: 'SSE isolation check of the unit portal' });
 const opId = s.body?.operationId;
 const [dc, ds] = await Promise.all([dcStream, dsStream]);
 check(!!opId && ds.includes(opId), 'positive control: the acting unit (LOC-DS) receives its operation notice', { opId });

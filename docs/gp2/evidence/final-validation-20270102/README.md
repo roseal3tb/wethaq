@@ -16,7 +16,7 @@ Automated runs with synthetic data on disposable networks. Not a human evaluatio
 | | `guide-ledger-check.txt`, `guide-repair-on-copy.txt` | 0 differences |
 | | `guide-actor-revocation.txt` | 3 pass, 0 fail |
 | [Portal isolation](https://github.com/roseal3tb/wethaq/actions/runs/53231976895) | `portal-isolation.txt` | 58 pass, 0 fail |
-| [Quality checks](https://github.com/roseal3tb/wethaq/actions/runs/53231978900) | `quality-api-tests.txt` | 442 passed, 11 skipped |
+| [Quality checks](https://github.com/roseal3tb/wethaq/actions/runs/53231978900) | `quality-api-tests.txt` | 442 passed, 11 skipped: nine tests that need a Fabric network and two projector-lock tests that need a PostgreSQL server (they run in the database job) |
 | [Browser QA](https://github.com/roseal3tb/wethaq/actions/runs/53231980761) | `browser-responsive.txt`, `browser-live-mode.txt` | 60 passed; 19 passed, the skipped ones are listed in the file |
 
 ## Earlier runs that explain the last two fixes

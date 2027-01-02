@@ -121,6 +121,16 @@ jobs:
             node ../evaluation/gf/nfr03-batch-experiment.mjs NFR-CI 10 100 | tee ../gp2-fabric-az-evidence/nfr03.txt
           sed -n '/^{/,$p' ../gp2-fabric-az-evidence/nfr03.txt | jq -e '(.sequential.n == 100) and (.concurrent10.n == 100) and (.sequential.failed + .concurrent10.failed == [])
             and .correctness.reservedEqualsApproved and .correctness.reservedWithinOnHand and (.sequential.p95 <= .target.writeP95Ms) and (.concurrent10.p95 <= .target.writeP95Ms)'
+      - name: Repeat the full refusal sweep (NFR-01), directly on the chaincode and through the API
+        working-directory: wethaq-api
+        run: |
+          set -euo pipefail
+          SEC_REQUEST=$(docker exec wethaq-pg psql -qAt -U wethaq -d wethaq -c "SELECT request_id FROM supply_requests WHERE ledger_kind = 'supply' AND location_id = 'LOC-DS' ORDER BY request_id DESC LIMIT 1")
+          [ -n "$SEC_REQUEST" ]
+          ROOT=.. SEC_REQUEST="$SEC_REQUEST" npx tsx ../evaluation/gf/gf-sec-cc.mts | tee ../gp2-fabric-az-evidence/refusals-chaincode.txt
+          PASS="$DEMO_PASSWORD" SEC_PART=P-1042 REPO=.. node ../evaluation/gf/gf-sec-api.mjs | tee ../gp2-fabric-az-evidence/refusals-api.txt
+          grep -Eq 'chaincode direct calls: [1-9][0-9]* refused as expected, 0 not' ../gp2-fabric-az-evidence/refusals-chaincode.txt
+          grep -Eq 'E-02 API: [0-9]+ PASS, 0 FAIL' ../gp2-fabric-az-evidence/refusals-api.txt
       - name: Check ledger invariants and replay after the acceptance scenario
         working-directory: wethaq-api
         run: |

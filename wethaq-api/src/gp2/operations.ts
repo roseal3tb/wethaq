@@ -277,6 +277,9 @@ export async function drive(deps: Deps, id: string): Promise<void> {
           await deps.db.query(`UPDATE operation_attempts SET state = 'endorse_failed', error = $2, updated_at = now() WHERE tx_id = $1`, [attempt.txId, (err.code === 'ENDORSEMENT_MISMATCH' ? 'ENDORSEMENT_MISMATCH: ' + err.message : err.message).slice(0, 2000)]);
           if (err.code === 'ENDORSEMENT_MISMATCH') {
             // No submit was invoked. Record a distinct diagnostic, not a made-up block validation code.
+            const last = mismatches >= mismatchRetries;
+            (last ? logger.error : logger.warn)(last ? 'gp2_endorsement_divergence' : 'gp2_endorsement_retry',
+              { operationId: id, fn: op.kind, txId: attempt.txId, mismatches: mismatches + 1, retriesLeft: Math.max(0, mismatchRetries - mismatches), reason: 'ProposalResponsePayloads do not match', submitted: false });
             if (mismatches < mismatchRetries) {
               // Fresh proposal/txId, identical operationId and frozen ledger_args. Short jitter avoids a synchronized retry.
               await delay(75 * (mismatches + 1) + Math.floor(Math.random() * 75));
