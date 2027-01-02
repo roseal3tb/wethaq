@@ -70,8 +70,8 @@ async function shortfall(id: string, qty: number, part = 'SP-001', approveNeed =
   if (approveNeed) await ok(ids.management, 'DecidePurchaseNeed', { ...mg, needId: `PN-${id}`, approve: true, decisionHash: H('ok') });
   return `PN-${id}`;
 }
-const issue = (poId: string, needs: { needId: string; qty: number }[], part = 'SP-001', supplierId = 'SUP-1') =>
-  call(ids.procurement, 'IssuePurchaseOrder', { ...pr, poId, supplierId, partId: part, needs, expectedDate: '2026-12-30' });
+const issue = (poId: string, needs: { needId: string; qty: number }[], part = 'SP-001', supplierId = 'SUP-1', expectedDate = '2026-12-30') =>
+  call(ids.procurement, 'IssuePurchaseOrder', { ...pr, poId, supplierId, partId: part, needs, expectedDate });
 const accept = (poId: string, id: Identity = ids.supplier1) => call(id, 'RespondToPurchaseOrder', { ...sp, poId, accept: true });
 const ship = (poId: string, shipmentId: string, qty: number, sids?: string[]) =>
   call(ids.supplier1, 'ShipPurchaseOrder', { ...sp, poId, shipmentId, qty, ...(sids ? { sids, serialListHash: sidListHash(sids) } : {}) });
@@ -85,11 +85,13 @@ const receive = (shipmentId: string, q: { a?: number; d?: number; s?: number; m?
 const resolve = (discrepancyId: string, resolution: string, qty: number, extra: Record<string, unknown> = {}) =>
   call(ids.management, 'ResolveDiscrepancy', { ...mg, discrepancyId, resolution, qty, decisionHash: H('d'), ...extra });
 
+const withdraw = (poId: string, qty: number, actorId = pr.actorId) => call(ids.procurement, 'WithdrawPurchaseOrder', { actorId, poId, qty, reasonHash: H('no answer') });
+
 /** PO-INV-1, PN-INV-1 and stock.onOrder = Σ open of the part's orders; Σ open links per need = need.onOrder. */
 function consistent(part = 'SP-001') {
   const orders = all('po').filter(p => p.partId === part);
   for (const p of orders) {
-    expect(PO_BUCKETS.reduce((a: number, k: string) => a + p[k], 0)).toBe(p.ordered);
+    expect(PO_BUCKETS.reduce((a: number, k: string) => a + (p[k] ?? 0), 0)).toBe(p.ordered);
     expect(p.status).toBe(derivePOStatus(p));
   }
   expect(stock(part)?.onOrder ?? 0).toBe(orders.reduce((a, p) => a + p.unshipped + p.inTransit + p.disputed, 0));
@@ -500,11 +502,12 @@ describe('CC-22 ReceiveSupply and CC-24 inbound (FDP-01, FDP-06)', () => {
     let seed = 7; const rnd = (k: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % k; };
     await ok(ids.warehouse, 'RaisePurchaseNeed', { ...wh, needId: 'N1', partId: 'SP-001', qty: 60, source: 'manual', reasonHash: H('r') });
     await ok(ids.management, 'DecidePurchaseNeed', { ...mg, needId: 'N1', approve: true, decisionHash: H('d') });
-    await issue('PO-1', [{ needId: 'N1', qty: 60 }]); await accept('PO-1');
+    await issue('PO-1', [{ needId: 'N1', qty: 60 }], 'SP-001', 'SUP-1', '2026-12-01'); await accept('PO-1');
     let shp = 0;
     for (let step = 0; step < 60; step++) {
       const p = po('PO-1');
       if (p.status === 'Closed') break;
+      if (step % 9 === 8 && p.unshipped > 0) { expect((await withdraw('PO-1', p.unshipped)).outcome).toBe('Committed'); consistent(); continue; }
       const open = all('dsc').filter(d => d.status !== 'Resolved');
       const shipments = all('shp').filter(h => h.awaiting > 0);
       const choice = rnd(3);
@@ -518,5 +521,91 @@ describe('CC-22 ReceiveSupply and CC-24 inbound (FDP-01, FDP-06)', () => {
       }
       consistent();
     }
+  });
+});
+
+describe('CC-28 WithdrawPurchaseOrder (WA-13)', () => {
+  it('an order the supplier never answers goes back to its need and is ordered elsewhere; a late answer finds nothing to accept', async () => {
+    await setup();
+    const a = await shortfall('R1', 40);
+    await issue('PO-1', [{ needId: a, qty: 40 }]);
+    expect((await issue('PO-2', [{ needId: a, qty: 40 }], 'SP-001', 'SUP-2')).rule).toBe('NeedNotApproved');       // the dead end of WA-13
+    expect((await withdraw('PO-1', 40)).result).toMatchObject({ status: 'Withdrawn', withdrawn: 40, onOrder: 0 });
+    expect(po('PO-1')).toMatchObject({ status: 'Withdrawn', withdrawn: 40, unshipped: 0, declined: 0, supplierAccepted: false });
+    expect(po('PO-1').withdrawals).toEqual([{ qty: 40, supplierAccepted: false, expectedDate: '2026-12-30', reasonHash: H('no answer'), operationId: expect.any(String), by: 'u-proc-1', at: expect.any(String) }]);
+    expect(pn(a)).toMatchObject({ status: 'Approved', unordered: 40, onOrder: 0 });
+    for (const body of [{ accept: true }, { accept: false, declineReasonHash: H('late') }]) expect((await rejected(ids.supplier1, 'RespondToPurchaseOrder', { ...sp, poId: 'PO-1', ...body })).rule).toBe('InvalidState');
+    expect((await rejected(ids.supplier1, 'ProposeDeliveryDate', { ...sp, poId: 'PO-1', proposedDate: '2027-01-09', reasonHash: H('late') })).rule).toBe('InvalidState');
+    expect((await rejected(ids.supplier1, 'ShipPurchaseOrder', { ...sp, poId: 'PO-1', shipmentId: 'IS-9', qty: 1 })).rule).toBe('InvalidState');
+    expect((await rejected(ids.procurement, 'WithdrawPurchaseOrder', { ...pr, poId: 'PO-1', qty: 40, reasonHash: H('again') })).rule).toBe('InvalidState');
+    expect((await issue('PO-2', [{ needId: a, qty: 40 }], 'SP-001', 'SUP-2')).outcome).toBe('Committed');
+    expect((await issue('PO-3', [{ needId: a, qty: 40 }], 'SP-001', 'SUP-1')).rule).toBe('NeedNotApproved');       // never ordered twice
+    expect(stock().onOrder).toBe(40);
+    consistent();
+  });
+
+  it('a waiting date offer closes with the order', async () => {
+    await setup();
+    const a = await shortfall('R1', 10);
+    await issue('PO-1', [{ needId: a, qty: 10 }]);
+    await ok(ids.supplier1, 'ProposeDeliveryDate', { ...sp, poId: 'PO-1', proposedDate: '2027-01-09', reasonHash: H('later') });
+    const proposalId = po('PO-1').dateProposal.proposalId;
+    expect((await withdraw('PO-1', 10)).outcome).toBe('Committed');
+    expect(po('PO-1').dateProposal).toBeUndefined();
+    expect(po('PO-1').dateHistory).toMatchObject([{ proposalId, outcome: 'Withdrawn', decidedBy: 'u-proc-1' }]);
+    expect((await rejected(ids.procurement, 'DecideDeliveryDate', { ...pr, poId: 'PO-1', proposalId, proposedDate: '2027-01-09', approve: true, decisionHash: H('d') })).rule).toBe('NoSuchDateProposal');
+  });
+
+  it('an accepted order is bound until its date has passed; then only what is not shipped comes back', async () => {
+    await setup();
+    const a = await shortfall('R1', 10);
+    await issue('PO-1', [{ needId: a, qty: 10 }], 'SP-001', 'SUP-1', '2026-12-16'); await accept('PO-1');
+    await ship('PO-1', 'IS-1', 4);
+    expect((await withdraw('PO-1', 6)).rule).toBe('DeliveryDateNotPassed');
+    clock = Date.UTC(2026, 11, 16, 23) / 1000;
+    expect((await withdraw('PO-1', 6)).rule).toBe('DeliveryDateNotPassed');                                        // the day itself still counts
+    clock = Date.UTC(2026, 11, 17) / 1000;
+    expect((await rejected(ids.procurement, 'WithdrawPurchaseOrder', { ...pr, poId: 'PO-1', qty: 10, reasonHash: H('x') })).detail).toEqual({ unshipped: 6 });   // read before the shipment left
+    expect((await withdraw('PO-1', 6)).outcome).toBe('Committed');
+    expect(po('PO-1')).toMatchObject({ status: 'Shipped', inTransit: 4, withdrawn: 6, unshipped: 0 });
+    expect(pn(a)).toMatchObject({ unordered: 6, onOrder: 4 }); consistent();
+    await receive('IS-1', { a: 4 });
+    expect(po('PO-1')).toMatchObject({ status: 'Closed', accepted: 4, withdrawn: 6 });
+    expect((await issue('PO-2', [{ needId: a, qty: 7 }])).rule).toBe('QtyExceedsUnordered');
+    expect((await issue('PO-2', [{ needId: a, qty: 6 }])).outcome).toBe('Committed');
+    consistent();
+  });
+
+  it('a replacement that never comes can be withdrawn too', async () => {
+    await setup();
+    const a = await shortfall('R1', 5);
+    await issue('PO-1', [{ needId: a, qty: 5 }], 'SP-001', 'SUP-1', '2026-12-01'); await accept('PO-1'); await ship('PO-1', 'IS-1', 5);
+    await receive('IS-1', { a: 3, s: 2 }); await resolve(`DS-${rcvNo}`, 'Replace', 2);
+    expect((await withdraw('PO-1', 2)).outcome).toBe('Committed');
+    expect(po('PO-1')).toMatchObject({ status: 'Closed', accepted: 3, withdrawn: 2 });
+    consistent();
+  });
+
+  it('only Procurement withdraws, never an account that shipped, received or offered the date; and who withdrew does not receive the rest', async () => {
+    await setup();
+    const a = await shortfall('R1', 10);
+    await issue('PO-1', [{ needId: a, qty: 10 }], 'SP-001', 'SUP-1', '2026-12-01'); await accept('PO-1');
+    for (const id of [ids.management, ids.warehouse, ids.supplier1, ids.requesterDS]) expect(await throws(id, 'WithdrawPurchaseOrder', { actorId: 'u-z', poId: 'PO-1', qty: 10, reasonHash: H('x') })).toMatch(/^UNAUTHORIZED_IDENTITY/);
+    await ship('PO-1', 'IS-1', 4); await receive('IS-1', { a: 2 });
+    for (const actorId of [sp.actorId, wh.actorId]) expect((await withdraw('PO-1', 6, actorId)).rule).toBe('SOD_VIOLATION');
+    expect((await withdraw('PO-1', 6, 'u-proc-2')).outcome).toBe('Committed');
+    expect((await rejected(ids.warehouse, 'ReceiveSupply', { actorId: 'u-proc-2', shipmentId: 'IS-1', receiptNo: 9, acceptedQty: 2, damagedQty: 0, shortageQty: 0, mismatchQty: 0, final: false })).rule).toBe('SOD_VIOLATION');
+    expect((await receive('IS-1', { a: 2 })).outcome).toBe('Committed');
+    expect((await call(ids.procurement, 'WithdrawPurchaseOrder', { ...pr, poId: 'PO-404', qty: 1, reasonHash: H('x') })).rule).toBe('NOT_FOUND_OR_OUT_OF_SCOPE');
+  });
+
+  it('the same operation sent again answers with the recorded outcome and returns the quantity once', async () => {
+    await setup();
+    const a = await shortfall('R1', 10);
+    await issue('PO-1', [{ needId: a, qty: 10 }]);
+    const body = { ...pr, operationId: 'op-w', poId: 'PO-1', qty: 10, reasonHash: H('x') };
+    await ok(ids.procurement, 'WithdrawPurchaseOrder', body);
+    expect((await call(ids.procurement, 'WithdrawPurchaseOrder', body)).replay).toBe(true);
+    expect(pn(a)).toMatchObject({ unordered: 10, onOrder: 0 });
   });
 });

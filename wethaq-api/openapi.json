@@ -8455,6 +8455,93 @@
         }
       }
     },
+    "/v1/ops/purchase-orders/{id}/withdrawal": {
+      "post": {
+        "summary": "CC-28 WithdrawPurchaseOrder: takes back everything not shipped and returns it to the needs; before the supplier answers, or once the delivery date of an accepted order has passed (DeliveryDateNotPassed); qty names the quantity that was read (Procurement)",
+        "tags": [
+          "GP2 procurement and supplier"
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed on the ledger (the operation, with result)"
+          },
+          "202": {
+            "description": "Pending; Location and Retry-After"
+          },
+          "400": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, WRONG_PORTAL or a recorded SOD_VIOLATION"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "409": {
+            "description": "A recorded rejection (INVALID_STATE, ALREADY_EXISTS, PENDING_CANCELLATION), IDEMPOTENCY_KEY_REUSED or CONCURRENT_UPDATE"
+          },
+          "422": {
+            "description": "A business rule (recorded on the ledger) or REASON_TOO_SHORT before sending"
+          },
+          "503": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Required. The same key returns the same operation; another body with it is 409 IDEMPOTENCY_KEY_REUSED."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 15,
+                    "maxLength": 2000
+                  },
+                  "qty": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "reason",
+                  "qty"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/supplier/purchase-orders/{id}/shipments": {
       "post": {
         "summary": "CC-18 ShipPurchaseOrder: an inbound shipment In Transit (no carrier, DBC-02); one serial per unit for a serialized part (Supplier)",
@@ -8735,6 +8822,92 @@
                   }
                 },
                 "required": [
+                  "carrierId"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ops/shipments/{id}/carrier-release": {
+      "post": {
+        "summary": "CC-29 ReleaseCarrier: a carrier that accepted and did not collect; the shipment goes back to Created and another carrier may be assigned; refused after pick-up (Warehouse)",
+        "tags": [
+          "GP2 delivery and receipt"
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed on the ledger (the operation, with result)"
+          },
+          "202": {
+            "description": "Pending; Location and Retry-After"
+          },
+          "400": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "401": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, WRONG_PORTAL or a recorded SOD_VIOLATION"
+          },
+          "404": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          },
+          "409": {
+            "description": "A recorded rejection (INVALID_STATE, ALREADY_EXISTS, PENDING_CANCELLATION), IDEMPOTENCY_KEY_REUSED or CONCURRENT_UPDATE"
+          },
+          "422": {
+            "description": "A business rule (recorded on the ledger) or REASON_TOO_SHORT before sending"
+          },
+          "503": {
+            "description": "Error body {error: {code, message, ...}, requestId} (API Design V1.1 section 2.5)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Required. The same key returns the same operation; another body with it is 409 IDEMPOTENCY_KEY_REUSED."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 15,
+                    "maxLength": 2000
+                  },
+                  "carrierId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason",
                   "carrierId"
                 ]
               }

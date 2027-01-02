@@ -4,14 +4,14 @@
  * is thrown, a business rule is a recorded rejection that writes only op~ and rej~, and every check is made before
  * an operational key is staged.
  *
- * Purchase order buckets (FDP-01): ordered = unshipped + inTransit + disputed + accepted + shortClosed + declined.
+ * Purchase order buckets (FDP-01): ordered = unshipped + inTransit + disputed + accepted + shortClosed + declined + withdrawn.
  * Need buckets (FDP-03): qty = unordered + onOrder + delivered + closed. stock.onOrder = Σ open buckets of the open
  * orders of that part. Links pol~poId~needId carry each order's share of each need (FDP-02).
  */
 import { WqError } from './errors';
 import { allocateFifo } from './fifo';
 import {
-  closeNeed, deriveNeedStatus, derivePOStatus, emptyStock, keys, poOpen, SHORTFALL_SOURCES, SYSTEM_ACTOR,
+  closeNeed, deriveNeedStatus, derivePOStatus, emptyStock, keys, poOpen, SHORTFALL_SOURCES, SYSTEM_ACTOR, withActor,
   type DateDecision, type DiscrepancyRecord, type NeedOriginRecord, type NeedRecord, type RequestRecord, type PoLinkRecord, type PurchaseOrderRecord, type ReceiptRecord,
   type SerialRecord, type ShipmentRecord, type StockRecord
 } from './model';
@@ -353,7 +353,7 @@ export const SHIP_PURCHASE_ORDER: WriteSpec<ShipPOInput> = {
     const pk = keys.po(tx, i.poId);
     const po = await tx.get<PurchaseOrderRecord>(pk);
     if (!po || po.supplierId !== op.scope.supplier) return OUT_OF_SCOPE;
-    if (!po.supplierAccepted || po.status === 'Closed' || po.status === 'Declined') return { reject: 'InvalidState', detail: { status: po.status } };   // CT-PO-4
+    if (!po.supplierAccepted || ['Closed', 'Declined', 'Withdrawn'].includes(po.status)) return { reject: 'InvalidState', detail: { status: po.status } };   // CT-PO-4
     if (i.qty > po.unshipped) return { reject: 'QtyExceedsOrdered', detail: { unshipped: po.unshipped } };      // CT-18-1
     const hk = keys.shp(tx, i.shipmentId);
     if (await tx.get(hk)) return { reject: 'ShipmentExists' };
@@ -361,7 +361,7 @@ export const SHIP_PURCHASE_ORDER: WriteSpec<ShipPOInput> = {
     if (stock?.serialized && !i.sids) return { reject: 'SerialsRequired', detail: { partId: po.partId } };
     for (const sid of i.sids ?? []) if (await tx.get(keys.ser(tx, po.partId, sid))) return { reject: 'DuplicateSerial', detail: { sid } };   // CT-18-2, INV-9d
     // writes
-    po.unshipped -= i.qty; po.inTransit += i.qty; po.history.shippedTotal += i.qty;
+    po.unshipped -= i.qty; po.inTransit += i.qty; po.history.shippedTotal += i.qty; po.movedBy = withActor(po.movedBy, i.actorId);
     po.status = derivePOStatus(po);
     tx.put(pk, po);
     tx.put(hk, {
@@ -427,7 +427,7 @@ export const RECEIVE_SUPPLY: WriteSpec<ReceiveSupplyInput> = {
     const pk = keys.po(tx, shp.poId);
     const po = (await tx.get<PurchaseOrderRecord>(pk))!;
     // Baseline 5.1 (WA-02): who issued the order or shipped it for the supplier does not receive it, whatever its role is now.
-    if (i.actorId === po.issuedBy || i.actorId === shp.dispatchedBy) return { reject: 'SOD_VIOLATION' };
+    if (i.actorId === po.issuedBy || i.actorId === shp.dispatchedBy || po.withdrawals?.some(w => w.by === i.actorId)) return { reject: 'SOD_VIOLATION' };
     const rk = keys.rcv(tx, i.shipmentId, i.receiptNo);
     if (await tx.get(rk)) return { reject: 'ReceiptExists' };
     const core = receiptCore(shp, i);
@@ -455,6 +455,7 @@ export const RECEIVE_SUPPLY: WriteSpec<ReceiveSupplyInput> = {
     tx.put(sk, stock);
     if (core.accepted > 0) await deliverToLinks(tx, po, core.accepted);
     po.status = derivePOStatus(po);
+    po.movedBy = withActor(po.movedBy, i.actorId);
     tx.put(pk, po);
     for (const sid of i.acceptedSids ?? []) tx.put(keys.ser(tx, shp.partId, sid), { custodyType: 'location', custodyRef: shp.to, status: 'In Stock' } satisfies SerialRecord);
     for (const sid of i.damagedSids ?? []) tx.put(keys.ser(tx, shp.partId, sid), { custodyType: 'location', custodyRef: shp.to, status: 'Rejected' } satisfies SerialRecord);
@@ -559,8 +560,45 @@ export const RESOLVE_DISCREPANCY: WriteSpec<ResolveInput> = {
   }
 };
 
+// ---------------------------------------------------------------------------------------------------------------
+// CC-28 WithdrawPurchaseOrder (Procurement, WA-13): the way out of an order the supplier never answers, or accepted and
+// did not ship by its date. It takes back everything not shipped and gives it to the order's needs to order again; units
+// in transit, received or disputed stay with the order. No deadline runs by itself: a person decides, with a reason.
+
+export interface WithdrawPOInput { operationId: string; actorId: string; poId: string; qty: number; reasonHash: string }
+
+export const WITHDRAW_PURCHASE_ORDER: WriteSpec<WithdrawPOInput> = {
+  fn: 'WithdrawPurchaseOrder', event: 'PurchaseOrderWithdrawn',
+  grants: [{ msp: ORG1, roles: ['procurement'] }],
+  schema: { poId: { type: 'id' }, qty: { type: 'int', min: 1, max: MAX_QTY }, reasonHash: { type: 'hash' } },
+  ref: i => i.poId,
+  async execute(tx, i, op) {
+    const pk = keys.po(tx, i.poId);
+    const po = await tx.get<PurchaseOrderRecord>(pk);
+    if (!po) return OUT_OF_SCOPE;
+    if (po.unshipped === 0) return { reject: 'InvalidState', detail: { status: po.status, unshipped: 0 } };
+    // Who shipped or received on this order, or offered its date for the supplier, does not take it back after a role change.
+    if (po.movedBy?.includes(i.actorId) || po.dateProposal?.by === i.actorId || po.dateHistory?.some(d => d.by === i.actorId)) return { reject: 'SOD_VIOLATION' };
+    // An accepted order binds both sides until its delivery date has passed (UTC date of the transaction).
+    if (po.supplierAccepted && at(op).slice(0, 10) <= po.expectedDate) return { reject: 'DeliveryDateNotPassed', detail: { expectedDate: po.expectedDate } };
+    // The decision names the quantity that was read: if the supplier shipped meanwhile, it is taken again on what is left.
+    if (i.qty !== po.unshipped) return { reject: 'QuantityChanged', detail: { unshipped: po.unshipped } };
+    const sk = keys.stock(tx, po.partId, po.loc);
+    const stock = (await tx.get<StockRecord>(sk))!;
+    stock.onOrder -= i.qty;
+    tx.put(sk, stock);
+    await returnToLinks(tx, po, i.qty);
+    if (po.dateProposal) closeProposal(po, 'Withdrawn', i.actorId, at(op));
+    po.unshipped = 0; po.withdrawn = (po.withdrawn ?? 0) + i.qty;
+    po.withdrawals = [...(po.withdrawals ?? []), { qty: i.qty, supplierAccepted: po.supplierAccepted, expectedDate: po.expectedDate, reasonHash: i.reasonHash, operationId: op.operationId, by: i.actorId, at: at(op) }];
+    po.status = derivePOStatus(po);
+    tx.put(pk, po);
+    return { result: { poId: po.poId, status: po.status, withdrawn: i.qty, onOrder: stock.onOrder } };
+  }
+};
+
 export const PHASE03_FUNCTIONS = {
   RaisePurchaseNeed: RAISE_PURCHASE_NEED, DecidePurchaseNeed: DECIDE_PURCHASE_NEED, IssuePurchaseOrder: ISSUE_PURCHASE_ORDER,
   RejectPurchase: REJECT_PURCHASE, RespondToPurchaseOrder: RESPOND_TO_PURCHASE_ORDER, ProposeDeliveryDate: PROPOSE_DELIVERY_DATE, DecideDeliveryDate: DECIDE_DELIVERY_DATE, ShipPurchaseOrder: SHIP_PURCHASE_ORDER,
-  ReceiveSupply: RECEIVE_SUPPLY, ResolveDiscrepancy: RESOLVE_DISCREPANCY
+  ReceiveSupply: RECEIVE_SUPPLY, ResolveDiscrepancy: RESOLVE_DISCREPANCY, WithdrawPurchaseOrder: WITHDRAW_PURCHASE_ORDER
 };

@@ -4,7 +4,7 @@
  * is a recorded rejection, and every check is made before an operational key is staged.
  *
  * Carrier: Assigned (not accepted) -> accept -> Picked Up -> In Transit -> Delivered. A decline returns the shipment
- * to Created without a carrier. Delivered changes no quantity (FR-DL-05). A unit may receive from In Transit (the
+ * to Created without a carrier, and so does CC-29 for a carrier that accepted and never collected. Delivered changes no quantity (FR-DL-05). A unit may receive from In Transit (the
  * shortcut, deliveryConfirmedByCarrier stays false); a later Delivered from the carrier is a note without effect.
  */
 import { WqError } from './errors';
@@ -73,6 +73,35 @@ export const RESPOND_TO_ASSIGNMENT: WriteSpec<RespondAssignmentInput> = {
     }
     tx.put(o.k, o.s);
     return { result: { shipmentId: o.s.shipmentId, status: o.s.status, accepted: i.accept } };
+  }
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// CC-29 ReleaseCarrier (Warehouse, WA-14): a carrier that accepted and never collected. The goods are still at the
+// warehouse (status Assigned), so the shipment goes back to Created and CC-19 may assign any carrier; the released one can
+// no longer record anything on it. After pick-up the carrier has custody and nothing here takes the shipment back.
+
+export interface ReleaseCarrierInput { operationId: string; actorId: string; shipmentId: string; carrierId: string; reasonHash: string }
+
+export const RELEASE_CARRIER: WriteSpec<ReleaseCarrierInput> = {
+  fn: 'ReleaseCarrier', event: 'CarrierReleased',
+  grants: [{ msp: ORG1, roles: ['warehouse'] }],
+  schema: { shipmentId: { type: 'id' }, carrierId: { type: 'id' }, reasonHash: { type: 'hash' } },
+  ref: i => i.shipmentId,
+  async execute(tx, i, op) {
+    const o = await outbound(tx, i.shipmentId);
+    if (!o) return OUT_OF_SCOPE;
+    // Before acceptance CC-19 already replaces the carrier.
+    if (o.s.status !== 'Assigned' || !o.s.carrierAccepted) return { reject: 'InvalidState', detail: { status: o.s.status, carrierAccepted: !!o.s.carrierAccepted } };
+    if (o.s.carrierId !== i.carrierId) return { reject: 'CarrierChanged', detail: { carrierId: o.s.carrierId } };
+    if (o.s.carrierActor === i.actorId) return { reject: 'SOD_VIOLATION' };                                   // it accepted for the carrier before a role change
+    o.s.carrierReleases = [...(o.s.carrierReleases ?? []), {
+      carrierId: i.carrierId, ...(o.s.carrierActor ? { carrierActor: o.s.carrierActor } : {}), reasonHash: i.reasonHash, by: i.actorId, at: at(op),
+      ...(o.s.transport?.length ? { transport: o.s.transport } : {})                                           // its notes stay with it, not with the next carrier
+    }];
+    o.s.status = 'Created'; delete o.s.carrierId; delete o.s.carrierAccepted; delete o.s.carrierActor; delete o.s.transport;
+    tx.put(o.k, o.s);
+    return { result: { shipmentId: o.s.shipmentId, status: o.s.status, released: i.carrierId } };
   }
 };
 
@@ -220,5 +249,5 @@ export const SETTLE_QUANTITY: WriteSpec<SettleInput> = {
 
 export const PHASE04_FUNCTIONS = {
   AssignCarrier: ASSIGN_CARRIER, RespondToAssignment: RESPOND_TO_ASSIGNMENT, RecordTransport: RECORD_TRANSPORT,
-  ConfirmReceipt: CONFIRM_RECEIPT, SettleQuantity: SETTLE_QUANTITY
+  ConfirmReceipt: CONFIRM_RECEIPT, SettleQuantity: SETTLE_QUANTITY, ReleaseCarrier: RELEASE_CARRIER
 };

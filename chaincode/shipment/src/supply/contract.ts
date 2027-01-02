@@ -131,6 +131,14 @@ export class SupplyContract extends Contract {
   @Transaction() @Returns('string')
   public async ResolveDiscrepancy(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P3.ResolveDiscrepancy, envelope); }
 
+  /** CC-28. {poId, qty, reasonHash}. Org1 Procurement. Takes back what is not shipped: before the answer, or after the date of an accepted order. */
+  @Transaction() @Returns('string')
+  public async WithdrawPurchaseOrder(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P3.WithdrawPurchaseOrder, envelope); }
+
+  /** CC-29. {shipmentId, carrierId, reasonHash}. Org1 Warehouse. The carrier accepted and did not collect: back to Created. */
+  @Transaction() @Returns('string')
+  public async ReleaseCarrier(ctx: Context, envelope: string): Promise<string> { return runWrite(ctx as never, P4.ReleaseCarrier, envelope); }
+
   /** CC-R1. One object by type (req, stock, policy, quota, pn, shp, po, pol, rcv, dsc) and its key attributes as a JSON array, if the caller may read it. */
   @Transaction(false) @Returns('string')
   public async GetObject(ctx: Context, objectType: string, attributes: string): Promise<string> { return getObject(ctx as never, objectType, attributes); }

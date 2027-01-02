@@ -17,7 +17,7 @@ export interface NeedDetail {
   raisedBy: string | null; decidedBy: string | null; triggeredBy?: string | null; sourceOperationId?: string | null; closableAsCovered: boolean;
   coverage: Coverage; orders: { poId: string; supplierId: string; status: string; qty: number; delivered: number; returned: number }[];
 }
-export interface PoQuantities { unshipped: number; inTransit: number; disputed: number; accepted: number; shortClosed: number; declined: number }
+export interface PoQuantities { unshipped: number; inTransit: number; disputed: number; accepted: number; shortClosed: number; declined: number; withdrawn: number }
 export interface PoHistory { shipped: number; rejected: number; shortDeclared: number; found: number; replaced: number; closedShort: number }
 /** Where the latest offered delivery date stands (FR-PR-05). */
 export type DateOfferState = 'Waiting' | 'Approved' | 'Rejected' | 'Withdrawn';
@@ -31,8 +31,10 @@ export interface DiscrepancyRow { discrepancyId: string; direction: string; type
 /** FR-PR-05: a delivery date the supplier offered. Names are shown inside operations only. A null text is not the one on the ledger, or is missing. */
 export interface DateOffer { proposalId: string; date: string; reason: string | null; at: string; by?: string }
 export interface ClosedDateOffer extends DateOffer { previousDate: string; outcome: Exclude<DateOfferState, 'Waiting'>; decision: string | null; decidedAt: string; decidedBy?: string }
+/** CC-28: what Procurement took back. Who and why are shown inside operations only. */
+export interface PoWithdrawalView { qty: number; supplierAccepted: boolean; expectedDate: string; at: string; reason?: string | null; by?: string }
 export interface PoDetail extends PoView {
-  dateProposal: DateOffer | null; dateHistory: ClosedDateOffer[];
+  dateProposal: DateOffer | null; dateHistory: ClosedDateOffer[]; withdrawals: PoWithdrawalView[];
   links?: { needId: string; qty: number; delivered: number; returned: number; open: number; needStatus: string; source: string; requestId: string | null }[];
   shipments: InboundShipment[]; discrepancies: DiscrepancyRow[];
 }
@@ -69,7 +71,8 @@ export const PO_BUCKETS: { key: keyof PoQuantities; label: string; tone: string 
   { key: 'disputed', label: 'Disputed', tone: 'danger' },
   { key: 'accepted', label: 'Accepted', tone: 'success' },
   { key: 'shortClosed', label: 'Closed short', tone: 'neutral' },
-  { key: 'declined', label: 'Declined', tone: 'neutral' }
+  { key: 'declined', label: 'Declined', tone: 'neutral' },
+  { key: 'withdrawn', label: 'Withdrawn', tone: 'neutral' }
 ];
 
 /** What the issue form can order for one need now (CR-01): a shortfall need only up to what is uncovered. */
@@ -94,6 +97,12 @@ export function dateOfferProblems(input: { proposedDate: string; expectedDate: s
   return p;
 }
 
+/** CC-28: nothing to take back, allowed now, or only after the date of an accepted order has passed (UTC date, as on the ledger). */
+export function withdrawalState(po: Pick<PoView, 'supplierAccepted' | 'expectedDate' | 'quantities'>, todayUtc: string): 'none' | 'allowed' | 'after-date' {
+  if (po.quantities.unshipped === 0) return 'none';
+  return po.supplierAccepted && todayUtc <= po.expectedDate ? 'after-date' : 'allowed';
+}
+
 /** What the supplier reads about the date they offered: where it stands, and whether anything is left for them to do. */
 export function supplierOfferStatus(po: Pick<PoDetail, 'status' | 'expectedDate' | 'dateProposal' | 'dateHistory'>): { tone: 'waiting' | 'success' | 'warning' | 'neutral'; title: string; text: string } | null {
   if (po.dateProposal) return { tone: 'waiting', title: 'Waiting for Procurement',
@@ -105,6 +114,7 @@ export function supplierOfferStatus(po: Pick<PoDetail, 'status' | 'expectedDate'
   if (last.outcome === 'Rejected') return po.status === 'Issued'
     ? { tone: 'warning', title: 'Procurement refused your date', text: `${last.date} was refused${last.decision ? `: ${last.decision.replace(/[.\s]+$/, '')}` : ''}. The order waits for your answer: accept ${po.expectedDate}, offer another date or decline.` }
     : null;                                                                                                   // answered since: the table below keeps it
+  if (po.status === 'Withdrawn') return { tone: 'neutral', title: 'The order was withdrawn', text: `Procurement withdrew the order, and your offer of ${last.date} closed with it.` };
   return { tone: 'neutral', title: 'Your offer was withdrawn', text: `Your own answer to the order closed the offer of ${last.date}.` };
 }
 

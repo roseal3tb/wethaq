@@ -12,7 +12,7 @@ import { openClosed, needClosed, orderClosed, shipmentClosed, discrepancyClosed 
 import { hasRole, useMinChars, usePortal } from './context';
 import { OPEN_STATES } from './operation';
 import { fmtDate, parseSerials, useLoad } from './requests';
-import { PO_BUCKETS, dateOfferProblems, orderProblems, procurementApi, receiptProblems, supplierOfferStatus, type PoDetail, type PoView } from './procurement';
+import { PO_BUCKETS, dateOfferProblems, orderProblems, procurementApi, receiptProblems, supplierOfferStatus, withdrawalState, type PoDetail, type PoView } from './procurement';
 import { SerialEntry } from './FulfilmentPages';
 import { useOperation, type OperationRun } from './useOperation';
 
@@ -279,6 +279,7 @@ export function PurchaseOrderDetail({ supplier = false }: { supplier?: boolean }
   const showRespond = useSticky(`respond:${id}`, supplier && o.data?.status === 'Issued');
   const showOffer = useSticky(`offer:${id}`, supplier && o.data?.status === 'Issued' && !o.data.dateProposal);
   const showDecide = useSticky(`decide:${id}`, !supplier && !!o.data?.dateProposal && hasRole(user, 'Procurement'));
+  const showWithdraw = useSticky(`withdraw:${id}`, !supplier && (o.data?.quantities.unshipped ?? 0) > 0 && hasRole(user, 'Procurement'));
   // Procurement's decision is not an event of the supplier's portal, so this page asks again while the supplier waits for it.
   const { reload } = o; const waiting = supplier && !!o.data?.dateProposal;
   useEffect(() => { if (!waiting) return; const t = setInterval(() => { if (!document.hidden) void reload(); }, 15_000); return () => clearInterval(t); }, [waiting, reload]);
@@ -296,6 +297,11 @@ export function PurchaseOrderDetail({ supplier = false }: { supplier?: boolean }
       {showOffer && <OfferDate po={d} />}
       {showShip && <ShipOrder po={d} />}
       <OrderFacts o={d} />
+      {showWithdraw && <WithdrawOrder po={d} />}
+      {d.withdrawals.length > 0 && <section className="gp2-panel" aria-labelledby="wd-title"><h2 id="wd-title">Withdrawn by Procurement</h2>
+        <TableRegion label="Withdrawn quantities"><table className="gp2-table" data-testid="withdrawals"><thead><tr><th scope="col">Quantity</th><th scope="col">Order&apos;s date</th><th scope="col">The supplier had</th>{!supplier && <th scope="col">Reason</th>}<th scope="col">Withdrawn at</th></tr></thead>
+          <tbody>{d.withdrawals.map(w => <tr key={w.at}><td>{w.qty}</td><td>{w.expectedDate}</td><td>{w.supplierAccepted ? 'accepted the order' : 'not answered'}</td>{!supplier && <td>{w.reason ?? 'Text not available'}<span className="gp2-muted"> · {w.by}</span></td>}<td>{fmtDate(w.at)}</td></tr>)}</tbody></table></TableRegion>
+      </section>}
       {d.dateHistory.length > 0 && <section className="gp2-panel" aria-labelledby="dh-title"><h2 id="dh-title">Delivery date offers</h2>
         <TableRegion label="Delivery date offers"><table className="gp2-table" data-testid="date-history"><thead><tr><th scope="col">Offer</th><th scope="col">Order&apos;s date</th><th scope="col">Offered</th><th scope="col">Supplier&apos;s reason</th><th scope="col">Outcome</th><th scope="col">Procurement&apos;s note</th><th scope="col">Closed at</th></tr></thead>
           <tbody>{d.dateHistory.map(x => <tr key={x.proposalId}><td><code title={x.proposalId}>{x.proposalId.slice(-8)}</code></td><td>{x.previousDate}</td><td>{x.date}</td><td>{x.reason ?? 'Text not available'}{x.by && <span className="gp2-muted"> · {x.by}</span>}</td><td>{x.outcome}</td>
@@ -341,6 +347,30 @@ function DecideDate({ po }: { po: PoDetail }) {
         </div>
       </>}
       <Outcome run={run} title="Delivery date decision" />
+    </section>
+  );
+}
+
+/** CC-28 (WA-13): the way out of an order the supplier never answers, or accepted and did not ship by its date. */
+function WithdrawOrder({ po }: { po: PoDetail }) {
+  const minChars = useMinChars();
+  const { events } = usePortal();
+  const run = useOperation('ops', events);
+  const [reason, setReason] = useState(''); const [tried, setTried] = useState(false);
+  const state = withdrawalState(po, new Date().toISOString().slice(0, 10)); const left = po.quantities.unshipped;
+  if (state === 'none' && !shows(run)) return null;
+  return (
+    <section className="gp2-panel" aria-labelledby="wo-title"><h2 id="wo-title">Withdraw what is not shipped</h2>
+      {state === 'after-date' && <p className="gp2-muted">The supplier accepted this order for {po.expectedDate}. If part of it is still not shipped after that date, you can withdraw it here.</p>}
+      {state === 'allowed' && <>
+        <p className="gp2-muted">{po.supplierAccepted ? `The delivery date ${po.expectedDate} has passed.` : `The supplier has not accepted this order, issued ${fmtDate(po.issuedAt)}.`} Withdrawing takes back {left} not shipped and returns {left === 1 ? 'it' : 'them'} to the purchase needs, which can then be ordered again. Units already shipped stay on this order.</p>
+        <form className="gp2-form gp2-form-grid" noValidate onSubmit={ev => { ev.preventDefault(); setTried(true); if (!tooShort(reason, minChars)) void run.submit(`/ops/purchase-orders/${po.poId}/withdrawal`, { qty: left, reason: reason.trim() }); }}>
+          <ReasonField id="wo-reason" label="Reason" value={reason} onChange={v => { setReason(v); if (run.operation || run.error) run.inputsChanged(); }} />
+          {tried && tooShort(reason, minChars) && <ul className="gp2-problems" role="alert"><li>Write a reason {ofAtLeast(minChars)}.</li></ul>}
+          <div className="gp2-actions"><button type="submit" className="gp2-btn gp2-btn-secondary" disabled={busy(run)}>Withdraw {left} not shipped</button></div>
+        </form>
+      </>}
+      <Outcome run={run} title="Order withdrawal" />
     </section>
   );
 }

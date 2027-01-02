@@ -41,6 +41,10 @@ export const TRANSPORT_LABEL: Record<string, string> = { PickedUp: 'Picked up', 
 export const canAssign = (s: { status: string; carrierAccepted?: boolean; direction?: string }) =>
   s.direction !== 'inbound' && (s.status === 'Created' || (s.status === 'Assigned' && !s.carrierAccepted));
 
+/** CC-29: the warehouse may release a carrier that accepted and has not collected; after pick-up the goods are with it. */
+export const canRelease = (s: { status: string; carrierAccepted?: boolean; direction?: string }) =>
+  s.direction !== 'inbound' && s.status === 'Assigned' && !!s.carrierAccepted;
+
 /** M-08: what Management may settle now (CC-25): only what is still waiting for stock. */
 export function settleProblems(input: { qty: number; unallocated: number; reason: string; minChars: MinChars }) {
   const p: string[] = [];

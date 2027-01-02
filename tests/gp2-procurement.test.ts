@@ -1,6 +1,6 @@
 // Phase 03 form checks (P3-11): what the issue and receipt forms say before sending. The chaincode decides.
 import { describe, expect, it } from 'vitest';
-import { PO_BUCKETS, dateOfferProblems, orderProblems, receiptProblems, supplierOfferStatus } from '../src/gp2/procurement';
+import { PO_BUCKETS, dateOfferProblems, orderProblems, receiptProblems, supplierOfferStatus, withdrawalState } from '../src/gp2/procurement';
 
 describe('orderProblems (CR-01 coverage on the Issue order form)', () => {
   const base = { qty: 6, unordered: 6, orderableNow: 6, supplierId: 'SUP-1', expectedDate: '2027-01-20', today: '2026-12-15' };
@@ -26,7 +26,7 @@ describe('receiptProblems (FDP-06 receipt core on the Receive form)', () => {
     expect(receiptProblems({ ...base, accepted: 4, damaged: 0, final: true, note: '' })).toEqual(['Describe the damage or shortage (at least 15 characters).']);
     expect(receiptProblems({ ...base, accepted: 6, damaged: 0, final: true, note: '' })).toEqual([]);
   });
-  it('lists the six order buckets in the order of an order\'s life', () => expect(PO_BUCKETS.map(b => b.key)).toEqual(['unshipped', 'inTransit', 'disputed', 'accepted', 'shortClosed', 'declined']));
+  it('lists the seven order buckets in the order of an order\'s life', () => expect(PO_BUCKETS.map(b => b.key)).toEqual(['unshipped', 'inTransit', 'disputed', 'accepted', 'shortClosed', 'declined', 'withdrawn']));
 });
 
 describe('dateOfferProblems (FR-PR-05: the supplier offers, Procurement decides)', () => {
@@ -50,6 +50,17 @@ describe('the supplier reads where the offered date stands (FR-PR-05)', () => {
     expect(at('Issued', [closed('Rejected')])).toMatchObject({ tone: 'warning', text: '2027-04-10 was refused: Needed in March. The order waits for your answer: accept 2027-03-01, offer another date or decline.' });
     expect(at('Accepted', [closed('Rejected')])).toBeNull();
     expect(at('Declined', [closed('Withdrawn')])).toMatchObject({ tone: 'neutral', title: 'Your offer was withdrawn' });
+    expect(at('Withdrawn', [closed('Withdrawn')])).toMatchObject({ title: 'The order was withdrawn' });       // Procurement closed it, not the supplier
     expect(at('Issued', [closed('Rejected')], offer)).toMatchObject({ title: 'Waiting for Procurement' });   // a new offer after a refusal
+  });
+});
+
+describe('withdrawalState (CC-28, WA-13)', () => {
+  const q = { unshipped: 4, inTransit: 0, disputed: 0, accepted: 0, shortClosed: 0, declined: 0, withdrawn: 0 };
+  it('an unanswered order any time, an accepted one only after its date, and never without something to take back', () => {
+    expect(withdrawalState({ supplierAccepted: false, expectedDate: '2027-02-01', quantities: q }, '2027-01-02')).toBe('allowed');
+    expect(withdrawalState({ supplierAccepted: true, expectedDate: '2027-02-01', quantities: q }, '2027-02-01')).toBe('after-date');
+    expect(withdrawalState({ supplierAccepted: true, expectedDate: '2027-02-01', quantities: q }, '2027-02-02')).toBe('allowed');
+    expect(withdrawalState({ supplierAccepted: false, expectedDate: '2027-02-01', quantities: { ...q, unshipped: 0 } }, '2027-01-02')).toBe('none');
   });
 });

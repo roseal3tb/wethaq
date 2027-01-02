@@ -3,7 +3,7 @@
  * Delivery Portal, as changed by FDP-06..08 and §2.12 of the Chaincode Design).
  *
  * Operations portal
- *   Warehouse:  GET /ops/carriers; POST /ops/shipments/{id}/carrier (CC-19) 200
+ *   Warehouse:  GET /ops/carriers; POST /ops/shipments/{id}/carrier (CC-19) 200; POST /ops/shipments/{id}/carrier-release (CC-29) 200
  *   Management: POST /ops/requests/{id}/settlements (CC-25) 200. Outbound resolutions (CC-24 Found, Reissue, Settle)
  *               use POST /ops/discrepancies/{id}/resolution (phase03Routes.ts).
  * Unit portal (own unit only: another unit's shipment is 404)
@@ -108,6 +108,22 @@ export function phase04Routes(router: Router, c: Phase01Context) {
     await op(req, res, 'ops', {
       userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'AssignCarrier', refType: 'shp', refId: s!.shipment_id, identity: identity('wq-warehouse'),
       http: http(req, '/ops/shipments/:id/carrier'), ledgerArgs: { shipmentId: s!.shipment_id, carrierId: b.carrierId }
+    });
+  }));
+
+  /** Body: carrierId (the one that was read: another one is refused), reason. */
+  router.post('/ops/shipments/:id/carrier-release', roles('Warehouse'), wrap(async (req, res) => {
+    const key = c.idempotencyKey(req);
+    const b = body(req);
+    if (typeof b.carrierId !== 'string' || !ID.test(b.carrierId)) fail(400, 'VALIDATION_FAILED', 'carrierId is required', { field: 'carrierId' });
+    const reason = text(b, 'reason', { min: await minReason() }, fail)!;
+    const s = await loadOutbound(String(req.params.id));
+    if (!s) fail(404, 'NOT_FOUND', 'Not found');
+    const reasonCommitment = protectText(reason);
+    await op(req, res, 'ops', {
+      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'ReleaseCarrier', refType: 'shp', refId: s!.shipment_id, identity: identity('wq-warehouse'),
+      http: http(req, '/ops/shipments/:id/carrier-release'), ledgerArgs: { shipmentId: s!.shipment_id, carrierId: b.carrierId, reasonHash: reasonCommitment!.hash },
+      tx1: content('shp', s!.shipment_id, req.gp2!.id, [{ field: 'carrier_release', text: reason, commitment: reasonCommitment }])
     });
   }));
 

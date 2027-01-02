@@ -63,7 +63,7 @@ export function checkState(state: Map<string, Rec>, block: number, out: BlockVio
       checks++;
       neg(key, v, '');
       const open = (v.unshipped as number) + (v.inTransit as number) + (v.disputed as number);
-      const sum = open + (v.accepted as number) + (v.shortClosed as number) + (v.declined as number);
+      const sum = open + (v.accepted as number) + (v.shortClosed as number) + (v.declined as number) + ((v.withdrawn as number | undefined) ?? 0);
       if (sum !== v.ordered) out.push({ block, key, problem: `PO-INV-1: buckets ${sum} ≠ ordered ${String(v.ordered)}` });
       const sk = `${v.partId}|${v.loc}`;
       onOrderByStock.set(sk, (onOrderByStock.get(sk) ?? 0) + open);

@@ -48,7 +48,7 @@
 كل دالة تمر بنفس المقدمة: شكل المدخلات، ثم الهوية والدور، ثم تكرار العملية، ثم فرق الساعة، ثم قواعد العمل، ثم الثوابت، ثم الكتابة. لا يُكتب شيء قبل أن تنجح كلها.
 
 <!-- gen:contract-write -->
-العدد: 27 دالة كتابة.
+العدد: 29 دالة كتابة.
 
 | الرقم | الدالة | من يستدعيها (المنظمة: الدور) | الحدث | الرفض التجاري في نص الدالة | المكان |
 |---|---|---|---|---|---|
@@ -72,13 +72,15 @@
 | CC-18 | `ShipPurchaseOrder` | Org3: supplier | `SupplierShipped` | `DuplicateSerial`، `InvalidState`، `QtyExceedsOrdered`، `SerialsRequired`، `ShipmentExists` | `chaincode/shipment/src/supply/phase03.ts:345` |
 | CC-19 | `AssignCarrier` | Org1: warehouse | `CarrierAssigned` | `InvalidState` | `chaincode/shipment/src/supply/phase04.ts:39` |
 | CC-20 | `RespondToAssignment` | Org4: delivery | `AssignmentResponded` | `InvalidState` | `chaincode/shipment/src/supply/phase04.ts:60` |
-| CC-21 | `RecordTransport` | Org4: delivery | `TransportRecorded` | `InvalidState`، `InvalidTransition` | `chaincode/shipment/src/supply/phase04.ts:88` |
+| CC-21 | `RecordTransport` | Org4: delivery | `TransportRecorded` | `InvalidState`، `InvalidTransition` | `chaincode/shipment/src/supply/phase04.ts:117` |
 | CC-22 | `ReceiveSupply` | Org1: warehouse | `SupplyReceived` | `DiscrepancyExists`، `InvalidState`، `ReceiptExists`، `SOD_VIOLATION`، `SerialNotInShipment` | `chaincode/shipment/src/supply/phase03.ts:411` |
-| CC-23 | `ConfirmReceipt` | Org2: receiver | `ReceiptConfirmed` | `DiscrepancyExists`، `InvalidState`، `ReceiptExists`، `SOD_VIOLATION`، `SerialNotInShipment` | `chaincode/shipment/src/supply/phase04.ts:118` |
-| CC-24 | `ResolveDiscrepancy` | Org1: management | `DiscrepancyResolved` | `InvalidState`، `QtyExceedsDispute`، `ResolutionNotAllowed`، `ResolutionSerialMismatch`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase03.ts:490` |
-| CC-25 | `SettleQuantity` | Org1: management | `QuantitySettled` | `InvalidState`، `PendingCancellation`، `QtyExceedsUnallocated`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase04.ts:191` |
+| CC-23 | `ConfirmReceipt` | Org2: receiver | `ReceiptConfirmed` | `DiscrepancyExists`، `InvalidState`، `ReceiptExists`، `SOD_VIOLATION`، `SerialNotInShipment` | `chaincode/shipment/src/supply/phase04.ts:147` |
+| CC-24 | `ResolveDiscrepancy` | Org1: management | `DiscrepancyResolved` | `InvalidState`، `QtyExceedsDispute`، `ResolutionNotAllowed`، `ResolutionSerialMismatch`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase03.ts:491` |
+| CC-25 | `SettleQuantity` | Org1: management | `QuantitySettled` | `InvalidState`، `PendingCancellation`، `QtyExceedsUnallocated`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase04.ts:220` |
 | CC-26 | `ProposeDeliveryDate` | Org3: supplier | `DeliveryDateProposed` | `DateProposalPending`، `InvalidState`، `SameDate` | `chaincode/shipment/src/supply/phase03.ts:298` |
 | CC-27 | `DecideDeliveryDate` | Org1: procurement | `DeliveryDateDecided` | `NoSuchDateProposal`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase03.ts:318` |
+| CC-28 | `WithdrawPurchaseOrder` | Org1: procurement | `PurchaseOrderWithdrawn` | `DeliveryDateNotPassed`، `InvalidState`، `QuantityChanged`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase03.ts:571` |
+| CC-29 | `ReleaseCarrier` | Org1: warehouse | `CarrierReleased` | `CarrierChanged`، `InvalidState`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase04.ts:87` |
 <!-- /gen -->
 
 بعض الرفض يأتي من أدوات مشتركة فلا يظهر في كل سطر: `NOT_FOUND_OR_OUT_OF_SCOPE` لكل ما هو خارج النطاق، و`ItemNotAuthorized` و`PolicyExpired` من فحص السماح، و`ExcessQty` من الاستلام، و`StaleOperation` من المقدمة إذا ابتعد وقت العملية أكثر من 300 ثانية.
@@ -94,21 +96,23 @@
 | Org3 | أوامرها وشحناتها الواردة |
 | Org4 | شحناتها، بلا قائمة السيريال وبلا اعتذارات الناقلين |
 
-التصميم ذكر 25 دالة كتابة و5 قراءة. الموجود 27 و4: زادت `ProposeDeliveryDate` و`DecideDeliveryDate`، ولم تُبنَ `VerifyObject`.
+التصميم ذكر 25 دالة كتابة و5 قراءة. الموجود 29 و4: زادت `ProposeDeliveryDate` و`DecideDeliveryDate` و`WithdrawPurchaseOrder` و`ReleaseCarrier`، ولم تُبنَ `VerifyObject`.
 
 **حد مهم:** النطاق مفروض على قراءات العقد. منظمة عندها peer تملك نسخة كاملة من الدفتر، والقناة واحدة بلا بيانات خاصة.
 
 ## 5. رموز الرفض التجاري
 
 <!-- gen:contract-codes -->
-العدد: 43 رمز رفض تجاري.
+العدد: 46 رمز رفض تجاري.
 
 | الرمز | الملفات |
 |---|---|
 | `AlertAlreadyConverted` | `phase03.ts` |
+| `CarrierChanged` | `phase04.ts` |
 | `CoveredNotAllowed` | `phase03.ts` |
 | `DateNotApproved` | `phase03.ts` |
 | `DateProposalPending` | `phase03.ts` |
+| `DeliveryDateNotPassed` | `phase03.ts` |
 | `DiscrepancyExists` | `phase03.ts`، `phase04.ts` |
 | `DuplicateSerial` | `phase03.ts` |
 | `ExcessQty` | `phase03.ts` |
@@ -133,6 +137,7 @@
 | `QtyExceedsReserved` | `phase02.ts` |
 | `QtyExceedsUnallocated` | `phase04.ts` |
 | `QtyExceedsUnordered` | `phase03.ts` |
+| `QuantityChanged` | `phase03.ts` |
 | `QuotaExceeded` | `phase01.ts` |
 | `ReceiptExists` | `phase03.ts`، `phase04.ts` |
 | `RequestExists` | `phase01.ts` |
@@ -211,7 +216,7 @@
 الأعمدة كما في الترحيلات. "عدّلها" هو رقم الترحيل اللاحق.
 
 <!-- gen:db-tables -->
-العدد: 53 جدولًا و3 views في 23 ملف ترحيل.
+العدد: 53 جدولًا و3 views في 24 ملف ترحيل.
 
 | الاسم | النوع | أنشأه | عدّله | الأعمدة (وما أُضيف لاحقًا بعد +) |
 |---|---|---|---|---|
@@ -257,12 +262,12 @@
 | `reason_codes` | جدول | 012 | 021 | `code`، `label_en`، `label_ar`، `active`، `updated_by`، `updated_at` |
 | `serial_numbers` | جدول | 012 |  | `sid`، `part_id`، `serial_no`، `operation_id` |
 | `serials` | جدول | 012 |  | `sid`، `part_id`، `custody_type`، `custody_ref`، `status`، `ledger_block`، `ledger_tx_index` |
-| `gp2_shipments` | جدول | 013 | 015 | `shipment_id`، `direction`، `request_id`، `po_id`، `part_id`، `from_ref`، `to_ref`، `shipped_qty`، `accepted_qty`، `rejected_qty`، `short_declared_qty`، `awaiting_qty`، `status`، `carrier_id`، `serialized`، `serial_list_hash`، `delivery_confirmed_by_carrier`، `dispatched_by`، `dispatched_at`، `ledger_block`، `ledger_tx_index` + `carrier_accepted`، `carrier_actor`، `carrier_declines`، `transport_events` |
+| `gp2_shipments` | جدول | 013 | 015، 024 | `shipment_id`، `direction`، `request_id`، `po_id`، `part_id`، `from_ref`، `to_ref`، `shipped_qty`، `accepted_qty`، `rejected_qty`، `short_declared_qty`، `awaiting_qty`، `status`، `carrier_id`، `serialized`، `serial_list_hash`، `delivery_confirmed_by_carrier`، `dispatched_by`، `dispatched_at`، `ledger_block`، `ledger_tx_index` + `carrier_accepted`، `carrier_actor`، `carrier_declines`، `transport_events`، `carrier_releases` |
 | `inventory_position` | view | 013 |  |  |
 | `serial_movements` | جدول | 013 | 014 | `movement_id`، `sid`، `part_id`، `shipment_id`، `from_ref`، `to_ref`، `event`، `ledger_block`، `ledger_tx_index` |
 | `discrepancies` | جدول | 014 |  | `discrepancy_id`، `direction`، `type`، `qty`، `resolved_qty`، `shipment_id`، `po_id`، `request_id`، `part_id`، `location_id`، `expected_serials`، `presented_serials`، `status`، `last_resolution`، `raised_by`، `raised_at`، `ledger_block`، `ledger_tx_index` |
 | `purchase_order_needs` | جدول | 014 |  | `po_id`، `need_id`، `qty`، `delivered_qty`، `returned_qty`، `ledger_block`، `ledger_tx_index` |
-| `purchase_orders` | جدول | 014 | 022 | `po_id`، `supplier_id`، `part_id`، `location_id`، `ordered_qty`، `unshipped_qty`، `in_transit_qty`، `disputed_qty`، `accepted_qty`، `short_closed_qty`، `declined_qty`، `shipped_total`، `rejected_total`، `short_declared_total`، `found_total`، `replaced_total`، `closed_short_total`، `supplier_accepted`، `links`، `expected_date`، `status`، `issued_by`، `issued_at`، `ledger_block`، `ledger_tx_index` + `date_proposal`، `date_history` |
+| `purchase_orders` | جدول | 014 | 022، 024 | `po_id`، `supplier_id`، `part_id`، `location_id`، `ordered_qty`، `unshipped_qty`، `in_transit_qty`، `disputed_qty`، `accepted_qty`، `short_closed_qty`، `declined_qty`، `shipped_total`، `rejected_total`، `short_declared_total`، `found_total`، `replaced_total`، `closed_short_total`، `supplier_accepted`، `links`، `expected_date`، `status`، `issued_by`، `issued_at`، `ledger_block`، `ledger_tx_index` + `date_proposal`، `date_history`، `withdrawn_qty`، `withdrawals` |
 | `receipts` | جدول | 014 |  | `shipment_id`، `receipt_no`، `accepted_qty`، `damaged_qty`، `shortage_qty`، `mismatch_qty`، `total_qty`، `final`، `discrepancy_ids`، `received_by`، `received_at`، `ledger_block`، `ledger_tx_index` |
 | `alert_evaluations` | جدول | 016 |  | `part_id`، `location_id`، `stock_block`، `stock_tx`، `run_id`، `evaluated_at` |
 | `approved_demand_monthly` | view | 016 |  |  |

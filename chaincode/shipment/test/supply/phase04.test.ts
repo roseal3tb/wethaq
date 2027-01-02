@@ -375,3 +375,61 @@ describe('CC-25 SettleQuantity (P4-04)', () => {
     expect(await throws(ids.warehouse, 'SettleQuantity', { ...mg, requestId: 'R1', qty: 1, reasonHash: H('r') })).toMatch(/^UNAUTHORIZED_IDENTITY/);
   });
 });
+
+describe('CC-29 ReleaseCarrier (WA-14)', () => {
+  const release = (carrierId = 'CAR-1', actorId = wh.actorId) => call(ids.warehouse, 'ReleaseCarrier', { actorId, shipmentId: 'SH-1', carrierId, reasonHash: H('never came') });
+  async function acceptedBy1(serials?: string[]) {
+    await setup(serials?.length ?? 20, serials); await approved('R1', serials?.length ?? 5);
+    await ok(ids.warehouse, 'DispatchShipment', { ...wh, shipmentId: 'SH-1', requestId: 'R1', qty: serials?.length ?? 5, ...(serials ? { sids: serials, serialListHash: sidListHash(serials) } : {}), carrierId: 'CAR-1' });
+    await ok(ids.carrier1, 'RespondToAssignment', { ...dl, shipmentId: 'SH-1', accept: true });
+  }
+
+  it('a carrier that accepted and never came is released, another one delivers, and quantities never move', async () => {
+    await acceptedBy1();
+    await ok(ids.carrier1, 'RecordTransport', { ...dl, shipmentId: 'SH-1', event: 'Issue', noteHash: H('truck broke') });
+    const before = { r: req('R1'), s: stock() };
+    expect((await release()).result).toMatchObject({ status: 'Created', released: 'CAR-1' });
+    expect(req('R1')).toEqual(before.r); expect(stock()).toEqual(before.s);
+    const s = shp('SH-1');
+    for (const k of ['carrierId', 'carrierAccepted', 'carrierActor', 'transport']) expect(s[k]).toBeUndefined();
+    expect(s.carrierReleases).toEqual([{ carrierId: 'CAR-1', carrierActor: 'u-car-1', reasonHash: H('never came'), by: 'u-wh-1', at: expect.any(String), transport: [expect.objectContaining({ event: 'Issue', noteHash: H('truck broke') })] }]);
+    expect((await rejected(ids.carrier1, 'RecordTransport', { ...dl, shipmentId: 'SH-1', event: 'PickedUp' })).rule).toBe('NOT_FOUND_OR_OUT_OF_SCOPE');   // it turns up late
+    await ok(ids.warehouse, 'AssignCarrier', { ...wh, shipmentId: 'SH-1', carrierId: 'CAR-2' });
+    const two = { actorId: 'u-car-2', shipmentId: 'SH-1' };
+    await ok(ids.carrier2, 'RespondToAssignment', { ...two, accept: true });
+    expect((await rejected(ids.carrier1, 'RecordTransport', { ...dl, shipmentId: 'SH-1', event: 'PickedUp' })).rule).toBe('NOT_FOUND_OR_OUT_OF_SCOPE');
+    for (const event of ['PickedUp', 'InTransit', 'Delivered']) await ok(ids.carrier2, 'RecordTransport', { ...two, event });
+    const seen = await readAs(ids.carrier2, 'shp', 'SH-1');
+    expect(seen.carrierReleases).toBeUndefined(); expect(seen.transport).toHaveLength(3);                           // nothing of the first carrier
+    expect(await readAs(ids.carrier1, 'shp', 'SH-1')).toMatch(/NOT_FOUND_OR_OUT_OF_SCOPE/);
+    await ok(ids.receiverDS, 'ConfirmReceipt', receipt('SH-1', { a: 5 }));
+    expect(req('R1').status).toBe('Closed – Fulfilled');
+  });
+
+  it('the same carrier may be assigned again and must accept again; serials stay on the shipment', async () => {
+    const serials = sids(2); await acceptedBy1(serials);
+    expect((await release()).outcome).toBe('Committed');
+    for (const x of serials) expect(ser('SP-001', x)).toMatchObject({ custodyType: 'shipment', custodyRef: 'SH-1', status: 'In Transit' });
+    await ok(ids.warehouse, 'AssignCarrier', { ...wh, shipmentId: 'SH-1', carrierId: 'CAR-1' });
+    expect((await rejected(ids.carrier1, 'RecordTransport', { ...dl, shipmentId: 'SH-1', event: 'PickedUp' })).rule).toBe('InvalidState');
+  });
+
+  it('refused before acceptance, for another carrier than the one read, and once the goods were collected', async () => {
+    await setup(); await approved('R1', 5);
+    await ok(ids.warehouse, 'DispatchShipment', { ...wh, shipmentId: 'SH-1', requestId: 'R1', qty: 5, carrierId: 'CAR-1' });
+    expect((await release()).rule).toBe('InvalidState');
+    await ok(ids.carrier1, 'RespondToAssignment', { ...dl, shipmentId: 'SH-1', accept: true });
+    expect((await rejected(ids.warehouse, 'ReleaseCarrier', { ...wh, shipmentId: 'SH-1', carrierId: 'CAR-2', reasonHash: H('x') })).rule).toBe('CarrierChanged');
+    for (const event of ['PickedUp', 'InTransit', 'Delivered']) {
+      await ok(ids.carrier1, 'RecordTransport', { ...dl, shipmentId: 'SH-1', event });
+      expect((await release()).rule).toBe('InvalidState');
+    }
+  });
+
+  it('only the Warehouse releases, and not the account that accepted for the carrier', async () => {
+    await acceptedBy1();
+    for (const id of [ids.management, ids.procurement, ids.carrier1, ids.receiverDS]) expect(await throws(id, 'ReleaseCarrier', { actorId: 'u-z', shipmentId: 'SH-1', carrierId: 'CAR-1', reasonHash: H('x') })).toMatch(/^UNAUTHORIZED_IDENTITY/);
+    expect((await release('CAR-1', dl.actorId)).rule).toBe('SOD_VIOLATION');
+    expect(shp('SH-1').carrierId).toBe('CAR-1');
+  });
+});
