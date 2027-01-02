@@ -1,5 +1,8 @@
 # Trial upgrade on a temporary copy, team computer, 2 January 2027
 
+> Later the same day the team network itself was upgraded, to `c2859b8`: see [that record](../mac-upgrade-c2859b8-20270102/README.md).
+> The text below describes the earlier trial as it was written.
+
 Run by Claude with rose's approval. **The team network itself was not upgraded.** It still runs application `c62d271` and
 contract 1.3 at height 348, with the earlier block setting. Only a temporary copy, restored from a new backup, was upgraded,
 measured and removed. The commit tried here is `dca4975`. It is not the version the team computer will get: the contract

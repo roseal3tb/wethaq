@@ -82,7 +82,7 @@ what the frozen version was checked against.
 |---|---|---|
 | `docs/gp2/evidence/closure-2026-12-16/` | closure round cl-01..cl-26 (FR-SC-03, FR-AU-01, AU-03, P-05, security with DEMO_ROLE_SWITCH=false, ReceiveSupply concurrent) | its `README.md` |
 | `docs/gp2/evidence/gp2-fabric-ci-20270101/` | GP2 guide 8/8 and full A–Z 112/112, independent real Fabric runners; offline repair on restored copy | its `README.md`, exact GitHub run and artifact links |
-| `docs/gp2/handover/TECHNICAL_RELEASE_2027-01-02.md` | findings of 2 Jan 2027, task register, clean installation, gap to the team's computer | – |
+| `docs/gp2/handover/TECHNICAL_RELEASE_2027-01-02.md` | findings of 2 Jan 2027, task register, clean installation, upgrade of the team's computer (evidence in `docs/gp2/evidence/mac-upgrade-c2859b8-20270102/`) | – |
 | `docs/gp2/evidence/technical-matrix-20270102/` | 64 requirements and 69 findings with source, tests, commit, run, outcome and limit | its `README.md` |
 | `docs/gp2/evidence/content-check-20270102/` | what is compared with the ledger and what is not (WA-68) | its `README.md` |
 | `docs/gp2/evidence/authorization-20270102/CROSSWALK.md` | matrices 5.1 and 5.2 row by row, with the tests behind each | the tests it names |

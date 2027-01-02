@@ -35,12 +35,12 @@ Owner "Claude" means technical implementation; the team decides and accepts.
 | T6 | Matrices for 64 and 69 | Claude | High | T2 to T5 | Every id, no changed history | Done | with this file | technical-matrix-20270102 | Statuses are proposals |
 | T7 | Independent review | ChatGPT | High | T2 to T6 | Written answers to the handoff questions | Open | – | – | – |
 | T8 | Accept or refuse the four raised statuses (FR-BC-02, FR-SC-02, FR-SC-04, NFR-01) and the WA-01, 02, 08, 10, 13, 14 closures | Team | High | T7 | Recorded decision | Open | – | – | – |
-| T9 | Upgrade the team's computer | Team approval | High | final main | Backup, trial on a copy, upgrade, six tasks, comparison, way back | Approved for the contract, waits for the final commit | – | – | The block setting needs its own yes |
+| T9 | Upgrade the team's computer | Claude, with rose's approval | High | final main | Backup, trial on a copy, upgrade, six tasks, comparison, way back | Done on 2 January | #120, #124, #127 | [mac-upgrade](../evidence/mac-upgrade-c2859b8-20270102/README.md) | Latency was measured on the copy, not on the network itself |
 | T10 | Independent installation (WA-59) | A team member | High | – | README only, no help, every obstacle written down | Open | – | – | Cannot be done by AI |
 | T11 | Usability and expert sessions (NFR-04, WA-61) | Team | High | T9 | Real participants | Open | – | – | Never simulated |
 | T12 | Forecast model: keep 1.3, or plan an experiment | Team | Medium | T7 | Recorded decision | Open | – | pack, section 9 | – |
 | T13 | RAF terms of use, byte comparison of the synthetic panel | Team | Medium | – | Written answer, equal checksum | Open | – | `docs/DATASETS.md` | – |
-| T14 | Order without an answer, carrier who never comes (WA-13, WA-14) | Claude; the team accepts | High | – | Each dead end has a recorded way out; no double order, no lost quantity; tested on Fabric | Done on main | #121 | contract and API tests, A–Z step S21 | Contract change and migration 024: the team's computer gets them with T9. A carrier that stops after pick-up still has no way back |
+| T14 | Order without an answer, carrier who never comes (WA-13, WA-14) | Claude; the team accepts | High | – | Each dead end has a recorded way out; no double order, no lost quantity; tested on Fabric | Done on main | #121 | contract and API tests, A–Z step S21 | Contract change and migration 024: the team's computer has them since T9. A carrier that stops after pick-up still has no way back |
 | T15 | Compare stored texts, serial numbers, serial history and forecasts with the ledger (WA-68) | Claude; the team accepts | High | – | Each planted edit is found on Fabric, nothing is reported on unchanged data | Done on main | #122 | [content-check](../evidence/content-check-20270102/README.md) | Started by a person. Receipt notes, discrepancy reasons and acceptance comments send no hash |
 | T16 | Full refusal sweep on the current version (NFR-01), retry log (KB-18) | Claude; the team accepts | High | T2 | Every call by a role that is not allowed is refused, and nothing is recorded | Done on main | #123 | [crosswalk](../evidence/authorization-20270102/CROSSWALK.md) | Two accounts of one person are not detected |
 | T17 | Protocol for a fair re-evaluation of the forecast | Claude wrote it; the team decides | Medium | T12 | Approved before any run | Draft, nothing was run | #123 | [protocol](../FORECAST_REEVALUATION_PROTOCOL.md) | The values marked [decide] are open |
@@ -60,16 +60,17 @@ An installation by an AI or by CI **does not close WA-59**. For T10 use a comput
 
 ## 4. Gap between main and the team's computer
 
-The team's computer runs `c62d271`, contract 1.3 (recorded 30 December; not inspected in this round).
+**Closed on 2 January 2027.** The team's computer was upgraded to `c2859b8`, contract 1.4, with migrations 023 and 024 and one transaction
+per block ([record](../evidence/mac-upgrade-c2859b8-20270102/README.md)). The table shows what the upgrade brought from `c62d271`, contract 1.3.
 
 | Change since then | Needs on that computer |
 |---|---|
 | Contract: role-change conflicts, visibility, settlement against a pending cancellation, kept decisions of needs, withdrawal of an order, release of a carrier | Contract upgrade by both organizations |
 | Database: migrations 023 (private text commitments) and 024 (withdrawn orders, released carriers) | Migration after a backup |
 | API and portals: visibility, forecast check before conversion, pacing per part, 503 for a stopped peer, readiness over the write route, repeated endorsement for shipments | New application version, at the same time as the contract |
-| Channel: one transaction per block | Optional: `fabric/block-per-transaction.sh --apply` (undo: `--revert`). Without it, pacing neither helps nor harms, and NFR-03 stays unmet there |
+| Channel: one transaction per block | Set with `fabric/recovered/recover.sh set-block-count 1` (undo: `set-block-count 10`) |
 
-Until the upgrade, WA-01, 02, 08 and 10 are still present there, and no result of this round may be described as a property of that computer. Nothing was deployed, and no real account or data was used.
+Results of the workflows on GitHub describe disposable networks. Only the record above describes that computer.
 
 ## 5. Final validation
 
