@@ -154,6 +154,28 @@ export function healthDetail(checks: { name: string; error?: string }[], ready: 
   return down.length ? { ok: false, detail: `Writes cannot complete. Not available: ${down.map(c => `${c.name} (${c.error})`).join('; ')}` } : { ok: true, detail: ready };
 }
 
+/** How long every check must keep passing after an outage before the ledger is called ready again. */
+export const SETTLE_MS = 10_000;
+
+/**
+ * Readiness after an outage (KB-13). When peer0.org2 restarts, peer0.org1 first works with what it remembers about it, so
+ * the checks pass about one second later. Then the new membership record of peer0.org2 arrives, and until that record lists
+ * the chaincode the gateway finds no endorsers and refuses writes again. One good answer is therefore not enough: after a
+ * failed check, the checks must pass for SETTLE_MS without a failure in between. Without an earlier failure nothing waits.
+ */
+export function settleAfterOutage(settleMs = SETTLE_MS, now: () => number = Date.now) {
+  let down = false;
+  let passingSince: number | undefined;
+  return (health: { ok: boolean; detail: string }): { ok: boolean; detail: string } => {
+    if (!health.ok) { down = true; passingSince = undefined; return health; }
+    if (!down) return health;
+    passingSince ??= now();
+    const left = settleMs - (now() - passingSince);
+    if (left <= 0) { down = false; passingSince = undefined; return health; }
+    return { ok: false, detail: `Recovering from an outage: every part answers, and must keep answering for ${Math.ceil(left / 1000)} more s` };
+  };
+}
+
 const isUnavailable = (err: unknown) => err instanceof GatewayError && [grpc.status.UNAVAILABLE, grpc.status.DEADLINE_EXCEEDED].includes(err.code);
 
 /**
@@ -168,6 +190,7 @@ export async function fabricLedger(cfg: FabricConfig): Promise<Ledger> {
   let closed = false;
   const streams = new Set<CloseableAsyncIterable<ChaincodeEvent>>();
   const qscc = orgs.Org1MSP.network.getContract('qscc');
+  const settle = settleAfterOutage();
 
   /** Endorses, submits and waits for the commit; maps every failure to a LedgerError (Case C). */
   function prepare(msp: OrgMsp, fn: string, args: string[]): PreparedTransaction {
@@ -306,7 +329,7 @@ export async function fabricLedger(cfg: FabricConfig): Promise<Ledger> {
         ['peer0.org2 through the gateway of peer0.org1', () => gatewayRouteCheck(orgs.Org1MSP.contract)], ['orderer', () => checkOrderer(cfg.ordererEndpoint, ordererCa)]
       ] as [string, () => Promise<unknown>][]).map(([name, check]) => check().then(() => ({ name }), (err: unknown) => ({ name, error: String((err as Error).message).slice(0, 160) }))));
       const expiring = identities.filter(i => i.daysLeft < 30);
-      const health = healthDetail(checks, expiring.length ? `Certificates expiring soon: ${expiring.map(i => i.msp).join(', ')}` : `Connected to channel ${cfg.channel}, chaincode ${cfg.chaincode}; both endorsing peers and the orderer answer`);
+      const health = settle(healthDetail(checks, expiring.length ? `Certificates expiring soon: ${expiring.map(i => i.msp).join(', ')}` : `Connected to channel ${cfg.channel}, chaincode ${cfg.chaincode}; both endorsing peers and the orderer answer`));
       return { ok: health.ok && identities.every(i => i.daysLeft >= 0), detail: health.detail, identities };
     },
     async submitRequest({ operation, requestId, org, partId, qty, textHash, shipmentId }) {
