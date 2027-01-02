@@ -50,6 +50,7 @@ prepare() { on_copy
 on_copy() { use $EVAL; [ -f "$CONF" ] || { echo "No copy is open." >&2; exit 1; }; }
 measure() { # measure <label>: the scripts of recover.sh trial-batch-timeout, once; new synthetic parts on every call
   on_copy; local n k w f; n=$(find "$ENV_DIR/out" -name "measured-*" | wc -l | tr -d ' '); : > "$ENV_DIR/out/measured-$1"; k=$((n+1)); f="17-measure-$1"
+  for w in a b c d; do [ ! -f "$EV/$f-$w.txt" ] || mv "$EV/$f-$w.txt" "$EV/$f-$w.before-$(date +%Y%m%d-%H%M%S).txt"; done # an earlier trial's details stay
   open_log "$f" "NFR-03 on the copy, $1: at most $(block_count) transaction(s) per block, BatchTimeout $(batch_timeout)"
   say "INFO  machine: $(docker info --format '{{.NCPU}} CPUs, {{.MemTotal}} bytes of memory for Docker'); application $(get APP_TAG), contract $(committed | field version)"; dc stop forecast >/dev/null 2>&1
   q "INSERT INTO parts (part_id, name, demand_class, criticality, unit, serialized) VALUES ('P-41$k', 'NFR-03 trial part (synthetic)', 'Smooth', 'Standard', 'units', false)" >/dev/null
@@ -64,8 +65,9 @@ measure() { # measure <label>: the scripts of recover.sh trial-batch-timeout, on
 }
 blocks() { on_copy; open_log "17-blocks-$1" "At most $1 transaction(s) per block on the copy"; set_block_count "$1"; check "the projector reached the last block" "$(wait_projector && echo yes || echo no)" yes; end_log; }
 content() { on_copy; open_log "17-content" "Content check of the copy (WA-68)"; say "INFO  exit code 1 means differences: read them one by one"; $T tsx src/cli/contentcheck.ts 2>&1 | clean | tee -a "$LOG" || true; end_log; }
+# The API may take 5 seconds, its own limit for a question to a peer, before it answers 503: curl waits longer than that.
 restart_peer() { on_copy; open_log "17-restart-peer" "peer0.org2 of the copy stops and starts while the API runs"; local port t0 code; port=$(get API_PORT)
-  ready() { curl -s -o /dev/null --max-time 5 -w '%{http_code}' "http://127.0.0.1:$port/api/health/ready" || true; }
+  ready() { curl -s -o /dev/null --max-time 15 -w '%{http_code}' "http://127.0.0.1:$port/api/health/ready" || true; }
   check "ready before" "$(ready)" 200; dc stop peer0.org2.example.com >/dev/null 2>&1; for _ in $(seq 1 20); do code=$(ready); [ "$code" = 503 ] && break; sleep 1; done; check "readiness while the peer is stopped" "$code" 503
   t0=$(date +%s); dc up -d peer0.org2.example.com >/dev/null 2>&1; wait_api; say "INFO  ready again $(( $(date +%s)-t0 )) seconds after the start"; check "ready after" "$(ready)" 200
   check "both peers have the same last block" "$(info 1 | bhash)" "$(info 2 | bhash)"; check "the projector is at the last block" "$(wait_projector && echo yes || echo no)" yes
