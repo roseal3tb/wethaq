@@ -1,0 +1,27 @@
+2027-01-02T03:20:53.1653814Z ##[group]Run set -euo pipefail
+2027-01-02T03:20:53.1654109Z set -euo pipefail
+2027-01-02T03:20:53.1654502Z node ../evaluation/gf/peer-recovery-ci.mjs | tee ../gp2-fabric-evidence/peer-recovery.txt
+2027-01-02T03:20:53.1655053Z grep -F 'Peer recovery drill: 7 PASS, 0 FAIL' ../gp2-fabric-evidence/peer-recovery.txt
+2027-01-02T03:20:53.1681488Z shell: /usr/bin/bash -e {0}
+2027-01-02T03:20:53.1681759Z env:
+2027-01-02T03:20:53.1682153Z   DATABASE_URL: ***127.0.0.1:5432/wethaq
+2027-01-02T03:20:53.1682407Z   LEDGER_MODE: fabric
+2027-01-02T03:20:53.1682617Z   PORTAL: all
+2027-01-02T03:20:53.1682814Z   DEMO_ROLE_SWITCH: false
+2027-01-02T03:20:53.1683033Z   GP2_GUIDE_PART: SP-004
+2027-01-02T03:20:53.1683282Z   WETHAQ_NODE_IMAGE: node:22-bookworm-slim
+2027-01-02T03:20:53.1683658Z   JWT_SECRET: ***
+2027-01-02T03:20:53.1684000Z   SERIAL_PEPPER: ***
+2027-01-02T03:20:53.1684336Z   DEMO_PASSWORD: ***
+2027-01-02T03:20:53.1684704Z   GP2_PASSWORD: ***
+2027-01-02T03:20:53.1684963Z   WETHAQ_FAULT_DRILL: disposable
+2027-01-02T03:20:53.1685197Z ##[endgroup]
+2027-01-02T03:20:56.8806751Z PASS explicit peer0.org2 outage is reflected in readiness 503
+2027-01-02T03:20:56.9227230Z PASS pre-submit write returns retryable 503, failed, not recorded on ledger
+2027-01-02T03:21:08.2974397Z PASS readiness returns to 200 after restarting peer0.org2
+2027-01-02T03:21:08.3057355Z PASS same idempotency key replays original failure without a new write
+2027-01-02T03:21:08.3314843Z PASS failed operation has no submitted/possibly-submitted/valid attempts
+2027-01-02T03:21:08.8829249Z PASS new key after recovery commits one new projected request
+2027-01-02T03:21:09.3487000Z PASS Fabric blocks contain recovered operation but not failed operation or its request ID
+2027-01-02T03:21:09.3487502Z Peer recovery drill: 7 PASS, 0 FAIL
+2027-01-02T03:21:09.3602369Z Peer recovery drill: 7 PASS, 0 FAIL

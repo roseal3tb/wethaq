@@ -1,0 +1,35 @@
+2027-01-02T03:18:47.8584891Z ##[group]Run npm run test:live
+2027-01-02T03:18:47.8585159Z npm run test:live
+2027-01-02T03:18:47.8623241Z shell: /usr/bin/bash -e {0}
+2027-01-02T03:18:47.8623484Z ##[endgroup]
+2027-01-02T03:18:47.9427347Z
+2027-01-02T03:18:47.9428001Z > wethaq-logistics-dashboard@1.0.0 test:live
+2027-01-02T03:18:47.9428463Z > playwright test -c playwright.live.config.ts
+2027-01-02T03:18:47.9428716Z
+2027-01-02T03:18:53.0543222Z
+2027-01-02T03:18:53.0563912Z Running 21 tests using 1 worker
+2027-01-02T03:18:53.0587574Z
+2027-01-02T03:18:57.4084454Z   ✓   1 e2e-live/f02-history.spec.ts:65:1 › F-02: Management reads the ledger history; it names the ledger that answered and keeps versions and operations apart (2.5s)
+2027-01-02T03:19:00.7676386Z   ✓   2 e2e-live/f03-dbc33.spec.ts:69:1 › F-03: the manager who approved the request approves its system need; the need says the system raised it on that decision (2.8s)
+2027-01-02T03:19:01.6794664Z   ✓   3 e2e-live/live.spec.ts:16:1 › A wrong password is refused by the API (891ms)
+2027-01-02T03:19:15.6898875Z   ✓   4 e2e-live/live.spec.ts:22:1 › A request goes through dispatch, transit and receipt on the ledger and verifies (14.0s)
+2027-01-02T03:19:39.0384292Z   ✓   5 e2e-live/live.spec.ts:61:1 › A partial receipt, the rest, a return and a cancellation are recorded on the ledger (chaincode version 2) (23.3s)
+2027-01-02T03:19:41.0868821Z   ✓   6 e2e-live/live.spec.ts:119:1 › A rejection demonstration is rejected by the smart-contract rules (2.0s)
+2027-01-02T03:19:46.5100959Z   ✓   7 e2e-live/live.spec.ts:130:1 › A new user gets a temporary password and must change it at first sign-in (5.4s)
+2027-01-02T03:19:49.3695846Z   ✓   8 e2e-live/live.spec.ts:162:1 › A change made by another user appears without reloading the page (2.9s)
+2027-01-02T03:19:51.2172091Z   ✓   9 e2e-live/live.spec.ts:176:1 › The forecasting page reads the analysis results from the API, with their checksum (1.8s)
+2027-01-02T03:19:52.2332262Z   ✓  10 e2e-live/live.spec.ts:187:1 › Signing out ends the session on the server, not only in the browser (1.0s)
+2027-01-02T03:19:53.1035162Z   ✓  11 e2e-live/live.spec.ts:199:1 › An expired or ended session returns to the sign-in page and shows no data (859ms)
+2027-01-02T03:19:53.8907761Z   ✓  12 e2e-live/live.spec.ts:208:1 › When the API cannot be reached, the dashboard says so and shows no demonstration data (776ms)
+2027-01-02T03:21:01.7940105Z   ✓  13 e2e-live/portal-account-password.spec.ts:88:3 › ops portal: a reset GP2-only account changes its temporary password and signs in to its portal only (1.1m)
+2027-01-02T03:21:07.8855009Z   ✓  14 e2e-live/portal-account-password.spec.ts:88:3 › unit portal: a reset GP2-only account changes its temporary password and signs in to its portal only (6.1s)
+2027-01-02T03:21:07.9898556Z   -  15 e2e-live/portal-account-password.spec.ts:88:3 › supplier portal: a reset GP2-only account changes its temporary password and signs in to its portal only
+2027-01-02T03:21:08.0716055Z   -  16 e2e-live/portal-account-password.spec.ts:88:3 › delivery portal: a reset GP2-only account changes its temporary password and signs in to its portal only
+2027-01-02T03:21:11.2167700Z   ✓  17 e2e-live/portal-account-password.spec.ts:164:1 › A replaced temporary password is refused, and signing out of the password change ends the session (3.1s)
+2027-01-02T03:21:14.0944857Z   ✓  18 e2e-live/portal-account-password.spec.ts:183:1 › GP1 and dual-access accounts keep the GP1 dashboard and their portal (2.9s)
+2027-01-02T03:22:21.5087314Z   ✓  19 e2e-live/pr3-audit-findings.spec.ts:133:1 › F-06: Management sees nothing uncovered and the need waiting for Procurement; Procurement can close it as covered (4.6s)
+2027-01-02T03:22:24.6964941Z   ✓  20 e2e-live/pr3-audit-findings.spec.ts:161:1 › F-02: the audit tab says where its records come from, and Verify says it reads the current state from the ledger (3.2s)
+2027-01-02T03:22:31.6585893Z   ✓  21 e2e-live/pr3-audit-findings.spec.ts:184:1 › F-11: settings show only what the system uses, and every form follows min_reason_chars, also in a session opened before the change (6.9s)
+2027-01-02T03:22:31.9240397Z
+2027-01-02T03:22:31.9244648Z   2 skipped
+2027-01-02T03:22:31.9246269Z   19 passed (3.7m)

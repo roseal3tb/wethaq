@@ -87,6 +87,7 @@ what the frozen version was checked against.
 | `docs/gp2/evidence/content-check-20270102/` | what is compared with the ledger and what is not (WA-68) | its `README.md` |
 | `docs/gp2/evidence/authorization-20270102/CROSSWALK.md` | matrices 5.1 and 5.2 row by row, with the tests behind each | the tests it names |
 | `docs/gp2/FORECAST_REEVALUATION_PROTOCOL.md` | draft protocol for the forecast, not run, waits for the team | – |
+| `docs/gp2/evidence/review-round-20270102/` | logs of the validation of `c2859b8` after the independent review, with checksums and the restart measurement | its `README.md` |
 | `docs/gp2/evidence/final-validation-20270102/` | logs of the final runs on `fe065d2` and of the two failed runs before them, with checksums | its `README.md` |
 | `docs/gp2/evidence/forecasting-pack-20270102/` | data, splits, models, results by kind of demand, operational outcomes | its `README.md` |
 | `docs/gp2/evidence/authorization-20270102/`, `nfr03-20270102/`, `closed-loop-20270102/` | role-change conflicts and visibility; concurrent writes; exceptions of the supply loop | their `README.md` |

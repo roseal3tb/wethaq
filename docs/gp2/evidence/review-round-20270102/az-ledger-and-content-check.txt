@@ -1,0 +1,75 @@
+2027-01-02T03:23:06.3606788Z ##[group]Run set -euo pipefail
+2027-01-02T03:23:06.3607149Z set -euo pipefail
+2027-01-02T03:23:06.3607630Z curl -fsS http://127.0.0.1:4000/api/health/ready | tee ../gp2-fabric-az-evidence/ready.json
+2027-01-02T03:23:06.3608299Z npx tsx src/cli/blockcheck.ts --part P-1042 | tee ../gp2-fabric-az-evidence/blockcheck.txt
+2027-01-02T03:23:06.3608883Z npm run gp2:rebuild | tee ../gp2-fabric-az-evidence/rebuild.txt
+2027-01-02T03:23:06.3609470Z GP2_AZ_FRESH=1 ../evaluation/gf/content-tamper.sh | tee ../gp2-fabric-az-evidence/content-check.txt
+2027-01-02T03:23:06.3610141Z grep -F 'WA-68 content check: 9 PASS, 0 FAIL' ../gp2-fabric-az-evidence/content-check.txt
+2027-01-02T03:23:06.3610793Z # Repair is deliberately offline, including dry runs. Stop the exact runner API process.
+2027-01-02T03:23:06.3611335Z api_pid=$(cat "$RUNNER_TEMP/gp2-api.pid")
+2027-01-02T03:23:06.3611688Z kill -TERM "$api_pid"
+2027-01-02T03:23:06.3611952Z for i in $(seq 1 60); do
+2027-01-02T03:23:06.3612269Z   if ! kill -0 "$api_pid" 2>/dev/null; then break; fi
+2027-01-02T03:23:06.3612591Z   sleep 1
+2027-01-02T03:23:06.3612826Z done
+2027-01-02T03:23:06.3613148Z if kill -0 "$api_pid" 2>/dev/null; then echo "API did not stop"; exit 1; fi
+2027-01-02T03:23:06.3613846Z if curl -fsS --max-time 2 http://127.0.0.1:4000/api/health/ready >/dev/null 2>&1; then echo "API is still reachable"; exit 1; fi
+2027-01-02T03:23:06.3614962Z npm run --silent gp2:repair | tee ../gp2-fabric-az-evidence/repair-dry-run.txt
+2027-01-02T03:23:06.3615789Z jq -e '.repairable and (.applied == false) and (.ledgerDifferences == 0) and (.typedDifferences | length == 0)' ../gp2-fabric-az-evidence/repair-dry-run.txt
+2027-01-02T03:23:06.3658278Z shell: /usr/bin/bash -e {0}
+2027-01-02T03:23:06.3658675Z env:
+2027-01-02T03:23:06.3659253Z   DATABASE_URL: ***127.0.0.1:5432/wethaq
+2027-01-02T03:23:06.3659698Z   LEDGER_MODE: fabric
+2027-01-02T03:23:06.3660002Z   PORTAL: all
+2027-01-02T03:23:06.3660486Z   DEMO_ROLE_SWITCH: false
+2027-01-02T03:23:06.3672104Z   WETHAQ_NODE_IMAGE: node:22-bookworm-slim
+2027-01-02T03:23:06.3672874Z   JWT_SECRET: ***
+2027-01-02T03:23:06.3673467Z   SERIAL_PEPPER: ***
+2027-01-02T03:23:06.3673973Z   DEMO_PASSWORD: ***
+2027-01-02T03:23:06.3674210Z ##[endgroup]
+2027-01-02T03:23:09.0916873Z {"ok":true,"ledger":"fabric","database":{"ok":true,"detail":"PostgreSQL reachable"},"ledgerHealth":{"ok":true,"detail":"Connected to channel wethaq, chaincode wethaq; both endorsing peers and the orderer answer","identities":[{"msp":"Org1MSP","subject":"C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=wethaq-app","expires":"2028-01-02T03:20:00.000Z","daysLeft":364},{"msp":"Org2MSP","subject":"C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=wethaq-app","expires":"2028-01-02T03:20:00.000Z","daysLeft":364}]},"projector":{"ok":true,"detail":"The database follows the ledger","projectedBlock":692,"ledgerBlock":692,"lagBlocks":0,"noProgressSince":null,"lastError":null}}Checked blocks 0..692 (693 blocks, 72441 record checks): 0 violations
+2027-01-02T03:23:09.0921800Z max Σ reserved in any block for P-1042: 6
+2027-01-02T03:23:09.2301079Z
+2027-01-02T03:23:09.2301734Z > wethaq-api@0.1.0 gp2:rebuild
+2027-01-02T03:23:09.2302310Z > tsx src/cli/rebuild.ts
+2027-01-02T03:23:09.2302594Z
+2027-01-02T03:23:11.8561413Z Rebuilt blocks 0..692 (693 blocks): 2000 keys, 0 differences, 0 typed-table differences
+2027-01-02T03:23:12.9553651Z Content check, blocks 0..692, ledger fabric: 4 differences
+2027-01-02T03:23:12.9554616Z   operation (operations): 552 checked, 4 differ
+2027-01-02T03:23:12.9555256Z   text (gp2_content): 456 checked, 0 differ
+2027-01-02T03:23:12.9556336Z     NOT CHECKED 4: no hash of this text is sent to the ledger (receipt note, reason of a discrepancy, comment of an acceptance)
+2027-01-02T03:23:12.9557271Z   serial number (serial_numbers): 42 checked, 0 differ
+2027-01-02T03:23:12.9557888Z   serial movement (serial_movements): 124 checked, 0 differ
+2027-01-02T03:23:12.9558373Z   forecast run (forecast_runs, forecast_values): 4 checked, 0 differ
+2027-01-02T03:23:12.9560088Z   NOT CHECKED, never on the ledger: accounts, roles and scopes; names and descriptions of parts, locations, units, suppliers and carriers; reference lists and settings (lead times, delivery times, service level); alerts, notifications and manual estimates; the monthly demand series and forecast runs that no purchase need was made from; the audit log and integrity findings; the GP1 tables
+2027-01-02T03:23:12.9562078Z {"object":"operation","key":"gf-sod-36b10b1c-8795-44f5-b8b7-6545b3172f7a","detail":"on the ledger, but not stored here: made without the API, or removed"}
+2027-01-02T03:23:12.9563245Z {"object":"operation","key":"gf-s19-986fc8cc-c37f-4454-91df-7115baf447d1","detail":"on the ledger, but not stored here: made without the API, or removed"}
+2027-01-02T03:23:12.9564678Z {"object":"operation","key":"gf-s19-2774bef7-abde-4c72-9146-22353f578f1d","detail":"on the ledger, but not stored here: made without the API, or removed"}
+2027-01-02T03:23:12.9565859Z {"object":"operation","key":"gf-s19-be4aa484-c510-4485-84a9-73868331f96d","detail":"on the ledger, but not stored here: made without the API, or removed"}
+2027-01-02T03:23:12.9613943Z PASS calls made without the API: all 4 found
+2027-01-02T03:23:12.9682195Z PASS no edit: every kind of content was checked and matches
+2027-01-02T03:23:13.0228293Z NOTICE:  table "wa68_kept" does not exist, skipping
+2027-01-02T03:23:16.9066191Z PASS decision text of a purchase need, with its hash: found (gp2:rebuild alone said: 2000 keys, 0 differences, 0 typed-table differences)
+2027-01-02T03:23:16.9611092Z NOTICE:  table "wa68_kept" does not exist, skipping
+2027-01-02T03:23:20.8321211Z PASS decision text of a discrepancy, with its hash: found (gp2:rebuild alone said: 2000 keys, 0 differences, 0 typed-table differences)
+2027-01-02T03:23:20.8869897Z NOTICE:  table "wa68_kept" does not exist, skipping
+2027-01-02T03:23:24.7821221Z PASS a text removed: found (gp2:rebuild alone said: 2000 keys, 0 differences, 0 typed-table differences)
+2027-01-02T03:23:24.8363251Z NOTICE:  table "wa68_kept" does not exist, skipping
+2027-01-02T03:23:28.6950241Z PASS readable serial number: found (gp2:rebuild alone said: 2000 keys, 0 differences, 0 typed-table differences)
+2027-01-02T03:23:28.7478389Z NOTICE:  table "wa68_kept" does not exist, skipping
+2027-01-02T03:23:32.5825748Z PASS one serial removed from a shipment: found (gp2:rebuild alone said: 2000 keys, 0 differences, 0 typed-table differences)
+2027-01-02T03:23:32.6996283Z NOTICE:  table "wa68_kept" does not exist, skipping
+2027-01-02T03:23:36.5353449Z PASS a converted forecast value: found (gp2:rebuild alone said: 2000 keys, 0 differences, 0 typed-table differences)
+2027-01-02T03:23:37.5334114Z PASS every edit undone: no differences
+2027-01-02T03:23:37.5334784Z WA-68 content check: 9 PASS, 0 FAIL
+2027-01-02T03:23:37.5351833Z WA-68 content check: 9 PASS, 0 FAIL
+2027-01-02T03:23:41.1521578Z {
+2027-01-02T03:23:41.1521883Z   "block": 692,
+2027-01-02T03:23:41.1522138Z   "checkedBlocks": 693,
+2027-01-02T03:23:41.1522415Z   "ledgerDifferences": 0,
+2027-01-02T03:23:41.1522682Z   "typedDifferences": [],
+2027-01-02T03:23:41.1522926Z   "repairable": true,
+2027-01-02T03:23:41.1523163Z   "applied": false,
+2027-01-02T03:23:41.1523382Z   "repairedRows": 0
+2027-01-02T03:23:41.1523594Z }
+2027-01-02T03:23:41.1866868Z true

@@ -1,0 +1,147 @@
+[
+ {
+  "id": 53241049418,
+  "name": "GP2 Fabric A-Z acceptance (isolated)",
+  "event": "workflow_dispatch",
+  "head_branch": "main",
+  "head_sha": "c2859b8165fdddbedcc4f75250d5b740319bcfb9",
+  "conclusion": "success",
+  "created_at": "2027-01-02T03:18:12Z",
+  "updated_at": "2027-01-02T03:23:57Z",
+  "html_url": "https://github.com/roseal3tb/wethaq/actions/runs/53241049418",
+  "jobs": [
+   {
+    "name": "gp2-fabric-az",
+    "conclusion": "success",
+    "not_successful_steps": []
+   }
+  ]
+ },
+ {
+  "id": 53241051327,
+  "name": "GP2 Fabric guide cycle (isolated)",
+  "event": "workflow_dispatch",
+  "head_branch": "main",
+  "head_sha": "c2859b8165fdddbedcc4f75250d5b740319bcfb9",
+  "conclusion": "success",
+  "created_at": "2027-01-02T03:18:13Z",
+  "updated_at": "2027-01-02T03:21:32Z",
+  "html_url": "https://github.com/roseal3tb/wethaq/actions/runs/53241051327",
+  "jobs": [
+   {
+    "name": "gp2-fabric",
+    "conclusion": "success",
+    "not_successful_steps": []
+   }
+  ]
+ },
+ {
+  "id": 53241053124,
+  "name": "GP2 Fabric portal isolation lab (disposable)",
+  "event": "workflow_dispatch",
+  "head_branch": "main",
+  "head_sha": "c2859b8165fdddbedcc4f75250d5b740319bcfb9",
+  "conclusion": "success",
+  "created_at": "2027-01-02T03:18:14Z",
+  "updated_at": "2027-01-02T03:20:54Z",
+  "html_url": "https://github.com/roseal3tb/wethaq/actions/runs/53241053124",
+  "jobs": [
+   {
+    "name": "portal-isolation",
+    "conclusion": "success",
+    "not_successful_steps": []
+   }
+  ]
+ },
+ {
+  "id": 53241054695,
+  "name": "Wethaq quality checks",
+  "event": "workflow_dispatch",
+  "head_branch": "main",
+  "head_sha": "c2859b8165fdddbedcc4f75250d5b740319bcfb9",
+  "conclusion": "success",
+  "created_at": "2027-01-02T03:18:15Z",
+  "updated_at": "2027-01-02T03:20:21Z",
+  "html_url": "https://github.com/roseal3tb/wethaq/actions/runs/53241054695",
+  "jobs": [
+   {
+    "name": "TypeScript, unit tests and production build",
+    "conclusion": "success",
+    "not_successful_steps": []
+   },
+   {
+    "name": "ESLint (dashboard, API, chaincode, tests)",
+    "conclusion": "success",
+    "not_successful_steps": []
+   },
+   {
+    "name": "Analysis results match their checksum manifest",
+    "conclusion": "success",
+    "not_successful_steps": []
+   },
+   {
+    "name": "Dependency vulnerabilities (npm audit, high and critical fail) (wethaq-api)",
+    "conclusion": "success",
+    "not_successful_steps": []
+   },
+   {
+    "name": "Chaincode \u00b7 build and tests",
+    "conclusion": "success",
+    "not_successful_steps": []
+   },
+   {
+    "name": "Database \u00b7 migrations on PostgreSQL 16, seed, dump and restore",
+    "conclusion": "success",
+    "not_successful_steps": []
+   },
+   {
+    "name": "Docker \u00b7 build the API and chaincode images, start the API with PostgreSQL",
+    "conclusion": "success",
+    "not_successful_steps": []
+   },
+   {
+    "name": "No keys or secrets in the repository",
+    "conclusion": "success",
+    "not_successful_steps": []
+   },
+   {
+    "name": "Dependency vulnerabilities (npm audit, high and critical fail) (chaincode/shipment)",
+    "conclusion": "success",
+    "not_successful_steps": []
+   },
+   {
+    "name": "API \u00b7 typecheck and tests (local ledger, in-process PostgreSQL)",
+    "conclusion": "success",
+    "not_successful_steps": []
+   },
+   {
+    "name": "Dependency vulnerabilities (npm audit, high and critical fail) (.)",
+    "conclusion": "success",
+    "not_successful_steps": []
+   }
+  ]
+ },
+ {
+  "id": 53241056654,
+  "name": "Responsive browser QA",
+  "event": "workflow_dispatch",
+  "head_branch": "main",
+  "head_sha": "c2859b8165fdddbedcc4f75250d5b740319bcfb9",
+  "conclusion": "success",
+  "created_at": "2027-01-02T03:18:16Z",
+  "updated_at": "2027-01-02T03:22:34Z",
+  "html_url": "https://github.com/roseal3tb/wethaq/actions/runs/53241056654",
+  "jobs": [
+   {
+    "name": "E2E \u00b7 live mode against the API (in-memory database, local development ledger)",
+    "conclusion": "success",
+    "not_successful_steps": []
+   },
+   {
+    "name": "E2E \u00b7 mobile, tablet and desktop",
+    "conclusion": "success",
+    "not_successful_steps": []
+   }
+  ]
+ }
+]

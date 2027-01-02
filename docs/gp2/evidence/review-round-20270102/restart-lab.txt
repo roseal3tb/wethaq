@@ -1,0 +1,35 @@
+# First series, 14 restarts (outage lengths 0 to 30 s added)
+outage +0 ms: first good answer 874, dropped no, ready 10998, refused after ready 0 of 14 writes 409,r
+outage +8000 ms: first good answer 4281, dropped no, ready 14365, refused after ready 0 of 14 writes 409,r
+outage +30000 ms: first good answer 17154, dropped no, ready 27260, refused after ready 0 of 14 writes 409,r
+outage +0 ms: first good answer 855, dropped no, ready 10916, refused after ready 0 of 14 writes 409,r
+outage +8000 ms: first good answer 1321, dropped no, ready 11507, refused after ready 0 of 13 writes 409,r
+outage +30000 ms: first good answer 3579, dropped no, ready 13779, refused after ready 0 of 13 writes 409,r
+outage +0 ms: first good answer 891, dropped no, ready 11006, refused after ready 0 of 14 writes 409,r
+outage +8000 ms: first good answer 4259, dropped no, ready 14283, refused after ready 0 of 14 writes 409,r
+outage +0 ms: first good answer 858, dropped no, ready 10920, refused after ready 0 of 14 writes 409,r
+outage +8000 ms: first good answer 4263, dropped no, ready 14299, refused after ready 0 of 14 writes 409,r
+outage +0 ms: first good answer 856, dropped no, ready 10897, refused after ready 0 of 14 writes 409,r
+outage +0 ms: first good answer 857, dropped no, ready 10882, refused after ready 0 of 14 writes 409,r
+outage +3000 ms: first good answer 1918, dropped no, ready 11947, refused after ready 0 of 14 writes 409,r
+outage +3000 ms: first good answer 2131, dropped no, ready 12144, refused after ready 0 of 14 writes 409,r
+# Second series, 19 restarts (the series was stopped there by the end of the laboratory computer)
+outage +0 ms: first good answer 4276, dropped no, ready 14309, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 854, dropped no, ready 10880, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 853, dropped no, ready 10888, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 849, dropped no, ready 10868, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 854, dropped no, ready 10869, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 1064, dropped no, ready 11079, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 853, dropped no, ready 10858, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 855, dropped no, ready 10873, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 851, dropped 1063 to 4261 (es cannot complete. Not available: peer0.org2 through the gateway of peer0.org1 (9 FAILED_PRECONDITION: no peers available to evaluate chaincode wethaq in channel wethaq)), ready 14272, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 854, dropped no, ready 10889, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 860, dropped no, ready 10900, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 855, dropped no, ready 10885, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 855, dropped no, ready 10880, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 855, dropped no, ready 10859, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 855, dropped no, ready 10877, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 1066, dropped no, ready 11093, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 852, dropped 1066 to 4255 (es cannot complete. Not available: peer0.org2 through the gateway of peer0.org1 (9 FAILED_PRECONDITION: no peers available to evaluate chaincode wethaq in channel wethaq)), ready 14280, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 850, dropped no, ready 10878, refused after ready 0 of 4 writes 409,r
+outage +0 ms: first good answer 852, dropped no, ready 10922, refused after ready 0 of 4 writes 409,r

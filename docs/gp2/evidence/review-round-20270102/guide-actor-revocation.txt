@@ -1,0 +1,23 @@
+2027-01-02T03:21:16.0867468Z ##[group]Run set -euo pipefail
+2027-01-02T03:21:16.0867983Z set -euo pipefail
+2027-01-02T03:21:16.0868486Z npx tsx ../evaluation/gf/actor-revocation-ci.mts | tee ../gp2-fabric-evidence/actor-revocation.txt
+2027-01-02T03:21:16.0869103Z grep -F 'Actor revocation drill: 3 PASS, 0 FAIL' ../gp2-fabric-evidence/actor-revocation.txt
+2027-01-02T03:21:16.0893913Z shell: /usr/bin/bash -e {0}
+2027-01-02T03:21:16.0894182Z env:
+2027-01-02T03:21:16.0894571Z   DATABASE_URL: ***127.0.0.1:5432/wethaq
+2027-01-02T03:21:16.0894826Z   LEDGER_MODE: fabric
+2027-01-02T03:21:16.0895037Z   PORTAL: all
+2027-01-02T03:21:16.0895231Z   DEMO_ROLE_SWITCH: false
+2027-01-02T03:21:16.0895453Z   GP2_GUIDE_PART: SP-004
+2027-01-02T03:21:16.0895696Z   WETHAQ_NODE_IMAGE: node:22-bookworm-slim
+2027-01-02T03:21:16.0896076Z   JWT_SECRET: ***
+2027-01-02T03:21:16.0896403Z   SERIAL_PEPPER: ***
+2027-01-02T03:21:16.0896724Z   DEMO_PASSWORD: ***
+2027-01-02T03:21:16.0897038Z   GP2_PASSWORD: ***
+2027-01-02T03:21:16.0897294Z   WETHAQ_REVOCATION_DRILL: disposable
+2027-01-02T03:21:16.0897669Z ##[endgroup]
+2027-01-02T03:21:16.8636816Z PASS known committed outcome retained after account disable; no duplicate attempt
+2027-01-02T03:21:16.8993833Z PASS disabled actor with unknown prepared attempt is not resent and is flagged for reconciliation
+2027-01-02T03:21:16.9109720Z PASS reactivation does not authorize replay of the old operation
+2027-01-02T03:21:16.9110350Z Actor revocation drill: 3 PASS, 0 FAIL
+2027-01-02T03:21:16.9353594Z Actor revocation drill: 3 PASS, 0 FAIL

@@ -18,7 +18,7 @@ steps = set(re.findall(r"step\('(S\d+b?)", read('evaluation/gf/gf-az.mjs')))
 rtm = {r['ID']: r for r in csv.DictReader(io.StringIO(read('docs/gp2/handover/RTM_FINAL.csv')))}
 audit = {r['الرقم']: r for r in csv.DictReader(io.StringIO(read('docs/gp2/handover/AUDIT_CLOSURE_2026-12-27.csv')))}
 OUTCOME = {'S': ('az', 'the step passed in the A-Z run'), 'guide': ('guide', 'passed in the guide and recovery run'), 'isolation': ('isolation', 'passed in the portal isolation run'),
-           'NFR-03': ('az', 'measured in the A-Z run and in evidence/nfr03-20270102'), 'analysis': ('quality', 'result files match their checksums in CI'), 'replay': ('az', '0 differences after the rebuild')}
+           'NFR-03': ('az', 'measured in the A-Z run and in evidence/nfr03-20270102'), 'analysis': ('quality', 'result files match their checksums in CI'), 'replay': ('az', '0 differences after the rebuild'), 'content': ('az', 'each of six planted edits was found in the A-Z run'), 'sweep': ('az', 'every call by a role that is not allowed was refused')}
 
 
 def evidence(tags, who):

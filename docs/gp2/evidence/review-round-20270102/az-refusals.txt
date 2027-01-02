@@ -1,0 +1,67 @@
+2027-01-02T03:21:49.1930951Z ##[group]Run set -euo pipefail
+2027-01-02T03:21:49.1931317Z set -euo pipefail
+2027-01-02T03:21:49.1932118Z SEC_REQUEST=$(docker exec wethaq-pg psql -qAt -U wethaq -d wethaq -c "SELECT request_id FROM supply_requests WHERE ledger_kind = 'supply' AND location_id = 'LOC-DS' ORDER BY request_id DESC LIMIT 1")
+2027-01-02T03:21:49.1932951Z [ -n "$SEC_REQUEST" ]
+2027-01-02T03:21:49.1933517Z ROOT=.. SEC_REQUEST="$SEC_REQUEST" npx tsx ../evaluation/gf/gf-sec-cc.mts | tee ../gp2-fabric-az-evidence/refusals-chaincode.txt
+2027-01-02T03:21:49.1934688Z PASS="$DEMO_PASSWORD" SEC_PART=P-1042 REPO=.. node ../evaluation/gf/gf-sec-api.mjs | tee ../gp2-fabric-az-evidence/refusals-api.txt
+2027-01-02T03:21:49.1935573Z grep -Eq 'chaincode direct calls: [1-9][0-9]* refused as expected, 0 not' ../gp2-fabric-az-evidence/refusals-chaincode.txt
+2027-01-02T03:21:49.1936315Z grep -Eq 'E-02 API: [0-9]+ PASS, 0 FAIL' ../gp2-fabric-az-evidence/refusals-api.txt
+2027-01-02T03:21:49.1978084Z shell: /usr/bin/bash -e {0}
+2027-01-02T03:21:49.1978342Z env:
+2027-01-02T03:21:49.1978726Z   DATABASE_URL: ***127.0.0.1:5432/wethaq
+2027-01-02T03:21:49.1979010Z   LEDGER_MODE: fabric
+2027-01-02T03:21:49.1979236Z   PORTAL: all
+2027-01-02T03:21:49.1979443Z   DEMO_ROLE_SWITCH: false
+2027-01-02T03:21:49.1979796Z   WETHAQ_NODE_IMAGE: node:22-bookworm-slim
+2027-01-02T03:21:49.1980249Z   JWT_SECRET: ***
+2027-01-02T03:21:49.1980618Z   SERIAL_PEPPER: ***
+2027-01-02T03:21:49.1980991Z   DEMO_PASSWORD: ***
+2027-01-02T03:21:49.1981215Z ##[endgroup]
+2027-01-02T03:21:50.1363690Z VoidOperation: allowed Org1MSP/reconciler; 8 of 8 other identities refused
+2027-01-02T03:21:50.1836142Z SetPolicy: allowed Org1MSP/management; 8 of 8 other identities refused
+2027-01-02T03:21:50.2161014Z SetConfig: allowed Org1MSP/management; 8 of 8 other identities refused
+2027-01-02T03:21:50.2471737Z RegisterOpeningStock: allowed Org1MSP/warehouse; 8 of 8 other identities refused
+2027-01-02T03:21:50.2790133Z SubmitRequest: allowed Org2MSP/requester; 8 of 8 other identities refused
+2027-01-02T03:21:50.3120327Z ApproveRequest: allowed Org1MSP/management; 8 of 8 other identities refused
+2027-01-02T03:21:50.3422142Z RejectRequest: allowed Org1MSP/management; 8 of 8 other identities refused
+2027-01-02T03:21:50.3727685Z CancelRequest: allowed Org2MSP/requester; 8 of 8 other identities refused
+2027-01-02T03:21:50.4042740Z RequestCancellation: allowed Org2MSP/requester; 8 of 8 other identities refused
+2027-01-02T03:21:50.4350315Z DecideCancellation: allowed Org1MSP/management; 8 of 8 other identities refused
+2027-01-02T03:21:50.4658173Z DispatchShipment: allowed Org1MSP/warehouse; 8 of 8 other identities refused
+2027-01-02T03:21:50.4949088Z ContinueAllocation: allowed Org1MSP/warehouse; 8 of 8 other identities refused
+2027-01-02T03:21:50.5246062Z RaisePurchaseNeed: allowed Org1MSP/warehouse; 8 of 8 other identities refused
+2027-01-02T03:21:50.5540968Z DecidePurchaseNeed: allowed Org1MSP/management; 8 of 8 other identities refused
+2027-01-02T03:21:50.5832760Z IssuePurchaseOrder: allowed Org1MSP/procurement; 8 of 8 other identities refused
+2027-01-02T03:21:50.6129310Z RejectPurchase: allowed Org1MSP/procurement; 8 of 8 other identities refused
+2027-01-02T03:21:50.6425082Z RespondToPurchaseOrder: allowed Org3MSP/supplier; 8 of 8 other identities refused
+2027-01-02T03:21:50.6739593Z ProposeDeliveryDate: allowed Org3MSP/supplier; 8 of 8 other identities refused
+2027-01-02T03:21:50.7059985Z DecideDeliveryDate: allowed Org1MSP/procurement; 8 of 8 other identities refused
+2027-01-02T03:21:50.7354935Z ShipPurchaseOrder: allowed Org3MSP/supplier; 8 of 8 other identities refused
+2027-01-02T03:21:50.7639599Z ReceiveSupply: allowed Org1MSP/warehouse; 8 of 8 other identities refused
+2027-01-02T03:21:50.7923420Z ResolveDiscrepancy: allowed Org1MSP/management; 8 of 8 other identities refused
+2027-01-02T03:21:50.8214737Z WithdrawPurchaseOrder: allowed Org1MSP/procurement; 8 of 8 other identities refused
+2027-01-02T03:21:50.8504304Z AssignCarrier: allowed Org1MSP/warehouse; 8 of 8 other identities refused
+2027-01-02T03:21:50.8805009Z RespondToAssignment: allowed Org4MSP/delivery; 8 of 8 other identities refused
+2027-01-02T03:21:50.9100473Z RecordTransport: allowed Org4MSP/delivery; 8 of 8 other identities refused
+2027-01-02T03:21:50.9393365Z ConfirmReceipt: allowed Org2MSP/receiver; 8 of 8 other identities refused
+2027-01-02T03:21:50.9681168Z SettleQuantity: allowed Org1MSP/management; 8 of 8 other identities refused
+2027-01-02T03:21:50.9965146Z ReleaseCarrier: allowed Org1MSP/warehouse; 8 of 8 other identities refused
+2027-01-02T03:21:51.0275360Z PASS GetObject req RQ-2027-000211 as wq-requester-LOC-DC: 2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, NOT_FOUND_OR_OUT_OF_SCOPE | chaincode respo
+2027-01-02T03:21:51.0278303Z PASS GetObject req RQ-2027-000211 as wq-supplier-SUP-1: 2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, NOT_FOUND_OR_OUT_OF_SCOPE | chaincode respo
+2027-01-02T03:21:51.0291550Z PASS GetObject req RQ-2027-000211 as wq-delivery-CAR-1: 2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, NOT_FOUND_OR_OUT_OF_SCOPE | chaincode respo
+2027-01-02T03:21:51.0293562Z PASS GetObject req RQ-2027-000211 as its own unit: readable
+2027-01-02T03:21:51.0294877Z chaincode direct calls: 236 refused as expected, 0 not
+2027-01-02T03:22:57.3835474Z 03:22:57.383 PASS every route names its roles, except the seven open to any account of the portal
+2027-01-02T03:22:58.2810649Z 03:22:58.280 PASS role matrix: 94 routes x the roles they do not name = 666 calls, all 403
+2027-01-02T03:22:58.2811739Z 03:22:58.280 PASS no operation was recorded by any refused call {"before":547,"after":547}
+2027-01-02T03:22:58.2967609Z 03:22:58.296 PASS another unit reading a LOC-DS request: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+2027-01-02T03:22:58.3042609Z 03:22:58.304 PASS another unit reading a LOC-DS shipment: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+2027-01-02T03:22:58.3119962Z 03:22:58.311 PASS SUP-2 reading a SUP-1 order: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+2027-01-02T03:22:58.3178980Z 03:22:58.317 PASS CAR-2 reading a CAR-1 assignment: 404, the same as a missing id {"status":404,"code":"NOT_FOUND"}
+2027-01-02T03:22:58.3264027Z 03:22:58.326 PASS positive control: LOC-DS reads its own request
+2027-01-02T03:22:58.3299678Z 03:22:58.329 PASS another unit writing a receipt for a LOC-DS shipment: 404 404
+2027-01-02T03:22:58.3338559Z 03:22:58.333 PASS SUP-2 responding to a SUP-1 order: 404 404
+2027-01-02T03:23:06.3407758Z 03:23:06.340 PASS positive control: the acting unit (LOC-DS) receives its operation notice {"opId":"01MBA6R1CSNZ5XXWHEK5SZEE0A"}
+2027-01-02T03:23:06.3409364Z 03:23:06.340 PASS another unit (LOC-DC) receives nothing about it {"bytes":25}
+2027-01-02T03:23:06.3410791Z 03:23:06.340 PASS the notice carries no reason text or serial numbers (DBC-35)
+2027-01-02T03:23:06.3450951Z 03:23:06.344 E-02 API: 13 PASS, 0 FAIL
