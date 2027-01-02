@@ -172,6 +172,8 @@ describe('P0-15 operation lifecycle', () => {
     expect(endorsementErrorCode('failed to collect enough transaction endorsements')).toBe('INTERNAL');
     expect(endorsementErrorCode('INVALID_INPUT: invalid quantity; ProposalResponsePayloads do not match')).toBe('INVALID_INPUT');
     expect(endorsementErrorCode('UNAUTHORIZED_IDENTITY: denied')).toBe('UNAUTHORIZED_IDENTITY');
+    // KB-14: the second form of the same outage, recorded on Fabric on 2 Jan 2027 after the stopped peer left the discovery view
+    expect(endorsementErrorCode('9 FAILED_PRECONDITION: no combination of peers can be derived which satisfy the endorsement policy: no peer combination can satisfy the endorsement policy')).toBe('LEDGER_UNAVAILABLE');
   });
 
   it('retries an unsent endorsement mismatch with fresh txId, same payload and one submission', async () => {
