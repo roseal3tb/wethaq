@@ -1,0 +1,187 @@
+2027-01-02T01:51:35.7181229Z ##[group]Run npm test
+2027-01-02T01:51:35.7181459Z npm test
+2027-01-02T01:51:35.7219111Z shell: /usr/bin/bash -e {0}
+2027-01-02T01:51:35.7219344Z env:
+2027-01-02T01:51:35.7219511Z   NODE_IMAGE:
+2027-01-02T01:51:35.7219692Z   CHAINCODE_NODE_IMAGE:
+2027-01-02T01:51:35.7219886Z ##[endgroup]
+2027-01-02T01:51:35.8025243Z
+2027-01-02T01:51:35.8025672Z > wethaq-api@0.1.0 test
+2027-01-02T01:51:35.8026182Z > vitest run
+2027-01-02T01:51:35.8026365Z
+2027-01-02T01:51:36.1092529Z
+2027-01-02T01:51:36.1095662Z  RUN  v4.1.12 /home/runner/work/wethaq/wethaq/wethaq-api
+2027-01-02T01:51:36.1096401Z
+2027-01-02T01:51:43.4088416Z  ✓ test/gp2-phase05.test.ts (22 tests) 6414ms
+2027-01-02T01:51:43.4101636Z      ✓ after Management rejects the need, only a later run raises a new alert; each alert is still converted once (CR-16)  329ms
+2027-01-02T01:51:48.7751678Z  ✓ test/gp2-phase03.test.ts (14 tests) 11619ms
+2027-01-02T01:51:48.7753844Z      ✓ Replace needs a disposition, then the supplier ships 1 more and the receipt closes everything: PO Closed, need Closed – Fulfilled, request reserved 10  309ms
+2027-01-02T01:51:48.7759526Z      ✓ a manual need (Warehouse) declined by the supplier is orderable again and goes to another supplier (CT-PN-1)  376ms
+2027-01-02T01:51:48.7761610Z      ✓ serialized: ship 2 with serials, receive 1 + final -> one SerialMismatch with the missing serial; Found by serial puts it in stock  868ms
+2027-01-02T01:51:48.7763501Z      ✓ exposes each committed closure, with the matching off-chain note, after a supplier decline  374ms
+2027-01-02T01:51:48.7765319Z      ✓ retains the existing 500-row caps for purchase needs, orders and inbound shipments  1433ms
+2027-01-02T01:51:48.7767414Z      ✓ WA-16, FR-PR-05: the supplier offers a date, Procurement decides, and every step is on the ledger and in the projection  802ms
+2027-01-02T01:51:48.7774232Z      ✓ links zero, one and two orders and only dates explicitly supplied by the accepting supplier  567ms
+2027-01-02T01:51:52.7668579Z  ✓ test/gp2-phase01.test.ts (19 tests) 8940ms
+2027-01-02T01:51:52.7708437Z      ✓ cancels before approval; after approval it asks, Management decides, the quota is released and the waiter gets the stock  451ms
+2027-01-02T01:51:52.7727500Z      ✓ Verify finds a changed person, date, priority, quantity or shown reason, and records each once (WA-20)  588ms
+2027-01-02T01:51:52.7729207Z      ✓ Verify does not call it a difference while the projection is behind the ledger (WA-20)  1777ms
+2027-01-02T01:52:01.5836155Z  ✓ test/gp2-phase04.test.ts (12 tests) 8184ms
+2027-01-02T01:52:01.5837565Z      ✓ dispatches 10 and assigns CAR-2; CAR-2 declines with a reason; the warehouse re-assigns CAR-1 who accepts (CT-19, CT-20)  414ms
+2027-01-02T01:52:01.5838967Z      ✓ a unit cannot receive before the carrier is on the way; out of order transport is 409 (CT-21-1, CT-23-2)  350ms
+2027-01-02T01:52:01.5840172Z      ✓ accepted serials arrive at the unit, the missing one is Held then Lost on Settle  529ms
+2027-01-02T01:52:01.5846616Z      ✓ retains the existing shipment, assignment and discrepancy caps  918ms
+2027-01-02T01:52:07.7931802Z  ✓ test/pr3-audit-findings.test.ts (15 tests) 5736ms
+2027-01-02T01:52:16.8331582Z  ✓ test/gp2-operations.test.ts (30 tests) 40160ms
+2027-01-02T01:52:16.8341863Z      ✓ commits, replays the same key, refuses the key with another payload  2963ms
+2027-01-02T01:52:16.8343306Z      ✓ records a business rejection as rejected with its rule (409 OperationAlreadyResolved)  1463ms
+2027-01-02T01:52:16.8344614Z      ✓ turns a chaincode throw into failed without sending (endorse_failed)  1373ms
+2027-01-02T01:52:16.8345874Z      ✓ KB-14: an explicit peer transport failure before submit is 503 and never sent  1244ms
+2027-01-02T01:52:16.8347429Z      ✓ an unknown role identity fails with UNAUTHORIZED_IDENTITY before anything is sent  1628ms
+2027-01-02T01:52:16.8348716Z      ✓ MVCC race in one block: the loser retries once and gets the recorded outcome  1272ms
+2027-01-02T01:52:16.8349967Z      ✓ MVCC race with mvccRetries 0: the loser fails with CONCURRENT_UPDATE (409)  1102ms
+2027-01-02T01:52:16.8351388Z      ✓ NFR-03: concurrent writes with the same lane are sent one after another and each commits at its first attempt  1426ms
+2027-01-02T01:52:16.8352852Z      ✓ NFR-03: a write does not wait for ever behind a slow one, and a failure does not block the next  1485ms
+2027-01-02T01:52:16.8354359Z      ✓ classifies explicit peer mismatch but not deterministic chaincode errors or vague gateway failures  1020ms
+2027-01-02T01:52:16.8355780Z      ✓ retries an unsent endorsement mismatch with fresh txId, same payload and one submission  1080ms
+2027-01-02T01:52:16.8357345Z      ✓ caps persistent mismatches at two retries, returns 409 and submits nothing  1631ms
+2027-01-02T01:52:16.8358724Z      ✓ honors zero retries and preserves an unresolved earlier submission on retry exhaustion  1449ms
+2027-01-02T01:52:16.8359990Z      ✓ answers 202 when the commit status does not come within commit_wait_ms  1331ms
+2027-01-02T01:52:16.8361062Z      ✓ the local ledger keeps its blocks across a restart  1006ms
+2027-01-02T01:52:16.8362361Z      ✓ RC-1 crash after submit: the restart marks possibly_submitted, the ledger says VALID, the outcome is op~  1203ms
+2027-01-02T01:52:16.8364313Z      ✓ RC-2 crash before endorsement: nothing on the ledger, a new attempt with the same operationId commits  1263ms
+2027-01-02T01:52:16.8365788Z      ✓ DBC-11 blocks a disabled actor, leaves the operation open, and never resends even after reactivation  1016ms
+2027-01-02T01:52:16.8367400Z      ✓ DBC-11 preserves a known committed outcome even after the actor is disabled  1608ms
+2027-01-02T01:52:16.8368713Z      ✓ DBC-11 reconciles an earlier attempt that commits after it was blocked without resending  1350ms
+2027-01-02T01:52:16.8370011Z      ✓ DBC-11 blocks a removed Management role even while the account remains active  1277ms
+2027-01-02T01:52:16.8371220Z      ✓ DBC-11 rechecks authorization after endorsement but before submit  1152ms
+2027-01-02T01:52:16.8372567Z      ✓ RC-3 resend while the first attempt is still in flight: op~ lets only one commit, the second replays  1289ms
+2027-01-02T01:52:16.8374478Z      ✓ RC-4 ledger unreachable: unknown, then needs_reconciliation after the alert time; never failed by age  1896ms
+2027-01-02T01:52:16.8376254Z      ✓ RC-5 a void that commits first makes the original attempt end as voided  1424ms
+2027-01-02T01:52:16.8377495Z      ✓ RC-6 a held lease is respected: a second process does not drive the same operation  1193ms
+2027-01-02T01:52:16.8378662Z      ✓ projects committed and rejected operations from full blocks and marks projection applied  1228ms
+2027-01-02T01:52:16.8379653Z      ✓ records invalid transactions without applying them  999ms
+2027-01-02T01:52:16.8380800Z      ✓ ordering guard: an older change never overwrites a newer one or revives a deleted key  907ms
+2027-01-02T01:52:16.8381968Z      ✓ resumes inside a block it did not finish, without applying a transaction twice  878ms
+2027-01-02T01:52:16.8917865Z  ✓ test/gp2-routes.test.ts (15 tests) 8611ms
+2027-01-02T01:52:16.8927477Z      ✓ refuses a portal where the account has no role (403 FORBIDDEN_ROLE) and bad input (400)  303ms
+2027-01-02T01:52:16.8957226Z      ✓ API-AC-32: SSE resumes from Last-Event-ID; another user does not receive the events (API-AC-20)  1547ms
+2027-01-02T01:52:16.8958785Z    ✓ Parity SSE: never sends another user or portal event; reconciliation only reaches Ops supervisors  1514ms
+2027-01-02T01:52:22.4740717Z  ✓ test/sync.test.ts (18 tests) 5087ms
+2027-01-02T01:52:28.0490100Z  ✓ test/gp2-admin.test.ts (15 tests) 10845ms
+2027-01-02T01:52:28.0491597Z      ✓ a GP2-only account changes its temporary password through GP1, then cannot sign in to GP1; it signs in to its portal  624ms
+2027-01-02T01:52:28.0493039Z      ✓ SEC-2: refuses combinations outside the matrix and roles without their scope  1292ms
+2027-01-02T01:52:28.0493988Z      ✓ only Admin reaches the admin routes; extra fields in the body change nothing  706ms
+2027-01-02T01:52:28.0494704Z      ✓ roles, scope and status changes make the old token 401 TOKEN_REVOKED  1187ms
+2027-01-02T01:52:28.0495304Z      ✓ a stale version is 409 and changes nothing  556ms
+2027-01-02T01:52:28.0496208Z      ✓ two administrators removing each other at once: one change is applied, the other is 409 LAST_ADMIN  751ms
+2027-01-02T01:52:28.0496994Z      ✓ shows who changed what, before and after, with no password  602ms
+2027-01-02T01:52:30.2020553Z  ✓ test/f03-dbc33.test.ts (5 tests) 7199ms
+2027-01-02T01:52:30.2024003Z      ✓ unit request -> the same manager approves it and its system need -> Procurement orders -> supplier -> warehouse -> carrier -> unit: Closed – Fulfilled  873ms
+2027-01-02T01:52:30.2026641Z      ✓ USR-MGT-2 decides a need as Management, is moved to Procurement, and tries to order it: 403 SOD_VIOLATION recorded on the ledger; another Procurement actor orders it  487ms
+2027-01-02T01:52:30.2050185Z      ✓ 4. a mixed order (one need decided by the issuer, one by another manager) is rejected whole: both needs and stock unchanged  903ms
+2027-01-02T01:52:31.9937984Z  ✓ test/gp1-gp2-isolation.test.ts (22 tests) 42795ms
+2027-01-02T01:52:31.9957093Z      ✓ refuses every GP2-only account at the GP1 sign-in, and records the refusal  939ms
+2027-01-02T01:52:31.9976385Z      ✓ keeps every GP2-only account working in its own portal  1108ms
+2027-01-02T01:52:31.9977882Z      ✓ keeps the legitimate GP1 accounts: management still decides GP1 requests and keeps its GP2 role  971ms
+2027-01-02T01:52:31.9979391Z      ✓ reproduces F-01 before the remediation: a carrier holds the GP1 Approver role  320ms
+2027-01-02T01:52:31.9980897Z      ✓ restores the previous state, only raises session_version, and ends tokens from before and after the remediation  3574ms
+2027-01-02T01:52:31.9982626Z      ✓ aborts without restoring anything when an account had an Admin role change after the remediation  3387ms
+2027-01-02T01:52:31.9984250Z      ✓ aborts without restoring anything when an account had a password reset (session_version + 1) after the remediation  2940ms
+2027-01-02T01:52:31.9986981Z      ✓ aborts without restoring anything when an account had a deactivation after the remediation  2557ms
+2027-01-02T01:52:32.0047306Z      ✓ aborts without restoring anything when an account had a new email after the remediation  2398ms
+2027-01-02T01:52:32.0108410Z      ✓ aborts without restoring anything when an account had a GP1 role set by someone else after the remediation  3923ms
+2027-01-02T01:52:32.0116960Z      ✓ aborts without restoring anything when an account had a scope change after the remediation  3389ms
+2027-01-02T01:52:32.0192276Z      ✓ a rollback script cannot run twice, and running the remediation again after it isolates the accounts again  2637ms
+2027-01-02T01:52:32.0227870Z      ✓ Admin reset -> temporary-password token reaches no GP1 data or decision -> password changed in GP1 -> portal sign-in  1091ms
+2027-01-02T01:52:32.0280203Z      ✓ an expired temporary password opens neither GP1 nor a portal, and ends a temporary session already open  607ms
+2027-01-02T01:52:37.2787364Z  ✓ test/api.test.ts (29 tests) 6597ms
+2027-01-02T01:52:38.1394017Z  ✓ test/f02-history.test.ts (7 tests) 5658ms
+2027-01-02T01:52:38.8841709Z  ✓ test/gp2-phase02.test.ts (9 tests) 10296ms
+2027-01-02T01:52:38.8881677Z      ✓ dispatches a reserved request in two parts; the second over the rest is 422; the request ends In Delivery  441ms
+2027-01-02T01:52:38.8957776Z      ✓ needs one known serial per unit for a serialized part, moves them to the shipment, and refuses a serial no longer in stock  413ms
+2027-01-02T01:52:38.9007981Z      ✓ after an AllocationPending (27 waiters, 25 per transaction) the gateway queues one ContinueAllocation per stock state and the Resumer sends it  3716ms
+2027-01-02T01:52:44.8247243Z  ✓ test/integrity.test.ts (19 tests) 6146ms
+2027-01-02T01:52:44.8249856Z      ✓ finds a reporting copy that was changed outside the API  420ms
+2027-01-02T01:52:44.8251490Z      ✓ detects the checkpoint ahead of the ledger at startup, follows new blocks, and reports what is missing  431ms
+2027-01-02T01:52:45.5686894Z  ✓ test/sod-visibility.test.ts (6 tests) 7892ms
+2027-01-02T01:52:45.5688747Z      ✓ Procurement follows its order to the inbound shipment and discrepancy, without serial numbers; the warehouse still sees them  344ms
+2027-01-02T01:52:45.5691164Z      ✓ a manager who approved a request is moved to Warehouse and cannot dispatch it; another warehouse account can  345ms
+2027-01-02T01:52:45.5693226Z      ✓ a warehouse account that raised a need is moved to Procurement and cannot order it; another Procurement account can  437ms
+2027-01-02T01:52:51.0143518Z  ✓ test/failures.test.ts (6 tests) 4802ms
+2027-01-02T01:52:51.9499045Z  ✓ test/closed-loop-exceptions.test.ts (2 tests) 6764ms
+2027-01-02T01:52:51.9528417Z      ✓ the request keeps waiting, nothing is ordered or raised again by itself, and a person can still close the loop with a new need  652ms
+2027-01-02T01:52:51.9545232Z      ✓ the order stays open, the goods become available stock, and the next request uses them without another purchase  769ms
+2027-01-02T01:52:56.7945562Z  ✓ test/requests.test.ts (10 tests) 5336ms
+2027-01-02T01:53:01.2840965Z  ✓ test/gp2-schema.test.ts (15 tests) 22115ms
+2027-01-02T01:53:01.2842130Z      ✓ maps every GP1 role to its GP2 role and portal, and leaves a GP1 Receiver without a unit with no GP2 role  2482ms
+2027-01-02T01:53:01.2846335Z      ✓ allows Requester + Receiver of the same unit (SEC-3)  1415ms
+2027-01-02T01:53:01.2853364Z      ✓ refuses any other combination, roles of another portal and roles without their scope (SEC-2)  1266ms
+2027-01-02T01:53:01.2854830Z      ✓ replaces an account's roles in one transaction and checks them at commit  1389ms
+2027-01-02T01:53:01.2856203Z      ✓ refuses an administrator changing their own roles (SEC-1)  1819ms
+2027-01-02T01:53:01.2857475Z      ✓ raises session_version on every role change, so older tokens stop working (SEC-6)  1377ms
+2027-01-02T01:53:01.2862249Z      ✓ creates one operation for two requests with the same key (TX1 ON CONFLICT)  1227ms
+2027-01-02T01:53:01.2863647Z      ✓ keeps ledger_args and the hashes frozen, final states final, and never deletes an operation (DBC-07)  1155ms
+2027-01-02T01:53:01.2869529Z      ✓ requires a rule for a rejected operation and resolved_at exactly for final states  1681ms
+2027-01-02T01:53:01.2870927Z      ✓ records attempts with the FDP-04 states, one number per attempt, and a validation code only when known  1640ms
+2027-01-02T01:53:01.2872417Z      ✓ keeps holds display-only and resolved only with a final state; quota holds name their month  1338ms
+2027-01-02T01:53:01.2873944Z      ✓ keys processed_events by (block, tx_index) and never marks an invalid transaction applied (DBC-14)  1199ms
+2027-01-02T01:53:01.2875540Z      ✓ lets wq_app create operations and record commit status, but not projection progress or processed events  1722ms
+2027-01-02T01:53:01.2877298Z      ✓ lets wq_projector record projection progress and processed events, but not the commit state  1201ms
+2027-01-02T01:53:01.2878558Z      ✓ keeps the audit log append-only for both roles  1199ms
+2027-01-02T01:53:01.5826388Z  ↓ test/fabric.integration.test.ts (9 tests | 9 skipped)
+2027-01-02T01:53:03.5960032Z  ✓ test/projector-unknown-account.test.ts (6 tests) 11091ms
+2027-01-02T01:53:03.5987811Z      ✓ is projected with an inactive placeholder, once, and the names of the ledger are kept  2508ms
+2027-01-02T01:53:03.5995132Z      ✓ catches up after a restore from a copy that is older than an account (blocks from the first one)  1473ms
+2027-01-02T01:53:03.5997180Z      ✓ gives nobody a way in: no password, an administrator issue or an empty one opens a placeholder  2111ms
+2027-01-02T01:53:03.5998729Z      ✓ lets wq_projector make a placeholder but not an account, and wq_app neither  1717ms
+2027-01-02T01:53:03.6001242Z      ✓ is green while blocks are applied, red after 30 s without progress, and green again after recovery  1304ms
+2027-01-02T01:53:03.6002868Z      ✓ answers 503 with the reason when a block cannot be applied (here: an unknown part), and 200 once it can  1976ms
+2027-01-02T01:53:05.8198064Z  ✓ test/projection-tampering.test.ts (29 tests) 8685ms
+2027-01-02T01:53:05.8199714Z      ✓ finds a change of any column of purchase_needs  563ms
+2027-01-02T01:53:05.8207052Z      ✓ finds a change of any column of supply_requests  1035ms
+2027-01-02T01:53:05.8208258Z      ✓ finds a change of any column of gp2_shipments  665ms
+2027-01-02T01:53:05.8247955Z      ✓ finds a change of any column of purchase_orders  864ms
+2027-01-02T01:53:05.8249005Z      ✓ finds a change of any column of receipts  345ms
+2027-01-02T01:53:05.8267314Z      ✓ finds a change of any column of discrepancies  479ms
+2027-01-02T01:53:06.1398250Z  ✓ test/projector-lock.test.ts (6 tests | 2 skipped) 98ms
+2027-01-02T01:53:06.5098453Z  ✓ test/ledger-identifiers.test.ts (7 tests) 4516ms
+2027-01-02T01:53:06.5737669Z  ✓ test/analytics-files.test.ts (7 tests) 112ms
+2027-01-02T01:53:10.2086319Z  ✓ test/account.test.ts (8 tests) 6123ms
+2027-01-02T01:53:10.2129636Z      ✓ replaces the temporary password, then the old one stops working  503ms
+2027-01-02T01:53:10.2157491Z      ✓ refuses an expired temporary password, at sign-in and for open sessions  314ms
+2027-01-02T01:53:10.6217644Z  ✓ test/analytics.test.ts (7 tests) 98ms
+2027-01-02T01:53:12.6423294Z  ✓ test/sessions.test.ts (8 tests) 5697ms
+2027-01-02T01:53:12.6425607Z      ✓ ends the other sessions when a user changes their password, and the new token works  539ms
+2027-01-02T01:53:12.6427265Z      ✓ ends a user's sessions when an administrator resets their password  331ms
+2027-01-02T01:53:12.8177973Z  ✓ test/f02-history-limits.test.ts (6 tests) 26ms
+2027-01-02T01:53:17.3213734Z  ✓ test/portal-isolation.test.ts (20 tests) 6227ms
+2027-01-02T01:53:17.5517850Z  ✓ test/bootstrap.test.ts (4 tests) 4370ms
+2027-01-02T01:53:17.5527297Z      ✓ lets the administrator sign in only to replace the temporary password  567ms
+2027-01-02T01:53:17.5528868Z      ✓ can load the demonstration catalogue on request  1525ms
+2027-01-02T01:53:18.3191557Z  ✓ test/fabric-health.test.ts (10 tests) 692ms
+2027-01-02T01:53:18.3198111Z      ✓ fails within the limit when the port is open but nobody answers  404ms
+2027-01-02T01:53:18.5575340Z  ✓ test/policy.test.ts (8 tests) 6ms
+2027-01-02T01:53:18.8737678Z  ✓ test/rules.test.ts (11 tests) 9ms
+2027-01-02T01:53:20.5678211Z  ✓ test/projection-repair.test.ts (7 tests) 13626ms
+2027-01-02T01:53:20.5697058Z      ✓ plans without writes, repairs existing derived cells atomically, and is idempotent  3065ms
+2027-01-02T01:53:20.5727331Z      ✓ refuses a corrupted ledger_state instead of trusting it  1624ms
+2027-01-02T01:53:20.5731587Z      ✓ refuses missing rows without partially repairing other rows  2068ms
+2027-01-02T01:53:20.5737478Z      ✓ does not erase modified private text or repair other rows when text differs  1911ms
+2027-01-02T01:53:20.5738868Z      ✓ refuses event history from a different ledger  1387ms
+2027-01-02T01:53:20.5740063Z      ✓ refuses an incomplete checkpoint or a newer ledger  1338ms
+2027-01-02T01:53:20.5741275Z      ✓ rolls back even after a repair if the ledger advances  2231ms
+2027-01-02T01:53:20.9458138Z  ✓ test/fabric-endorsement-lag.test.ts (3 tests) 10ms
+2027-01-02T01:53:21.1092953Z  ✓ test/text-commitment.test.ts (2 tests) 4ms
+2027-01-02T01:53:23.0197994Z  ✓ test/seed-reset-projection.test.ts (2 tests) 5160ms
+2027-01-02T01:53:23.0199498Z      ✓ removes stale processed_events so a recreated ledger is not mistaken for already-processed  3221ms
+2027-01-02T01:53:23.1198903Z  ✓ test/projector-ledger-reset.test.ts (3 tests) 3959ms
+2027-01-02T01:53:23.1200327Z      ✓ throws when a block position is already recorded for a different tx_id (ledger recreated, projection not reset)  2121ms
+2027-01-02T01:53:23.1201153Z      ✓ does not throw for a genuinely new block, and advances the checkpoint  938ms
+2027-01-02T01:53:23.1201881Z      ✓ is idempotent when the same tx is re-delivered (ordinary restart / at-least-once)  897ms
+2027-01-02T01:53:23.1230291Z
+2027-01-02T01:53:23.1235239Z  Test Files  39 passed | 1 skipped (40)
+2027-01-02T01:53:23.1236895Z       Tests  442 passed | 11 skipped (453)
+2027-01-02T01:53:23.1237579Z    Start at  01:51:36
+2027-01-02T01:53:23.1247463Z    Duration  107.00s (transform 1.76s, setup 0ms, import 11.18s, tests 301.71s, environment 7ms)
+2027-01-02T01:53:23.1248011Z

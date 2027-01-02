@@ -84,6 +84,7 @@ what the frozen version was checked against.
 | `docs/gp2/evidence/gp2-fabric-ci-20270101/` | GP2 guide 8/8 and full A–Z 112/112, independent real Fabric runners; offline repair on restored copy | its `README.md`, exact GitHub run and artifact links |
 | `docs/gp2/handover/TECHNICAL_RELEASE_2027-01-02.md` | findings of 2 Jan 2027, task register, clean installation, gap to the team's computer | – |
 | `docs/gp2/evidence/technical-matrix-20270102/` | 64 requirements and 69 findings with source, tests, commit, run, outcome and limit | its `README.md` |
+| `docs/gp2/evidence/final-validation-20270102/` | logs of the final runs on `fe065d2` and of the two failed runs before them, with checksums | its `README.md` |
 | `docs/gp2/evidence/forecasting-pack-20270102/` | data, splits, models, results by kind of demand, operational outcomes | its `README.md` |
 | `docs/gp2/evidence/authorization-20270102/`, `nfr03-20270102/`, `closed-loop-20270102/` | role-change conflicts and visibility; concurrent writes; exceptions of the supply loop | their `README.md` |
 | `docs/gp2/evidence/gf-2026-12-15/` | GF evaluation gf-01..gf-17 | its `README.md` |

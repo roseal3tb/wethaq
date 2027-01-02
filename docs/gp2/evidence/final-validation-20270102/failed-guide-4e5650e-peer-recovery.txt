@@ -1,0 +1,40 @@
+2027-01-02T01:21:40.7643395Z ##[group]Run set -euo pipefail
+2027-01-02T01:21:40.7643803Z set -euo pipefail
+2027-01-02T01:21:40.7644304Z node ../evaluation/gf/peer-recovery-ci.mjs | tee ../gp2-fabric-evidence/peer-recovery.txt
+2027-01-02T01:21:40.7645007Z grep -F 'Peer recovery drill: 7 PASS, 0 FAIL' ../gp2-fabric-evidence/peer-recovery.txt
+2027-01-02T01:21:40.7686469Z shell: /usr/bin/bash -e {0}
+2027-01-02T01:21:40.7686772Z env:
+2027-01-02T01:21:40.7687242Z   DATABASE_URL: ***127.0.0.1:5432/wethaq
+2027-01-02T01:21:40.7687736Z   LEDGER_MODE: fabric
+2027-01-02T01:21:40.7688012Z   PORTAL: all
+2027-01-02T01:21:40.7688237Z   DEMO_ROLE_SWITCH: false
+2027-01-02T01:21:40.7688521Z   GP2_GUIDE_PART: SP-004
+2027-01-02T01:21:40.7688800Z   WETHAQ_NODE_IMAGE: node:22-bookworm-slim
+2027-01-02T01:21:40.7689267Z   JWT_SECRET: ***
+2027-01-02T01:21:40.7689661Z   SERIAL_PEPPER: ***
+2027-01-02T01:21:40.7690114Z   DEMO_PASSWORD: ***
+2027-01-02T01:21:40.7690495Z   GP2_PASSWORD: ***
+2027-01-02T01:21:40.7690747Z   WETHAQ_FAULT_DRILL: disposable
+2027-01-02T01:21:40.7691050Z ##[endgroup]
+2027-01-02T01:21:42.3767282Z PASS explicit peer0.org2 outage is reflected in readiness 503
+2027-01-02T01:21:42.4310988Z PASS pre-submit write returns retryable 503, failed, not recorded on ledger
+2027-01-02T01:21:43.6443746Z PASS readiness returns to 200 after restarting peer0.org2
+2027-01-02T01:21:43.6514141Z PASS same idempotency key replays original failure without a new write
+2027-01-02T01:21:43.6838798Z PASS failed operation has no submitted/possibly-submitted/valid attempts
+2027-01-02T01:21:43.7145469Z node:internal/modules/run_main:123
+2027-01-02T01:21:43.7146226Z     triggerUncaughtException(
+2027-01-02T01:21:43.7146730Z     ^
+2027-01-02T01:21:43.7146965Z
+2027-01-02T01:21:43.7147538Z AssertionError [ERR_ASSERTION]: fresh request must return 201 or 202
+2027-01-02T01:21:43.7148588Z     at file:///home/runner/work/wethaq/wethaq/evaluation/gf/peer-recovery-ci.mjs:93:10
+2027-01-02T01:21:43.7149519Z     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+2027-01-02T01:21:43.7150032Z   generatedMessage: false,
+2027-01-02T01:21:43.7150314Z   code: 'ERR_ASSERTION',
+2027-01-02T01:21:43.7150579Z   actual: false,
+2027-01-02T01:21:43.7150813Z   expected: true,
+2027-01-02T01:21:43.7151050Z   operator: '==',
+2027-01-02T01:21:43.7151272Z   diff: 'simple'
+2027-01-02T01:21:43.7151497Z }
+2027-01-02T01:21:43.7151614Z
+2027-01-02T01:21:43.7151711Z Node.js v22.24.0
+2027-01-02T01:21:43.7231070Z ##[error]Process completed with exit code 1.

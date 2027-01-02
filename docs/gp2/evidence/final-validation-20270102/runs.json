@@ -1,0 +1,255 @@
+[
+ {
+  "id": 53231973225,
+  "name": "GP2 Fabric A-Z acceptance (isolated)",
+  "event": "workflow_dispatch",
+  "head_branch": "main",
+  "head_sha": "fe065d2e328bddd5e210db081f1e742869720290",
+  "conclusion": "success",
+  "created_at": "2027-01-02T01:51:10Z",
+  "updated_at": "2027-01-02T01:55:14Z",
+  "html_url": "https://github.com/roseal3tb/wethaq/actions/runs/53231973225",
+  "jobs": [
+   {
+    "name": "gp2-fabric-az",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:51:13Z",
+    "completed_at": "2027-01-02T01:55:14Z",
+    "not_successful_steps": []
+   }
+  ]
+ },
+ {
+  "id": 53231975113,
+  "name": "GP2 Fabric guide cycle (isolated)",
+  "event": "workflow_dispatch",
+  "head_branch": "main",
+  "head_sha": "fe065d2e328bddd5e210db081f1e742869720290",
+  "conclusion": "success",
+  "created_at": "2027-01-02T01:51:11Z",
+  "updated_at": "2027-01-02T01:54:26Z",
+  "html_url": "https://github.com/roseal3tb/wethaq/actions/runs/53231975113",
+  "jobs": [
+   {
+    "name": "gp2-fabric",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:51:13Z",
+    "completed_at": "2027-01-02T01:54:26Z",
+    "not_successful_steps": []
+   }
+  ]
+ },
+ {
+  "id": 53231976895,
+  "name": "GP2 Fabric portal isolation lab (disposable)",
+  "event": "workflow_dispatch",
+  "head_branch": "main",
+  "head_sha": "fe065d2e328bddd5e210db081f1e742869720290",
+  "conclusion": "success",
+  "created_at": "2027-01-02T01:51:12Z",
+  "updated_at": "2027-01-02T01:53:38Z",
+  "html_url": "https://github.com/roseal3tb/wethaq/actions/runs/53231976895",
+  "jobs": [
+   {
+    "name": "portal-isolation",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:51:14Z",
+    "completed_at": "2027-01-02T01:53:38Z",
+    "not_successful_steps": []
+   }
+  ]
+ },
+ {
+  "id": 53231978900,
+  "name": "Wethaq quality checks",
+  "event": "workflow_dispatch",
+  "head_branch": "main",
+  "head_sha": "fe065d2e328bddd5e210db081f1e742869720290",
+  "conclusion": "success",
+  "created_at": "2027-01-02T01:51:13Z",
+  "updated_at": "2027-01-02T01:53:26Z",
+  "html_url": "https://github.com/roseal3tb/wethaq/actions/runs/53231978900",
+  "jobs": [
+   {
+    "name": "Chaincode · build and tests",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:51:16Z",
+    "completed_at": "2027-01-02T01:51:27Z",
+    "not_successful_steps": []
+   },
+   {
+    "name": "ESLint (dashboard, API, chaincode, tests)",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:51:16Z",
+    "completed_at": "2027-01-02T01:51:38Z",
+    "not_successful_steps": []
+   },
+   {
+    "name": "Dependency vulnerabilities (npm audit, high and critical fail) (.)",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:51:28Z",
+    "completed_at": "2027-01-02T01:51:39Z",
+    "not_successful_steps": []
+   },
+   {
+    "name": "TypeScript, unit tests and production build",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:51:16Z",
+    "completed_at": "2027-01-02T01:51:50Z",
+    "not_successful_steps": []
+   },
+   {
+    "name": "API · typecheck and tests (local ledger, in-process PostgreSQL)",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:51:16Z",
+    "completed_at": "2027-01-02T01:53:26Z",
+    "not_successful_steps": []
+   },
+   {
+    "name": "Docker · build the API and chaincode images, start the API with PostgreSQL",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:51:35Z",
+    "completed_at": "2027-01-02T01:52:06Z",
+    "not_successful_steps": [
+     "API container log"
+    ]
+   },
+   {
+    "name": "Dependency vulnerabilities (npm audit, high and critical fail) (wethaq-api)",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:51:32Z",
+    "completed_at": "2027-01-02T01:51:45Z",
+    "not_successful_steps": []
+   },
+   {
+    "name": "No keys or secrets in the repository",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:51:16Z",
+    "completed_at": "2027-01-02T01:51:19Z",
+    "not_successful_steps": []
+   },
+   {
+    "name": "Database · migrations on PostgreSQL 16, seed, dump and restore",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:51:16Z",
+    "completed_at": "2027-01-02T01:52:00Z",
+    "not_successful_steps": []
+   },
+   {
+    "name": "Dependency vulnerabilities (npm audit, high and critical fail) (chaincode/shipment)",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:51:16Z",
+    "completed_at": "2027-01-02T01:51:23Z",
+    "not_successful_steps": []
+   },
+   {
+    "name": "Analysis results match their checksum manifest",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:51:36Z",
+    "completed_at": "2027-01-02T01:51:44Z",
+    "not_successful_steps": []
+   }
+  ]
+ },
+ {
+  "id": 53231980761,
+  "name": "Responsive browser QA",
+  "event": "workflow_dispatch",
+  "head_branch": "main",
+  "head_sha": "fe065d2e328bddd5e210db081f1e742869720290",
+  "conclusion": "success",
+  "created_at": "2027-01-02T01:51:14Z",
+  "updated_at": "2027-01-02T01:55:52Z",
+  "html_url": "https://github.com/roseal3tb/wethaq/actions/runs/53231980761",
+  "jobs": [
+   {
+    "name": "E2E · mobile, tablet and desktop",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:51:18Z",
+    "completed_at": "2027-01-02T01:54:32Z",
+    "not_successful_steps": []
+   },
+   {
+    "name": "E2E · live mode against the API (in-memory database, local development ledger)",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:51:18Z",
+    "completed_at": "2027-01-02T01:55:51Z",
+    "not_successful_steps": []
+   }
+  ]
+ },
+ {
+  "id": 53228529203,
+  "name": "GP2 Fabric guide cycle (isolated)",
+  "event": "workflow_dispatch",
+  "head_branch": "main",
+  "head_sha": "4e5650e1d36404f4d55504d1617389f7d3000ab8",
+  "conclusion": "failure",
+  "created_at": "2027-01-02T01:18:50Z",
+  "updated_at": "2027-01-02T01:22:00Z",
+  "html_url": "https://github.com/roseal3tb/wethaq/actions/runs/53228529203",
+  "jobs": [
+   {
+    "name": "gp2-fabric",
+    "conclusion": "failure",
+    "started_at": "2027-01-02T01:18:53Z",
+    "completed_at": "2027-01-02T01:22:00Z",
+    "not_successful_steps": [
+     "Exercise explicit pre-submit peer loss and recovery",
+     "Check ledger invariants, replay and repair dry run",
+     "Exercise repair against a restored, deliberately altered copy only",
+     "Check revocation across interrupted pre-submit and post-submit operations",
+     "Post Set up Node.js with the npm cache"
+    ]
+   }
+  ]
+ },
+ {
+  "id": 53230625668,
+  "name": "GP2 Fabric A-Z acceptance (isolated)",
+  "event": "workflow_dispatch",
+  "head_branch": "fix/gp2-readiness-write-route-20270102",
+  "head_sha": "e63c672e67903bc2b8cccba264172e3a2fded49d",
+  "conclusion": "failure",
+  "created_at": "2027-01-02T01:38:27Z",
+  "updated_at": "2027-01-02T01:40:34Z",
+  "html_url": "https://github.com/roseal3tb/wethaq/actions/runs/53230625668",
+  "jobs": [
+   {
+    "name": "gp2-fabric-az",
+    "conclusion": "failure",
+    "started_at": "2027-01-02T01:38:30Z",
+    "completed_at": "2027-01-02T01:40:34Z",
+    "not_successful_steps": [
+     "Migrate and seed the new database (no reset)",
+     "Start the API and require readiness on Fabric",
+     "Install forecast service in a disposable Python environment",
+     "Run the full A-Z acceptance scenario (S0-S20)",
+     "Measure NFR-03 on one stock key (sequential, then 10 concurrent x 10 rounds)",
+     "Check ledger invariants and replay after the acceptance scenario",
+     "Post Set up Node.js with the npm cache"
+    ]
+   }
+  ]
+ },
+ {
+  "id": 53228526982,
+  "name": "GP2 Fabric A-Z acceptance (isolated)",
+  "event": "workflow_dispatch",
+  "head_branch": "main",
+  "head_sha": "4e5650e1d36404f4d55504d1617389f7d3000ab8",
+  "conclusion": "success",
+  "created_at": "2027-01-02T01:18:49Z",
+  "updated_at": "2027-01-02T01:22:36Z",
+  "html_url": "https://github.com/roseal3tb/wethaq/actions/runs/53228526982",
+  "jobs": [
+   {
+    "name": "gp2-fabric-az",
+    "conclusion": "success",
+    "started_at": "2027-01-02T01:18:51Z",
+    "completed_at": "2027-01-02T01:22:36Z",
+    "not_successful_steps": []
+   }
+  ]
+ }
+]
