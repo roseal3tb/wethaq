@@ -129,7 +129,12 @@ export async function checkOrderer(endpoint: string, tlsCaPath: string, waitMs =
   });
 }
 
-/** One line per part of the network that every write needs (both endorsing peers and the orderer). */
+/** Asks peer0.org2 over the route that writes use: through the gateway of peer0.org1. It reads a key that does not exist. */
+export async function gatewayRouteCheck(gateway: Pick<Contract, 'evaluate'>): Promise<void> {
+  await gateway.evaluate('GetHistory', { arguments: ['SHP-HEALTH-CHECK'], endorsingOrganizations: ['Org2MSP'] });
+}
+
+/** One line per part of the network that every write needs (both endorsing peers, the route between them, the orderer). */
 export function healthDetail(checks: { name: string; error?: string }[], ready: string): { ok: boolean; detail: string } {
   const down = checks.filter(c => c.error !== undefined);
   return down.length ? { ok: false, detail: `Writes cannot complete. Not available: ${down.map(c => `${c.name} (${c.error})`).join('; ')}` } : { ok: true, detail: ready };
@@ -278,10 +283,13 @@ export async function fabricLedger(cfg: FabricConfig): Promise<Ledger> {
       }));
       // A write needs both endorsing peers and the orderer (endorsement policy), so all three are asked, each directly.
       // One peer alone can answer reads while no write can complete (KB-13).
+      // Writes go through peer0.org1's gateway, which finds peer0.org2 again only some seconds after it restarts. So
+      // peer0.org2 is also asked through that gateway: answering directly is not enough for a write to be endorsed.
       const peerCheck = (msp: OrgMsp) => orgs[msp].contract.evaluate('GetHistory', { arguments: ['SHP-HEALTH-CHECK'], endorsingOrganizations: [msp] });
       const ordererCa = path.join(cfg.testNetworkPath, 'organizations', 'ordererOrganizations', 'example.com', 'orderers', 'orderer.example.com', 'tls', 'ca.crt');
       const checks = await Promise.all(([
-        ['peer0.org1', () => peerCheck('Org1MSP')], ['peer0.org2', () => peerCheck('Org2MSP')], ['orderer', () => checkOrderer(cfg.ordererEndpoint, ordererCa)]
+        ['peer0.org1', () => peerCheck('Org1MSP')], ['peer0.org2', () => peerCheck('Org2MSP')],
+        ['peer0.org2 through the gateway of peer0.org1', () => gatewayRouteCheck(orgs.Org1MSP.contract)], ['orderer', () => checkOrderer(cfg.ordererEndpoint, ordererCa)]
       ] as [string, () => Promise<unknown>][]).map(([name, check]) => check().then(() => ({ name }), (err: unknown) => ({ name, error: String((err as Error).message).slice(0, 160) }))));
       const expiring = identities.filter(i => i.daysLeft < 30);
       const health = healthDetail(checks, expiring.length ? `Certificates expiring soon: ${expiring.map(i => i.msp).join(', ')}` : `Connected to channel ${cfg.channel}, chaincode ${cfg.chaincode}; both endorsing peers and the orderer answer`);
