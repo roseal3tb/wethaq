@@ -11,14 +11,14 @@ Each row has the expected behaviour, source file and symbol, tests, commit, run 
 
 | | Verified | Partial | Missing | Blocked | Other |
 |---|---|---|---|---|---|
-| Functional (59) | 52 | 4 | 3 | 0 | 0 |
+| Functional (59) | 51 | 5 | 3 | 0 | 0 |
 | Non-functional (5) | 1 | 3 | 0 | 1 | 0 |
 | Findings (69), status of the remedy | 26 | 5 | 32 | 5 | 1 not applicable |
 
-Why 52 and not 48: FR-BC-02, FR-SC-02 and FR-SC-04 depended on WA-01 and WA-08, which are fixed on `main` and tested on Fabric. FR-AI-05
-missed a comparison of the stored forecast with the ledger, which `gp2:content` now makes. NFR-01 missed the same two fixes and a refusal
-sweep on the current version, which now runs in CI. The report must keep 48 of 64 until the team accepts this.
-The historical 48 + 4 + 2 + 2 + 3 = 59 functional rows became 52 + 4 + 3.
+Why 51 and not 48: FR-BC-02, FR-SC-02 and FR-SC-04 depended on WA-01 and WA-08, which are fixed on `main` and tested on Fabric. NFR-01
+missed the same two fixes and a refusal sweep on the current version, which now runs in CI. That makes 52 of 64 proposed. FR-AI-05 was proposed
+for a few hours and is partial again: the independent review asked for a check against the exact criterion, and it is not met to the letter. The report must keep 48 of 64 until the team accepts this.
+The historical 48 + 4 + 2 + 2 + 3 = 59 functional rows became 51 + 5 + 3.
 
 ## How to read a status
 

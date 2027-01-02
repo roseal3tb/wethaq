@@ -9,7 +9,7 @@ Automated technical validation with synthetic data on disposable networks. Not a
 | a. Separation of duties after a role change | Reproduced on `a87f362` (8 of 9 new contract tests failed), **resolved on main** | [authorization](../evidence/authorization-20270102/README.md), PR 113 |
 | b. Warehouse and Procurement saw too many requests | Reproduced, **resolved on main** | same |
 | c. Ten writes on one part exceeded 2,000 ms | Reproduced (p95 5,110 ms), **resolved on new networks** (laboratory: 358 ms or less, 0 of 400 failed; final hosted runs: 318 to 491 ms); the team's network is unchanged | [NFR-03](../evidence/nfr03-20270102/README.md), PR 114 |
-| d. 48 of 59 functional requirements | Confirmed in `RTM_FINAL.csv`; with the five non-functional rows 48 of 64. On main 52 of 59 functional and 1 of 5 non-functional are proposed | [matrices](../evidence/technical-matrix-20270102/README.md) |
+| d. 48 of 59 functional requirements | Confirmed in `RTM_FINAL.csv`; with the five non-functional rows 48 of 64. On main 51 of 59 functional and 1 of 5 non-functional are proposed | [matrices](../evidence/technical-matrix-20270102/README.md) |
 | e. No independent installation (WA-59) | **Open.** Only automated installations exist (section 3) | – |
 | f. Changes not on the team's network | **Open by design**; the gap is in section 4 | – |
 
@@ -34,7 +34,7 @@ Owner "Claude" means technical implementation; the team decides and accepts.
 | T5 | Forecasting evidence pack | Claude | High | – | Data, splits, settings, segments, limits, repeatable | Done | with this file | forecasting-pack-20270102 | RAF is not Wethaq demand |
 | T6 | Matrices for 64 and 69 | Claude | High | T2 to T5 | Every id, no changed history | Done | with this file | technical-matrix-20270102 | Statuses are proposals |
 | T7 | Independent review | ChatGPT | High | T2 to T6 | Written answers to the handoff questions | Open | – | – | – |
-| T8 | Accept or refuse the five raised statuses (FR-BC-02, FR-SC-02, FR-SC-04, FR-AI-05, NFR-01) and the WA-01, 02, 08, 10, 13, 14 closures | Team | High | T7 | Recorded decision | Open | – | – | – |
+| T8 | Accept or refuse the four raised statuses (FR-BC-02, FR-SC-02, FR-SC-04, NFR-01) and the WA-01, 02, 08, 10, 13, 14 closures | Team | High | T7 | Recorded decision | Open | – | – | – |
 | T9 | Upgrade the team's computer | Team approval | High | final main | Backup, trial on a copy, upgrade, six tasks, comparison, way back | Approved for the contract, waits for the final commit | – | – | The block setting needs its own yes |
 | T10 | Independent installation (WA-59) | A team member | High | – | README only, no help, every obstacle written down | Open | – | – | Cannot be done by AI |
 | T11 | Usability and expert sessions (NFR-04, WA-61) | Team | High | T9 | Real participants | Open | – | – | Never simulated |
