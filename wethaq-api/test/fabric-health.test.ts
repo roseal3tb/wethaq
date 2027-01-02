@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { rootCertificates } from 'node:tls';
-import { checkOrderer, healthDetail } from '../src/ledger/fabric.js';
+import { checkOrderer, gatewayRouteCheck, healthDetail } from '../src/ledger/fabric.js';
 
 const names = ['peer0.org1', 'peer0.org2', 'orderer'];
 
@@ -21,6 +21,17 @@ describe('healthDetail', () => {
     const h = healthDetail(names.map(name => (name === down ? { name, error: 'UNAVAILABLE' } : { name })), 'ready');
     expect(h.ok).toBe(false);
     expect(h.detail).toBe(`Writes cannot complete. Not available: ${down} (UNAVAILABLE)`);
+  });
+});
+
+describe('gatewayRouteCheck', () => {
+  it('asks the gateway of peer0.org1 for an answer from Org2, the route that writes use', async () => {
+    const calls: unknown[][] = [];
+    await gatewayRouteCheck({ evaluate: async (...args: unknown[]) => { calls.push(args); return new Uint8Array(); } });
+    expect(calls).toEqual([['GetHistory', { arguments: ['SHP-HEALTH-CHECK'], endorsingOrganizations: ['Org2MSP'] }]]);
+  });
+  it('fails while the gateway does not reach peer0.org2, also when that peer answers directly', async () => {
+    await expect(gatewayRouteCheck({ evaluate: async () => { throw new Error('no peers available to evaluate'); } })).rejects.toThrow('no peers available');
   });
 });
 

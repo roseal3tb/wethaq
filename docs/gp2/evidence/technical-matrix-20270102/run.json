@@ -1,6 +1,6 @@
 {
  "commit": "4e5650e1d36404f4d55504d1617389f7d3000ab8",
- "note": "main after pull requests 113, 114 and 115. Later commits of this folder change documents, analysis and checks only",
+ "note": "main after pull requests 113, 114, 115 and 117. Later commits of this folder change documents, analysis and checks only",
  "runs": {
   "az": {"workflow": "GP2 Fabric A-Z acceptance", "url": "https://github.com/roseal3tb/wethaq/actions/runs/53228526982"},
   "guide": {"workflow": "GP2 Fabric guide cycle, peer recovery, actor revocation", "url": "https://github.com/roseal3tb/wethaq/actions/runs/53228529203"},

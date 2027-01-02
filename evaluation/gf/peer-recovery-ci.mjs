@@ -90,7 +90,7 @@ try {
   assert.ok(attempts.every(a => ['prepared', 'endorse_failed', 'not_sent'].includes(a.state)));
   pass('failed operation has no submitted/possibly-submitted/valid attempts');
   const fresh = await http('POST', path, payload, 'fault-retry-' + randomUUID());
-  assert.ok([201, 202].includes(fresh.status), 'fresh request must return 201 or 202');
+  assert.ok([201, 202].includes(fresh.status), 'fresh request must return 201 or 202, got ' + fresh.status + ' ' + (fresh.body.error?.rule ?? ''));
   const freshId = fresh.body.operationId;
   assert.ok(freshId && freshId !== failedId);
   let committed;
