@@ -20,7 +20,7 @@ export type Portal = 'ops' | 'unit' | 'supplier' | 'delivery';
 export type OperationState = 'pending' | 'in_flight' | 'committed' | 'rejected' | 'failed' | 'unknown' | 'needs_reconciliation' | 'voided';
 export const FINAL: OperationState[] = ['committed', 'rejected', 'failed', 'voided'];
 
-export interface Gp2Settings { commitWaitMs: number; mvccRetries: number; leaseMs: number; processId: string }
+export interface Gp2Settings { commitWaitMs: number; mvccRetries: number; leaseMs: number; processId: string; laneWaitMs?: number }
 export const DEFAULT_SETTINGS: Gp2Settings = { commitWaitMs: 2000, mvccRetries: 1, leaseMs: 30_000, processId: `api-${process.pid}-${randomBytes(3).toString('hex')}` };
 
 /** Test-only fault points (API-RC-1..6): a hook that throws SimulatedCrash stops the drive as a process stop would. */
@@ -39,6 +39,8 @@ export interface OperationRequest {
   identity: string;                // Fabric role identity that signs every attempt
   ledgerArgs: Record<string, unknown>;
   dated?: boolean;
+  /** The part whose stock, order or shipment this write changes: such writes are sent one after another (inLane, NFR-03). */
+  lane?: string;
   holds?: { kind: 'stock' | 'quota'; partId: string; locationId: string; qty: number }[];
   /** 201 for an operation that creates a resource, 200 for an action. */
   createdStatus?: 200 | 201;
@@ -141,9 +143,40 @@ export async function runOperation(deps: Deps, req: OperationRequest): Promise<{
     }
     return { status: httpStatus(existing, req.createdStatus), replayed: true, operation: view(existing) };
   }
-  await drive(deps, operationId);
+  await inLane(deps.db, req.lane, () => drive(deps, operationId), deps.settings?.laneWaitMs);
   const row = await getOperation(deps.db, operationId);
   return { status: httpStatus(row, req.createdStatus), replayed: false, operation: view(row) };
+}
+
+const lanes = new WeakMap<Db, Map<string, Promise<void>>>();
+/** How long a write waits for the earlier writes to its part before it is sent anyway. */
+const LANE_WAIT_MS = 10_000;
+/**
+ * Sends the writes to one part in arrival order (NFR-03). Of several writes to one ledger key only one is valid per block;
+ * the others are refused by the peers and sent again, and with short blocks some run out of attempts (CONCURRENT_UPDATE).
+ * Sent in turn, each is normally valid the first time. This only paces one API process: it is not a lock and no rule
+ * depends on it. The ledger's own conflict check still decides, also for another process, the Resumer, or a write that waited too long.
+ */
+async function inLane(db: Db, part: string | undefined, work: () => Promise<void>, waitMs = LANE_WAIT_MS): Promise<void> {
+  if (!part) return work();
+  const mine = lanes.get(db) ?? new Map<string, Promise<void>>();
+  lanes.set(db, mine);
+  const before = mine.get(part);
+  let done!: () => void;
+  const finished = new Promise<void>(res => { done = res; });
+  const tail = Promise.all([before, finished]).then(() => undefined);
+  mine.set(part, tail);
+  try {
+    if (before) {
+      let timer: NodeJS.Timeout | undefined;
+      await Promise.race([before, new Promise<void>(res => { timer = setTimeout(res, waitMs); })]);
+      clearTimeout(timer);
+    }
+    await work();
+  } finally {
+    done();
+    if (mine.get(part) === tail) mine.delete(part);
+  }
 }
 
 /** HTTP status for an operation's current state (API Design V1.1 §2.4 and §2.5). */

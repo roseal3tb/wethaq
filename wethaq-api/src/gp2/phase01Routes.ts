@@ -376,7 +376,7 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     const reductionReasonCommitment = protectText(reductionReason);
     const warningReasonCommitment = protectText(warningReason);
     await op(req, res, 'ops', {
-      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'ApproveRequest', refType: 'req', refId: r.request_id, identity: identity('wq-management'), dated: true,
+      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'ApproveRequest', lane: r.part_id, refType: 'req', refId: r.request_id, identity: identity('wq-management'), dated: true,
       http: http(req, '/ops/requests/:id/approval'),
       ledgerArgs: {
         requestId: r.request_id, approvedQty, ...(reductionReason ? { reductionReasonHash: reductionReasonCommitment!.hash } : {}),
@@ -408,7 +408,7 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     const reason = text(b, 'reason', { min: Number(await setting(db, 'min_reason_chars', 15)) }, fail)!;
     const reasonCommitment = protectText(reason);
     await op(req, res, 'ops', {
-      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'DecideCancellation', refType: 'req', refId: r.request_id, identity: identity('wq-management'),
+      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'DecideCancellation', lane: r.part_id, refType: 'req', refId: r.request_id, identity: identity('wq-management'),
       http: http(req, '/ops/requests/:id/cancellation-decision'), ledgerArgs: { requestId: r.request_id, approve: b.approve, decisionHash: reasonCommitment!.hash },
       tx1: content('req', r.request_id, req.gp2!.id, [{ field: 'cancellation_decision', text: reason, commitment: reasonCommitment }])
     });
@@ -524,7 +524,7 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     } else if (b.serials !== undefined) fail(400, 'VALIDATION_FAILED', 'This part is not serialized', { field: 'serials' });
     const sourceCommitment = protectText(source);
     await op(req, res, 'ops', {
-      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'RegisterOpeningStock', refType: 'stock', refId: `${b.partId}/${b.locationId}`, identity: identity('wq-warehouse'), createdStatus: 201,
+      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'RegisterOpeningStock', lane: String(b.partId), refType: 'stock', refId: `${b.partId}/${b.locationId}`, identity: identity('wq-warehouse'), createdStatus: 201,
       http: http(req, '/ops/inventory/opening-stock'),
       ledgerArgs: { partId: b.partId, locationId: b.locationId, onHand, ...(sids ? { sids } : {}), sourceHash: sourceCommitment!.hash },
       tx1: async (q, operationId) => {
