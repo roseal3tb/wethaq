@@ -194,7 +194,7 @@ export function ruleStatus(rule: string): number {
   if (rule === 'NOT_FOUND_OR_OUT_OF_SCOPE') return 404;
   if (['OperationAlreadyResolved', 'INVALID_STATE', 'ALREADY_EXISTS', 'PENDING_CANCELLATION', 'NeedNoLongerRequired',
     'InvalidState', 'RequestExists', 'PendingCancellation', 'StockAlreadyInitialized', 'WarehouseNotConfigured', 'ShipmentExists', 'NothingToAllocate',
-    'NeedExists', 'AlertAlreadyConverted', 'PurchaseOrderExists', 'ReceiptExists', 'DiscrepancyExists', 'InvalidTransition'].includes(rule)) return 409;
+    'NeedExists', 'AlertAlreadyConverted', 'PurchaseOrderExists', 'ReceiptExists', 'DiscrepancyExists', 'InvalidTransition', 'QuantityChanged', 'CarrierChanged'].includes(rule)) return 409;
   return 422;
 }
 

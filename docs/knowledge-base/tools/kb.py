@@ -47,7 +47,7 @@ def line_of(text, pos):
 CC = {n: i for i, n in enumerate(('SetPolicy SetConfig RegisterOpeningStock VoidOperation SubmitRequest ApproveRequest RejectRequest CancelRequest RequestCancellation '
       'DecideCancellation DispatchShipment ContinueAllocation RaisePurchaseNeed DecidePurchaseNeed IssuePurchaseOrder RejectPurchase RespondToPurchaseOrder '
       'ShipPurchaseOrder AssignCarrier RespondToAssignment RecordTransport ReceiveSupply ConfirmReceipt ResolveDiscrepancy SettleQuantity '
-      'ProposeDeliveryDate DecideDeliveryDate').split(), 1)}   # numbers of Chaincode Design V1.2 §3; CC-26 and CC-27 came with WA-16
+      'ProposeDeliveryDate DecideDeliveryDate WithdrawPurchaseOrder ReleaseCarrier').split(), 1)}   # numbers of Chaincode Design V1.2 §3; CC-26 and CC-27 came with WA-16, CC-28 with WA-13, CC-29 with WA-14
 
 
 def write_functions():

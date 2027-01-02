@@ -61,6 +61,6 @@ export function redactFor(caller: Scope, type: string, value: Record<string, unk
     return Array.isArray(resolutions) ? { ...rest, resolutions: (resolutions as Record<string, unknown>[]).map(({ sids: _s, ...x }) => x) } : rest;
   }
   if (caller.msp !== 'Org4MSP' || type !== 'shp') return value;
-  const { serialListHash: _s, carrierDeclines: _d, ...rest } = value;
+  const { serialListHash: _s, carrierDeclines: _d, carrierReleases: _r, ...rest } = value;
   return rest;
 }

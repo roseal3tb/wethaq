@@ -7,7 +7,7 @@
  *                POST /ops/inbound-shipments/{id}/receipts (CC-22) 201
  *   Management:  POST /ops/purchase-needs/{id}/decision (CC-14) 200; GET /ops/discrepancies[/{id}];
  *                POST /ops/discrepancies/{id}/resolution (CC-24: inbound Found, Replace, CloseShort; outbound Found, Reissue, Settle) 200
- *   Procurement: POST /ops/purchase-orders (CC-15) 201; POST /ops/purchase-orders/{id}/date-decision (CC-27) 200; POST /ops/purchase-needs/{id}/purchase-rejection (CC-16) 200
+ *   Procurement: POST /ops/purchase-orders (CC-15) 201; POST /ops/purchase-orders/{id}/date-decision (CC-27) 200; POST /ops/purchase-orders/{id}/withdrawal (CC-28) 200; POST /ops/purchase-needs/{id}/purchase-rejection (CC-16) 200
  *   Read (operations roles): GET /ops/purchase-needs/{id} (coverage), GET /ops/purchase-orders[/{id}], GET /ops/suppliers
  * Supplier portal (own orders only: another supplier's order is 404)
  *   GET /supplier/purchase-orders[/{id}]; POST /supplier/purchase-orders/{id}/response (CC-17) 200;
@@ -22,7 +22,7 @@ import type { Queryable } from '../db.js';
 import { sidListHash } from '../../../chaincode/shipment/src/supply/phase02.js';
 import { runOperation, type Portal } from './operations.js';
 import { seqId } from './ids.js';
-import type { DateDecision, DateProposal, NeedClosure, LegacyNeedClosure } from '../../../chaincode/shipment/src/supply/model.js';
+import type { DateDecision, DateProposal, NeedClosure, LegacyNeedClosure, PoWithdrawal } from '../../../chaincode/shipment/src/supply/model.js';
 import { ID, content, qty, serialId, setting, text, type Phase01Context, type Req, closableAsCovered, supplierSideOnly } from './phase01Routes.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -34,7 +34,7 @@ interface PoRow {
   unshipped_qty: number; in_transit_qty: number; disputed_qty: number; accepted_qty: number; short_closed_qty: number; declined_qty: number;
   shipped_total: number; rejected_total: number; short_declared_total: number; found_total: number; replaced_total: number; closed_short_total: number;
   supplier_accepted: boolean; links: string[]; expected_date: string; status: string; issued_by: string; issued_by_name: string | null; issued_at: string;
-  ledger_block: string; ledger_tx_index: number; date_proposal: DateProposal | null; date_history: DateDecision[];
+  ledger_block: string; ledger_tx_index: number; date_proposal: DateProposal | null; date_history: DateDecision[]; withdrawn_qty: number; withdrawals: PoWithdrawal[];
 }
 const PO_SELECT = `SELECT o.*, o.expected_date::text AS expected_date, s.name AS supplier_name, p.name AS part_name, p.serialized, u.name AS issued_by_name
   FROM purchase_orders o JOIN suppliers s ON s.supplier_id = o.supplier_id JOIN parts p ON p.part_id = o.part_id LEFT JOIN users u ON u.user_id = o.issued_by`;
@@ -45,7 +45,7 @@ function poDto(o: PoRow) {
     poId: o.po_id, supplierId: o.supplier_id, supplierName: o.supplier_name, partId: o.part_id, partName: o.part_name, serialized: o.serialized, locationId: o.location_id,
     ordered: o.ordered_qty, status: o.status, supplierAccepted: o.supplier_accepted, expectedDate: o.expected_date, proposedDate: o.date_proposal?.date ?? null,
     dateOffer: o.date_proposal ? 'Waiting' : o.date_history.at(-1)?.outcome ?? null,                       // where the latest offered date stands
-    quantities: { unshipped: o.unshipped_qty, inTransit: o.in_transit_qty, disputed: o.disputed_qty, accepted: o.accepted_qty, shortClosed: o.short_closed_qty, declined: o.declined_qty },
+    quantities: { unshipped: o.unshipped_qty, inTransit: o.in_transit_qty, disputed: o.disputed_qty, accepted: o.accepted_qty, shortClosed: o.short_closed_qty, declined: o.declined_qty, withdrawn: o.withdrawn_qty },
     open: o.unshipped_qty + o.in_transit_qty + o.disputed_qty,
     history: { shipped: o.shipped_total, rejected: o.rejected_total, shortDeclared: o.short_declared_total, found: o.found_total, replaced: o.replaced_total, closedShort: o.closed_short_total },
     issuedBy: o.issued_by_name, issuedAt: iso(o.issued_at), ledger: { block: Number(o.ledger_block), txIndex: o.ledger_tx_index }
@@ -64,6 +64,15 @@ async function poDates(q: Queryable, o: PoRow, names: boolean) {
     dateHistory: o.date_history.map(x => ({ ...offer(x), previousDate: x.previousDate, outcome: x.outcome, decision: x.decisionHash ? texts.get(x.decisionHash) ?? null : null, decidedAt: iso(x.decidedAt),
       ...(names ? { decidedBy: users.get(x.decidedBy) ?? x.decidedBy } : {}) }))
   };
+}
+
+/** What Procurement took back (CC-28). The supplier sees how much and when; who and why stay inside operations. */
+async function poWithdrawals(q: Queryable, o: PoRow, names: boolean) {
+  const seen = o.withdrawals.map(w => ({ qty: w.qty, supplierAccepted: w.supplierAccepted, expectedDate: w.expectedDate, at: iso(w.at) }));
+  if (!names || seen.length === 0) return { withdrawals: seen };
+  const texts = new Map((await q.query<{ text: string; commitment_nonce: string | null }>("SELECT text, commitment_nonce FROM gp2_content WHERE ref_type = 'po' AND ref_id = $1 AND field = 'withdrawal_reason'", [o.po_id])).rows.map(x => [textCommitmentHash(x.text, x.commitment_nonce), x.text]));
+  const users = new Map((await q.query<{ user_id: string; name: string }>('SELECT user_id, name FROM users WHERE user_id = ANY($1)', [o.withdrawals.map(w => w.by)])).rows.map(u => [u.user_id, u.name]));
+  return { withdrawals: o.withdrawals.map((w, i) => ({ ...seen[i], reason: texts.get(w.reasonHash) ?? null, by: users.get(w.by) ?? w.by })) };
 }
 
 async function poLinks(q: Queryable, o: PoRow) {
@@ -299,7 +308,7 @@ export function phase03Routes(router: Router, c: Phase01Context) {
   router.get('/ops/suppliers', roles('Procurement', 'Management', 'Warehouse', 'Auditor'), wrap(async (_req, res) => {
     const rows = (await db.query<{ supplier_id: string; name: string; active: boolean; open_orders: number; last_activity: string | null }>(
       `SELECT s.supplier_id, s.name, s.active,
-        (SELECT count(*)::int FROM purchase_orders o WHERE o.supplier_id = s.supplier_id AND o.status NOT IN ('Closed', 'Declined')) AS open_orders,
+        (SELECT count(*)::int FROM purchase_orders o WHERE o.supplier_id = s.supplier_id AND o.status NOT IN ('Closed', 'Declined', 'Withdrawn')) AS open_orders,
         GREATEST(
           (SELECT max(o.issued_at) FROM purchase_orders o WHERE o.supplier_id = s.supplier_id),
           (SELECT max(sh.dispatched_at) FROM gp2_shipments sh WHERE sh.direction = 'inbound' AND sh.from_ref = s.supplier_id),
@@ -338,7 +347,7 @@ export function phase03Routes(router: Router, c: Phase01Context) {
   router.get('/ops/purchase-orders/:id', roles('Procurement', 'Management', 'Warehouse', 'Auditor'), wrap(async (req, res) => {
     const o = await loadPo(String(req.params.id));
     if (!o) fail(404, 'NOT_FOUND', 'Not found');
-    res.json({ ...poDto(o!), ...await poDates(db, o!, true), links: await poLinks(db, o!), shipments: await inboundShipments(db, 'AND s.po_id = $1', [o!.po_id]),
+    res.json({ ...poDto(o!), ...await poDates(db, o!, true), ...await poWithdrawals(db, o!, true), links: await poLinks(db, o!), shipments: await inboundShipments(db, 'AND s.po_id = $1', [o!.po_id]),
       discrepancies: await discrepancyRows(db, 'AND d.po_id = $1', [o!.po_id]) });
   }));
 
@@ -358,6 +367,22 @@ export function phase03Routes(router: Router, c: Phase01Context) {
       http: http(req, '/ops/purchase-orders/:id/date-decision'),
       ledgerArgs: { poId: o!.po_id, proposalId: b.proposalId, proposedDate, approve: b.approve, decisionHash: reasonCommitment!.hash },
       tx1: content('po', o!.po_id, req.gp2!.id, [{ field: 'date_decision', text: reason, commitment: reasonCommitment }])
+    });
+  }));
+
+  /** Body: qty (what was read as not shipped: another one is refused), reason. */
+  router.post('/ops/purchase-orders/:id/withdrawal', roles('Procurement'), wrap(async (req, res) => {
+    const key = c.idempotencyKey(req);
+    const b = body(req);
+    const quantity = qty(b.qty, 'qty', fail);
+    const reason = text(b, 'reason', { min: await minReason() }, fail)!;
+    const o = await loadPo(String(req.params.id));
+    if (!o) fail(404, 'NOT_FOUND', 'Not found');
+    const reasonCommitment = protectText(reason);
+    await op(req, res, 'ops', {
+      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'WithdrawPurchaseOrder', lane: o!.part_id, refType: 'po', refId: o!.po_id, identity: identity('wq-procurement'),
+      http: http(req, '/ops/purchase-orders/:id/withdrawal'), ledgerArgs: { poId: o!.po_id, qty: quantity, reasonHash: reasonCommitment!.hash },
+      tx1: content('po', o!.po_id, req.gp2!.id, [{ field: 'withdrawal_reason', text: reason, commitment: reasonCommitment }])
     });
   }));
 
@@ -472,7 +497,7 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     const o = await ownPo(req);
     const { issuedBy: _i, ...dto } = poDto(o);
     // the supplier sees its order, its shipments and the discrepancies on them, never the needs or the requests behind them
-    res.json({ ...dto, ...await poDates(db, o, false), shipments: await inboundShipments(db, 'AND s.po_id = $1', [o.po_id]), discrepancies: (await discrepancyRows(db, 'AND d.po_id = $1', [o.po_id])).map(({ requestId: _r, ...x }) => x) });
+    res.json({ ...dto, ...await poDates(db, o, false), ...await poWithdrawals(db, o, false), shipments: await inboundShipments(db, 'AND s.po_id = $1', [o.po_id]), discrepancies: (await discrepancyRows(db, 'AND d.po_id = $1', [o.po_id])).map(({ requestId: _r, ...x }) => x) });
   }));
 
   router.post('/supplier/purchase-orders/:id/response', roles('Supplier'), wrap(async (req, res) => {

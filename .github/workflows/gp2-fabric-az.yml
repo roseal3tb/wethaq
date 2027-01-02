@@ -89,7 +89,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/gp2-forecast-venv"
           "$RUNNER_TEMP/gp2-forecast-venv/bin/python" -m pip install -r forecast-service/requirements.txt
           echo "$RUNNER_TEMP/gp2-forecast-venv/bin" >> "$GITHUB_PATH"
-      - name: Run the full A-Z acceptance scenario (S0-S20)
+      - name: Run the full A-Z acceptance scenario (S0-S21)
         working-directory: wethaq-api
         env:
           GP2_AZ_FRESH: '1'
@@ -110,6 +110,9 @@ jobs:
           grep -F 'PASS S19 the manager who approved the request dispatches it as Warehouse: SOD_VIOLATION recorded' ../gp2-fabric-az-evidence/acceptance.txt
           grep -F 'PASS S20 the loop closes through the new need; the rejected one keeps its decision' ../gp2-fabric-az-evidence/acceptance.txt
           grep -F 'PASS S20 the next request uses them without another purchase' ../gp2-fabric-az-evidence/acceptance.txt
+          grep -F 'PASS S21 the quantity returned once to its need, and the repeated click is the same operation' ../gp2-fabric-az-evidence/acceptance.txt
+          grep -F 'PASS S21 partly delivered, partly withdrawn: order, need and stock agree' ../gp2-fabric-az-evidence/acceptance.txt
+          grep -F 'PASS S21 the released carrier can record nothing, the release is kept, and no quantity moved' ../gp2-fabric-az-evidence/acceptance.txt
       - name: Measure NFR-03 on one stock key (sequential, then 10 concurrent x 10 rounds)
         working-directory: wethaq-api
         run: |

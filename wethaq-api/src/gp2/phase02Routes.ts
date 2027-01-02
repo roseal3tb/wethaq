@@ -15,7 +15,17 @@ import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
 import { dispatchableQty, sidListHash } from '../../../chaincode/shipment/src/supply/phase02.js';
 import { newOperationId, ledgerPayloadHash, notice, runOperation } from './operations.js';
 import { seqId } from './ids.js';
+import { textCommitmentHash } from './textCommitment.js';
+import type { CarrierRelease } from '../../../chaincode/shipment/src/supply/model.js';
 import { ID, REQUEST_SELECT, loadRequest, qty, requestDto, requestScope, serialId, type Phase01Context, type Req, type RequestRow } from './phase01Routes.js';
+
+/** The carriers that accepted and never collected (CC-29). A reason is shown only while its hash is the one on the ledger. */
+async function carrierReleases(q: Queryable, shipmentId: string, releases: CarrierRelease[]) {
+  if (releases.length === 0) return [];
+  const texts = new Map((await q.query<{ text: string; commitment_nonce: string | null }>("SELECT text, commitment_nonce FROM gp2_content WHERE ref_type = 'shp' AND ref_id = $1 AND field = 'carrier_release'", [shipmentId])).rows.map(x => [textCommitmentHash(x.text, x.commitment_nonce), x.text]));
+  const users = new Map((await q.query<{ user_id: string; name: string }>('SELECT user_id, name FROM users WHERE user_id = ANY($1)', [releases.map(r => r.by)])).rows.map(u => [u.user_id, u.name]));
+  return releases.map(r => ({ carrierId: r.carrierId, reason: texts.get(r.reasonHash) ?? null, by: users.get(r.by) ?? r.by, at: r.at, notes: r.transport?.length ?? 0 }));
+}
 
 export function phase02Routes(router: Router, c: Phase01Context) {
   const { db, wrap, roles, fail } = c;
@@ -133,6 +143,7 @@ export function phase02Routes(router: Router, c: Phase01Context) {
     res.json({
       shipmentId: s!.shipment_id, direction: s!.direction, requestId: s!.request_id, partId: s!.part_id, from: s!.from_ref, to: s!.to_ref, shipped: s!.shipped_qty, awaiting: s!.awaiting_qty,
       accepted: s!.accepted_qty, rejected: s!.rejected_qty, shortDeclared: s!.short_declared_qty, status: s!.status, carrierId: s!.carrier_id, serialized: s!.serialized,
+      carrierReleases: await carrierReleases(db, s!.shipment_id, (s!.carrier_releases ?? []) as CarrierRelease[]),
       carrierAccepted: s!.carrier_accepted, carrierDeclines: s!.carrier_declines, deliveryConfirmedByCarrier: s!.delivery_confirmed_by_carrier,
       transport: ((s!.transport_events ?? []) as { event: string; at: string; effect: boolean; noteHash?: string }[]).map(t => ({ event: t.event, at: t.at, effect: t.effect, note: !!t.noteHash })),
       serialListHash: s!.serial_list_hash, dispatchedAt: new Date(s!.dispatched_at).toISOString(), ledger: { block: Number(s!.ledger_block), txIndex: s!.ledger_tx_index },

@@ -20,6 +20,7 @@ import { seed } from '../src/seed.js';
 import { testDb } from './helpers.js';
 
 const identities = readRoleIdentities(fileURLToPath(new URL('../../fabric/role-identities.conf', import.meta.url)));
+identities.set('wq-delivery-CAR-2', { ...identities.get('wq-delivery-CAR-1')!, name: 'wq-delivery-CAR-2', scopeValue: 'CAR-2' });   // a second carrier, in this test only
 let db: Db; let app: Express & { sync: { stop(): Promise<void> } }; let supply: LocalSupplyLedger; let projector: ReturnType<typeof startProjector>;
 const tok: Record<string, string> = {};
 const portalOf: Record<string, string> = {};
@@ -91,10 +92,15 @@ beforeAll(async () => {
   await account('USR-PROC-1', 'Procurement Officer', 'procurement@wethaq.demo', 'Procurement', 'ops');
   await account('USR-SUP-1', 'Supplier One', 'supplier1@wethaq.demo', 'Supplier', 'supplier', { supplierId: 'SUP-1' });
   await account('USR-RCV-DS', 'Unit Receiver DS', 'receiver.ds@wethaq.demo', 'Receiver', 'unit', { locationId: 'LOC-DS' });
+  await db.query(`INSERT INTO suppliers (supplier_id, name, fabric_identity) VALUES ('SUP-2', 'Najd Parts (demo)', 'wq-supplier-SUP-2')`);
+  await db.query(`INSERT INTO carriers (carrier_id, name, fabric_identity) VALUES ('CAR-2', 'Najd Freight (demo)', 'wq-delivery-CAR-2')`);
+  await account('USR-SUP-2', 'Supplier Two', 'supplier2@wethaq.demo', 'Supplier', 'supplier', { supplierId: 'SUP-2' });
+  await account('USR-CAR-2', 'Carrier Two', 'carrier2@wethaq.demo', 'Delivery', 'delivery', { carrierId: 'CAR-2' });
   await account('USR-CAR-1', 'Carrier One', 'carrier1@wethaq.demo', 'Delivery', 'delivery', { carrierId: 'CAR-1' });
   for (const [who, email, portal] of [['admin', 'admin@wethaq.demo', 'ops'], ['mgt', 'management@wethaq.demo', 'ops'], ['mgt2', 'management2@wethaq.demo', 'ops'],
     ['wh', 'dispatcher@wethaq.demo', 'ops'], ['proc', 'procurement@wethaq.demo', 'ops'], ['unit', 'unit@wethaq.demo', 'unit'], ['rcv', 'receiver.ds@wethaq.demo', 'unit'],
-    ['sup1', 'supplier1@wethaq.demo', 'supplier'], ['car1', 'carrier1@wethaq.demo', 'delivery']]) await login(who, email, portal);
+    ['sup1', 'supplier1@wethaq.demo', 'supplier'], ['car1', 'carrier1@wethaq.demo', 'delivery'],
+    ['sup2', 'supplier2@wethaq.demo', 'supplier'], ['car2', 'carrier2@wethaq.demo', 'delivery']]) await login(who, email, portal);
   expect((await put('mgt', '/ops/ledger-config/warehouse_id', { value: 'LOC-CW' })).status).toBe(200);
   for (const part of ['SP-001']) expect((await put('mgt', `/ops/policies/LOC-DS/${part}`, { authorized: true, monthlyQuota: 100, validFrom: '2026-01-01' })).status).toBe(200);
 }, 60_000);
@@ -156,5 +162,92 @@ describe('a request cancelled after its supply was ordered', () => {
     const next = await shortRequest(2);
     expect((await request_(next)).quantities).toMatchObject({ reserved: 2, unallocated: 0 });
     expect(await needsOf(next)).toHaveLength(0);
+  });
+});
+
+const late = '2026-12-20';                                                       // a delivery date that has passed
+const issueFor = async (needId: string, qty: number, supplierId = 'SUP-1', expectedDate = '2099-01-20') =>
+  (await ok('proc', '/ops/purchase-orders', { supplierId, partId: 'SP-001', needs: [{ needId, qty }], expectedDate }, 201)).result.poId as string;
+const poOf = async (id: string) => (await get('proc', `/ops/purchase-orders/${id}`)).body;
+const withdraw = (who: string, id: string, qty: number, k = key()) => post(who, `/ops/purchase-orders/${id}/withdrawal`, { qty, reason: 'No answer after three calls and two messages' }, k);
+
+describe('an order the supplier never answers (WA-13)', () => {
+  it('is withdrawn once, its quantity is ordered from another supplier, and the request is served', async () => {
+    const free = Number((await stock()).available);
+    const requestId = await shortRequest(free + 5);
+    const needId = await needOf(requestId);
+    await ok('mgt2', `/ops/purchase-needs/${needId}/decision`, { approve: true, reason: NOTE });
+    const poId = await issueFor(needId, 5);
+    expect((await stock()).onOrder).toBe(5);
+    for (const who of ['mgt', 'wh', 'sup1', 'unit']) expect([403, 404]).toContain((await withdraw(who, poId, 5)).status);
+    expect((await post('proc', `/ops/purchase-orders/${poId}/withdrawal`, { qty: 5, reason: 'short' })).status).toBe(422);
+    const stale = await withdraw('proc', poId, 4);
+    expect(stale.status, JSON.stringify(stale.body)).toBe(409); expect(stale.body.error).toMatchObject({ rule: 'QuantityChanged', recordedOnLedger: true });
+    const k = key(); const once = await withdraw('proc', poId, 5, k);
+    expect(once.status, JSON.stringify(once.body)).toBe(200); await projected('proc', once.body.operationId);
+    expect((await withdraw('proc', poId, 5, k)).body.operationId).toBe(once.body.operationId);                 // the same click twice
+    expect(await poOf(poId)).toMatchObject({ status: 'Withdrawn', open: 0, quantities: { withdrawn: 5, unshipped: 0 }, withdrawals: [{ qty: 5, supplierAccepted: false, reason: 'No answer after three calls and two messages', by: 'Procurement Officer' }] });
+    const seen = (await get('sup1', `/supplier/purchase-orders/${poId}`)).body;
+    expect(seen.withdrawals).toEqual([{ qty: 5, supplierAccepted: false, expectedDate: '2099-01-20', at: expect.any(String) }]);          // neither who nor why
+    expect((await post('sup1', `/supplier/purchase-orders/${poId}/response`, { accept: true })).body.error?.rule).toBe('InvalidState');          // the late answer
+    expect(await need(needId)).toMatchObject({ status: 'Approved', quantities: { unordered: 5, onOrder: 0 } });
+    expect((await stock()).onOrder).toBe(0);
+
+    const second = await issueFor(needId, 5, 'SUP-2');
+    expect((await post('proc', '/ops/purchase-orders', { supplierId: 'SUP-1', partId: 'SP-001', needs: [{ needId, qty: 5 }], expectedDate: '2099-01-20' })).status).toBeGreaterThanOrEqual(400);   // never ordered twice
+    await ok('sup2', `/supplier/purchase-orders/${second}/response`, { accept: true });
+    const inbound = (await ok('sup2', `/supplier/purchase-orders/${second}/shipments`, { qty: 5 }, 201)).result.shipmentId;
+    await ok('wh', `/ops/inbound-shipments/${inbound}/receipts`, { acceptedQty: 5 }, 201);
+    expect((await request_(requestId)).quantities).toMatchObject({ unallocated: 0, reserved: free + 5 });
+  });
+
+  it('an accepted order waits for its date; then only what never shipped is taken back', async () => {
+    const needId = (await ok('wh', '/ops/purchase-needs', { partId: 'SP-001', qty: 6, reason: 'Stock for the planned maintenance week' }, 201)).result.needId;
+    await ok('mgt', `/ops/purchase-needs/${needId}/decision`, { approve: true, reason: NOTE });
+    const early = await issueFor(needId, 2); await ok('sup1', `/supplier/purchase-orders/${early}/response`, { accept: true });
+    const no = await withdraw('proc', early, 2);
+    expect(no.status).toBe(422); expect(no.body.error?.rule).toBe('DeliveryDateNotPassed');
+    const poId = await issueFor(needId, 4, 'SUP-1', late); await ok('sup1', `/supplier/purchase-orders/${poId}/response`, { accept: true });
+    const inbound = (await ok('sup1', `/supplier/purchase-orders/${poId}/shipments`, { qty: 1 }, 201)).result.shipmentId;
+    expect((await withdraw('proc', poId, 4)).body.error?.rule).toBe('QuantityChanged');
+    const done = await withdraw('proc', poId, 3); expect(done.status).toBe(200); await projected('proc', done.body.operationId);
+    expect(await poOf(poId)).toMatchObject({ status: 'Shipped', quantities: { inTransit: 1, withdrawn: 3, unshipped: 0 } });
+    await ok('wh', `/ops/inbound-shipments/${inbound}/receipts`, { acceptedQty: 1 }, 201);
+    expect((await poOf(poId)).status).toBe('Closed');
+    expect(await need(needId)).toMatchObject({ quantities: { unordered: 3, onOrder: 2, delivered: 1 } });
+  });
+});
+
+describe('a carrier that accepts and never comes (WA-14)', () => {
+  it('is released, another carrier delivers, and the first one sees and records nothing more', async () => {
+    const requestId = await shortRequest(1);
+    const shipmentId = (await ok('wh', '/ops/shipments', { requestId, qty: 1, carrierId: 'CAR-1' }, 201)).result.shipmentId as string;
+    const release = (who: string, carrierId = 'CAR-1') => post(who, `/ops/shipments/${shipmentId}/carrier-release`, { carrierId, reason: 'The truck did not come for two days' });
+    expect((await release('wh')).body.error?.rule).toBe('InvalidState');                                              // not accepted: just assign another
+    await ok('car1', `/delivery/assignments/${shipmentId}/response`, { accept: true });
+    await ok('car1', `/delivery/assignments/${shipmentId}/transport`, { event: 'Issue', note: 'The truck is in the workshop today' });
+    expect((await post('wh', `/ops/shipments/${shipmentId}/carrier`, { carrierId: 'CAR-2' })).body.error?.rule).toBe('InvalidState');   // the dead end of WA-14
+    for (const who of ['mgt', 'proc', 'car1', 'unit']) expect([403, 404]).toContain((await release(who)).status);
+    expect((await release('wh', 'CAR-2')).status).toBe(409);
+    const before = await request_(requestId);
+    const done = await release('wh'); expect(done.status, JSON.stringify(done.body)).toBe(200); await projected('wh', done.body.operationId);
+    expect((await request_(requestId)).quantities).toEqual(before.quantities);
+    const ops = (await get('wh', `/ops/shipments/${shipmentId}`)).body;
+    expect(ops).toMatchObject({ status: 'Created', carrierId: null, carrierAccepted: false, transport: [], carrierReleases: [{ carrierId: 'CAR-1', reason: 'The truck did not come for two days', notes: 1 }] });
+    expect((await post('car1', `/delivery/assignments/${shipmentId}/transport`, { event: 'PickedUp' })).status).toBe(404);
+    expect((await get('car1', '/delivery/assignments')).body.items.map((x: { shipmentId: string }) => x.shipmentId)).not.toContain(shipmentId);
+    await ok('wh', `/ops/shipments/${shipmentId}/carrier`, { carrierId: 'CAR-2' });
+    await ok('car2', `/delivery/assignments/${shipmentId}/response`, { accept: true });
+    expect(JSON.stringify((await get('car2', `/delivery/assignments/${shipmentId}`)).body)).not.toMatch(/CAR-1|Issue|workshop/);
+    for (const event of ['PickedUp', 'InTransit', 'Delivered']) await ok('car2', `/delivery/assignments/${shipmentId}/transport`, { event });
+    expect((await release('wh', 'CAR-2')).body.error?.rule).toBe('InvalidState');                                     // collected: no way back here
+    await ok('rcv', `/unit/shipments/${shipmentId}/receipts`, { acceptedQty: 1 }, 201);
+    expect((await request_(requestId)).status).toBe('Closed – Fulfilled');
+  });
+
+  it('the database equals the ledger, and a full replay finds no difference', async () => {
+    const report = await rebuild(db, supply);
+    expect(report.keys).toBeGreaterThan(0);
+    expect(report).toMatchObject({ differences: [], typedDifferences: [] });
   });
 });

@@ -40,7 +40,7 @@ Owner "Claude" means technical implementation; the team decides and accepts.
 | T11 | Usability and expert sessions (NFR-04, WA-61) | Team | High | T9 | Real participants | Open | – | – | Never simulated |
 | T12 | Forecast model: keep 1.3, or plan an experiment | Team | Medium | T7 | Recorded decision | Open | – | pack, section 9 | – |
 | T13 | RAF terms of use, byte comparison of the synthetic panel | Team | Medium | – | Written answer, equal checksum | Open | – | `docs/DATASETS.md` | – |
-| T14 | Order without an answer, carrier who never comes (WA-13, WA-14) | Team decides | Medium | T8 | Contract change with tests | Not started | – | findings.csv | Would be one more contract upgrade |
+| T14 | Order without an answer, carrier who never comes (WA-13, WA-14) | Claude; the team accepts | High | – | Each dead end has a recorded way out; no double order, no lost quantity; tested on Fabric | Done on main | #121 | contract and API tests, A–Z step S21 | Contract change and migration 024: the team's computer gets them with T9. A carrier that stops after pick-up still has no way back |
 
 ## 3. Clean installation
 

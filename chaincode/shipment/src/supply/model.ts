@@ -106,7 +106,10 @@ export interface ShipmentRecord {
   carrierAccepted?: boolean; carrierActor?: string;
   carrierDeclines?: { carrierId: string; reasonHash: string; at: string }[];
   transport?: { event: string; by: string; at: string; noteHash?: string; effect: boolean }[];
+  /** CC-29: carriers that accepted, never collected and were released; each keeps the notes it wrote. Absent if there was none. */
+  carrierReleases?: CarrierRelease[];
 }
+export interface CarrierRelease { carrierId: string; carrierActor?: string; reasonHash: string; by: string; at: string; transport?: NonNullable<ShipmentRecord['transport']> }
 
 export interface SerialRecord { custodyType: 'location' | 'shipment'; custodyRef: string; status: 'In Stock' | 'In Transit' | 'Received' | 'Rejected' | 'Held' | 'Lost' | 'WrittenOff' }
 
@@ -114,7 +117,7 @@ export interface SerialRecord { custodyType: 'location' | 'shipment'; custodyRef
  * po~poId (FDP-01): one part. Operational buckets never overlap and always add up to ordered (PO-INV-1); the history
  * counters only grow. links = the needs in issue order (FDP-02), each with a pol~poId~needId record.
  */
-export const PO_BUCKETS = ['unshipped', 'inTransit', 'disputed', 'accepted', 'shortClosed', 'declined'] as const;
+export const PO_BUCKETS = ['unshipped', 'inTransit', 'disputed', 'accepted', 'shortClosed', 'declined', 'withdrawn'] as const;
 /**
  * A delivery date the supplier offers instead of the order's (FR-PR-05): it changes nothing until Procurement decides.
  * proposalId = the operation that offered it, so every offer has its own, also when the same date is offered twice.
@@ -128,7 +131,12 @@ export interface PurchaseOrderRecord {
   history: { shippedTotal: number; rejectedTotal: number; shortDeclaredTotal: number; foundTotal: number; replacedTotal: number; closedShortTotal: number };
   supplierAccepted: boolean; links: string[]; expectedDate: string; status: string; issuedBy: string; issuedAt: string;
   dateProposal?: DateProposal; dateHistory?: DateDecision[];
+  /** CC-28: what Procurement took back before it was shipped, and each decision. Absent on orders without one. */
+  withdrawn?: number; withdrawals?: PoWithdrawal[];
+  /** Who shipped or received on this order, for the separation of duties of CC-28. Absent on older orders. */
+  movedBy?: string[];
 }
+export interface PoWithdrawal { qty: number; supplierAccepted: boolean; expectedDate: string; reasonHash: string; operationId: string; by: string; at: string }
 /** pol~poId~needId (FDP-02): open = qty - delivered - returned. */
 export interface PoLinkRecord { poId: string; needId: string; qty: number; delivered: number; returned: number }
 /** rcv~shipmentId~receiptNo: one receipt (CC-22, later CC-23). */
@@ -146,6 +154,7 @@ export interface DiscrepancyRecord {
 export function derivePOStatus(p: Pick<PurchaseOrderRecord, PoBucket | 'ordered' | 'supplierAccepted'>): string {
   const open = p.unshipped + p.inTransit + p.disputed;
   if (p.declined === p.ordered) return 'Declined';
+  if (p.withdrawn === p.ordered) return 'Withdrawn';
   if (open === 0) return 'Closed';
   if (!p.supplierAccepted) return 'Issued';
   if (p.inTransit + p.disputed + p.accepted + p.shortClosed === 0) return 'Accepted';
@@ -288,8 +297,9 @@ export async function assertPhase01Invariants(tx: TxState, changes: LedgerChange
       if ((r.custodyType === 'shipment') !== onShipment && !(r.custodyType === 'location' && r.status === 'Lost')) fail(`INV-9a: serial ${attrs.join('/')} custody ${r.custodyType} with status ${r.status}`);
     } else if (type === 'po') {
       const p = c.value as PurchaseOrderRecord;
-      for (const k of PO_BUCKETS) if (!nonNegativeInt(p[k])) fail(`PO-INV-1: order ${p.poId} ${k} = ${p[k]}`);
-      if (p.ordered < 1 || PO_BUCKETS.reduce((a, k) => a + p[k], 0) !== p.ordered) fail(`PO-INV-1: order ${p.poId} buckets do not sum to ${p.ordered}`);
+      for (const k of PO_BUCKETS) if (!nonNegativeInt(p[k] ?? (k === 'withdrawn' ? 0 : undefined))) fail(`PO-INV-1: order ${p.poId} ${k} = ${p[k]}`);
+      if ((p.withdrawn ?? 0) !== (p.withdrawals ?? []).reduce((a, w) => a + w.qty, 0)) fail(`PO-INV-1: order ${p.poId} withdrawn ${p.withdrawn} does not match its decisions`);
+      if (p.ordered < 1 || PO_BUCKETS.reduce((a, k) => a + (p[k] ?? 0), 0) !== p.ordered) fail(`PO-INV-1: order ${p.poId} buckets do not sum to ${p.ordered}`);
       if (p.status !== derivePOStatus(p)) fail(`order ${p.poId} stored ${p.status}, derived ${derivePOStatus(p)}`);
     } else if (type === 'pol') {
       const l = c.value as PoLinkRecord;

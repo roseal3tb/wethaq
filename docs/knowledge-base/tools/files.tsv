@@ -45,7 +45,7 @@ chaincode/shipment/src/supply/operation.ts	المقدمة المشتركة لك�
 chaincode/shipment/src/supply/outbound.ts	حسم اختلاف استلام الوحدة: Found وReissue وSettle
 chaincode/shipment/src/supply/phase01.ts	دوال الطلب والاعتماد والحصة والإلغاء (CC-01 إلى CC-10 عدا CC-04)
 chaincode/shipment/src/supply/phase02.ts	دوال الصرف ومتابعة التوزيع (CC-11، CC-12)
-chaincode/shipment/src/supply/phase03.ts	دوال الشراء والمورد والاستلام في المستودع والاختلاف (CC-13 إلى CC-18، CC-22، CC-24، CC-26، CC-27)
+chaincode/shipment/src/supply/phase03.ts	دوال الشراء والمورد والاستلام في المستودع والاختلاف (CC-13 إلى CC-18، CC-22، CC-24، CC-26 إلى CC-28)
 chaincode/shipment/src/supply/phase04.ts	دوال الناقل واستلام الوحدة والتسوية (CC-19، CC-20، CC-21، CC-23، CC-25)
 chaincode/shipment/src/supply/reads.ts	دوال القراءة الأربع
 chaincode/shipment/src/supply/schema.ts	فحص شكل المدخلات ورفض أي حقل زائد
@@ -299,6 +299,7 @@ wethaq-api/migrations/020_manual_estimates.sql	التقدير اليدوي
 wethaq-api/migrations/021_projection_integrity.sql	حسابات بديلة لبلوك يسمي حسابًا مجهولًا، وأنواع فحص جديدة
 wethaq-api/migrations/022_delivery_date_proposal.sql	اقتراحات تاريخ التسليم
 wethaq-api/migrations/023_private_text_commitments.sql	أعمدة الرقم العشوائي السري لبصمات النصوص
+wethaq-api/migrations/024_recovery_paths.sql	سحب الكمية غير المشحونة من الأمر، وسحب المهمة من الناقل
 wethaq-api/scripts/fabric-supply-smoke.cjs	فحص سريع لعقد GP2 على شبكة تعمل
 wethaq-api/scripts/openapi.py	يولّد وصف واجهة الـAPI
 wethaq-api/src/app.ts	تطبيق Express ومسارات GP1

@@ -251,6 +251,8 @@
 | POST | `/purchase-orders/{id}/response` | نفس المورد | CC-17 RespondToPurchaseOrder | 200 | FR-PR-05 |
 | POST | `/supplier/purchase-orders/{id}/date-proposal` (العقد 1.3، WA-16) | نفس المورد | CC-26 ProposeDeliveryDate | 200 | FR-PR-05 |
 | POST | `/ops/purchase-orders/{id}/date-decision` (العقد 1.3، WA-16) | Procurement | CC-27 DecideDeliveryDate | 200 | FR-PR-05 |
+| POST | `/ops/purchase-orders/{id}/withdrawal` (main منذ 2 يناير 2027، WA-13) | Procurement | CC-28 WithdrawPurchaseOrder | 200 | FR-PR-05 |
+| POST | `/ops/shipments/{id}/carrier-release` (main منذ 2 يناير 2027، WA-14) | Warehouse | CC-29 ReleaseCarrier | 200 | FR-DL-01 |
 | POST | `/purchase-orders/{id}/shipments` | نفس المورد | CC-18 ShipPurchaseOrder | 201 | FR-PR-06 |
 | GET | `/shipments`، `/shipments/{id}` (+ `serials[]`) | شحناته | قراءة | 200 | FR-PR-06 |
 | GET | `/shipments/{id}/verify` | شحناته | CC-R3 | 200 | FR-BC-04 |

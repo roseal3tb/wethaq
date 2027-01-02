@@ -13,7 +13,7 @@ import { hasRole, useMinChars, usePortal } from './context';
 import { OPEN_STATES } from './operation';
 import { fmtDate, useLoad } from './requests';
 import { ReceiveForm } from './ProcurementPages';
-import { TRANSPORT_LABEL, canAssign, deliveryApi, settleProblems, type Assignment, type TransportEvent } from './delivery';
+import { TRANSPORT_LABEL, canAssign, canRelease, deliveryApi, settleProblems, type Assignment, type TransportEvent } from './delivery';
 import { useOperation, type OperationRun } from './useOperation';
 
 const Loading = () => <p className="gp2-muted" role="status">Loading…</p>;
@@ -53,8 +53,9 @@ function TransportList({ events }: { events: TransportEvent[] }) {
 
 // ---- W-04 Assign carrier (on the operations shipment page) -------------------------------------------------------
 
-export function CarrierPanel({ s }: { s: { shipmentId: string; direction: string; status: string; carrierId: string | null; carrierAccepted?: boolean; carrierDeclines?: number; deliveryConfirmedByCarrier?: boolean; transport?: TransportEvent[] } }) {
+export function CarrierPanel({ s }: { s: { shipmentId: string; direction: string; status: string; carrierId: string | null; carrierAccepted?: boolean; carrierDeclines?: number; deliveryConfirmedByCarrier?: boolean; transport?: TransportEvent[]; carrierReleases?: { carrierId: string; reason: string | null; by: string; at: string; notes: number }[] } }) {
   const { user } = usePortal();
+  const showRelease = useSticky(`release:${s.shipmentId}`, hasRole(user, 'Warehouse') && canRelease(s));
   const show = useSticky(`assign:${s.shipmentId}`, hasRole(user, 'Warehouse') && canAssign(s));
   if (s.direction === 'inbound') return null;
   return (
@@ -62,8 +63,33 @@ export function CarrierPanel({ s }: { s: { shipmentId: string; direction: string
       <dl className="gp2-facts"><dt>Carrier</dt><dd>{s.carrierId ?? 'Not assigned'}</dd><dt>Accepted</dt><dd>{s.carrierId ? (s.carrierAccepted ? 'Yes' : 'Not yet') : '—'}</dd>
         <dt>Declines so far</dt><dd>{s.carrierDeclines ?? 0}</dd><dt>Delivery confirmed by carrier</dt><dd>{s.deliveryConfirmedByCarrier ? 'Yes' : 'No'}</dd></dl>
       <TransportList events={s.transport ?? []} />
+      {!!s.carrierReleases?.length && <TableRegion label="Released carriers"><table className="gp2-table" data-testid="carrier-releases"><caption className="gp2-sr">Carriers released because they did not collect</caption>
+        <thead><tr><th scope="col">Released carrier</th><th scope="col">Reason</th><th scope="col">Notes it wrote</th><th scope="col">Released at</th></tr></thead>
+        <tbody>{s.carrierReleases.map(r => <tr key={r.at}><td>{r.carrierId}</td><td>{r.reason ?? 'Text not available'}<span className="gp2-muted"> · {r.by}</span></td><td>{r.notes}</td><td>{fmtDate(r.at)}</td></tr>)}</tbody></table></TableRegion>}
+      {showRelease && <ReleaseCarrier s={s} />}
       {show && <AssignCarrier shipmentId={s.shipmentId} current={s.carrierId} />}
     </section>
+  );
+}
+
+/** CC-29 (WA-14): a carrier that accepted and did not collect. */
+function ReleaseCarrier({ s }: { s: { shipmentId: string; status: string; carrierId: string | null; carrierAccepted?: boolean } }) {
+  const { events } = usePortal();
+  const minChars = useMinChars();
+  const run = useOperation('ops', events);
+  const [reason, setReason] = useState(''); const [tried, setTried] = useState(false);
+  const open = canRelease(s);
+  if (!open && !run.sending && !run.operation && !run.error) return null;
+  return (
+    <form className="gp2-form gp2-form-grid" noValidate aria-label="Release carrier" onSubmit={ev => { ev.preventDefault(); setTried(true); if (!tooShort(reason, minChars)) void run.submit(`/ops/shipments/${s.shipmentId}/carrier-release`, { carrierId: s.carrierId, reason: reason.trim() }); }}>
+      {open && <>
+        <p className="gp2-muted">{s.carrierId} accepted and has not recorded a pick-up. If it will not come, release it: the shipment stays at the warehouse and you can assign a carrier again. Check first that the goods are still here.</p>
+        <Reason id="rl-reason" label="Reason to release the carrier" value={reason} onChange={v => { setReason(v); if (run.operation || run.error) run.inputsChanged(); }} />
+        {tried && tooShort(reason, minChars) && <ul className="gp2-problems" role="alert"><li>Write a reason {ofAtLeast(minChars)}.</li></ul>}
+        <div className="gp2-actions"><button type="submit" className="gp2-btn gp2-btn-secondary" disabled={busy(run)}>Release {s.carrierId}</button></div>
+      </>}
+      <Outcome run={run} title="Carrier release" />
+    </form>
   );
 }
 

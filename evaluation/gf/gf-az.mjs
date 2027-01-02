@@ -91,7 +91,7 @@ const gmsg = e => [e.message, ...(e.details ?? []).map(d => d.message)].join(' |
 
 const pg = new Client({ connectionString: process.env.DATABASE_URL }); await pg.connect();
 for (const [who, email, p] of [['mgt', 'management@wethaq.demo', 'ops'], ['mgt2', 'management2@wethaq.demo', 'ops'], ['wh', 'dispatcher@wethaq.demo', 'ops'], ['proc', 'procurement@wethaq.demo', 'ops'],
-  ['aud', 'auditor1@wethaq.demo', 'ops'], ['unitA', 'unita@wethaq.demo', 'unit'], ['sup1', 'supplier1@wethaq.demo', 'supplier'], ['car1', 'carrier1@wethaq.demo', 'delivery']]) {
+  ['aud', 'auditor1@wethaq.demo', 'ops'], ['unitA', 'unita@wethaq.demo', 'unit'], ['sup1', 'supplier1@wethaq.demo', 'supplier'], ['sup2', 'supplier2@wethaq.demo', 'supplier'], ['car1', 'carrier1@wethaq.demo', 'delivery']]) {
   const r = await fetch(API + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: PASS, portal: p }) });
   const b = await r.json(); if (r.status !== 200) throw new Error(`${email}: ${JSON.stringify(b)}`); tok[who] = b.token; portal[who] = p; users[who] = b.user;
 }
@@ -600,6 +600,63 @@ if (process.env.GP2_AZ_FRESH === '1') {
   await isStock({ onHand: 7, reserved: 4, onOrder: 0, shortfall: 0 }, 'S20 they become available stock');
   const rc3 = await ask(2);
   check((await req(rc3)).quantities.reserved === 2 && (await needsFor(rc3)).length === 0, 'S20 the next request uses them without another purchase');
+}
+
+// S21: the two exceptions that had no way out before (WA-13, WA-14): a supplier that never answers or never ships, and a
+// carrier that accepts and never collects. CAR-2 has no certificate on this network, so CAR-1 itself delivers in the end.
+if (process.env.GP2_AZ_FRESH === '1') {
+  step('S21 an unanswered order, an accepted order past its date, and a carrier that never comes');
+  const part = 'SP-LOOP';
+  const ins = async () => (await http('wh', 'GET', '/ops/inventory')).body.items.find(i => i.partId === part && i.locationId === 'LOC-CW');
+  const needView = async id => (await http('mgt', 'GET', `/ops/purchase-needs/${id}`)).body;
+  const needId = must(await write('wh', 'POST', '/ops/purchase-needs', { partId: part, qty: 6, reason: 'Synthetic stock need for the supplier exceptions' }), 'S21 need of 6').result.needId;
+  must(await write('mgt', 'POST', `/ops/purchase-needs/${needId}/decision`, { approve: true, reason: 'Synthetic decision for the supplier exceptions' }), 'S21 Management approves the need');
+  const order = async (supplierId, qty, expectedDate = expected) => must(await write('proc', 'POST', '/ops/purchase-orders', { supplierId, partId: part, needs: [{ needId, qty }], expectedDate }), `S21 order of ${qty} to ${supplierId}`).result.poId;
+  const back = (id, qty, key) => http('proc', 'POST', `/ops/purchase-orders/${id}/withdrawal`, { qty, reason: 'Synthetic: no answer after three calls' }, key);
+  const settled = async r => { const id = r.body?.operationId ?? r.body?.error?.operationId; return id ? { http: r.status, ...(await settle('proc', id)) } : { http: r.status, error: r.body?.error }; };
+
+  const silent = await order('SUP-1', 6);
+  const again = await http('proc', 'POST', '/ops/purchase-orders', { supplierId: 'SUP-2', partId: part, needs: [{ needId, qty: 6 }], expectedDate: expected });
+  check(again.status >= 400, 'S21 while the order waits, its quantity cannot be ordered a second time', { http: again.status, code: again.body?.error?.code });
+  rejected(await settled(await back(silent, 5)), 'QuantityChanged', 'S21 a withdrawal of another quantity than the one on the order');
+  const wrong = await http('sup1', 'POST', `/ops/purchase-orders/${silent}/withdrawal`, { qty: 6, reason: 'Synthetic attempt by the supplier' });
+  check([403, 404].includes(wrong.status), 'S21 the supplier cannot withdraw the order', { http: wrong.status });
+  const key = randomUUID(); const one = await back(silent, 6, key); must(await settled(one), 'S21 Procurement withdraws the unanswered order');
+  const two = await back(silent, 6, key); const v = await needView(needId);
+  check(two.body.operationId === one.body.operationId && v.quantities.unordered === 6 && v.quantities.onOrder === 0 && (await ins()).onOrder === 0 && (await po(silent)).status === 'Withdrawn',
+    'S21 the quantity returned once to its need, and the repeated click is the same operation', v.quantities);
+  rejected(await write('sup1', 'POST', `/supplier/purchase-orders/${silent}/response`, { accept: true, expectedDate: expected }), 'InvalidState', 'S21 the late acceptance of the withdrawn order');
+
+  const past = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+  const slow = await order('SUP-2', 4, past);
+  must(await write('sup2', 'POST', `/supplier/purchase-orders/${slow}/response`, { accept: true }), 'S21 another supplier accepts');
+  const inb = must(await write('sup2', 'POST', `/supplier/purchase-orders/${slow}/shipments`, { qty: 1 }), 'S21 it ships one of four').result.shipmentId;
+  const good = await order('SUP-1', 2);
+  must(await write('sup1', 'POST', `/supplier/purchase-orders/${good}/response`, { accept: true, expectedDate: expected }), 'S21 an order with a future date is accepted');
+  rejected(await settled(await back(good, 2)), 'DeliveryDateNotPassed', 'S21 withdrawing an accepted order before its date');
+  must(await settled(await back(slow, 3)), 'S21 after the date, the three never shipped are withdrawn');
+  must(await write('wh', 'POST', `/ops/inbound-shipments/${inb}/receipts`, { acceptedQty: 1, final: true }), 'S21 the one that travelled is received');
+  const w = await needView(needId); const s = await po(slow);
+  check(s.status === 'Closed' && s.quantities.accepted === 1 && s.quantities.withdrawn === 3 && w.quantities.unordered === 3 && w.quantities.onOrder === 2 && w.quantities.delivered === 1 && (await ins()).onOrder === 2,
+    'S21 partly delivered, partly withdrawn: order, need and stock agree', { order: s.quantities, need: w.quantities });
+
+  const rq = must(await write('unitA', 'POST', '/unit/requests', { partId: part, quantity: 1, priority: 'Routine', reasonCode: 'SCHEDULED_MAINTENANCE', reason: 'Synthetic request for the carrier exception' }), 'S21 request 1').result.requestId;
+  must(await write('mgt', 'POST', `/ops/requests/${rq}/approval`, { approvedQty: 1, acknowledgeRepeatWarning: true, repeatWarningReason: 'Separate synthetic request for the carrier' }), 'S21 approve 1');
+  const sh = must(await write('wh', 'POST', '/ops/shipments', { requestId: rq, qty: 1, carrierId: 'CAR-1' }), 'S21 dispatched with CAR-1').result.shipmentId;
+  const release = { carrierId: 'CAR-1', reason: 'Synthetic: the truck did not come for two days' };
+  must(await write('car1', 'POST', `/delivery/assignments/${sh}/response`, { accept: true }), 'S21 CAR-1 accepts');
+  rejected(await write('wh', 'POST', `/ops/shipments/${sh}/carrier`, { carrierId: 'CAR-2' }), 'InvalidState', 'S21 replacing a carrier that accepted');
+  const q = JSON.stringify((await req(rq)).quantities);
+  must(await write('wh', 'POST', `/ops/shipments/${sh}/carrier-release`, release), 'S21 the warehouse releases CAR-1');
+  const gone = await http('car1', 'POST', `/delivery/assignments/${sh}/transport`, { event: 'PickedUp' });
+  const view = (await http('wh', 'GET', `/ops/shipments/${sh}`)).body;
+  check(gone.status === 404 && view.status === 'Created' && view.carrierReleases?.length === 1 && view.carrierReleases[0].carrierId === 'CAR-1' && JSON.stringify((await req(rq)).quantities) === q,
+    'S21 the released carrier can record nothing, the release is kept, and no quantity moved', { http: gone.status, status: view.status });
+  must(await write('wh', 'POST', `/ops/shipments/${sh}/carrier`, { carrierId: 'CAR-2' }), 'S21 another carrier is assigned');
+  must(await write('wh', 'POST', `/ops/shipments/${sh}/carrier`, { carrierId: 'CAR-1' }), 'S21 and replaced before it answers');
+  await transport(sh);
+  rejected(await write('wh', 'POST', `/ops/shipments/${sh}/carrier-release`, release), 'InvalidState', 'S21 releasing a carrier after pick-up');
+  check((await req(rq)).quantities.inTransit === 1, 'S21 the delivery goes on after the release: one shipment, one unit in transit');
 }
 
 await pg.end(); gclient.close();

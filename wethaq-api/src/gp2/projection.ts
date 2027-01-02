@@ -83,16 +83,16 @@ export async function applyTyped(q: Queryable, type: string, attrs: string[], va
       if (!value) return;
       await q.query(`INSERT INTO gp2_shipments (shipment_id, direction, request_id, po_id, part_id, from_ref, to_ref, shipped_qty, accepted_qty, rejected_qty, short_declared_qty,
           awaiting_qty, status, carrier_id, serialized, serial_list_hash, delivery_confirmed_by_carrier, dispatched_by, dispatched_at, ledger_block, ledger_tx_index,
-          carrier_accepted, carrier_actor, carrier_declines, transport_events)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
+          carrier_accepted, carrier_actor, carrier_declines, transport_events, carrier_releases)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
         ON CONFLICT (shipment_id) DO UPDATE SET accepted_qty = EXCLUDED.accepted_qty, rejected_qty = EXCLUDED.rejected_qty, short_declared_qty = EXCLUDED.short_declared_qty,
           awaiting_qty = EXCLUDED.awaiting_qty, status = EXCLUDED.status, carrier_id = EXCLUDED.carrier_id, delivery_confirmed_by_carrier = EXCLUDED.delivery_confirmed_by_carrier,
           carrier_accepted = EXCLUDED.carrier_accepted, carrier_actor = EXCLUDED.carrier_actor, carrier_declines = EXCLUDED.carrier_declines,
-          transport_events = EXCLUDED.transport_events, ledger_block = EXCLUDED.ledger_block, ledger_tx_index = EXCLUDED.ledger_tx_index`,
+          transport_events = EXCLUDED.transport_events, carrier_releases = EXCLUDED.carrier_releases, ledger_block = EXCLUDED.ledger_block, ledger_tx_index = EXCLUDED.ledger_tx_index`,
       [value.shipmentId, value.direction, value.requestId ?? null, value.poId ?? null, value.partId, value.from, value.to, value.shipped, num(value.accepted), num(value.rejected),
         num(value.shortDeclared), num(value.awaiting), value.status, value.carrierId ?? null, value.serialized === true, value.serialListHash ?? null,
         value.deliveryConfirmedByCarrier === true, value.dispatchedBy, value.dispatchedAt, ...pos,
-        value.carrierAccepted === true, value.carrierActor ?? null, ((value.carrierDeclines ?? []) as unknown[]).length, JSON.stringify(value.transport ?? [])]);
+        value.carrierAccepted === true, value.carrierActor ?? null, ((value.carrierDeclines ?? []) as unknown[]).length, JSON.stringify(value.transport ?? []), JSON.stringify(value.carrierReleases ?? [])]);
       // A write set is applied in key order, so ser~ (listed movements) comes before shp~ in the same transaction.
       await q.query("UPDATE serial_movements SET to_ref = $2 WHERE shipment_id = $1 AND event = 'Listed' AND to_ref IS NULL", [value.shipmentId, value.to]);
       return;
@@ -102,17 +102,19 @@ export async function applyTyped(q: Queryable, type: string, attrs: string[], va
       const h = (value.history ?? {}) as Record<string, number>;
       await q.query(`INSERT INTO purchase_orders (po_id, supplier_id, part_id, location_id, ordered_qty, unshipped_qty, in_transit_qty, disputed_qty, accepted_qty, short_closed_qty,
           declined_qty, shipped_total, rejected_total, short_declared_total, found_total, replaced_total, closed_short_total, supplier_accepted, links, expected_date, status,
-          issued_by, issued_at, ledger_block, ledger_tx_index, date_proposal, date_history)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27)
+          issued_by, issued_at, ledger_block, ledger_tx_index, date_proposal, date_history, withdrawn_qty, withdrawals)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29)
         ON CONFLICT (po_id) DO UPDATE SET unshipped_qty = EXCLUDED.unshipped_qty, in_transit_qty = EXCLUDED.in_transit_qty, disputed_qty = EXCLUDED.disputed_qty,
           accepted_qty = EXCLUDED.accepted_qty, short_closed_qty = EXCLUDED.short_closed_qty, declined_qty = EXCLUDED.declined_qty, shipped_total = EXCLUDED.shipped_total,
           rejected_total = EXCLUDED.rejected_total, short_declared_total = EXCLUDED.short_declared_total, found_total = EXCLUDED.found_total, replaced_total = EXCLUDED.replaced_total,
           closed_short_total = EXCLUDED.closed_short_total, supplier_accepted = EXCLUDED.supplier_accepted, expected_date = EXCLUDED.expected_date, status = EXCLUDED.status,
-          date_proposal = EXCLUDED.date_proposal, date_history = EXCLUDED.date_history, ledger_block = EXCLUDED.ledger_block, ledger_tx_index = EXCLUDED.ledger_tx_index`,
+          date_proposal = EXCLUDED.date_proposal, date_history = EXCLUDED.date_history, withdrawn_qty = EXCLUDED.withdrawn_qty,
+          withdrawals = EXCLUDED.withdrawals, ledger_block = EXCLUDED.ledger_block, ledger_tx_index = EXCLUDED.ledger_tx_index`,
       [value.poId, value.supplierId, value.partId, value.loc, value.ordered, num(value.unshipped), num(value.inTransit), num(value.disputed), num(value.accepted),
         num(value.shortClosed), num(value.declined), num(h.shippedTotal), num(h.rejectedTotal), num(h.shortDeclaredTotal), num(h.foundTotal), num(h.replacedTotal),
         num(h.closedShortTotal), value.supplierAccepted === true, value.links ?? [], value.expectedDate, value.status, value.issuedBy, value.issuedAt, ...pos,
-        value.dateProposal ? JSON.stringify(value.dateProposal) : null, JSON.stringify(value.dateHistory ?? [])]);
+        value.dateProposal ? JSON.stringify(value.dateProposal) : null, JSON.stringify(value.dateHistory ?? []), num(value.withdrawn),
+        JSON.stringify(value.withdrawals ?? [])]);
       return;
     }
     case 'pol': {
@@ -273,14 +275,16 @@ export const TYPED_TABLES: TypedTable[] = [
     columns: { direction: t('direction'), request_id: t('requestId'), po_id: t('poId'), part_id: t('partId'), from_ref: t('from'), to_ref: t('to'), shipped_qty: nn('shipped'), accepted_qty: n('accepted'),
       rejected_qty: n('rejected'), short_declared_qty: n('shortDeclared'), awaiting_qty: n('awaiting'), status: t('status'), carrier_id: t('carrierId'), serialized: b('serialized'),
       serial_list_hash: t('serialListHash'), delivery_confirmed_by_carrier: b('deliveryConfirmedByCarrier'), dispatched_by: t('dispatchedBy'), dispatched_at: at('dispatchedAt'),
-      carrier_accepted: b('carrierAccepted'), carrier_actor: t('carrierActor'), carrier_declines: size('carrierDeclines'), transport_events: "COALESCE(s.value->'transport', '[]'::jsonb)" } },
+      carrier_accepted: b('carrierAccepted'), carrier_actor: t('carrierActor'), carrier_declines: size('carrierDeclines'), transport_events: "COALESCE(s.value->'transport', '[]'::jsonb)",
+      carrier_releases: "COALESCE(s.value->'carrierReleases', '[]'::jsonb)" } },
   { type: 'po', table: 'purchase_orders', key: { po_id: attr(1) },
     columns: { supplier_id: t('supplierId'), part_id: t('partId'), location_id: t('loc'), ordered_qty: nn('ordered'), unshipped_qty: n('unshipped'), in_transit_qty: n('inTransit'), disputed_qty: n('disputed'),
       accepted_qty: n('accepted'), short_closed_qty: n('shortClosed'), declined_qty: n('declined'),
       ...Object.fromEntries([['shipped_total', 'shippedTotal'], ['rejected_total', 'rejectedTotal'], ['short_declared_total', 'shortDeclaredTotal'], ['found_total', 'foundTotal'], ['replaced_total', 'replacedTotal'],
         ['closed_short_total', 'closedShortTotal']].map(([c, k]) => [c, `COALESCE((s.value->'history'->>'${k}')::int, 0)`])),
       supplier_accepted: b('supplierAccepted'), links: list('links'), expected_date: `(${t('expectedDate')})::date`, status: t('status'), issued_by: t('issuedBy'), issued_at: at('issuedAt'),
-      date_proposal: "s.value->'dateProposal'", date_history: "COALESCE(s.value->'dateHistory', '[]'::jsonb)" } },
+      date_proposal: "s.value->'dateProposal'", date_history: "COALESCE(s.value->'dateHistory', '[]'::jsonb)",
+      withdrawn_qty: n('withdrawn'), withdrawals: "COALESCE(s.value->'withdrawals', '[]'::jsonb)" } },
   { type: 'pol', table: 'purchase_order_needs', key: { po_id: attr(1), need_id: attr(2) }, columns: { qty: nn('qty'), delivered_qty: n('delivered'), returned_qty: n('returned') } },
   { type: 'rcv', table: 'receipts', key: { shipment_id: attr(1), receipt_no: `${attr(2)}::int` },
     columns: { accepted_qty: n('accepted'), damaged_qty: n('damaged'), shortage_qty: n('shortage'), mismatch_qty: n('mismatch'), total_qty: nn('total'), final: b('final'), discrepancy_ids: list('discrepancyIds'),
