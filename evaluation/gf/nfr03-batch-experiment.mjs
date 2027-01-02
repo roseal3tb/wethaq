@@ -43,7 +43,10 @@ const stats = a => { if (!a.length) return { n: 0 }; const t = [...a].sort((x, y
 
 const pg = new Client({ connectionString: process.env.DATABASE_URL }); await pg.connect();
 for (const [who, email, p] of [['mgt', 'management@wethaq.demo', 'ops'], ['wh', 'dispatcher@wethaq.demo', 'ops'], ['unitA', 'unita@wethaq.demo', 'unit']]) {
-  const r = await fetch(API + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: PASS, portal: p }) });
+  // The sign-in limit (10 a minute) stays on: after the A-Z scenario the script waits as the 429 says, at most twice.
+  const signIn = () => fetch(API + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: PASS, portal: p }) });
+  let r = await signIn();
+  for (let n = 0; r.status === 429 && n < 2; n++) { const s = Number(r.headers.get('retry-after')) || 60; console.log(`sign-in limit reached, waiting ${s} s`); await new Promise((done) => setTimeout(done, (s + 1) * 1000)); r = await signIn(); }
   const b = await r.json(); if (r.status !== 200) throw new Error(`${email}: ${r.status}`); tok[who] = b.token; portal[who] = p;
 }
 const today = new Date().toISOString().slice(0, 10);
