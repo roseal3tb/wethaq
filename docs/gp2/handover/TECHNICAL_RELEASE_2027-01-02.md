@@ -15,7 +15,9 @@ Automated technical validation with synthetic data on disposable networks. Not a
 
 Found on the way: when an endorsing peer stops, one form of the gateway's message gave 500 and not 503 (KB-14). Fixed in PR 114.
 
-The first integrated validation, on `4e5650e`, **failed in one of five workflows** ([run 53228529203](https://github.com/roseal3tb/wethaq/actions/runs/53228529203)). Readiness said 200 after a restarted peer answered, but the gateway that every write uses had not found that peer yet, so the next write got a retryable 503. On a disposable network this happened in 8 of 9 restarts. PR 117 makes readiness ask over the write route: 0 of 8 short outages, and 0 of 2 outages of 45 seconds, had a refused write after 200. The whole validation was then repeated on the new commit. A peer can still stop between the readiness answer and the write; that write gets the same retryable 503.
+The first integrated validation, on `4e5650e`, **failed in one of five workflows** ([run 53228529203](https://github.com/roseal3tb/wethaq/actions/runs/53228529203)). Readiness said 200 after a restarted peer answered, but the gateway that every write uses had not found that peer yet, so the next write got a retryable 503. On a disposable network this happened in 8 of 9 restarts. PR 117 makes readiness ask over the write route: 0 of 8 short outages, and 0 of 2 outages of 45 seconds, had a refused write after 200. A peer can still stop between the readiness answer and the write; that write gets the same retryable 503.
+
+While that fix was checked, an A–Z run **stopped while loading the demonstration data** ([run 53230625668](https://github.com/roseal3tb/wethaq/actions/runs/53230625668)). Two quick steps on one shipment met peers that were one block apart, and the older shipment path refused the second step (KB-18). Nothing wrong was recorded. On a disposable network: 21 refusals in 3 runs before, 0 in 6 after, and 0 in 3 with the old block setting, so the one-transaction blocks of PR 114 probably made this existing race more frequent. PR 118 asks for endorsement again with the same transaction id, before anything is sent. The whole validation was then repeated on the commit with both fixes.
 
 ## 2. Task register
 
@@ -28,6 +30,7 @@ Owner "Claude" means technical implementation; the team decides and accepts.
 | T3 | Concurrent writes on one part | Claude | High | T1 | p95 ≤ 2,000 ms, 100 per type, no failure, no weaker rule | Done for new networks | #114 | nfr03-20270102 | One machine, one API process |
 | T4 | Closed-loop exceptions | Claude | Medium | T2 | Each case followed to the end | Done, no defect found | #115 | closed-loop-20270102 | Synthetic |
 | T4b | Readiness says 200 only when writes can pass (KB-13) | Claude | High | T3 | Recovery drill passes, its assertion unchanged | Done | #117 | `docs/knowledge-base/09-known-issues.md` | Describes the moment of the question only |
+| T4c | Quick steps on one shipment while one peer is a block behind (KB-18) | Claude | High | T3 | No refusal in the stress run, other refusals unchanged | Done | #118 | same | Small sample on one machine |
 | T5 | Forecasting evidence pack | Claude | High | – | Data, splits, settings, segments, limits, repeatable | Done | with this file | forecasting-pack-20270102 | RAF is not Wethaq demand |
 | T6 | Matrices for 64 and 69 | Claude | High | T2 to T5 | Every id, no changed history | Done | with this file | technical-matrix-20270102 | Statuses are proposals |
 | T7 | Independent review | ChatGPT | High | T2 to T6 | Written answers to the handoff questions | Open | – | – | – |
@@ -59,7 +62,7 @@ The team's computer runs `c62d271`, contract 1.3 (recorded 30 December; not insp
 |---|---|
 | Contract: role-change conflicts, visibility, settlement against a pending cancellation, kept decisions of needs | Contract upgrade by both organizations |
 | Database: migration 023 (private text commitments) | Migration after a backup |
-| API and portals: visibility, forecast check before conversion, pacing per part, 503 for a stopped peer, readiness over the write route | New application version, at the same time as the contract |
+| API and portals: visibility, forecast check before conversion, pacing per part, 503 for a stopped peer, readiness over the write route, repeated endorsement for shipments | New application version, at the same time as the contract |
 | Channel: one transaction per block | Optional: `fabric/block-per-transaction.sh --apply` (undo: `--revert`). Without it, pacing neither helps nor harms, and NFR-03 stays unmet there |
 
 Until the upgrade, WA-01, 02, 08 and 10 are still present there, and no result of this round may be described as a property of that computer. Nothing was deployed, and no real account or data was used.
