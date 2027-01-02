@@ -154,22 +154,33 @@ export async function applyTyped(q: Queryable, type: string, attrs: string[], va
  * (the serials row, still unchanged here) and its new one. Listed: into a shipment; Received / Rejected: from a
  * shipment into a location; Held: missing at receipt; Found / WrittenOff / Lost: a discrepancy resolution.
  */
-async function serialMovement(q: Queryable, part: string, sid: string, v: Json, block: number, txIndex: number) {
-  const before = (await q.query<{ custody_type: string; custody_ref: string; status: string }>('SELECT custody_type, custody_ref, status FROM serials WHERE sid = $1', [sid])).rows[0];
-  const lastShipment = async () => (await q.query<{ shipment_id: string }>('SELECT shipment_id FROM serial_movements WHERE sid = $1 ORDER BY ledger_block DESC, ledger_tx_index DESC, movement_id DESC LIMIT 1', [sid])).rows[0]?.shipment_id;
+export interface SerialState { custodyType: string; custodyRef: string; status: string }
+export interface Movement { event: string; shipmentId: string; from: string | null; to: string | null }
+
+/** The movement one ser~ write means, or null. Used by the projector and by the content check, so the two cannot differ. */
+export async function movementOf(before: SerialState | undefined, v: SerialState, find: { lastShipment(): Promise<string | undefined>; destination(shipmentId: string): Promise<string | null> }): Promise<Movement | null> {
   let event: string | null = null; let shipmentId: string | undefined; let from: string | null = null; let to: string | null = null;
   if (v.custodyType === 'shipment' && v.status === 'In Transit') {
-    event = 'Listed'; shipmentId = v.custodyRef as string; from = before?.custody_ref ?? null;
-    to = (await q.query<{ to_ref: string }>('SELECT to_ref FROM gp2_shipments WHERE shipment_id = $1', [shipmentId])).rows[0]?.to_ref ?? null;
-  } else if (v.status === 'Held') { event = 'Held'; shipmentId = v.custodyRef as string; }
-  else if (v.status === 'Lost') { event = 'Lost'; shipmentId = v.custodyRef as string; }
-  else if (before?.custody_type === 'shipment' && v.custodyType === 'location') {
-    shipmentId = before.custody_ref; to = v.custodyRef as string;
+    event = 'Listed'; shipmentId = v.custodyRef; from = before?.custodyRef ?? null;
+    to = await find.destination(shipmentId);
+  } else if (v.status === 'Held') { event = 'Held'; shipmentId = v.custodyRef; }
+  else if (v.status === 'Lost') { event = 'Lost'; shipmentId = v.custodyRef; }
+  else if (before?.custodyType === 'shipment' && v.custodyType === 'location') {
+    shipmentId = before.custodyRef; to = v.custodyRef;
     event = before.status === 'Held' ? 'Found' : v.status === 'Rejected' ? 'Rejected' : 'Received';
-  } else if (v.status === 'WrittenOff' && before?.status !== 'WrittenOff') { event = 'WrittenOff'; shipmentId = await lastShipment(); from = v.custodyRef as string; }
-  if (!event || !shipmentId) return;
+  } else if (v.status === 'WrittenOff' && before?.status !== 'WrittenOff') { event = 'WrittenOff'; shipmentId = await find.lastShipment(); from = v.custodyRef; }
+  return event && shipmentId ? { event, shipmentId, from, to } : null;
+}
+
+async function serialMovement(q: Queryable, part: string, sid: string, v: Json, block: number, txIndex: number) {
+  const before = (await q.query<SerialState>('SELECT custody_type AS "custodyType", custody_ref AS "custodyRef", status FROM serials WHERE sid = $1', [sid])).rows[0];
+  const m = await movementOf(before, v as unknown as SerialState, {
+    lastShipment: async () => (await q.query<{ shipment_id: string }>('SELECT shipment_id FROM serial_movements WHERE sid = $1 ORDER BY ledger_block DESC, ledger_tx_index DESC, movement_id DESC LIMIT 1', [sid])).rows[0]?.shipment_id,
+    destination: async id => (await q.query<{ to_ref: string }>('SELECT to_ref FROM gp2_shipments WHERE shipment_id = $1', [id])).rows[0]?.to_ref ?? null
+  });
+  if (!m) return;
   await q.query(`INSERT INTO serial_movements (sid, part_id, shipment_id, from_ref, to_ref, event, ledger_block, ledger_tx_index) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-    ON CONFLICT (shipment_id, sid, event) DO NOTHING`, [sid, part, shipmentId, from, to, event, block, txIndex]);
+    ON CONFLICT (shipment_id, sid, event) DO NOTHING`, [sid, part, m.shipmentId, m.from, m.to, m.event, block, txIndex]);
 }
 
 /**
@@ -309,6 +320,7 @@ export interface TypedDifference { type: string; key: string; detail: string; fi
  * means the typed tables equal a replay of the write sets. Each table is one statement, so a block that is projected
  * meanwhile is seen in both sides or in neither.
  * serial_movements is a history (one row per event), not a copy of one ledger value: here only its objects are checked.
+ * contentCheck.ts compares every one of its rows with a replay.
  */
 export async function verifyTypedProjection(q: Queryable): Promise<TypedDifference[]> {
   const out: TypedDifference[] = [];

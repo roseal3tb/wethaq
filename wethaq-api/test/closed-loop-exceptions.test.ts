@@ -13,6 +13,7 @@ import { blockcheck } from '../src/cli/blockcheck.js';
 import { readCheckpoint, startProjector } from '../src/gp2/projector.js';
 import { rebuild } from '../src/gp2/rebuild.js';
 import { readFileSync } from 'node:fs';
+import { contentCheck } from '../src/gp2/contentCheck.js';
 import { verifyTypedProjection } from '../src/gp2/projection.js';
 import { PORTALS } from '../src/gp2/routes.js';
 import { localLedger } from '../src/ledger/local.js';
@@ -249,5 +250,6 @@ describe('a carrier that accepts and never comes (WA-14)', () => {
     const report = await rebuild(db, supply);
     expect(report.keys).toBeGreaterThan(0);
     expect(report).toMatchObject({ differences: [], typedDifferences: [] });
+    expect((await contentCheck(db, supply, { serialPepper: null })).differences).toEqual([]);   // WA-68: withdrawals and releases too
   });
 });

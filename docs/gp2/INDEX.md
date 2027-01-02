@@ -70,7 +70,7 @@ what the frozen version was checked against.
 | `evaluation/gf/gf-demo.sql`, `evaluation/demo/gp2-demo-reference.sql` | demo accounts, suppliers, carriers | Runbook section 4 |
 | `evaluation/closure/admin-concurrency.mjs` | FR-SC-03/FR-AU-01 concurrency and escalation (scratch database only) | first lines |
 | `evaluation/closure/rollback-concurrency.mjs` | Isolation rollback under concurrent admin changes on real PostgreSQL (scratch database only) | first lines |
-| `wethaq-api/src/cli/blockcheck.ts`, `rebuild.ts` | ledger and database consistency | `npx tsx src/cli/blockcheck.ts` in `wethaq-api` |
+| `wethaq-api/src/cli/blockcheck.ts`, `rebuild.ts`, `contentcheck.ts` | ledger and database consistency | `npx tsx src/cli/blockcheck.ts` in `wethaq-api` |
 | `analysis/` | forecasting evaluation (E-07), leakage check | `analysis/requirements.txt` |
 | `e2e-gp2/*.spec.ts` | Playwright GP2 specs incl. `gf-a11y.spec.ts` (axe, 320 px, P-05) | `playwright.gp2.config.ts`, `PW_CHANNEL=chrome`, `GP2_PASSWORD` |
 | `e2e/`, `e2e-live/`, `e2e-fabric/` | GP1 Playwright suites | `playwright*.config.ts` |
@@ -84,6 +84,7 @@ what the frozen version was checked against.
 | `docs/gp2/evidence/gp2-fabric-ci-20270101/` | GP2 guide 8/8 and full A–Z 112/112, independent real Fabric runners; offline repair on restored copy | its `README.md`, exact GitHub run and artifact links |
 | `docs/gp2/handover/TECHNICAL_RELEASE_2027-01-02.md` | findings of 2 Jan 2027, task register, clean installation, gap to the team's computer | – |
 | `docs/gp2/evidence/technical-matrix-20270102/` | 64 requirements and 69 findings with source, tests, commit, run, outcome and limit | its `README.md` |
+| `docs/gp2/evidence/content-check-20270102/` | what is compared with the ledger and what is not (WA-68) | its `README.md` |
 | `docs/gp2/evidence/final-validation-20270102/` | logs of the final runs on `fe065d2` and of the two failed runs before them, with checksums | its `README.md` |
 | `docs/gp2/evidence/forecasting-pack-20270102/` | data, splits, models, results by kind of demand, operational outcomes | its `README.md` |
 | `docs/gp2/evidence/authorization-20270102/`, `nfr03-20270102/`, `closed-loop-20270102/` | role-change conflicts and visibility; concurrent writes; exceptions of the supply loop | their `README.md` |

@@ -72,6 +72,7 @@ export function VerifyPanel({ portal, requestId }: { portal: Portal; requestId: 
     <section className="gp2-panel" aria-labelledby="verify-title">
       <h2 id="verify-title">Verify on ledger</h2>
       <p className="gp2-muted" data-testid="verify-source">Reads the request's current state from the ledger this system is connected to and compares every stored field and the reason text with it: quantities, status, people, dates and priority. It does not read the ledger's history of the request.</p>
+      <p className="gp2-muted" data-testid="verify-not-checked">Not checked here: the other texts of the request (decision, cancellation, settlement), its shipments, serial numbers, purchase needs and discrepancies. An operator compares those with the whole ledger, with the command gp2:content.</p>
       <button type="button" className="gp2-btn gp2-btn-secondary" onClick={() => void run()} disabled={busy}><ShieldCheck size={15} aria-hidden="true" /> {busy ? 'Verifying…' : 'Verify'}</button>
       {error && <ErrorBanner status={error.status} body={error.body} />}
       {result && <div className={`gp2-card gp2-tone-${result.verified ? 'success' : result.demoHistory || result.catchingUp ? 'warning' : 'danger'}`} role="status" data-testid="verify-result">
