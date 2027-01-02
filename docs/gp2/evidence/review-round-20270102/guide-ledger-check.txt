@@ -1,0 +1,46 @@
+2027-01-02T03:21:09.3631276Z ##[group]Run set -euo pipefail
+2027-01-02T03:21:09.3631632Z set -euo pipefail
+2027-01-02T03:21:09.3632146Z curl -fsS http://127.0.0.1:4000/api/health/ready | tee ../gp2-fabric-evidence/ready.json
+2027-01-02T03:21:09.3632851Z npx tsx src/cli/blockcheck.ts --part SP-004 | tee ../gp2-fabric-evidence/blockcheck.txt
+2027-01-02T03:21:09.3633316Z npm run gp2:rebuild | tee ../gp2-fabric-evidence/rebuild.txt
+2027-01-02T03:21:09.3633777Z # Repair is deliberately offline, including dry runs. Stop the exact runner API process.
+2027-01-02T03:21:09.3634201Z api_pid=$(cat "$RUNNER_TEMP/gp2-api.pid")
+2027-01-02T03:21:09.3634490Z kill -TERM "$api_pid"
+2027-01-02T03:21:09.3634725Z for i in $(seq 1 60); do
+2027-01-02T03:21:09.3635010Z   if ! kill -0 "$api_pid" 2>/dev/null; then break; fi
+2027-01-02T03:21:09.3635292Z   sleep 1
+2027-01-02T03:21:09.3635488Z done
+2027-01-02T03:21:09.3635834Z if kill -0 "$api_pid" 2>/dev/null; then echo "API did not stop"; exit 1; fi
+2027-01-02T03:21:09.3636465Z if curl -fsS --max-time 2 http://127.0.0.1:4000/api/health/ready >/dev/null 2>&1; then echo "API is still reachable"; exit 1; fi
+2027-01-02T03:21:09.3637052Z npm run --silent gp2:repair | tee ../gp2-fabric-evidence/repair-dry-run.txt
+2027-01-02T03:21:09.3637690Z jq -e '.repairable and (.applied == false) and (.ledgerDifferences == 0) and (.typedDifferences | length == 0)' ../gp2-fabric-evidence/repair-dry-run.txt
+2027-01-02T03:21:09.3662739Z shell: /usr/bin/bash -e {0}
+2027-01-02T03:21:09.3662995Z env:
+2027-01-02T03:21:09.3663387Z   DATABASE_URL: ***127.0.0.1:5432/wethaq
+2027-01-02T03:21:09.3663656Z   LEDGER_MODE: fabric
+2027-01-02T03:21:09.3663871Z   PORTAL: all
+2027-01-02T03:21:09.3664089Z   DEMO_ROLE_SWITCH: false
+2027-01-02T03:21:09.3664321Z   GP2_GUIDE_PART: SP-004
+2027-01-02T03:21:09.3664571Z   WETHAQ_NODE_IMAGE: node:22-bookworm-slim
+2027-01-02T03:21:09.3664961Z   JWT_SECRET: ***
+2027-01-02T03:21:09.3665483Z   SERIAL_PEPPER: ***
+2027-01-02T03:21:09.3665812Z   DEMO_PASSWORD: ***
+2027-01-02T03:21:09.3666127Z   GP2_PASSWORD: ***
+2027-01-02T03:21:09.3666352Z ##[endgroup]
+2027-01-02T03:21:10.2253698Z {"ok":true,"ledger":"fabric","database":{"ok":true,"detail":"PostgreSQL reachable"},"ledgerHealth":{"ok":true,"detail":"Connected to channel wethaq, chaincode wethaq; both endorsing peers and the orderer answer","identities":[{"msp":"Org1MSP","subject":"C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=wethaq-app","expires":"2028-01-02T03:20:00.000Z","daysLeft":364},{"msp":"Org2MSP","subject":"C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=wethaq-app","expires":"2028-01-02T03:20:00.000Z","daysLeft":364}]},"projector":{"ok":true,"detail":"The database follows the ledger","projectedBlock":153,"ledgerBlock":153,"lagBlocks":0,"noProgressSince":null,"lastError":null}}Checked blocks 0..153 (154 blocks, 36 record checks): 0 violations
+2027-01-02T03:21:10.2256993Z max Σ reserved in any block for SP-004: 2
+2027-01-02T03:21:10.3363490Z
+2027-01-02T03:21:10.3364179Z > wethaq-api@0.1.0 gp2:rebuild
+2027-01-02T03:21:10.3364553Z > tsx src/cli/rebuild.ts
+2027-01-02T03:21:11.0229135Z
+2027-01-02T03:21:11.0229872Z Rebuilt blocks 0..153 (154 blocks): 53 keys, 0 differences, 0 typed-table differences
+2027-01-02T03:21:12.8110458Z {
+2027-01-02T03:21:12.8110734Z   "block": 153,
+2027-01-02T03:21:12.8110993Z   "checkedBlocks": 154,
+2027-01-02T03:21:12.8111242Z   "ledgerDifferences": 0,
+2027-01-02T03:21:12.8111495Z   "typedDifferences": [],
+2027-01-02T03:21:12.8111722Z   "repairable": true,
+2027-01-02T03:21:12.8111944Z   "applied": false,
+2027-01-02T03:21:12.8112152Z   "repairedRows": 0
+2027-01-02T03:21:12.8112356Z }
+2027-01-02T03:21:12.8335051Z true

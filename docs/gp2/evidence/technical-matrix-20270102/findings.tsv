@@ -10,8 +10,8 @@ WA-09	Automatic allocation is recorded under a warehouse employee	Missing	No cha
 WA-10	A dispatcher who became a manager settles the shortage of the same shipment	Verified	Fixed on main (PR 113)	S19	Team computer runs the old contract
 WA-11	A manager raises a quota and then approves on it	Missing	No change	-	Visible in the audit log only
 WA-12	Opening stock has no upper limit and no correction	Missing	No change	-	Related to FR-IN-08, deferred
-WA-13	An order the supplier never answers cannot be cancelled	Missing	No change	-	A real operational gap: goods stay "on order"
-WA-14	A carrier that accepted and never came cannot be replaced	Missing	No change	-	A real operational gap
+WA-13	An order the supplier never answers cannot be cancelled	Verified	Fixed on main (PR 121): Procurement withdraws an order the supplier did not answer or did not ship by its date; what remains is free to order again	S21	No automatic deadline: a person decides. Team computer: old contract
+WA-14	A carrier that accepted and never came cannot be replaced	Verified	Fixed on main (PR 121): a carrier that accepted and never collected is released, and the shipment can go to another carrier	S21	A carrier that stops after Picked Up still has no way back. Team computer: old contract
 WA-15	Past or very distant dates in a purchase order	Missing	No change	-	Display only
 WA-16	The supplier changed the delivery date alone	Verified	Closed earlier (PR 68)	contract	
 WA-17	GP1 and GP2 keep different stock books	Missing	No change	-	Use the GP2 portals only
@@ -65,5 +65,5 @@ WA-64	"Urgent" does not change who gets stock first	Missing	No change	-	By the F
 WA-65	Two diagrams differed from the code	Verified	Closed earlier	document	
 WA-66	Not measured whether an alert comes early enough	Missing	No change	-	
 WA-67	Model 1.3 forecasts short, irregular histories too high	Missing	Confirmed: forecast 1.58 times the demand on parts with 1 to 5 months	analysis	The entry month of a part is not stored
-WA-68	Hashed content that no program compares	Partial	New texts use private random commitments (PR 94) and the forecast is checked before conversion (PR 109)	S15 S15b S17	Serial lists and history, need and discrepancy texts are still not compared
+WA-68	Hashed content that no program compares	Partial	New texts use private random commitments (PR 94), the forecast is checked before conversion (PR 109), and gp2:content compares texts, serial lists, serial history and forecast runs with the ledger (PR 122)	S15 S15b S17 content	A person must run the check. Receipt notes, discrepancy reasons and acceptance comments send no hash, so they cannot be compared. Names, settings and accounts are never on the ledger
 WA-69	The projection did not resume after a stop	Verified	Closed earlier (PR 66)	guide	

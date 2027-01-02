@@ -1,0 +1,75 @@
+2027-01-02T03:21:23.9477529Z ##[group]Run set -euo pipefail
+2027-01-02T03:21:23.9477880Z set -euo pipefail
+2027-01-02T03:21:23.9478302Z PASS="$DEMO_PASSWORD" NETWORK='fabric/up.sh defaults on a GitHub-hosted runner' \
+2027-01-02T03:21:23.9479007Z   node ../evaluation/gf/nfr03-batch-experiment.mjs NFR-CI 10 100 | tee ../gp2-fabric-az-evidence/nfr03.txt
+2027-01-02T03:21:23.9479946Z sed -n '/^{/,$p' ../gp2-fabric-az-evidence/nfr03.txt | jq -e '(.sequential.n == 100) and (.concurrent10.n == 100) and (.sequential.failed + .concurrent10.failed == [])
+2027-01-02T03:21:23.9481103Z   and .correctness.reservedEqualsApproved and .correctness.reservedWithinOnHand and (.sequential.p95 <= .target.writeP95Ms) and (.concurrent10.p95 <= .target.writeP95Ms)'
+2027-01-02T03:21:23.9524545Z shell: /usr/bin/bash -e {0}
+2027-01-02T03:21:23.9524889Z env:
+2027-01-02T03:21:23.9525297Z   DATABASE_URL: ***127.0.0.1:5432/wethaq
+2027-01-02T03:21:23.9525721Z   LEDGER_MODE: fabric
+2027-01-02T03:21:23.9525987Z   PORTAL: all
+2027-01-02T03:21:23.9526206Z   DEMO_ROLE_SWITCH: false
+2027-01-02T03:21:23.9526472Z   WETHAQ_NODE_IMAGE: node:22-bookworm-slim
+2027-01-02T03:21:23.9526923Z   JWT_SECRET: ***
+2027-01-02T03:21:23.9527299Z   SERIAL_PEPPER: ***
+2027-01-02T03:21:23.9527675Z   DEMO_PASSWORD: ***
+2027-01-02T03:21:23.9527905Z ##[endgroup]
+2027-01-02T03:21:24.4167460Z 03:21:24.416 NFR-03 experiment {
+2027-01-02T03:21:24.4168086Z   part: 'NFR-CI',
+2027-01-02T03:21:24.4168488Z   rounds: 10,
+2027-01-02T03:21:24.4168957Z   sequential: 100,
+2027-01-02T03:21:24.4169579Z   network: 'fabric/up.sh defaults on a GitHub-hosted runner'
+2027-01-02T03:21:24.4170252Z }
+2027-01-02T03:21:38.2010271Z 03:21:38.200 sequential ApproveRequest { n: 100, mean: 73, p50: 73, p95: 77, max: 84 }
+2027-01-02T03:21:49.1644751Z 03:21:49.163 10 concurrent ApproveRequest (one stock key) { n: 100, mean: 299, p50: 301, p95: 482, max: 534 }
+2027-01-02T03:21:49.1743094Z {
+2027-01-02T03:21:49.1743417Z  "part": "NFR-CI",
+2027-01-02T03:21:49.1743889Z  "network": "fabric/up.sh defaults on a GitHub-hosted runner",
+2027-01-02T03:21:49.1744967Z  "sequential": {
+2027-01-02T03:21:49.1745432Z   "n": 100,
+2027-01-02T03:21:49.1745672Z   "mean": 73,
+2027-01-02T03:21:49.1745911Z   "p50": 73,
+2027-01-02T03:21:49.1746129Z   "p95": 77,
+2027-01-02T03:21:49.1746346Z   "max": 84,
+2027-01-02T03:21:49.1746568Z   "wallMs": 7325,
+2027-01-02T03:21:49.1746805Z   "throughputPerS": 13.65,
+2027-01-02T03:21:49.1747123Z   "ledger": {
+2027-01-02T03:21:49.1747370Z    "ops": 100,
+2027-01-02T03:21:49.1747624Z    "attempts": 100,
+2027-01-02T03:21:49.1747881Z    "mvcc": 0,
+2027-01-02T03:21:49.1748134Z    "phantom": 0,
+2027-01-02T03:21:49.1748491Z    "blocks": 100
+2027-01-02T03:21:49.1748753Z   },
+2027-01-02T03:21:49.1749072Z   "failed": []
+2027-01-02T03:21:49.1749451Z  },
+2027-01-02T03:21:49.1749695Z  "concurrent10": {
+2027-01-02T03:21:49.1750038Z   "n": 100,
+2027-01-02T03:21:49.1750509Z   "mean": 299,
+2027-01-02T03:21:49.1751091Z   "p50": 301,
+2027-01-02T03:21:49.1751468Z   "p95": 482,
+2027-01-02T03:21:49.1751725Z   "max": 534,
+2027-01-02T03:21:49.1751966Z   "wallMs": 4830,
+2027-01-02T03:21:49.1752210Z   "throughputPerS": 20.7,
+2027-01-02T03:21:49.1752462Z   "ledger": {
+2027-01-02T03:21:49.1752708Z    "ops": 100,
+2027-01-02T03:21:49.1752954Z    "attempts": 102,
+2027-01-02T03:21:49.1753223Z    "mvcc": 1,
+2027-01-02T03:21:49.1753469Z    "phantom": 0,
+2027-01-02T03:21:49.1753717Z    "blocks": 100
+2027-01-02T03:21:49.1753929Z   },
+2027-01-02T03:21:49.1754140Z   "failed": []
+2027-01-02T03:21:49.1754371Z  },
+2027-01-02T03:21:49.1754930Z  "correctness": {
+2027-01-02T03:21:49.1755165Z   "onHand": 200,
+2027-01-02T03:21:49.1755593Z   "reserved": 200,
+2027-01-02T03:21:49.1755872Z   "approvedQty": 200,
+2027-01-02T03:21:49.1756195Z   "reservedEqualsApproved": true,
+2027-01-02T03:21:49.1756571Z   "reservedWithinOnHand": true
+2027-01-02T03:21:49.1756818Z  },
+2027-01-02T03:21:49.1757025Z  "target": {
+2027-01-02T03:21:49.1757292Z   "writeP95Ms": 2000,
+2027-01-02T03:21:49.1757940Z   "source": "Requirements Baseline V1.3, NFR-03"
+2027-01-02T03:21:49.1758340Z  }
+2027-01-02T03:21:49.1758573Z }
+2027-01-02T03:21:49.1896070Z true

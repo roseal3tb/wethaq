@@ -1,0 +1,343 @@
+2027-01-02T03:20:12.2857523Z ##[group]Run set -euo pipefail
+2027-01-02T03:20:12.2857906Z set -euo pipefail
+2027-01-02T03:20:12.2858196Z mkdir -p ../gp2-fabric-az-evidence
+2027-01-02T03:20:12.2858598Z git rev-parse HEAD > ../gp2-fabric-az-evidence/commit.txt
+2027-01-02T03:20:12.2859236Z python3 --version > ../gp2-fabric-az-evidence/python.txt
+2027-01-02T03:20:12.2859846Z PASS="$DEMO_PASSWORD" node ../evaluation/gf/gf-az.mjs P-1042 | tee ../gp2-fabric-az-evidence/acceptance.txt
+2027-01-02T03:20:12.2860545Z grep -Eq 'GF A–Z: [0-9]+ PASS, 0 FAIL' ../gp2-fabric-az-evidence/acceptance.txt
+2027-01-02T03:20:12.2861217Z grep -F 'PASS raw Fabric blocks contain both commitments' ../gp2-fabric-az-evidence/acceptance.txt
+2027-01-02T03:20:12.2862003Z grep -F 'PASS restoring the original private nonce restores verification' ../gp2-fabric-az-evidence/acceptance.txt
+2027-01-02T03:20:12.2862935Z grep -F 'PASS both trial requests cancel cleanly and restore the prior shortfall and quota' ../gp2-fabric-az-evidence/acceptance.txt
+2027-01-02T03:20:12.2863870Z grep -F 'PASS S17 physical replenishment reconciles and closes the purchase order and need' ../gp2-fabric-az-evidence/acceptance.txt
+2027-01-02T03:20:12.2865132Z grep -F 'PASS S17 feedback loop raises a distinct actionable shortage after replenishment is consumed' ../gp2-fabric-az-evidence/acceptance.txt
+2027-01-02T03:20:12.2866100Z grep -F 'PASS S18 the later run closes the old alert, keeps its trace, and raises one new alert' ../gp2-fabric-az-evidence/acceptance.txt
+2027-01-02T03:20:12.2867104Z grep -F 'PASS S19 a request waiting for approval is hidden from Warehouse and Procurement, in the API and on the ledger' ../gp2-fabric-az-evidence/acceptance.txt
+2027-01-02T03:20:12.2868154Z grep -F 'PASS S19 the manager who approved the request dispatches it as Warehouse: SOD_VIOLATION recorded' ../gp2-fabric-az-evidence/acceptance.txt
+2027-01-02T03:20:12.2869124Z grep -F 'PASS S20 the loop closes through the new need; the rejected one keeps its decision' ../gp2-fabric-az-evidence/acceptance.txt
+2027-01-02T03:20:12.2869971Z grep -F 'PASS S20 the next request uses them without another purchase' ../gp2-fabric-az-evidence/acceptance.txt
+2027-01-02T03:20:12.2870840Z grep -F 'PASS S21 the quantity returned once to its need, and the repeated click is the same operation' ../gp2-fabric-az-evidence/acceptance.txt
+2027-01-02T03:20:12.2871759Z grep -F 'PASS S21 partly delivered, partly withdrawn: order, need and stock agree' ../gp2-fabric-az-evidence/acceptance.txt
+2027-01-02T03:20:12.2872661Z grep -F 'PASS S21 the released carrier can record nothing, the release is kept, and no quantity moved' ../gp2-fabric-az-evidence/acceptance.txt
+2027-01-02T03:20:12.2914932Z shell: /usr/bin/bash -e {0}
+2027-01-02T03:20:12.2915200Z env:
+2027-01-02T03:20:12.2915586Z   DATABASE_URL: ***127.0.0.1:5432/wethaq
+2027-01-02T03:20:12.2915880Z   LEDGER_MODE: fabric
+2027-01-02T03:20:12.2916102Z   PORTAL: all
+2027-01-02T03:20:12.2916318Z   DEMO_ROLE_SWITCH: false
+2027-01-02T03:20:12.2916579Z   WETHAQ_NODE_IMAGE: node:22-bookworm-slim
+2027-01-02T03:20:12.2917015Z   JWT_SECRET: ***
+2027-01-02T03:20:12.2917369Z   SERIAL_PEPPER: ***
+2027-01-02T03:20:12.2917736Z   DEMO_PASSWORD: ***
+2027-01-02T03:20:12.2917953Z   GP2_AZ_FRESH: 1
+2027-01-02T03:20:12.2918168Z ##[endgroup]
+2027-01-02T03:20:13.3805634Z 03:20:13.379 GF A–Z on Fabric, part P-1042 unitA roles [ 'Receiver', 'Requester' ]
+2027-01-02T03:20:13.3806881Z 03:20:13.380 ==== S0 set-up: SetPolicy A x P = 20, SetConfig, RegisterOpeningStock 6 (S1-S6)
+2027-01-02T03:20:13.4718636Z 03:20:13.471 PASS SetConfig warehouse_id = LOC-CW
+2027-01-02T03:20:13.6279540Z 03:20:13.627 PASS SetPolicy LOC-DS/P-1042 quota 20
+2027-01-02T03:20:13.6731503Z 03:20:13.672 PASS SetConfig max_allocations_per_tx = 25
+2027-01-02T03:20:13.8484767Z 03:20:13.848 PASS RegisterOpeningStock 6 serials
+2027-01-02T03:20:13.8538704Z 03:20:13.853 PASS stock onHand 6, reserved 0 {"partId":"P-1042","name":"A-Z demo radar module 1042 (synthetic)","locationId":"LOC-CW","serialized":true,"onHand":6,"reserved":0,"available":6,"quarantined":0,"inTransit":0,"onOrder":0,"shortfall":0,"ip":6,"waitingRequests":0,"allocationPending":false,"openingBalance":{"qty":6,"synthetic":true}}
+2027-01-02T03:20:13.8540435Z 03:20:13.853 ==== S1 R1: request 10, Urgent
+2027-01-02T03:20:14.0118846Z 03:20:14.011 PASS R1 submitted
+2027-01-02T03:20:14.0195186Z 03:20:14.019 PASS RQ-2027-000001 Submitted
+2027-01-02T03:20:14.0195857Z 03:20:14.019 ==== S2 separation of duties
+2027-01-02T03:20:14.0255486Z 03:20:14.025 PASS (a) the requester forcing the approval route: 403, nothing sent {"code":"WRONG_PORTAL","message":"This token is for the unit portal"}
+2027-01-02T03:20:14.1288840Z 03:20:14.128 PASS (b) direct ApproveRequest, Management identity, actorId = the requester: SOD_VIOLATION recorded (op~ Rejected + rej~) {"operationId":"gf-sod-36b10b1c-8795-44f5-b8b7-6545b3172f7a","outcome":"Rejected","rule":"SOD_VIOLATION","txId":"97d3803d5ce842ed8feeb2d1f5576ef3b28e4e51413c8a95c5d569150a8ccdc7"}
+2027-01-02T03:20:14.1399705Z 03:20:14.139 PASS RQ-2027-000001 still Submitted
+2027-01-02T03:20:14.1652363Z 03:20:14.165 PASS S2: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)
+2027-01-02T03:20:14.1652998Z 03:20:14.165 ==== S3 approve R1 10
+2027-01-02T03:20:14.3363012Z 03:20:14.336 PASS approve RQ-2027-000001 10
+2027-01-02T03:20:14.3454347Z 03:20:14.345 PASS RQ-2027-000001: reserved 6, unallocated 4, Partially Reserved {"q":{"unallocated":4,"reserved":6,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},"status":"Partially Reserved","seq":1}
+2027-01-02T03:20:14.3456941Z 03:20:14.345 PASS PN-1 PN-2027-000001: 4, shortfall
+2027-01-02T03:20:14.3488082Z 03:20:14.348 PASS quota used 10 {"partId":"P-1042","name":"A-Z demo radar module 1042 (synthetic)","criticality":"Critical","serialized":true,"monthlyQuota":20,"usedThisMonth":10,"remainingThisMonth":10,"validFrom":"2027-01-02","validTo":null}
+2027-01-02T03:20:14.3673614Z 03:20:14.367 PASS S3: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)
+2027-01-02T03:20:14.3674854Z 03:20:14.367 ==== S4 R2: request 2; repeat warning must be acknowledged
+2027-01-02T03:20:14.5190721Z 03:20:14.518 PASS R2 submitted
+2027-01-02T03:20:14.5258201Z 03:20:14.525 PASS approval without acknowledgement: 422 before sending "REPEAT_WARNING_NOT_ACKNOWLEDGED"
+2027-01-02T03:20:14.6971598Z 03:20:14.696 PASS approve RQ-2027-000002 2 with acknowledgement
+2027-01-02T03:20:14.7106794Z 03:20:14.710 PASS RQ-2027-000002: unallocated 2; PN-2 PN-2027-000002; shortfall 6 {"q":{"unallocated":2,"reserved":0,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},"shortfall":6}
+2027-01-02T03:20:14.7323716Z 03:20:14.731 PASS RQ-2027-000002 verified against the ledger (the repeat-warning fields are on chain) [{"ok":true,"field":"repeatWarningRequired","ledger":true,"projection":true},{"ok":true,"field":"repeatWarningAcknowledged","ledger":true,"projection":true},{"ok":true,"field":"repeatWarningReasonHash","ledger":"3c6daf356d75a96c2277691e06769cd302479d8c87479829c4f9e95d6b5819cc","projection":"3c6daf356d75a96c2277691e06769cd302479d8c87479829c4f9e95d6b5819cc"}]
+2027-01-02T03:20:14.7366706Z 03:20:14.736 PASS quota used 12 12
+2027-01-02T03:20:14.7624966Z 03:20:14.762 PASS S4: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)
+2027-01-02T03:20:14.7625863Z 03:20:14.762 ==== S5 dispatch 6 (S1-S6) to R1, CAR-1, transport, receipt by serial
+2027-01-02T03:20:14.9385552Z 03:20:14.938 PASS dispatch 6 with CAR-1
+2027-01-02T03:20:14.9865413Z 03:20:14.986 PASS CAR-1 accepts SH-2027-000001
+2027-01-02T03:20:15.1343360Z 03:20:15.134 PASS CAR-1 PickedUp SH-2027-000001
+2027-01-02T03:20:15.1809749Z 03:20:15.180 PASS CAR-1 InTransit SH-2027-000001
+2027-01-02T03:20:15.3271140Z 03:20:15.326 PASS CAR-1 Delivered SH-2027-000001
+2027-01-02T03:20:15.5073457Z 03:20:15.507 PASS unitA receives 6 by serial
+2027-01-02T03:20:15.5133359Z 03:20:15.513 PASS RQ-2027-000001: received 6, unallocated 4, Partially Received {"q":{"unallocated":4,"reserved":0,"inTransit":0,"disputed":0,"received":6,"settled":0,"cancelled":0},"status":"Partially Received"}
+2027-01-02T03:20:15.5375319Z 03:20:15.537 PASS S5: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)
+2027-01-02T03:20:15.5376841Z 03:20:15.537 ==== S6 approve PN-1 and PN-2, issue PO-1 to SUP-1 (PN-1 4 + PN-2 2)
+2027-01-02T03:20:15.5884223Z 03:20:15.588 PASS approve PN-2027-000001: the manager whose approval raised the system need (DBC-33, F-03)
+2027-01-02T03:20:15.6364322Z 03:20:15.636 PASS approve PN-2027-000002: the manager whose approval raised the system need (DBC-33, F-03)
+2027-01-02T03:20:15.6433668Z 03:20:15.643 PASS coverage before the order: uncovered 6 {"shortfall":6,"onOrder":0,"uncovered":6,"onHand":0,"available":0,"ip":-6,"waitingRequests":2,"orderableNow":4}
+2027-01-02T03:20:15.7987422Z 03:20:15.798 PASS PO-1 issued
+2027-01-02T03:20:15.8095596Z 03:20:15.809 PASS PO-2027-000001: ordered 6, unshipped 6; onOrder 6 {"q":{"unshipped":6,"inTransit":0,"disputed":0,"accepted":0,"shortClosed":0,"declined":0,"withdrawn":0},"onOrder":6}
+2027-01-02T03:20:15.8162924Z 03:20:15.816 PASS PN-1 and PN-2 Ordered
+2027-01-02T03:20:15.8388542Z 03:20:15.838 PASS S6: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)
+2027-01-02T03:20:15.8389428Z 03:20:15.838 ==== S7 SUP-1 accepts with a date and ships 6 (T1-T6)
+2027-01-02T03:20:15.8892645Z 03:20:15.889 PASS SUP-1 accepts
+2027-01-02T03:20:16.0574833Z 03:20:16.057 PASS SUP-1 ships 6
+2027-01-02T03:20:16.0641922Z 03:20:16.063 PASS PO-2027-000001: inTransit 6, Shipped {"q":{"unshipped":0,"inTransit":6,"disputed":0,"accepted":0,"shortClosed":0,"declined":0,"withdrawn":0},"status":"Shipped"}
+2027-01-02T03:20:16.0867542Z 03:20:16.086 PASS S7: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)
+2027-01-02T03:20:16.0868898Z 03:20:16.086 ==== S8 inbound receipt: 5 accepted (T1-T5), 1 damaged (T6)
+2027-01-02T03:20:16.2763281Z 03:20:16.276 PASS receive 5 + 1 damaged
+2027-01-02T03:20:16.2979464Z 03:20:16.297 PASS PO-2027-000001: accepted 5, disputed 1 {"unshipped":0,"inTransit":0,"disputed":1,"accepted":5,"shortClosed":0,"declined":0,"withdrawn":0}
+2027-01-02T03:20:16.2983457Z 03:20:16.297 PASS stock: onHand 5, quarantined 1, onOrder 1, shortfall 1 {"partId":"P-1042","name":"A-Z demo radar module 1042 (synthetic)","locationId":"LOC-CW","serialized":true,"onHand":5,"reserved":5,"available":0,"quarantined":1,"inTransit":0,"onOrder":1,"shortfall":1,"ip":0,"waitingRequests":1,"allocationPending":false,"openingBalance":{"qty":6,"synthetic":true}}
+2027-01-02T03:20:16.2987063Z 03:20:16.297 PASS FIFO: RQ-2027-000001 +4 (reserved 4), RQ-2027-000002 +1 {"r1":{"unallocated":0,"reserved":4,"inTransit":0,"disputed":0,"received":6,"settled":0,"cancelled":0},"r2":{"unallocated":1,"reserved":1,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0}}
+2027-01-02T03:20:16.3085455Z 03:20:16.308 PASS PN-1 Closed – Fulfilled; PN-2 delivered 1, onOrder 1
+2027-01-02T03:20:16.3086428Z 03:20:16.308 PASS DSC-1 DS-2027-000001 (Damaged 1)
+2027-01-02T03:20:16.3336849Z 03:20:16.333 PASS S8: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)
+2027-01-02T03:20:16.3337723Z 03:20:16.333 ==== S9 DSC-1 Replace 1 -> SUP-1 ships T7 -> receive
+2027-01-02T03:20:16.4905821Z 03:20:16.490 PASS Replace 1
+2027-01-02T03:20:16.6388783Z 03:20:16.638 PASS SUP-1 ships T7
+2027-01-02T03:20:16.8066794Z 03:20:16.806 PASS receive T7
+2027-01-02T03:20:16.8211722Z 03:20:16.820 PASS PO-2027-000001: accepted 6, Closed {"q":{"unshipped":0,"inTransit":0,"disputed":0,"accepted":6,"shortClosed":0,"declined":0,"withdrawn":0},"status":"Closed"}
+2027-01-02T03:20:16.8259179Z 03:20:16.825 PASS T6 WrittenOff {"serialNo":"P-1042-T6","events":["Listed","Rejected","WrittenOff"],"status":"WrittenOff"}
+2027-01-02T03:20:16.8293935Z 03:20:16.829 PASS FIFO: RQ-2027-000002 reserved 2; PN-2 Closed – Fulfilled; shortfall 0, onOrder 0 {"r2":{"unallocated":0,"reserved":2,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0},"st":{"partId":"P-1042","name":"A-Z demo radar module 1042 (synthetic)","locationId":"LOC-CW","serialized":true,"onHand":6,"reserved":6,"available":0,"quarantined":0,"inTransit":0,"onOrder":0,"shortfall":0,"ip":0,"waitingRequests":0,"allocationPending":false,"openingBalance":{"qty":6,"synthetic":true}}}
+2027-01-02T03:20:16.8526667Z 03:20:16.852 PASS S9: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)
+2027-01-02T03:20:16.8527997Z 03:20:16.852 ==== S10 dispatch R2 2 (T5, T7) -> transport -> receive
+2027-01-02T03:20:17.0100103Z 03:20:17.009 PASS dispatch R2
+2027-01-02T03:20:17.1573128Z 03:20:17.157 PASS CAR-1 accepts SH-2027-000004
+2027-01-02T03:20:17.2046128Z 03:20:17.202 PASS CAR-1 PickedUp SH-2027-000004
+2027-01-02T03:20:17.2483816Z 03:20:17.248 PASS CAR-1 InTransit SH-2027-000004
+2027-01-02T03:20:17.2930218Z 03:20:17.292 PASS CAR-1 Delivered SH-2027-000004
+2027-01-02T03:20:17.4516647Z 03:20:17.451 PASS receive 2
+2027-01-02T03:20:17.4569995Z 03:20:17.456 PASS RQ-2027-000002 Closed – Fulfilled
+2027-01-02T03:20:17.4824325Z 03:20:17.481 PASS S10: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)
+2027-01-02T03:20:17.4826228Z 03:20:17.481 ==== S11 dispatch R1 4 (T1-T4); the receiver finds X9 instead of T4
+2027-01-02T03:20:17.6409728Z 03:20:17.640 PASS dispatch R1 4
+2027-01-02T03:20:17.6831914Z 03:20:17.682 PASS CAR-1 accepts SH-2027-000005
+2027-01-02T03:20:17.7252212Z 03:20:17.725 PASS CAR-1 PickedUp SH-2027-000005
+2027-01-02T03:20:17.7680493Z 03:20:17.767 PASS CAR-1 InTransit SH-2027-000005
+2027-01-02T03:20:17.8118485Z 03:20:17.811 PASS CAR-1 Delivered SH-2027-000005
+2027-01-02T03:20:17.8631501Z 03:20:17.862 PASS (a) accepting X9: 422 SerialNotInShipment, recorded on the ledger {"http":422,"state":"rejected","rule":"SerialNotInShipment"}
+2027-01-02T03:20:17.8688151Z 03:20:17.868 PASS (a) nothing changed
+2027-01-02T03:20:18.0307894Z 03:20:18.030 PASS (b) accept T1-T3, mismatch T4 / X9
+2027-01-02T03:20:18.0478321Z 03:20:18.042 PASS RQ-2027-000001: received 9, disputed 1 {"unallocated":0,"reserved":0,"inTransit":0,"disputed":1,"received":9,"settled":0,"cancelled":0}
+2027-01-02T03:20:18.0496488Z 03:20:18.042 PASS DSC-2 DS-2027-000002 SerialMismatch {"type":"SerialMismatch","expected":[{"serialNo":"P-1042-T4","resolved":false}],"presented":[{"serialNo":null}]}
+2027-01-02T03:20:18.0499539Z 03:20:18.049 PASS T4 Held {"serialNo":"P-1042-T4","events":["Listed","Held"],"status":"Held"}
+2027-01-02T03:20:18.0734963Z 03:20:18.073 PASS S11: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)
+2027-01-02T03:20:18.0735808Z 03:20:18.073 ==== S12 DSC-2 Reissue T4 (Management, not the receiver)
+2027-01-02T03:20:18.2337263Z 03:20:18.233 PASS Reissue
+2027-01-02T03:20:18.2463147Z 03:20:18.246 PASS T4 Lost "Lost"
+2027-01-02T03:20:18.2526699Z 03:20:18.252 PASS RQ-2027-000001 unallocated 1, onHand 0, PN-3 PN-2027-000003 (1, shortfall) {"q":{"unallocated":1,"reserved":0,"inTransit":0,"disputed":0,"received":9,"settled":0,"cancelled":0},"onHand":0}
+2027-01-02T03:20:18.2528507Z 03:20:18.252 PASS RQ-2027-000001 Partially Received (awaiting procurement) "Partially Received"
+2027-01-02T03:20:18.2756802Z 03:20:18.275 PASS S12: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)
+2027-01-02T03:20:18.2757681Z 03:20:18.275 ==== S13 PN-3 -> PO-2 1 -> SUP-1 ships T8 -> receive -> FIFO -> dispatch -> transport -> receipt
+2027-01-02T03:20:18.3235423Z 03:20:18.323 PASS approve PN-3 (second manager; the reissuing manager raised it)
+2027-01-02T03:20:18.4724797Z 03:20:18.472 PASS PO-2 issued
+2027-01-02T03:20:18.5129417Z 03:20:18.512 PASS SUP-1 accepts PO-2
+2027-01-02T03:20:18.6607029Z 03:20:18.660 PASS SUP-1 ships T8
+2027-01-02T03:20:18.8197120Z 03:20:18.819 PASS receive T8
+2027-01-02T03:20:18.8252554Z 03:20:18.825 PASS FIFO reserves T8 for RQ-2027-000001
+2027-01-02T03:20:18.9801923Z 03:20:18.979 PASS dispatch T8
+2027-01-02T03:20:19.0211721Z 03:20:19.020 PASS CAR-1 accepts SH-2027-000007
+2027-01-02T03:20:19.0635071Z 03:20:19.063 PASS CAR-1 PickedUp SH-2027-000007
+2027-01-02T03:20:19.2086990Z 03:20:19.208 PASS CAR-1 InTransit SH-2027-000007
+2027-01-02T03:20:19.2510779Z 03:20:19.250 PASS CAR-1 Delivered SH-2027-000007
+2027-01-02T03:20:19.4014907Z 03:20:19.401 PASS receive T8
+2027-01-02T03:20:19.4147625Z 03:20:19.414 PASS PO-2 Closed; PN-3 Closed – Fulfilled; RQ-2027-000001 received 10, Closed – Fulfilled {"q":{"unallocated":0,"reserved":0,"inTransit":0,"disputed":0,"received":10,"settled":0,"cancelled":0},"status":"Closed – Fulfilled"}
+2027-01-02T03:20:19.4372498Z 03:20:19.437 PASS S13: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)
+2027-01-02T03:20:19.4373539Z 03:20:19.437 ==== S14 manual forecast -> alert without stock movement -> PN-4 -> second conversion 409 -> Management rejects PN-4
+2027-01-02T03:20:19.4427532Z 03:20:19.442 PASS manual run queued {"runId":"FR-2027-000001","state":"queued"}
+2027-01-02T03:20:19.6448576Z 2027-01-02 03:20:19,619 wethaq-forecast INFO run FR-2027-000001 succeeded: cutoff 2027-01, 1 parts, 6 rows, sha256 12e2e93385d6cb140b99eda71198a8c82820053541ca11764d14d1ee0d09235c
+2027-01-02T03:20:19.6450397Z 03:20:19.644 PASS forecast service ran FR-2027-000001 "FR-2027-000001 succeeded"
+2027-01-02T03:20:28.2159832Z 03:20:28.215 PASS alert for the part with a recommendation, with no new stock movement {"forecast":{"runId":"FR-2027-000001","basisStatus":"valid","ip":0,"expectedDemand":12,"leadDays":30,"recommendedQty":12},"stock":{"ledger_block":"183","ledger_tx_index":0}}
+2027-01-02T03:20:28.2651082Z 03:20:28.264 PASS convert to PN-4
+2027-01-02T03:20:28.2687671Z 03:20:28.268 PASS PN-4 PN-2027-000004: forecast hash on the ledger = run sha256 {"forecast_hash":"12e2e93385d6cb140b99eda71198a8c82820053541ca11764d14d1ee0d09235c","source":"forecast"}
+2027-01-02T03:20:28.2731641Z 03:20:28.272 PASS second conversion: 409 "ALERT_ALREADY_CONVERTED"
+2027-01-02T03:20:28.3164358Z 03:20:28.316 PASS Management rejects PN-4
+2027-01-02T03:20:28.3232295Z 03:20:28.323 PASS PN-4 Rejected; no purchase order from the forecast
+2027-01-02T03:20:28.3472623Z 03:20:28.347 PASS S14: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)
+2027-01-02T03:20:28.3473551Z 03:20:28.347 ==== S15 verification, tampering, rebuild, the Auditor
+2027-01-02T03:20:28.3636880Z 03:20:28.363 PASS Auditor: RQ-2027-000001 Verified {"verified":true,"reason":"Verified"}
+2027-01-02T03:20:28.3837494Z 03:20:28.383 PASS a manual edit of the R1 reason in PostgreSQL: Integrity Mismatch {"status":"Integrity Mismatch","onChainHash":"5a68f0378681b9dbd0a39a05914274faca1a5e35590315b2668882ec07c1d3f2","textHash":"c6f3a207ec5489d01ad2fb73a0f367c9c7433ae6559064e5110eff22b776e561"}
+2027-01-02T03:20:39.3914248Z 03:20:39.391 PASS finding recorded (Open); the text was not silently corrected [{"kind":"Integrity Mismatch","status":"Open"}]
+2027-01-02T03:20:39.4202626Z 03:20:39.420 PASS after restoring the text by hand: Verified again (the finding stays on record)
+2027-01-02T03:20:39.4282484Z 03:20:39.427 PASS Auditor reads the S2(b) rejected attempt from the ledger {"actorId":"USR-UNITA","opType":"ApproveRequest","operationId":"gf-sod-36b10b1c-8795-44f5-b8b7-6545b3172f7a","outcome":"Rejected","payloadHash":"80eb2c60be909907ddbaed613b91015855c05eab5093d6a9a7c4492681b8c4bf","refHash":"edbea60912cd3b61cfb9e5e90084e4f7d1f7eea8a3a8b8ad566f2b5ac66d011f","rule":"SOD_VIOLATION","scope":{"msp":"Org1MSP","role":"management"},"txId":"97d3803d5ce842ed8feeb2d1f5576ef3b28e4e51413c8a95c5d569150a8ccdc7","txTimestamp":"2027-01-02T03:20:14.042Z"}
+2027-01-02T03:20:39.4367530Z 03:20:39.436 PASS Auditor sees RQ-2027-000001's committed operations in its timeline ["SubmitRequest:committed","ApproveRequest:committed","DispatchShipment:committed","ConfirmReceipt:committed","DispatchShipment:committed","ConfirmReceipt:rejected","ConfirmReceipt:committed","DispatchShipment:committed","ConfirmReceipt:committed"]
+2027-01-02T03:20:39.4438543Z 03:20:39.443 PASS Auditor reads shipment SH-2027-000005 (the S11 rejected receipt is on the ledger and in operations)
+2027-01-02T03:20:39.4445210Z 03:20:39.444 PASS the rejected receipt attempt is recorded [{"state":"rejected","rule":"SerialNotInShipment"}]
+2027-01-02T03:20:39.4446062Z 03:20:39.444 ==== S15b: private randomized commitments (fresh Fabric only)
+2027-01-02T03:20:39.4454716Z 03:20:39.445 PASS same request reason generates different private nonces and commitments
+2027-01-02T03:20:39.4456767Z 03:20:39.445 PASS both commitments recompute from their private nonce, not plain SHA-256
+2027-01-02T03:20:39.4766464Z 03:20:39.476 PASS Auditor verifies both commitments against Fabric
+2027-01-02T03:20:39.4879266Z 03:20:39.487 PASS sampled request, verification and operation DTOs contain no nonce
+2027-01-02T03:20:39.4884224Z 03:20:39.488 PASS all new private content rows in this run have distinct 256-bit nonces {"rows":12}
+2027-01-02T03:20:39.9853994Z 03:20:39.985 PASS raw Fabric blocks contain both commitments but neither known request plaintext nor any sampled private nonce {"blocks":191,"nonceRows":12,"matchedCommitments":2}
+2027-01-02T03:20:40.0062184Z 03:20:40.006 PASS wrong private nonce detected as Integrity Mismatch
+2027-01-02T03:20:40.0237976Z 03:20:40.023 PASS restoring the original private nonce restores verification
+2027-01-02T03:20:40.0239307Z 03:20:40.023 ==== S16 concurrent approval safety and cleanup
+2027-01-02T03:20:40.4407955Z 03:20:40.440 PASS concurrent approvals either commit or explicitly refuse a bounded concurrency conflict [{"state":"committed"},{"state":"committed"}]
+2027-01-02T03:20:40.4409628Z 03:20:40.440 PASS both requests eventually commit one approval each
+2027-01-02T03:20:40.4425707Z 03:20:40.442 INFO concurrency observations (not a forced divergent-peer case) { attempts: 2, endorseFailed: 0, invalid: 0, valid: 2 }
+2027-01-02T03:20:40.4593690Z 03:20:40.459 PASS each request has one unallocated unit and one purchase need with no duplicate issuance
+2027-01-02T03:20:40.4595365Z 03:20:40.459 PASS both approvals conserve stock and consume exactly two quota units
+2027-01-02T03:20:40.4936464Z 03:20:40.493 PASS S16 concurrent approvals: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)
+2027-01-02T03:20:40.6450737Z 03:20:40.644 PASS request cancellation after concurrence
+2027-01-02T03:20:40.7990973Z 03:20:40.798 PASS approve cancellation after concurrence
+2027-01-02T03:20:40.9498427Z 03:20:40.949 PASS request cancellation after concurrence
+2027-01-02T03:20:41.1009032Z 03:20:41.100 PASS approve cancellation after concurrence
+2027-01-02T03:20:41.1145736Z 03:20:41.113 PASS both trial requests cancel cleanly and restore the prior shortfall and quota
+2027-01-02T03:20:41.1482575Z 03:20:41.147 PASS S16 cleanup: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)
+2027-01-02T03:20:41.1484171Z 03:20:41.148 ==== S17 approved demand -> forecast -> purchase -> receipt -> renewed demand and forecast
+2027-01-02T03:20:41.1962084Z 03:20:41.195 PASS S17 authorize distinct part
+2027-01-02T03:20:41.3498356Z 03:20:41.349 PASS S17 register two units
+2027-01-02T03:20:41.3979081Z 03:20:41.397 PASS S17 submit demand
+2027-01-02T03:20:41.5626077Z 03:20:41.561 PASS S17 approve demand
+2027-01-02T03:20:41.7218264Z 03:20:41.721 PASS S17 dispatch reserved stock
+2027-01-02T03:20:41.7645915Z 03:20:41.764 PASS CAR-1 accepts SH-2027-000008
+2027-01-02T03:20:41.8051294Z 03:20:41.804 PASS CAR-1 PickedUp SH-2027-000008
+2027-01-02T03:20:41.8509977Z 03:20:41.850 PASS CAR-1 InTransit SH-2027-000008
+2027-01-02T03:20:41.8948129Z 03:20:41.894 PASS CAR-1 Delivered SH-2027-000008
+2027-01-02T03:20:42.0512832Z 03:20:42.051 PASS S17 receive demand at unit
+2027-01-02T03:20:42.0565388Z 03:20:42.056 PASS S17 fulfilled request quantity reconciles {"requestId":"RQ-2027-000005","quantity":2}
+2027-01-02T03:20:42.2482091Z 2027-01-02 03:20:42,222 wethaq-forecast INFO run FR-2027-000002 succeeded: cutoff 2027-01, 2 parts, 12 rows, sha256 581b324c055a92d21cadae660f34f5a86dcd0818c96d3f6a2ea1e16312064784
+2027-01-02T03:20:42.2599956Z 03:20:42.259 PASS S17 forecast run succeeded with verified digest and valid six-month forecast {"runId":"FR-2027-000002","cutoff":"2027-01","first":12}
+2027-01-02T03:20:42.2614844Z 03:20:42.261 PASS S17 first forecast input reflects two approved units, not purchase receipts
+2027-01-02T03:20:47.8071438Z 03:20:47.806 PASS S17 shortage recommendation corresponds to inventory position and lead-time demand {"qty":12,"forecast":{"runId":"FR-2027-000002","basisStatus":"valid","ip":0,"expectedDemand":12,"leadDays":30,"recommendedQty":12}}
+2027-01-02T03:20:47.8564597Z 03:20:47.856 PASS S17 convert shortage into a need
+2027-01-02T03:20:47.8569999Z 03:20:47.856 PASS S17 forecast need is linked to its run hash and awaits human approval
+2027-01-02T03:20:47.9011123Z 03:20:47.900 PASS S17 Management approves the need
+2027-01-02T03:20:48.0489170Z 03:20:48.048 PASS S17 procurement issues replenishment
+2027-01-02T03:20:48.0520628Z 03:20:48.051 PASS S17 inventory position includes open order, not physical receipt {"onHand":0,"onOrder":12,"ip":12}
+2027-01-02T03:20:58.1305532Z 03:20:58.130 PASS S17 alert closes on order coverage while the need remains traceable
+2027-01-02T03:20:58.1794872Z 03:20:58.179 PASS S17 supplier accepts replenishment
+2027-01-02T03:20:58.3551850Z 03:20:58.354 PASS S17 supplier ships replenishment
+2027-01-02T03:20:58.5293886Z 03:20:58.529 PASS S17 warehouse receives replenishment
+2027-01-02T03:20:58.5430534Z 03:20:58.542 PASS S17 physical replenishment reconciles and closes the purchase order and need
+2027-01-02T03:20:58.5440862Z 03:20:58.543 PASS S17 procurement receipt does not double-count demand
+2027-01-02T03:20:58.6898596Z 03:20:58.689 PASS S17 submit demand
+2027-01-02T03:20:58.8499278Z 03:20:58.849 PASS S17 approve demand
+2027-01-02T03:20:59.0189130Z 03:20:59.018 PASS S17 dispatch reserved stock
+2027-01-02T03:20:59.0596572Z 03:20:59.059 PASS CAR-1 accepts SH-2027-000010
+2027-01-02T03:20:59.1020783Z 03:20:59.101 PASS CAR-1 PickedUp SH-2027-000010
+2027-01-02T03:20:59.2586662Z 03:20:59.258 PASS CAR-1 InTransit SH-2027-000010
+2027-01-02T03:20:59.2988384Z 03:20:59.298 PASS CAR-1 Delivered SH-2027-000010
+2027-01-02T03:20:59.4650363Z 03:20:59.464 PASS S17 receive demand at unit
+2027-01-02T03:20:59.4706884Z 03:20:59.470 PASS S17 fulfilled request quantity reconciles {"requestId":"RQ-2027-000006","quantity":12}
+2027-01-02T03:20:59.6673465Z 2027-01-02 03:20:59,642 wethaq-forecast INFO run FR-2027-000003 succeeded: cutoff 2027-01, 2 parts, 12 rows, sha256 ebdec801777e6612b800416230f356736e28e9f23ec95ea551ecf47eb7f4a5a9
+2027-01-02T03:20:59.6788448Z 03:20:59.678 PASS S17 forecast run succeeded with verified digest and valid six-month forecast {"runId":"FR-2027-000003","cutoff":"2027-01","first":14}
+2027-01-02T03:20:59.6797208Z 03:20:59.679 PASS S17 second run sees subsequent approved demand in the same monthly input {"first":"FR-2027-000002","second":"FR-2027-000003","approved":14}
+2027-01-02T03:20:59.6833055Z 03:20:59.683 PASS S17 earlier forecast run remains immutable and verifiable
+2027-01-02T03:21:08.2532275Z 03:21:08.252 PASS S17 feedback loop raises a distinct actionable shortage after replenishment is consumed
+2027-01-02T03:21:08.2533202Z 03:21:08.253 ==== S18 Management rejects the forecast need -> only a later run plans again
+2027-01-02T03:21:08.3136290Z 03:21:08.313 PASS S18 convert the new shortage into a need
+2027-01-02T03:21:08.4663207Z 03:21:08.466 PASS S18 Management rejects the need
+2027-01-02T03:21:08.4802793Z 03:21:08.480 PASS S18 within the same run the rejection stands: no second conversion and no new alert {"http":409,"code":"ALERT_ALREADY_CONVERTED","alert":"Open"}
+2027-01-02T03:21:08.6763036Z 2027-01-02 03:21:08,648 wethaq-forecast INFO run FR-2027-000004 succeeded: cutoff 2027-01, 2 parts, 12 rows, sha256 ebdec801777e6612b800416230f356736e28e9f23ec95ea551ecf47eb7f4a5a9
+2027-01-02T03:21:08.6913280Z 03:21:08.691 PASS S17 forecast run succeeded with verified digest and valid six-month forecast {"runId":"FR-2027-000004","cutoff":"2027-01","first":14}
+2027-01-02T03:21:17.7739274Z 03:21:17.773 PASS S18 the later run closes the old alert, keeps its trace, and raises one new alert {"old":"FA-2027-000004","new":"FA-2027-000005"}
+2027-01-02T03:21:17.8196797Z 03:21:17.819 PASS S18 a person converts the new alert
+2027-01-02T03:21:17.8202755Z 03:21:17.820 PASS S18 the rejected need stays rejected and the new need waits for Management
+2027-01-02T03:21:17.8614761Z 03:21:17.861 PASS S18 Management approves the new need
+2027-01-02T03:21:17.8616380Z 03:21:17.861 ==== S19 conflicting steps by one account after a role change, and what each Operations role may read
+2027-01-02T03:21:18.0069947Z 03:21:18.006 PASS S19 request submitted
+2027-01-02T03:21:18.0442714Z 03:21:18.043 PASS S19 a request waiting for approval is hidden from Warehouse and Procurement, in the API and on the ledger {"wh":404,"proc":404,"mgt":200,"whList":false,"procList":false,"whLedger":"hidden","procLedger":"hidden","mgtLedger":"read"}
+2027-01-02T03:21:18.2012836Z 03:21:18.201 PASS S19 approve the request
+2027-01-02T03:21:18.2403098Z 03:21:18.240 PASS S19 once approved with a shortfall, Warehouse and Procurement may read it {"wh":200,"proc":200,"mgt":200,"whList":true,"procList":true,"whLedger":"read","procLedger":"read","mgtLedger":"read"}
+2027-01-02T03:21:18.2524568Z 03:21:18.252 PASS S19 Procurement reads no outbound shipment, in the API or on the ledger {"http":[403,403],"shipLedger":{"proc":"hidden","wh":"read"}}
+2027-01-02T03:21:18.2772522Z 03:21:18.276 PASS S19 the manager who approved the request dispatches it as Warehouse: SOD_VIOLATION recorded {"operationId":"gf-s19-986fc8cc-c37f-4454-91df-7115baf447d1","outcome":"Rejected","rule":"SOD_VIOLATION","txId":"6cbef58e599570707228621c0f62b794360f974b49a4847f4269617cada7c8ab"}
+2027-01-02T03:21:18.2836277Z 03:21:18.283 PASS S19 the refused dispatch changed no quantity {"unallocated":1,"reserved":0,"inTransit":0,"disputed":0,"received":0,"settled":0,"cancelled":0}
+2027-01-02T03:21:18.3067212Z 03:21:18.306 PASS S19 the account that raised the need issues its order as Procurement: SOD_VIOLATION recorded {"detail":{"needId":"PN-2027-000011"},"operationId":"gf-s19-2774bef7-abde-4c72-9146-22353f578f1d","outcome":"Rejected","rule":"SOD_VIOLATION","txId":"68e86d56143e82d84bdb35ceeaf2ff263e037f432f553c0e4c645e9a69c26e30"}
+2027-01-02T03:21:18.4541971Z 03:21:18.453 PASS S19 another Procurement account issues the order
+2027-01-02T03:21:18.4969190Z 03:21:18.496 PASS S19 supplier accepts
+2027-01-02T03:21:18.6712569Z 03:21:18.671 PASS S19 supplier ships
+2027-01-02T03:21:18.6915251Z 03:21:18.691 PASS S19 the account that issued the order receives it as Warehouse: SOD_VIOLATION recorded {"operationId":"gf-s19-be4aa484-c510-4485-84a9-73868331f96d","outcome":"Rejected","rule":"SOD_VIOLATION","txId":"a630cd63b087d4bec13caa9c4a00c2102395bbf25605087db117118fd46336ab"}
+2027-01-02T03:21:18.8684640Z 03:21:18.867 PASS S19 the warehouse account receives the supply
+2027-01-02T03:21:18.8808372Z 03:21:18.880 PASS S19 Procurement follows its order to the inbound shipment without serial numbers; Warehouse sees them
+2027-01-02T03:21:18.8864027Z 03:21:18.886 PASS S19 the replanned need is fulfilled: the loop of S18 is closed too {"needId":"PN-2027-000011","poId":"PO-2027-000004"}
+2027-01-02T03:21:19.0311096Z 03:21:19.030 PASS S19 cancellation requested
+2027-01-02T03:21:19.1796603Z 03:21:19.179 PASS S19 cancellation approved
+2027-01-02T03:21:19.2188061Z 03:21:19.218 PASS S19: invariants hold (INV-1, PO-INV-1, PN-INV-1, reserved <= onHand, onOrder = open, quota <= 20)
+2027-01-02T03:21:19.2189417Z 03:21:19.218 ==== S20 rejected purchase with a lasting shortage, repeated receipt, and cancellation after ordering
+2027-01-02T03:21:19.2584950Z 03:21:19.258 PASS S20 authorize the part
+2027-01-02T03:21:19.4044674Z 03:21:19.404 PASS S20 request 4
+2027-01-02T03:21:19.5619869Z 03:21:19.561 PASS S20 approve 4
+2027-01-02T03:21:19.6094605Z 03:21:19.609 PASS S20 Management rejects PN-2027-000013
+2027-01-02T03:21:19.6541468Z 03:21:19.653 PASS S20 after the rejection nothing is ordered or raised again by itself, and the request still shows its shortage {"http":422,"code":"NEED_NOT_APPROVED"}
+2027-01-02T03:21:19.6572008Z 03:21:19.656 PASS S20 the shortage stays visible in stock {"onHand":0,"reserved":0,"onOrder":0,"shortfall":4}
+2027-01-02T03:21:19.6993268Z 03:21:19.699 PASS S20 the warehouse raises a new need
+2027-01-02T03:21:19.7409075Z 03:21:19.740 PASS S20 Management approves PN-2027-000014
+2027-01-02T03:21:19.8871551Z 03:21:19.886 PASS S20 order issued
+2027-01-02T03:21:19.9266035Z 03:21:19.926 PASS S20 supplier accepts
+2027-01-02T03:21:20.0842307Z 03:21:20.081 PASS S20 supplier ships
+2027-01-02T03:21:20.0891443Z 03:21:20.088 PASS S20 ordered and travelling goods are not counted as stock {"onHand":0,"reserved":0,"onOrder":4,"shortfall":4}
+2027-01-02T03:21:20.2870343Z 03:21:20.286 PASS S20 the same receipt sent again is the same operation, and a second receipt is refused {"replay":201,"second":409}
+2027-01-02T03:21:20.2904213Z 03:21:20.290 PASS S20 received once: four in stock, all reserved for the waiting request {"onHand":4,"reserved":4,"onOrder":0,"shortfall":0}
+2027-01-02T03:21:20.3072561Z 03:21:20.307 PASS S20 the loop closes through the new need; the rejected one keeps its decision
+2027-01-02T03:21:20.4552256Z 03:21:20.454 PASS S20 request 3
+2027-01-02T03:21:20.6132092Z 03:21:20.613 PASS S20 approve 3
+2027-01-02T03:21:20.6649606Z 03:21:20.664 PASS S20 Management approves PN-2027-000015
+2027-01-02T03:21:20.8128412Z 03:21:20.812 PASS S20 order issued
+2027-01-02T03:21:20.8518985Z 03:21:20.851 PASS S20 supplier accepts
+2027-01-02T03:21:20.9954985Z 03:21:20.995 PASS S20 supplier ships
+2027-01-02T03:21:21.1410911Z 03:21:21.140 PASS S20 cancellation requested after ordering
+2027-01-02T03:21:21.2884567Z 03:21:21.288 PASS S20 cancellation approved
+2027-01-02T03:21:21.2915454Z 03:21:21.291 PASS S20 the cancelled request leaves no shortage and the order stays open {"onHand":4,"reserved":4,"onOrder":3,"shortfall":0}
+2027-01-02T03:21:21.4423728Z 03:21:21.442 PASS S20 the goods arrive
+2027-01-02T03:21:21.4454019Z 03:21:21.445 PASS S20 they become available stock {"onHand":7,"reserved":4,"onOrder":0,"shortfall":0}
+2027-01-02T03:21:21.5904353Z 03:21:21.590 PASS S20 request 2
+2027-01-02T03:21:21.7452240Z 03:21:21.745 PASS S20 approve 2
+2027-01-02T03:21:21.7614282Z 03:21:21.760 PASS S20 the next request uses them without another purchase
+2027-01-02T03:21:21.7615364Z 03:21:21.760 ==== S21 an unanswered order, an accepted order past its date, and a carrier that never comes
+2027-01-02T03:21:21.8027090Z 03:21:21.802 PASS S21 need of 6
+2027-01-02T03:21:21.8411865Z 03:21:21.840 PASS S21 Management approves the need
+2027-01-02T03:21:21.9862423Z 03:21:21.985 PASS S21 order of 6 to SUP-1
+2027-01-02T03:21:22.0217608Z 03:21:22.021 PASS S21 while the order waits, its quantity cannot be ordered a second time {"http":422,"code":"NEED_NOT_APPROVED"}
+2027-01-02T03:21:22.0620261Z 03:21:22.061 PASS S21 a withdrawal of another quantity than the one on the order: 409 QuantityChanged, recorded on the ledger {"http":409,"state":"rejected","rule":"QuantityChanged"}
+2027-01-02T03:21:22.0633137Z 03:21:22.063 PASS S21 the supplier cannot withdraw the order {"http":403}
+2027-01-02T03:21:22.2098889Z 03:21:22.209 PASS S21 Procurement withdraws the unanswered order
+2027-01-02T03:21:22.2287153Z 03:21:22.228 PASS S21 the quantity returned once to its need, and the repeated click is the same operation {"unordered":6,"onOrder":0,"delivered":0,"closed":0}
+2027-01-02T03:21:22.2672112Z 03:21:22.266 PASS S21 the late acceptance of the withdrawn order: 409 InvalidState, recorded on the ledger {"http":409,"state":"rejected","rule":"InvalidState"}
+2027-01-02T03:21:22.3138884Z 03:21:22.313 PASS S21 order of 4 to SUP-2
+2027-01-02T03:21:22.3534059Z 03:21:22.353 PASS S21 another supplier accepts
+2027-01-02T03:21:22.4967377Z 03:21:22.496 PASS S21 it ships one of four
+2027-01-02T03:21:22.6442239Z 03:21:22.643 PASS S21 order of 2 to SUP-1
+2027-01-02T03:21:22.6853310Z 03:21:22.685 PASS S21 an order with a future date is accepted
+2027-01-02T03:21:22.7336604Z 03:21:22.733 PASS S21 withdrawing an accepted order before its date: 422 DeliveryDateNotPassed, recorded on the ledger {"http":422,"state":"rejected","rule":"DeliveryDateNotPassed"}
+2027-01-02T03:21:22.8820451Z 03:21:22.881 PASS S21 after the date, the three never shipped are withdrawn
+2027-01-02T03:21:23.0334724Z 03:21:23.033 PASS S21 the one that travelled is received
+2027-01-02T03:21:23.0487722Z 03:21:23.048 PASS S21 partly delivered, partly withdrawn: order, need and stock agree {"order":{"unshipped":0,"inTransit":0,"disputed":0,"accepted":1,"shortClosed":0,"declined":0,"withdrawn":3},"need":{"unordered":3,"onOrder":2,"delivered":1,"closed":0}}
+2027-01-02T03:21:23.1930820Z 03:21:23.192 PASS S21 request 1
+2027-01-02T03:21:23.3505705Z 03:21:23.350 PASS S21 approve 1
+2027-01-02T03:21:23.4983611Z 03:21:23.498 PASS S21 dispatched with CAR-1
+2027-01-02T03:21:23.5368067Z 03:21:23.536 PASS S21 CAR-1 accepts
+2027-01-02T03:21:23.5746446Z 03:21:23.574 PASS S21 replacing a carrier that accepted: 409 InvalidState, recorded on the ledger {"http":409,"state":"rejected","rule":"InvalidState"}
+2027-01-02T03:21:23.6195119Z 03:21:23.619 PASS S21 the warehouse releases CAR-1
+2027-01-02T03:21:23.6338892Z 03:21:23.633 PASS S21 the released carrier can record nothing, the release is kept, and no quantity moved {"http":404,"status":"Created"}
+2027-01-02T03:21:23.6727396Z 03:21:23.672 PASS S21 another carrier is assigned
+2027-01-02T03:21:23.7113924Z 03:21:23.711 PASS S21 and replaced before it answers
+2027-01-02T03:21:23.7501122Z 03:21:23.749 PASS CAR-1 accepts SH-2027-000015
+2027-01-02T03:21:23.7886978Z 03:21:23.788 PASS CAR-1 PickedUp SH-2027-000015
+2027-01-02T03:21:23.8260727Z 03:21:23.825 PASS CAR-1 InTransit SH-2027-000015
+2027-01-02T03:21:23.8641556Z 03:21:23.863 PASS CAR-1 Delivered SH-2027-000015
+2027-01-02T03:21:23.9065816Z 03:21:23.906 PASS S21 releasing a carrier after pick-up: 409 InvalidState, recorded on the ledger {"http":409,"state":"rejected","rule":"InvalidState"}
+2027-01-02T03:21:23.9118935Z 03:21:23.911 PASS S21 the delivery goes on after the release: one shipment, one unit in transit
+2027-01-02T03:21:23.9159743Z 03:21:23.915 GF A–Z: 257 PASS, 0 FAIL {
+2027-01-02T03:21:23.9160310Z   R1: 'RQ-2027-000001',
+2027-01-02T03:21:23.9160731Z   R2: 'RQ-2027-000002',
+2027-01-02T03:21:23.9161186Z   PO1: 'PO-2027-000001',
+2027-01-02T03:21:23.9161612Z   PO2: 'PO-2027-000002',
+2027-01-02T03:21:23.9162148Z   PN1: 'PN-2027-000001',
+2027-01-02T03:21:23.9162560Z   PN2: 'PN-2027-000002',
+2027-01-02T03:21:23.9162821Z   PN3: 'PN-2027-000003',
+2027-01-02T03:21:23.9163064Z   PN4: 'PN-2027-000004',
+2027-01-02T03:21:23.9163302Z   DSC1: 'DS-2027-000001',
+2027-01-02T03:21:23.9163555Z   DSC2: 'DS-2027-000002'
+2027-01-02T03:21:23.9163779Z }
+2027-01-02T03:21:23.9280866Z 03:20:39.985 PASS raw Fabric blocks contain both commitments but neither known request plaintext nor any sampled private nonce {"blocks":191,"nonceRows":12,"matchedCommitments":2}
+2027-01-02T03:21:23.9294050Z 03:20:40.023 PASS restoring the original private nonce restores verification
+2027-01-02T03:21:23.9307621Z 03:20:41.113 PASS both trial requests cancel cleanly and restore the prior shortfall and quota
+2027-01-02T03:21:23.9320864Z 03:20:58.542 PASS S17 physical replenishment reconciles and closes the purchase order and need
+2027-01-02T03:21:23.9334311Z 03:21:08.252 PASS S17 feedback loop raises a distinct actionable shortage after replenishment is consumed
+2027-01-02T03:21:23.9347885Z 03:21:17.773 PASS S18 the later run closes the old alert, keeps its trace, and raises one new alert {"old":"FA-2027-000004","new":"FA-2027-000005"}
+2027-01-02T03:21:23.9362201Z 03:21:18.043 PASS S19 a request waiting for approval is hidden from Warehouse and Procurement, in the API and on the ledger {"wh":404,"proc":404,"mgt":200,"whList":false,"procList":false,"whLedger":"hidden","procLedger":"hidden","mgtLedger":"read"}
+2027-01-02T03:21:23.9376274Z 03:21:18.276 PASS S19 the manager who approved the request dispatches it as Warehouse: SOD_VIOLATION recorded {"operationId":"gf-s19-986fc8cc-c37f-4454-91df-7115baf447d1","outcome":"Rejected","rule":"SOD_VIOLATION","txId":"6cbef58e599570707228621c0f62b794360f974b49a4847f4269617cada7c8ab"}
+2027-01-02T03:21:23.9388743Z 03:21:20.307 PASS S20 the loop closes through the new need; the rejected one keeps its decision
+2027-01-02T03:21:23.9401713Z 03:21:21.760 PASS S20 the next request uses them without another purchase
+2027-01-02T03:21:23.9415357Z 03:21:22.228 PASS S21 the quantity returned once to its need, and the repeated click is the same operation {"unordered":6,"onOrder":0,"delivered":0,"closed":0}
+2027-01-02T03:21:23.9429563Z 03:21:23.048 PASS S21 partly delivered, partly withdrawn: order, need and stock agree {"order":{"unshipped":0,"inTransit":0,"disputed":0,"accepted":1,"shortClosed":0,"declined":0,"withdrawn":3},"need":{"unordered":3,"onOrder":2,"delivered":1,"closed":0}}
+2027-01-02T03:21:23.9442213Z 03:21:23.633 PASS S21 the released carrier can record nothing, the release is kept, and no quantity moved {"http":404,"status":"Created"}

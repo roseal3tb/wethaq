@@ -1,0 +1,32 @@
+2027-01-02T03:20:30.7675345Z ##[group]Run set -o pipefail
+2027-01-02T03:20:30.7675648Z set -o pipefail
+2027-01-02T03:20:30.7675892Z mkdir -p gp2-fabric-evidence
+2027-01-02T03:20:30.7676213Z git rev-parse HEAD > gp2-fabric-evidence/commit.txt
+2027-01-02T03:20:30.7676751Z npx playwright test -c playwright.gp2.config.ts guide-cycle --trace off | tee gp2-fabric-evidence/guide-cycle.txt
+2027-01-02T03:20:30.7677287Z grep -Eq '8 passed' gp2-fabric-evidence/guide-cycle.txt
+2027-01-02T03:20:30.7702648Z shell: /usr/bin/bash -e {0}
+2027-01-02T03:20:30.7702931Z env:
+2027-01-02T03:20:30.7703321Z   DATABASE_URL: ***127.0.0.1:5432/wethaq
+2027-01-02T03:20:30.7703578Z   LEDGER_MODE: fabric
+2027-01-02T03:20:30.7703784Z   PORTAL: all
+2027-01-02T03:20:30.7703988Z   DEMO_ROLE_SWITCH: false
+2027-01-02T03:20:30.7704206Z   GP2_GUIDE_PART: SP-004
+2027-01-02T03:20:30.7704451Z   WETHAQ_NODE_IMAGE: node:22-bookworm-slim
+2027-01-02T03:20:30.7704829Z   JWT_SECRET: ***
+2027-01-02T03:20:30.7705179Z   SERIAL_PEPPER: ***
+2027-01-02T03:20:30.7705506Z   DEMO_PASSWORD: ***
+2027-01-02T03:20:30.7705823Z   GP2_PASSWORD: ***
+2027-01-02T03:20:30.7706041Z ##[endgroup]
+2027-01-02T03:20:31.9244120Z
+2027-01-02T03:20:31.9244946Z Running 8 tests using 1 worker
+2027-01-02T03:20:31.9245587Z
+2027-01-02T03:20:35.5378613Z   ✓  1 e2e-gp2/guide-cycle.spec.ts:26:3 › installation guide, steps 8 and 9 › 8.1 and 8.2: Management sets the warehouse and a policy (2.8s)
+2027-01-02T03:20:37.3108155Z   ✓  2 e2e-gp2/guide-cycle.spec.ts:41:3 › installation guide, steps 8 and 9 › 8.3: the Warehouse registers the opening stock (1.8s)
+2027-01-02T03:20:39.0985194Z   ✓  3 e2e-gp2/guide-cycle.spec.ts:52:3 › installation guide, steps 8 and 9 › 9.1: the unit submits a request (1.8s)
+2027-01-02T03:20:41.0102382Z   ✓  4 e2e-gp2/guide-cycle.spec.ts:64:3 › installation guide, steps 8 and 9 › 9.2: Management approves it (1.9s)
+2027-01-02T03:20:43.1789788Z   ✓  5 e2e-gp2/guide-cycle.spec.ts:73:3 › installation guide, steps 8 and 9 › 9.3 and 9.4: the Warehouse dispatches it and assigns a carrier (2.2s)
+2027-01-02T03:20:46.9938798Z   ✓  6 e2e-gp2/guide-cycle.spec.ts:87:3 › installation guide, steps 8 and 9 › 9.5 and 9.6: the carrier accepts and records all steps without reloading the page (3.8s)
+2027-01-02T03:20:49.9559749Z   ✓  7 e2e-gp2/guide-cycle.spec.ts:103:3 › installation guide, steps 8 and 9 › 9.7: the receiver records two partial receipts without reloading (3.0s)
+2027-01-02T03:20:53.0928097Z   ✓  8 e2e-gp2/guide-cycle.spec.ts:133:3 › installation guide, steps 8 and 9 › 9.8 and 9.9: the request is closed and the stock is right (3.1s)
+2027-01-02T03:20:53.1472758Z
+2027-01-02T03:20:53.1476018Z   8 passed (21.7s)

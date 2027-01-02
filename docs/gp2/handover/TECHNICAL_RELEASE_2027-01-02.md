@@ -9,7 +9,7 @@ Automated technical validation with synthetic data on disposable networks. Not a
 | a. Separation of duties after a role change | Reproduced on `a87f362` (8 of 9 new contract tests failed), **resolved on main** | [authorization](../evidence/authorization-20270102/README.md), PR 113 |
 | b. Warehouse and Procurement saw too many requests | Reproduced, **resolved on main** | same |
 | c. Ten writes on one part exceeded 2,000 ms | Reproduced (p95 5,110 ms), **resolved on new networks** (laboratory: 358 ms or less, 0 of 400 failed; final hosted runs: 318 to 491 ms); the team's network is unchanged | [NFR-03](../evidence/nfr03-20270102/README.md), PR 114 |
-| d. 48 of 59 functional requirements | Confirmed in `RTM_FINAL.csv`; with the five non-functional rows 48 of 64. On main 51 of 59 are proposed | [matrices](../evidence/technical-matrix-20270102/README.md) |
+| d. 48 of 59 functional requirements | Confirmed in `RTM_FINAL.csv`; with the five non-functional rows 48 of 64. On main 52 of 59 functional and 1 of 5 non-functional are proposed | [matrices](../evidence/technical-matrix-20270102/README.md) |
 | e. No independent installation (WA-59) | **Open.** Only automated installations exist (section 3) | – |
 | f. Changes not on the team's network | **Open by design**; the gap is in section 4 | – |
 
@@ -34,13 +34,17 @@ Owner "Claude" means technical implementation; the team decides and accepts.
 | T5 | Forecasting evidence pack | Claude | High | – | Data, splits, settings, segments, limits, repeatable | Done | with this file | forecasting-pack-20270102 | RAF is not Wethaq demand |
 | T6 | Matrices for 64 and 69 | Claude | High | T2 to T5 | Every id, no changed history | Done | with this file | technical-matrix-20270102 | Statuses are proposals |
 | T7 | Independent review | ChatGPT | High | T2 to T6 | Written answers to the handoff questions | Open | – | – | – |
-| T8 | Accept or refuse the three raised statuses and the WA-01, 02, 08, 10 closures | Team | High | T7 | Recorded decision | Open | – | – | – |
+| T8 | Accept or refuse the five raised statuses (FR-BC-02, FR-SC-02, FR-SC-04, FR-AI-05, NFR-01) and the WA-01, 02, 08, 10, 13, 14 closures | Team | High | T7 | Recorded decision | Open | – | – | – |
 | T9 | Upgrade the team's computer | Team approval | High | final main | Backup, trial on a copy, upgrade, six tasks, comparison, way back | Approved for the contract, waits for the final commit | – | – | The block setting needs its own yes |
 | T10 | Independent installation (WA-59) | A team member | High | – | README only, no help, every obstacle written down | Open | – | – | Cannot be done by AI |
 | T11 | Usability and expert sessions (NFR-04, WA-61) | Team | High | T9 | Real participants | Open | – | – | Never simulated |
 | T12 | Forecast model: keep 1.3, or plan an experiment | Team | Medium | T7 | Recorded decision | Open | – | pack, section 9 | – |
 | T13 | RAF terms of use, byte comparison of the synthetic panel | Team | Medium | – | Written answer, equal checksum | Open | – | `docs/DATASETS.md` | – |
 | T14 | Order without an answer, carrier who never comes (WA-13, WA-14) | Claude; the team accepts | High | – | Each dead end has a recorded way out; no double order, no lost quantity; tested on Fabric | Done on main | #121 | contract and API tests, A–Z step S21 | Contract change and migration 024: the team's computer gets them with T9. A carrier that stops after pick-up still has no way back |
+| T15 | Compare stored texts, serial numbers, serial history and forecasts with the ledger (WA-68) | Claude; the team accepts | High | – | Each planted edit is found on Fabric, nothing is reported on unchanged data | Done on main | #122 | [content-check](../evidence/content-check-20270102/README.md) | Started by a person. Receipt notes, discrepancy reasons and acceptance comments send no hash |
+| T16 | Full refusal sweep on the current version (NFR-01), retry log (KB-18) | Claude; the team accepts | High | T2 | Every call by a role that is not allowed is refused, and nothing is recorded | Done on main | #123 | [crosswalk](../evidence/authorization-20270102/CROSSWALK.md) | Two accounts of one person are not detected |
+| T17 | Protocol for a fair re-evaluation of the forecast | Claude wrote it; the team decides | Medium | T12 | Approved before any run | Draft, nothing was run | #123 | [protocol](../FORECAST_REEVALUATION_PROTOCOL.md) | The values marked [decide] are open |
+| T18 | Readiness after a restarted peer (KB-13, second part) | Claude | High | T4b | No refused write after readiness says 200 again | Done on main | #125 | section 5 | An outage that nobody asked readiness about is not known |
 
 ## 3. Clean installation
 
@@ -60,14 +64,36 @@ The team's computer runs `c62d271`, contract 1.3 (recorded 30 December; not insp
 
 | Change since then | Needs on that computer |
 |---|---|
-| Contract: role-change conflicts, visibility, settlement against a pending cancellation, kept decisions of needs | Contract upgrade by both organizations |
-| Database: migration 023 (private text commitments) | Migration after a backup |
+| Contract: role-change conflicts, visibility, settlement against a pending cancellation, kept decisions of needs, withdrawal of an order, release of a carrier | Contract upgrade by both organizations |
+| Database: migrations 023 (private text commitments) and 024 (withdrawn orders, released carriers) | Migration after a backup |
 | API and portals: visibility, forecast check before conversion, pacing per part, 503 for a stopped peer, readiness over the write route, repeated endorsement for shipments | New application version, at the same time as the contract |
 | Channel: one transaction per block | Optional: `fabric/block-per-transaction.sh --apply` (undo: `--revert`). Without it, pacing neither helps nor harms, and NFR-03 stays unmet there |
 
 Until the upgrade, WA-01, 02, 08 and 10 are still present there, and no result of this round may be described as a property of that computer. Nothing was deployed, and no real account or data was used.
 
 ## 5. Final validation
+
+### After the independent review
+
+One commit, `c2859b8` (main after PR 125), five separate runs on separate machines. Do not add their numbers together.
+
+| Workflow | Result |
+|---|---|
+| [A–Z](https://github.com/roseal3tb/wethaq/actions/runs/53241049418) | 257 pass, 0 fail. NFR-03 writes, p95 of 100: 77 ms one at a time, 482 ms ten at a time. Rebuild of 693 blocks: 2,000 keys, 0 differences. Content check: 9 of 9, each of six planted edits found. Refusals: 236 direct contract calls and 666 API calls, all refused |
+| [Guide, peer recovery, actor revocation](https://github.com/roseal3tb/wethaq/actions/runs/53241051327) | Browser guide 8 of 8, recovery 7 of 7, revocation 3 of 3, rebuild 0 differences |
+| [Portal isolation](https://github.com/roseal3tb/wethaq/actions/runs/53241053124) | 58 pass, 0 fail |
+| [Quality checks](https://github.com/roseal3tb/wethaq/actions/runs/53241054695) | Passed. API tests: 457 passed, 11 skipped (nine need a Fabric network, two projector-lock tests need a PostgreSQL server and run in the database job) |
+| [Browser QA](https://github.com/roseal3tb/wethaq/actions/runs/53241056654) | 60 passed on three screen sizes; 19 passed in live mode |
+
+The first validation of this round, on `928488f`, **failed in one of five workflows** ([guide run](https://github.com/roseal3tb/wethaq/actions/runs/53238408370)):
+readiness said 200 after a restarted peer answered, and a write 0.1 seconds later got a retryable 503. Nothing reached the ledger. On a
+disposable network the peer answered about 0.9 seconds after the restart, and in some restarts dropped out again from about 1.1 to 4.3 seconds.
+PR 125 says ready again only after every check kept passing for 10 seconds. With it: 33 restarts, 2 of them with such a drop, and no write refused
+after readiness said 200. An outage that nobody asked readiness about is not known, so that case can still answer early.
+
+Logs: [review-round-20270102](../evidence/review-round-20270102/README.md).
+
+### First round
 
 One commit, `fe065d2` (main after PR 118), five separate runs on separate machines. Do not add their numbers together.
 
@@ -81,4 +107,4 @@ One commit, `fe065d2` (main after PR 118), five separate runs on separate machin
 
 ## 6. Repeat the validation
 
-On GitHub, run these on `main` with "Run workflow": *GP2 Fabric A-Z acceptance*, *GP2 Fabric guide cycle*, *GP2 Fabric portal isolation lab*, *Wethaq quality checks*. Artifacts are deleted after seven days. The result logs of the runs above are kept in [final-validation-20270102](../evidence/final-validation-20270102/README.md).
+On GitHub, run these on `main` with "Run workflow": *GP2 Fabric A-Z acceptance*, *GP2 Fabric guide cycle*, *GP2 Fabric portal isolation lab*, *Wethaq quality checks*. Artifacts are deleted after seven days. The result logs are kept in [review-round-20270102](../evidence/review-round-20270102/README.md) and, for the first round, [final-validation-20270102](../evidence/final-validation-20270102/README.md).
