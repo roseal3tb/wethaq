@@ -91,7 +91,6 @@
 
 | الوثيقة | تقول | الصحيح الآن |
 |---|---|---|
-| `docs/gp2/handover/E04_SESSION_KIT.md` | متطوعون | خبراء، بقرار 29 ديسمبر |
 | `docs/gp2/handover/FINAL_AUDIT_REGISTER.md` | أعداد متطلبات أقدم | `docs/gp2/handover/RTM_FINAL.csv` |
 | وثائق التصميم | 25 دالة كتابة و5 قراءة | 29 و4 على main وعلى جهاز الفريق |
 | وثائق التصميم | Resumer كل 30 ثانية | 10 |

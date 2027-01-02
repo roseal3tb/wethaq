@@ -29,7 +29,7 @@ the team's review" until the team has checked the logs.
 | `docs/gp2/handover/DEFENSE_PACK.md` | demo script (reactive, proactive, integrity), examiner questions with English answers and Arabic explanations |
 | `docs/gp2/handover/REPORT_GP2_RECONCILIATION.md` | verified content and figures per report chapter, and corrections of older claims |
 | `docs/gp2/handover/RUNBOOK.md` | install on a new machine, `.env`, data, daily start, checks, restore, PORTAL=all limits, section 10: the team's stable version |
-| `docs/gp2/handover/E04_SESSION_KIT.md` | usability sessions with 8 volunteers (03..10): script, task cards, form, scoring |
+| `docs/gp2/handover/E04_SESSION_KIT.md` | current rules of the expert sessions: version, data 03..10, tasks, scoring. The printed papers are not in the repository |
 | `docs/gp2/handover/E06_ACCESSIBILITY_CHECKLIST.md` | manual keyboard and screen-reader check of every Must screen, data 51..54 |
 | `docs/gp2/handover/CLOSURE_READINESS_REPORT.md` | FR/NFR status, gates G0..G5, every evidence log and what remains |
 | `docs/gp2/handover/RULES_AND_SETTINGS.md` | where the repeat warning is calculated and enforced; which settings the system reads and which are editable (PR 3) |
