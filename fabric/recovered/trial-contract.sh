@@ -7,10 +7,13 @@
 #   ./trial-contract.sh prepare <nn>            session data number <nn> on the copy, never on the environment itself
 #   ./trial-contract.sh measure <label>         writes and reads on the copy, sequential and 10 at a time (NFR-03, p95)
 #   ./trial-contract.sh blocks <1|10>           transactions per block, at most, on the copy
+#   ./trial-contract.sh content                 stored texts, serial numbers and forecast runs against the ledger (reads only).
+#                                               Differences are reported, not repaired: an old network can hold direct writes
+#   ./trial-contract.sh restart-peer            stops and starts peer0.org2 of the copy: writes return and nothing is lost
 #   ./trial-contract.sh down                    last checks, the copy is removed, the environment is running as before
 set -euo pipefail
 KIT="$(cd "${KIT:-$(dirname "$0")}" && pwd)"; MODE="${1:-}"
-case "$MODE" in up) [ -n "${3:-}" ] ;; prepare|measure|blocks) [ -n "${2:-}" ] ;; down) true ;; *) false ;; esac || { sed -n '2,10p' "$0"; exit 2; }
+case "$MODE" in up) [ -n "${3:-}" ] ;; prepare|measure|blocks) [ -n "${2:-}" ] ;; down|content|restart-peer) true ;; *) false ;; esac || { sed -n '2,13p' "$0"; exit 2; }
 export CLONE="${CLONE:-trial}"; case "$CLONE" in trial*) ;; *) echo "The copy's name begins with trial." >&2; exit 2 ;; esac
 F=$(mktemp); { sed '/^# ---- commands/,$d' "$KIT/recover.sh"; sed -n '/^images()/,/^checkout()/p' "$KIT/upgrade-contract.sh"; } > "$F"; . "$F"; rm -f "$F"; KIT_DIR="$KIT"
 docker info >/dev/null 2>&1 || { echo "Docker is not running." >&2; exit 1; }
@@ -60,6 +63,14 @@ measure() { # measure <label>: the scripts of recover.sh trial-batch-timeout, on
   dc up -d forecast >/dev/null 2>&1; end_log
 }
 blocks() { on_copy; open_log "17-blocks-$1" "At most $1 transaction(s) per block on the copy"; set_block_count "$1"; check "the projector reached the last block" "$(wait_projector && echo yes || echo no)" yes; end_log; }
+content() { on_copy; open_log "17-content" "Content check of the copy (WA-68)"; say "INFO  exit code 1 means differences: read them one by one"; $T tsx src/cli/contentcheck.ts 2>&1 | clean | tee -a "$LOG" || true; end_log; }
+restart_peer() { on_copy; open_log "17-restart-peer" "peer0.org2 of the copy stops and starts while the API runs"; local port t0 code; port=$(get API_PORT)
+  ready() { curl -s -o /dev/null --max-time 5 -w '%{http_code}' "http://127.0.0.1:$port/api/health/ready" || true; }
+  check "ready before" "$(ready)" 200; dc stop peer0.org2.example.com >/dev/null 2>&1; for _ in $(seq 1 20); do code=$(ready); [ "$code" = 503 ] && break; sleep 1; done; check "readiness while the peer is stopped" "$code" 503
+  t0=$(date +%s); dc up -d peer0.org2.example.com >/dev/null 2>&1; wait_api; say "INFO  ready again $(( $(date +%s)-t0 )) seconds after the start"; check "ready after" "$(ready)" 200
+  check "both peers have the same last block" "$(info 1 | bhash)" "$(info 2 | bhash)"; check "the projector is at the last block" "$(wait_projector && echo yes || echo no)" yes
+  say "INFO  next: trial-contract.sh prepare <nn> writes through both peers"; end_log
+}
 down() {
   [ -f "$RUN" ] || { echo "No trial to end." >&2; exit 1; }; . "$RUN"; use $EVAL
   open_log "18-contract-trial-end" "End of the trial: last checks of the copy, then the environment as it was"
@@ -73,4 +84,4 @@ down() {
   check "its application" "$(docker inspect -f '{{.Config.Image}}' "$(dc ps -q api)")" "wethaq-recovered-api:$(get APP_TAG)"
   check "its code" "$(git -C "$APP_DIR" rev-parse --short HEAD)" "$(get APP_TAG)"; check_services; rm -f "$RUN"; end_log
 }
-case "$MODE" in up) up "$2" "$3" ;; prepare|measure|blocks) "$MODE" "$2" ;; down) down ;; esac
+case "$MODE" in up) up "$2" "$3" ;; prepare|measure|blocks) "$MODE" "$2" ;; down|content) "$MODE" ;; restart-peer) restart_peer ;; esac
