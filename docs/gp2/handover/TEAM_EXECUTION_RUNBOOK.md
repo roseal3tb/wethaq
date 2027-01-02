@@ -140,9 +140,9 @@ This rehearsal does not replace the team execution; it shows the order of steps 
   alone: if it is not met under concurrent load, the supervisor decides whether to accept it as a documented
   limitation, or the team decides on a configuration change and re-measures. Record the decision with its date.
 
-## 10. Volunteer usability sessions (E-04, NFR-04)
-- Use E04_SESSION_KIT.md (consent §2.1, script §3, task cards §4, form §6, scoring §7). 5–8 volunteers.
-- Acceptance: as defined in §7 of the kit. Never write a result that has no signed form behind it.
+## 10. Expert sessions (E-04, NFR-04)
+- Follow E04_SESSION_KIT.md: 5–8 experts, not volunteers (decision of 29 December 2026). The printed papers are not in the repository.
+- Acceptance: as defined in §5 of the kit. Never write a result that has no signed form behind it.
 
 ## 11. Manual keyboard and screen-reader checks (E-06)
 - Use E06_ACCESSIBILITY_CHECKLIST.md with NVDA (Windows) or VoiceOver (macOS) on every Must screen, including the new

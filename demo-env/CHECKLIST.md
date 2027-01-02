@@ -8,7 +8,7 @@
 - [ ] الدخول للواجهة على http://localhost:5173 بحساب من `DEMO_ACCOUNTS.md`.
 
 ## التقييم البشري (ناس/خبراء)
-- [ ] **E-04** جلسات استخدام مع متطوعين — `E04_SESSION_KIT.md` + `E04_E06_FACILITATION.md`.
+- [ ] **E-04** جلسات تقييم مع خبراء — `E04_SESSION_KIT.md` + `E04_E06_FACILITATION.md`.
 - [ ] **E-06** فحص الوصولية اليدوي — `E06_ACCESSIBILITY_CHECKLIST.md`.
 - [ ] **D-01** تحقق المجال مع خبير — `DOMAIN_VALIDATION_INSTRUMENT.md`.
 

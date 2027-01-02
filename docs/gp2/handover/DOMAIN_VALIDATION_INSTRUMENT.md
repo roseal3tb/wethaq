@@ -1,8 +1,8 @@
 # D-01 Domain validation instrument (for a qualified supply/logistics specialist)
 
-> **Start condition (28 December 2026):** no interview before the university research ethics committee's approval letter.
-> The interview uses the Arabic text at the end of this file, prepared for the committee. After approval,
-> any change to it needs a new approval. Write down no classified or entity-internal information.
+> **Superseded (2 January 2027). Do not use this file in a session.** The questions are now part of one expert session, with 16
+> assumptions instead of 13 and the answers agree, change, disagree, don't know, not applicable, no answer. The current rules are in
+> [E04_SESSION_KIT](E04_SESSION_KIT.md). The expert does **not** see a demo first. The text below is kept as the December version.
 
 Purpose: confirm or correct the policy assumptions the prototype uses. They are synthetic and must not be presented as
 validated until this instrument is completed. One session of about 45 minutes; show the A–Z demo first (DEFENSE_PACK
