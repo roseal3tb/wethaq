@@ -1,17 +1,17 @@
-WA-01	The approver of a request can dispatch it after a role change	Verified	Fixed on main (PR 113): SOD_VIOLATION. Reproduced before the fix	S19	Team computer runs the old contract. A settlement made before the upgrade leaves no id to compare
-WA-02	One person raises, orders and receives through role changes	Verified	Fixed on main (PR 113)	S19	Team computer. Warehouse may still receive what it asked for (matrix 5.1)
+WA-01	The approver of a request can dispatch it after a role change	Verified	Fixed on main (PR 113): SOD_VIOLATION. Reproduced before the fix	S19	The team computer has this contract and version since 2 January 2027; the scenario tests ran on disposable networks, not there. A settlement made before the upgrade leaves no id to compare; a read-only count found no such open request there
+WA-02	One person raises, orders and receives through role changes	Verified	Fixed on main (PR 113)	S19	The team computer has this contract and version since 2 January 2027; the scenario tests ran on disposable networks, not there. Warehouse may still receive what it asked for (matrix 5.1)
 WA-03	One administrator creates two accounts and uses both	Missing	No change	-	Needs a second person to activate sensitive accounts, or one identity per employee
 WA-04	The requester with the receiver role confirms the receipt of the same request	Missing	No change; accepted rule	-	Needs a decision about the matrix
 WA-05	The manager who approved a request approves the need it caused	Missing	No change; accepted rule (DBC-33)	-	Needs a decision about the matrix
 WA-06	The contract accepts an invented employee id	Missing	No change	-	The Fabric identity is per role (CR-22)
 WA-07	The Fabric certificate servers start with the default password	Missing	No change	-	Changing it on the team's network needs approval and a recovery plan
-WA-08	Procurement and Warehouse see more than the matrix allows	Verified	Fixed on main (PR 113) in the contract, API and screens	S19	Team computer runs the old version
+WA-08	Procurement and Warehouse see more than the matrix allows	Verified	Fixed on main (PR 113) in the contract, API and screens	S19	The team computer has this contract and version since 2 January 2027; the scenario tests ran on disposable networks, not there
 WA-09	Automatic allocation is recorded under a warehouse employee	Missing	No change	-	A service account is future work
-WA-10	A dispatcher who became a manager settles the shortage of the same shipment	Verified	Fixed on main (PR 113)	S19	Team computer runs the old contract
+WA-10	A dispatcher who became a manager settles the shortage of the same shipment	Verified	Fixed on main (PR 113)	S19	The team computer has this contract and version since 2 January 2027; the scenario tests ran on disposable networks, not there
 WA-11	A manager raises a quota and then approves on it	Missing	No change	-	Visible in the audit log only
 WA-12	Opening stock has no upper limit and no correction	Missing	No change	-	Related to FR-IN-08, deferred
-WA-13	An order the supplier never answers cannot be cancelled	Verified	Fixed on main (PR 121): Procurement withdraws an order the supplier did not answer or did not ship by its date; what remains is free to order again	S21	No automatic deadline: a person decides. Team computer: old contract
-WA-14	A carrier that accepted and never came cannot be replaced	Verified	Fixed on main (PR 121): a carrier that accepted and never collected is released, and the shipment can go to another carrier	S21	A carrier that stops after Picked Up still has no way back. Team computer: old contract
+WA-13	An order the supplier never answers cannot be cancelled	Verified	Fixed on main (PR 121): Procurement withdraws an order the supplier did not answer or did not ship by its date; what remains is free to order again	S21	No automatic deadline: a person decides. The team computer has this contract and version since 2 January 2027; the scenario tests ran on disposable networks, not there
+WA-14	A carrier that accepted and never came cannot be replaced	Verified	Fixed on main (PR 121): a carrier that accepted and never collected is released, and the shipment can go to another carrier	S21	A carrier that stops after Picked Up still has no way back. The team computer has this contract and version since 2 January 2027; the scenario tests ran on disposable networks, not there
 WA-15	Past or very distant dates in a purchase order	Missing	No change	-	Display only
 WA-16	The supplier changed the delivery date alone	Verified	Closed earlier (PR 68)	contract	
 WA-17	GP1 and GP2 keep different stock books	Missing	No change	-	Use the GP2 portals only

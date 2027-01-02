@@ -5,7 +5,7 @@
 
 Each row has the expected behaviour, source file and symbol, tests, commit, run link, outcome, limitation and status. The commit and run links are in [`run.json`](run.json).
 
-**The historical records are unchanged.** `RTM_FINAL.csv` still says 48 of 59 functional and 0 of 5 non-functional verified, and `AUDIT_CLOSURE_2026-12-27.csv` still says 20 closed, 44 open and 5 waiting for people. Their values stand in the last column of each matrix. The new statuses are a technical proposal about `main`, not about the team's computer, which runs an older version.
+**The historical records are unchanged.** `RTM_FINAL.csv` still says 48 of 59 functional and 0 of 5 non-functional verified, and `AUDIT_CLOSURE_2026-12-27.csv` still says 20 closed, 44 open and 5 waiting for people. Their values stand in the last column of each matrix. The new statuses are a technical proposal about `main`. The team's computer runs the same application and contract since 2 January 2027 ([record](../mac-upgrade-c2859b8-20270102/README.md)), but the scenario tests behind the statuses ran on disposable networks, not there.
 
 ## Counts
 
