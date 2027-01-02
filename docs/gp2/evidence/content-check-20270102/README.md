@@ -18,7 +18,8 @@ blocks, then follows that commitment down to the stored content:
 3. Each stored text (with its private nonce), readable serial (with `SERIAL_PEPPER`) and forecast run must give that hash.
 4. Serial movements are derived again from the blocks, with the same function as the projector, and compared row by row.
 
-An edit that also rewrites the hash stored beside it is therefore found. A removed text or movement is found too.
+An edit that also rewrites the hash stored beside it is therefore found. A removed text or movement is found too, and so is an operation
+sent to the contract without the API: it is on the ledger and has no stored row. The A–Z scenario makes four such calls on purpose.
 
 ## Coverage
 
