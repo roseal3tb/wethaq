@@ -555,6 +555,53 @@ if (process.env.GP2_AZ_FRESH === '1') {
   await invariants('S19');
 }
 
+// S20: the exceptions of the closed loop, on a separate non-serialized synthetic part: a purchase Management rejects while
+// the shortage stays, a repeated receipt, and a request cancelled after its supply was ordered.
+if (process.env.GP2_AZ_FRESH === '1') {
+  step('S20 rejected purchase with a lasting shortage, repeated receipt, and cancellation after ordering');
+  const part = 'SP-LOOP';
+  await pg.query(`INSERT INTO parts (part_id, name, demand_class, criticality, unit, serialized) VALUES ($1, 'Closed-loop exceptions part (synthetic)', 'Smooth', 'Standard', 'units', false)`, [part]);
+  must(await write('mgt', 'PUT', `/ops/policies/LOC-DS/${part}`, { authorized: true, monthlyQuota: 100, validFrom: today }), 'S20 authorize the part');
+  const stk = async () => { const x = (await http('wh', 'GET', '/ops/inventory')).body.items.find(i => i.partId === part && i.locationId === 'LOC-CW');
+    return { onHand: x?.onHand ?? 0, reserved: x?.reserved ?? 0, onOrder: x?.onOrder ?? 0, shortfall: x?.shortfall ?? 0 }; };
+  const isStock = async (want, what) => { const got = await stk(); check(Object.entries(want).every(([k, v]) => got[k] === v), what, got); };
+  const ask = async n => { const id = must(await write('unitA', 'POST', '/unit/requests', { partId: part, quantity: n, priority: 'Routine', reasonCode: 'SCHEDULED_MAINTENANCE', reason: 'Synthetic request for the loop exceptions' }), `S20 request ${n}`).result.requestId;
+    must(await write('mgt', 'POST', `/ops/requests/${id}/approval`, { approvedQty: n, acknowledgeRepeatWarning: true, repeatWarningReason: 'Separate synthetic request for the loop' }), `S20 approve ${n}`); return id; };
+  const needsFor = async id => (await http('mgt', 'GET', '/ops/purchase-needs')).body.items.filter(n => n.requestId === id);
+  const needStatus = async id => (await http('mgt', 'GET', `/ops/purchase-needs/${id}`)).body.status;
+  const decide = async (id, approve) => must(await write('mgt', 'POST', `/ops/purchase-needs/${id}/decision`, { approve, reason: 'Synthetic decision for the loop exceptions' }), `S20 Management ${approve ? 'approves' : 'rejects'} ${id}`);
+  const buy = async (needId, qty) => { const poId = must(await write('proc', 'POST', '/ops/purchase-orders', { supplierId: 'SUP-1', partId: part, needs: [{ needId, qty }], expectedDate: expected }), 'S20 order issued').result.poId;
+    must(await write('sup1', 'POST', `/supplier/purchase-orders/${poId}/response`, { accept: true, expectedDate: expected }), 'S20 supplier accepts');
+    return { poId, inbound: must(await write('sup1', 'POST', `/supplier/purchase-orders/${poId}/shipments`, { qty }), 'S20 supplier ships').result.shipmentId }; };
+
+  const rq = await ask(4); const first = (await needsFor(rq))[0].needId;
+  await decide(first, false);
+  const refused = await http('proc', 'POST', '/ops/purchase-orders', { supplierId: 'SUP-1', partId: part, needs: [{ needId: first, qty: 4 }], expectedDate: expected });
+  check(refused.status >= 400 && (await needsFor(rq)).length === 1 && (await req(rq)).quantities.unallocated === 4, 'S20 after the rejection nothing is ordered or raised again by itself, and the request still shows its shortage', { http: refused.status, code: refused.body?.error?.code });
+  await isStock({ onHand: 0, onOrder: 0, shortfall: 4 }, 'S20 the shortage stays visible in stock');
+  const second = must(await write('wh', 'POST', '/ops/purchase-needs', { partId: part, qty: 4, reason: 'The unit still waits for the four parts' }), 'S20 the warehouse raises a new need').result.needId;
+  await decide(second, true);
+  const a = await buy(second, 4);
+  await isStock({ onHand: 0, onOrder: 4, shortfall: 4 }, 'S20 ordered and travelling goods are not counted as stock');
+  const key = randomUUID(); const rcpt = { acceptedQty: 4, final: true };
+  const one = await http('wh', 'POST', `/ops/inbound-shipments/${a.inbound}/receipts`, rcpt, key); await settle('wh', one.body.operationId);
+  const two = await http('wh', 'POST', `/ops/inbound-shipments/${a.inbound}/receipts`, rcpt, key);
+  const three = await http('wh', 'POST', `/ops/inbound-shipments/${a.inbound}/receipts`, rcpt);
+  check(two.body.operationId === one.body.operationId && three.status >= 400, 'S20 the same receipt sent again is the same operation, and a second receipt is refused', { replay: two.status, second: three.status });
+  await isStock({ onHand: 4, reserved: 4, onOrder: 0, shortfall: 0 }, 'S20 received once: four in stock, all reserved for the waiting request');
+  check((await needStatus(first)) === 'Rejected' && (await needStatus(second)) === 'Closed – Fulfilled' && (await req(rq)).quantities.reserved === 4, 'S20 the loop closes through the new need; the rejected one keeps its decision');
+
+  const rc2 = await ask(3); const n3 = (await needsFor(rc2))[0].needId; await decide(n3, true);
+  const b = await buy(n3, 3);
+  must(await write('unitA', 'POST', `/unit/requests/${rc2}/cancellation-requests`, { quantity: 3, reason: 'The vehicles were sent to another workshop' }), 'S20 cancellation requested after ordering');
+  must(await write('mgt', 'POST', `/ops/requests/${rc2}/cancellation-decision`, { approve: true, reason: 'Synthetic confirmation of the cancellation' }), 'S20 cancellation approved');
+  await isStock({ onHand: 4, reserved: 4, onOrder: 3, shortfall: 0 }, 'S20 the cancelled request leaves no shortage and the order stays open');
+  must(await write('wh', 'POST', `/ops/inbound-shipments/${b.inbound}/receipts`, { acceptedQty: 3, final: true }), 'S20 the goods arrive');
+  await isStock({ onHand: 7, reserved: 4, onOrder: 0, shortfall: 0 }, 'S20 they become available stock');
+  const rc3 = await ask(2);
+  check((await req(rc3)).quantities.reserved === 2 && (await needsFor(rc3)).length === 0, 'S20 the next request uses them without another purchase');
+}
+
 await pg.end(); gclient.close();
 log(`GF A–Z: ${passes} PASS, ${failures} FAIL`, { R1, R2, PO1, PO2, PN1, PN2, PN3, PN4, DSC1, DSC2 });
 process.exit(failures ? 1 : 0);
