@@ -1,5 +1,7 @@
 # Exceptions of the closed supply loop — 2 January 2027
 
+> **Later the same day:** the team's network was upgraded to `c2859b8`, contract 1.4, one transaction per block ([record](../mac-upgrade-c2859b8-20270102/README.md)). What this page says about that network describes the time before.
+
 A record of automated technical validation with synthetic data. It is not a human evaluation and nothing was deployed to the team's network. Historical dispositions (`AUDIT_CLOSURE_2026-12-27.csv`, `RTM_FINAL.csv`) are unchanged.
 
 The existing tests were read first. Most exceptions were already covered; three sequences had never been followed from the first step to the last. They are now tests. **No product defect was found in them, and no product code changed.**
