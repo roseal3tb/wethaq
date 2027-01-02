@@ -18,14 +18,24 @@ export function canReadOperation(caller: Scope, op: OperationRecord): boolean {
 
 /** Object types GetObject (CC-R1) serves (Phases 01-02). */
 export const READABLE_TYPES = ['req', 'stock', 'policy', 'quota', 'pn', 'shp', 'po', 'pol', 'rcv', 'dsc'];
-const ORG1_READERS = ['management', 'warehouse', 'procurement', 'auditor', 'reconciler'];
+const ORG1_READERS = ['management', 'auditor', 'reconciler'];
 
 /**
- * Visibility (Baseline V1.3 §5.2): Operations roles read every Phase 01 object; a unit's Requester and Receiver read
+ * Visibility (Baseline V1.3 §5.2): Management and Auditor read every object, Warehouse and Procurement their rows; a unit's Requester and Receiver read
  * their own unit's requests, policies, quota and stock at their own location. Purchase needs are Operations only.
  */
 export function canReadObject(caller: Scope, type: string, attrs: string[], value: Record<string, unknown>): boolean {
-  if (caller.msp === 'Org1MSP') return ORG1_READERS.includes(caller.role);
+  if (caller.msp === 'Org1MSP') {
+    // WA-08: Warehouse reads a request once Management approved a quantity; Procurement reads a request only when a purchase
+    // need came from it, and of shipments and discrepancies only the supplier's side (rcv: through its shipment, reads.ts).
+    if (caller.role === 'warehouse') return type !== 'req' || value.approvedQty !== undefined;
+    if (caller.role === 'procurement') {
+      if (type === 'req') return Array.isArray(value.shortfallNeedIds) && value.shortfallNeedIds.length > 0;
+      if (type === 'shp' || type === 'dsc') return value.direction === 'inbound';
+      return type !== 'rcv';
+    }
+    return ORG1_READERS.includes(caller.role);
+  }
   // A supplier reads its own purchase orders and the inbound shipments it sent; nothing of other suppliers (SEC-4).
   if (caller.msp === 'Org3MSP') {
     if (!caller.supplier) return false;
@@ -44,8 +54,12 @@ export function canReadObject(caller: Scope, type: string, attrs: string[], valu
   return false;                                                                            // rcv: checked against its shipment in reads.ts
 }
 
-/** What a caller may see of a readable object: a carrier sees no serial list, no other carrier's decline reasons and no receipt notes (Baseline §5.2). */
+/** What a caller may see of a readable object: Procurement sees no serials; a carrier sees no serial list, no other carrier's decline reasons and no receipt notes (Baseline §5.2). */
 export function redactFor(caller: Scope, type: string, value: Record<string, unknown>): Record<string, unknown> {
+  if (caller.msp === 'Org1MSP' && caller.role === 'procurement' && (type === 'shp' || type === 'dsc')) {
+    const { serialListHash: _l, expectedSids: _e, presentedSids: _p, resolutions, ...rest } = value;
+    return Array.isArray(resolutions) ? { ...rest, resolutions: (resolutions as Record<string, unknown>[]).map(({ sids: _s, ...x }) => x) } : rest;
+  }
   if (caller.msp !== 'Org4MSP' || type !== 'shp') return value;
   const { serialListHash: _s, carrierDeclines: _d, ...rest } = value;
   return rest;

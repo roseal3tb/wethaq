@@ -50,7 +50,17 @@ export interface RequestRecord {
   pendingAction?: 'CancellationRequested';
   cancelRequest?: { qty: number; actorId: string; reasonHash: string; requestedAt: string };
   cancellations?: { qty: number; approved: boolean; requestedBy: string; decidedBy: string; decisionHash: string; decidedAt: string }[];
+  // Separation of duties across a role change (WA-01, WA-10): who settled or resolved for Management, and who dispatched.
+  // Approval and cancellation decisions are already named above. Absent on requests written before this rule.
+  managedBy?: string[];
+  dispatchedBy?: string[];
 }
+
+/** Baseline 5.1: "Warehouse + Management for the request it carries out" is forbidden for one account, whatever its role is today. */
+export const decidedForManagement = (r: RequestRecord, actorId: string): boolean =>
+  r.decidedBy === actorId || !!r.managedBy?.includes(actorId) || !!r.cancellations?.some(c => c.decidedBy === actorId);
+export const dispatchedFor = (r: RequestRecord, actorId: string): boolean => !!r.dispatchedBy?.includes(actorId);
+export const withActor = (list: string[] | undefined, actorId: string): string[] => list?.includes(actorId) ? list : [...(list ?? []), actorId];
 
 export interface StockRecord { onHand: number; reserved: number; quarantined: number; shortfall: number; onOrder: number; opening?: { qty: number; txId: string }; serialized?: boolean }
 export const emptyStock = (): StockRecord => ({ onHand: 0, reserved: 0, quarantined: 0, shortfall: 0, onOrder: 0 });

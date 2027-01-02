@@ -9,7 +9,7 @@
  */
 import { WqError } from './errors';
 import {
-  deriveRequestStatus, emptyStock, keys,
+  deriveRequestStatus, dispatchedFor, emptyStock, keys, withActor,
   type DiscrepancyRecord, type ReceiptRecord, type RequestRecord, type SerialRecord, type ShipmentRecord, type StockRecord
 } from './model';
 import type { OpContext, WriteSpec } from './operation';
@@ -197,7 +197,7 @@ export const SETTLE_QUANTITY: WriteSpec<SettleInput> = {
     const req = await tx.get<RequestRecord>(qk);
     if (!req) return OUT_OF_SCOPE;
     if (!req.qty || req.approvedQty === undefined) return { reject: 'InvalidState', detail: { status: req.status } };
-    if (req.submittedBy === i.actorId) return { reject: 'SOD_VIOLATION' };
+    if (req.submittedBy === i.actorId || dispatchedFor(req, i.actorId)) return { reject: 'SOD_VIOLATION' };   // WA-10
     if (i.qty > req.qty.unallocated) return { reject: 'QtyExceedsUnallocated', detail: { unallocated: req.qty.unallocated } };   // CT-25-2, INV-4
     // DBC-27/28: preserve enough reserved + unallocated units for the pending cancellation.
     // Settlement may consume only unallocated units not needed to fulfil that cancellation.
@@ -205,6 +205,7 @@ export const SETTLE_QUANTITY: WriteSpec<SettleInput> = {
     const blockedUnallocated = Math.max(0, pendingCancelQty - req.qty.reserved);
     const settleable = Math.max(0, req.qty.unallocated - blockedUnallocated);
     if (i.qty > settleable) return { reject: 'PendingCancellation', detail: { settleable, pendingCancelQty } };
+    req.managedBy = withActor(req.managedBy, i.actorId);
     req.qty.unallocated -= i.qty; req.qty.settled += i.qty;                                                     // the quota is not released (CT-25-3)
     if (req.qty.unallocated === 0) tx.delete(keys.wait(tx, req.partId, req.warehouseId, req.approvalSeq!, req.requestId));
     const sk = keys.stock(tx, req.partId, req.warehouseId);

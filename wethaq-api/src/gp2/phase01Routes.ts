@@ -127,8 +127,21 @@ async function timeline(q: Queryable, requestId: string) {
     at: new Date(r.resolved_at ?? r.created_at).toISOString(), result: r.state === 'committed' ? r.result ?? undefined : undefined }));
 }
 
-export async function loadRequest(q: Queryable, id: string): Promise<RequestRow | undefined> {
-  return (await q.query<RequestRow>(`${REQUEST_SELECT} AND r.request_id = $1`, [id])).rows[0];
+/**
+ * The requests an Operations role may read (Baseline V1.3 5.2, WA-08): Management and Auditor every one, Warehouse those
+ * with an approved quantity, Procurement those a purchase need came from. The chaincode applies the same rows (access.ts).
+ */
+export function requestScope(user: User): string {
+  if (user.roles.some(r => r === 'Management' || r === 'Auditor')) return '';
+  if (user.roles.includes('Warehouse')) return 'AND r.approved_qty IS NOT NULL';
+  if (user.roles.includes('Procurement')) return 'AND EXISTS (SELECT 1 FROM purchase_needs pn WHERE pn.request_id = r.request_id)';
+  return 'AND false';
+}
+/** Procurement reads the supplier's side only: no outbound shipments or discrepancies, and no serial numbers (Baseline V1.3 5.2). */
+export const supplierSideOnly = (user: User) => user.roles.includes('Procurement');
+
+export async function loadRequest(q: Queryable, id: string, scope = ''): Promise<RequestRow | undefined> {
+  return (await q.query<RequestRow>(`${REQUEST_SELECT} ${scope} AND r.request_id = $1`, [id])).rows[0];
 }
 
 /** F-06: the chaincode's conditions for CC-16 "Covered" (phase03.ts), as the projection shows them now; the ledger checks again. */
@@ -294,15 +307,17 @@ export function phase01Routes(router: Router, c: Phase01Context) {
     if (typeof f.from === 'string' && DATE.test(f.from)) add('r.requested_at >= ?::date', f.from);
     if (typeof f.to === 'string' && DATE.test(f.to)) add("r.requested_at < ?::date + interval '1 day'", f.to);
     if (f.pendingAction === 'true') where.push('r.pending_action IS NOT NULL');
-    const rows = (await db.query<RequestRow>(`${REQUEST_SELECT} ${where.map(w => `AND ${w}`).join(' ')} ORDER BY r.requested_at DESC LIMIT 500`, args)).rows;
+    const rows = (await db.query<RequestRow>(`${REQUEST_SELECT} ${requestScope(req.gp2!)} ${where.map(w => `AND ${w}`).join(' ')} ORDER BY r.requested_at DESC LIMIT 500`, args)).rows;
     res.json({ items: rows.map(requestDto), truncated: rows.length === 500 });
   }));
 
-  const anyRequest = async (req: Req) => { const r = await loadRequest(db, String(req.params.id)); if (!r) fail(404, 'NOT_FOUND', 'Not found'); return r!; };
+  const anyRequest = async (req: Req) => { const r = await loadRequest(db, String(req.params.id), requestScope(req.gp2!)); if (!r) fail(404, 'NOT_FOUND', 'Not found'); return r!; };
 
   router.get('/ops/requests/:id', roles('Management', 'Warehouse', 'Procurement', 'Auditor'), wrap(async (req, res) => {
     const r = await anyRequest(req);
-    res.json({ ...requestDto(r), timeline: await timeline(db, r.request_id), shipments: await requestShipments(db, r.request_id) });
+    const steps = await timeline(db, r.request_id);
+    if (supplierSideOnly(req.gp2!)) return res.json({ ...requestDto(r), timeline: steps.filter(t => !['DispatchShipment', 'ConfirmReceipt'].includes(t.kind)), shipments: [] });
+    res.json({ ...requestDto(r), timeline: steps, shipments: await requestShipments(db, r.request_id) });
   }));
 
   /**

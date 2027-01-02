@@ -6,7 +6,7 @@
 import { sha256 } from './canonical';
 import { WqError } from './errors';
 import { allocateFifo } from './fifo';
-import { deriveRequestStatus, emptyStock, keys, openQty, type RequestRecord, type SerialRecord, type ShipmentRecord, type StockRecord } from './model';
+import { decidedForManagement, deriveRequestStatus, emptyStock, keys, openQty, withActor, type RequestRecord, type SerialRecord, type ShipmentRecord, type StockRecord } from './model';
 import type { WriteSpec } from './operation';
 
 const ORG1 = 'Org1MSP' as const;
@@ -49,6 +49,8 @@ export const DISPATCH_SHIPMENT: WriteSpec<DispatchInput> = {
     if (!req.qty || req.approvedQty === undefined || openQty(req.qty) === 0) return { reject: 'InvalidState', detail: { status: req.status } };
     const shpKey = keys.shp(tx, i.shipmentId);
     if (await tx.get(shpKey)) return { reject: 'ShipmentExists' };
+    // Baseline 5.1 (WA-01): an account that decided on this request for Management does not carry it out after a role change.
+    if (decidedForManagement(req, i.actorId)) return { reject: 'SOD_VIOLATION' };
     // FR-RQ-06, CC-09: the quantity a unit asked to cancel cannot leave while Management decides.
     const pendingCancel = req.pendingAction === 'CancellationRequested' ? req.cancelRequest?.qty ?? 0 : 0;
     const dispatchable = dispatchableQty(req.qty, pendingCancel);
@@ -73,6 +75,7 @@ export const DISPATCH_SHIPMENT: WriteSpec<DispatchInput> = {
     tx.put(stockKey, stock);
     req.qty.reserved -= i.qty; req.qty.inTransit += i.qty;
     req.status = deriveRequestStatus(req.qty, req.approvedQty);
+    req.dispatchedBy = withActor(req.dispatchedBy, i.actorId);
     tx.put(reqKey, req);
     const shipment: ShipmentRecord = {
       shipmentId: i.shipmentId, direction: 'outbound', requestId: req.requestId, partId: req.partId, from: loc, to: req.unitId,

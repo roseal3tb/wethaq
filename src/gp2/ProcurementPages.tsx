@@ -475,7 +475,7 @@ export function InboundDetailPage() {
           <tbody>{d.receipts.map(r => <tr key={r.receiptNo}><td>{r.receiptNo}{r.final ? ' (final)' : ''}</td><td>{r.accepted}</td><td>{r.damaged}</td><td>{r.shortage}</td><td>{r.mismatch}</td>
             <td>{r.discrepancyIds.map(x => <Link key={x} to={`/portal/ops/discrepancies/${x}`}>{x} </Link>)}</td><td>{r.receivedBy}</td><td>{fmtDate(r.receivedAt)}</td></tr>)}</tbody></table></TableRegion>
       </section>}
-      {d.serialized && <section className="gp2-panel" aria-labelledby="ib-sn"><h2 id="ib-sn">Serial numbers</h2>
+      {d.serialized && d.serials.length > 0 && <section className="gp2-panel" aria-labelledby="ib-sn"><h2 id="ib-sn">Serial numbers</h2>
         <TableRegion label="Inbound serial history"><table className="gp2-table"><thead><tr><th scope="col">Serial</th><th scope="col">Now</th><th scope="col">History</th></tr></thead>
           <tbody>{d.serials.map(x => <tr key={x.serialNo ?? '?'}><td>{x.serialNo ?? 'Unknown'}</td><td>{x.status}</td><td>{x.events.join(' → ')}</td></tr>)}</tbody></table></TableRegion>
       </section>}

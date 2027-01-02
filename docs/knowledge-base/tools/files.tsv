@@ -60,6 +60,7 @@ chaincode/shipment/test/supply/phase01.test.ts	الطلب والاعتماد و�
 chaincode/shipment/test/supply/phase02.test.ts	الصرف والسيريال ومتابعة التوزيع
 chaincode/shipment/test/supply/phase03.test.ts	الاحتياج والأمر والمورد والاستلام والاختلاف وتاريخ التسليم
 chaincode/shipment/test/supply/phase04.test.ts	الناقل واستلام الوحدة والتسوية
+chaincode/shipment/test/supply/sod-role-change.test.ts	فصل المهام بعد تغيير الدور، وما يقرؤه كل دور من الدفتر (WA-01، WA-02، WA-08، WA-10)
 chaincode/shipment/vitest.config.mjs	إعداد اختبارات العقد
 demo-env/apply-fixtures.sh	يضيف المستودع والسياسات وتاريخ الطلب التجريبي وتنبؤًا واحدًا
 demo-env/bringup.sh	يشغّل بيئة العرض المعزولة كاملة بأمر واحد، بسجل محلي
@@ -375,6 +376,7 @@ wethaq-api/test/gp2-phase01.test.ts	الطلب والاعتماد عبر الـA
 wethaq-api/test/gp2-phase02.test.ts	الصرف عبر الـAPI
 wethaq-api/test/gp2-phase03.test.ts	الشراء والمورد عبر الـAPI
 wethaq-api/test/gp2-phase04.test.ts	النقل والاستلام عبر الـAPI
+wethaq-api/test/sod-visibility.test.ts	رؤية الطلبات والشحنات والأرقام لكل دور، ورفض الخطوة المتعارضة بعد تغيير الدور
 wethaq-api/test/gp2-phase05.test.ts	التنبؤ والتنبيه والتحويل
 wethaq-api/test/gp2-routes.test.ts	دخول البوابات وعزلها والمطابقة
 wethaq-api/test/gp2-schema.test.ts	قيود القاعدة وأدوارها

@@ -62,23 +62,23 @@
 | CC-08 | `CancelRequest` | Org2: requester | `RequestCancelled` | `InvalidState` | `chaincode/shipment/src/supply/phase01.ts:255` |
 | CC-09 | `RequestCancellation` | Org2: requester | `CancellationRequested` | `InvalidState`، `PendingCancellation`، `QtyExceedsCancellable` | `chaincode/shipment/src/supply/phase01.ts:274` |
 | CC-10 | `DecideCancellation` | Org1: management | `CancellationDecided` | `InvalidState`، `QtyExceedsCancellable`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase01.ts:296` |
-| CC-11 | `DispatchShipment` | Org1: warehouse | `ShipmentDispatched` | `InvalidState`، `QtyExceedsReserved`، `SerialNotInStock`، `SerialsRequired`، `ShipmentExists` | `chaincode/shipment/src/supply/phase02.ts:32` |
-| CC-12 | `ContinueAllocation` | Org1: warehouse | `AllocationContinued` | `NothingToAllocate` | `chaincode/shipment/src/supply/phase02.ts:95` |
+| CC-11 | `DispatchShipment` | Org1: warehouse | `ShipmentDispatched` | `InvalidState`، `QtyExceedsReserved`، `SOD_VIOLATION`، `SerialNotInStock`، `SerialsRequired`، `ShipmentExists` | `chaincode/shipment/src/supply/phase02.ts:32` |
+| CC-12 | `ContinueAllocation` | Org1: warehouse | `AllocationContinued` | `NothingToAllocate` | `chaincode/shipment/src/supply/phase02.ts:98` |
 | CC-13 | `RaisePurchaseNeed` | Org1: warehouse | `PurchaseNeedRaised` | `AlertAlreadyConverted`، `ForecastHashMissing`، `NeedExists`، `WarehouseNotConfigured` | `chaincode/shipment/src/supply/phase03.ts:106` |
 | CC-14 | `DecidePurchaseNeed` | Org1: management | `PurchaseNeedDecided` | `INVALID_ATTRIBUTION`، `InvalidState`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase03.ts:138` |
 | CC-15 | `IssuePurchaseOrder` | Org1: procurement | `PurchaseOrderIssued` | `INVALID_ATTRIBUTION`، `NeedNoLongerRequired`، `NeedNotApproved`، `PartMismatch`، `PurchaseOrderExists`، `QtyExceedsUnordered`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase03.ts:168` |
-| CC-16 | `RejectPurchase` | Org1: procurement | `PurchaseRejected` | `CoveredNotAllowed`، `InvalidState`، `NotCovered` | `chaincode/shipment/src/supply/phase03.ts:226` |
-| CC-17 | `RespondToPurchaseOrder` | Org3: supplier | `PurchaseOrderResponded` | `DateNotApproved`، `InvalidState` | `chaincode/shipment/src/supply/phase03.ts:254` |
-| CC-18 | `ShipPurchaseOrder` | Org3: supplier | `SupplierShipped` | `DuplicateSerial`، `InvalidState`، `QtyExceedsOrdered`، `SerialsRequired`، `ShipmentExists` | `chaincode/shipment/src/supply/phase03.ts:344` |
+| CC-16 | `RejectPurchase` | Org1: procurement | `PurchaseRejected` | `CoveredNotAllowed`، `InvalidState`، `NotCovered` | `chaincode/shipment/src/supply/phase03.ts:227` |
+| CC-17 | `RespondToPurchaseOrder` | Org3: supplier | `PurchaseOrderResponded` | `DateNotApproved`، `InvalidState` | `chaincode/shipment/src/supply/phase03.ts:255` |
+| CC-18 | `ShipPurchaseOrder` | Org3: supplier | `SupplierShipped` | `DuplicateSerial`، `InvalidState`، `QtyExceedsOrdered`، `SerialsRequired`، `ShipmentExists` | `chaincode/shipment/src/supply/phase03.ts:345` |
 | CC-19 | `AssignCarrier` | Org1: warehouse | `CarrierAssigned` | `InvalidState` | `chaincode/shipment/src/supply/phase04.ts:39` |
 | CC-20 | `RespondToAssignment` | Org4: delivery | `AssignmentResponded` | `InvalidState` | `chaincode/shipment/src/supply/phase04.ts:60` |
 | CC-21 | `RecordTransport` | Org4: delivery | `TransportRecorded` | `InvalidState`، `InvalidTransition` | `chaincode/shipment/src/supply/phase04.ts:88` |
-| CC-22 | `ReceiveSupply` | Org1: warehouse | `SupplyReceived` | `DiscrepancyExists`، `InvalidState`، `ReceiptExists`، `SerialNotInShipment` | `chaincode/shipment/src/supply/phase03.ts:410` |
+| CC-22 | `ReceiveSupply` | Org1: warehouse | `SupplyReceived` | `DiscrepancyExists`، `InvalidState`، `ReceiptExists`، `SOD_VIOLATION`، `SerialNotInShipment` | `chaincode/shipment/src/supply/phase03.ts:411` |
 | CC-23 | `ConfirmReceipt` | Org2: receiver | `ReceiptConfirmed` | `DiscrepancyExists`، `InvalidState`، `ReceiptExists`، `SOD_VIOLATION`، `SerialNotInShipment` | `chaincode/shipment/src/supply/phase04.ts:118` |
-| CC-24 | `ResolveDiscrepancy` | Org1: management | `DiscrepancyResolved` | `InvalidState`، `QtyExceedsDispute`، `ResolutionNotAllowed`، `ResolutionSerialMismatch`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase03.ts:487` |
+| CC-24 | `ResolveDiscrepancy` | Org1: management | `DiscrepancyResolved` | `InvalidState`، `QtyExceedsDispute`، `ResolutionNotAllowed`، `ResolutionSerialMismatch`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase03.ts:490` |
 | CC-25 | `SettleQuantity` | Org1: management | `QuantitySettled` | `InvalidState`، `PendingCancellation`، `QtyExceedsUnallocated`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase04.ts:191` |
-| CC-26 | `ProposeDeliveryDate` | Org3: supplier | `DeliveryDateProposed` | `DateProposalPending`، `InvalidState`، `SameDate` | `chaincode/shipment/src/supply/phase03.ts:297` |
-| CC-27 | `DecideDeliveryDate` | Org1: procurement | `DeliveryDateDecided` | `NoSuchDateProposal`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase03.ts:317` |
+| CC-26 | `ProposeDeliveryDate` | Org3: supplier | `DeliveryDateProposed` | `DateProposalPending`، `InvalidState`، `SameDate` | `chaincode/shipment/src/supply/phase03.ts:298` |
+| CC-27 | `DecideDeliveryDate` | Org1: procurement | `DeliveryDateDecided` | `NoSuchDateProposal`، `SOD_VIOLATION` | `chaincode/shipment/src/supply/phase03.ts:318` |
 <!-- /gen -->
 
 بعض الرفض يأتي من أدوات مشتركة فلا يظهر في كل سطر: `NOT_FOUND_OR_OUT_OF_SCOPE` لكل ما هو خارج النطاق، و`ItemNotAuthorized` و`PolicyExpired` من فحص السماح، و`ExcessQty` من الاستلام، و`StaleOperation` من المقدمة إذا ابتعد وقت العملية أكثر من 300 ثانية.
@@ -138,7 +138,7 @@
 | `RequestExists` | `phase01.ts` |
 | `ResolutionNotAllowed` | `outbound.ts`، `phase03.ts` |
 | `ResolutionSerialMismatch` | `phase03.ts` |
-| `SOD_VIOLATION` | `phase01.ts`، `phase03.ts`، `phase04.ts` |
+| `SOD_VIOLATION` | `outbound.ts`، `phase01.ts`، `phase02.ts`، `phase03.ts`، `phase04.ts` |
 | `SameDate` | `phase03.ts` |
 | `SerialExists` | `phase01.ts` |
 | `SerialNotInShipment` | `phase03.ts`، `phase04.ts` |

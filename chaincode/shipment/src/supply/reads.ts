@@ -36,9 +36,12 @@ export async function getObject(ctx: SupplyCtx, objectType: string, attributes: 
   return stableStringify({ objectType, attributes: attrs, value: redactFor(caller, objectType, value) });
 }
 
-/** canReadObject, plus a unit reading the receipts of the shipments sent to it (CC-R1, and CC-R4 per version). */
+/** canReadObject, plus receipts read through their shipment: a unit's own, and for Procurement the supplier's (CC-R1, and CC-R4 per version). */
 export async function mayReadObject(tx: TxState, caller: Scope, objectType: string, attrs: string[], value: Record<string, unknown>): Promise<boolean> {
   if (canReadObject(caller, objectType, attrs, value)) return true;
+  if (objectType === 'rcv' && caller.msp === 'Org1MSP' && caller.role === 'procurement') {
+    return (await tx.get<Record<string, unknown>>(tx.key('shp', [String(value.shipmentId)])))?.direction === 'inbound';
+  }
   if (objectType === 'rcv' && caller.msp === 'Org2MSP' && caller.unit) {
     const shp = await tx.get<Record<string, unknown>>(tx.key('shp', [String(value.shipmentId)]));
     return !!shp && shp.direction === 'outbound' && shp.to === caller.unit;

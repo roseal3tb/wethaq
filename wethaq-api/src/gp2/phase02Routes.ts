@@ -5,7 +5,7 @@
  *   GET  /ops/fulfilment-queue             reserved and waiting requests in FIFO order, with what can be dispatched now
  *   POST /ops/shipments                    CC-11 DispatchShipment (partial dispatches; serial numbers for serialized parts)   201
  *   POST /ops/allocations/continue         CC-12 ContinueAllocation                                                          200
- *   GET  /ops/shipments, /ops/shipments/{id}   GP2 outbound shipments, and GP1 shipments as Legacy (read-only, P2-08)
+ *   GET  /ops/shipments, /ops/shipments/{id}   (not Procurement: Baseline 5.2, inbound only) GP2 outbound shipments, and GP1 shipments as Legacy (read-only, P2-08)
  *
  * The gateway also sends ContinueAllocation itself after an AllocationPending (P2-03): see enqueueContinueAllocation.
  */
@@ -15,7 +15,7 @@ import { sha256 } from '../../../chaincode/shipment/src/supply/canonical.js';
 import { dispatchableQty, sidListHash } from '../../../chaincode/shipment/src/supply/phase02.js';
 import { newOperationId, ledgerPayloadHash, notice, runOperation } from './operations.js';
 import { seqId } from './ids.js';
-import { ID, REQUEST_SELECT, loadRequest, qty, requestDto, serialId, type Phase01Context, type Req, type RequestRow } from './phase01Routes.js';
+import { ID, REQUEST_SELECT, loadRequest, qty, requestDto, requestScope, serialId, type Phase01Context, type Req, type RequestRow } from './phase01Routes.js';
 
 export function phase02Routes(router: Router, c: Phase01Context) {
   const { db, wrap, roles, fail } = c;
@@ -69,7 +69,7 @@ export function phase02Routes(router: Router, c: Phase01Context) {
     if (typeof b.requestId !== 'string' || !ID.test(b.requestId)) fail(400, 'VALIDATION_FAILED', 'requestId is required', { field: 'requestId' });
     const quantity = qty(b.qty, 'qty', fail);
     if (b.carrierId !== undefined && b.carrierId !== null && (typeof b.carrierId !== 'string' || !ID.test(b.carrierId))) fail(400, 'VALIDATION_FAILED', 'carrierId must be an identifier', { field: 'carrierId' });
-    const r = await loadRequest(db, b.requestId as string);
+    const r = await loadRequest(db, b.requestId as string, requestScope(req.gp2!));
     if (!r) fail(404, 'NOT_FOUND', 'Not found');
     if (b.carrierId && !(await db.query('SELECT 1 FROM carriers WHERE carrier_id = $1', [b.carrierId])).rows.length) fail(400, 'VALIDATION_FAILED', 'Unknown carrier', { field: 'carrierId' });
     const part = (await db.query<{ serialized: boolean }>('SELECT serialized FROM parts WHERE part_id = $1', [r!.part_id])).rows[0];
@@ -106,7 +106,7 @@ export function phase02Routes(router: Router, c: Phase01Context) {
     });
   }));
 
-  router.get('/ops/shipments', roles('Warehouse', 'Management', 'Procurement', 'Auditor'), wrap(async (req, res) => {
+  router.get('/ops/shipments', roles('Warehouse', 'Management', 'Auditor'), wrap(async (req, res) => {
     const gp2 = (await db.query<{ shipment_id: string; request_id: string; part_id: string; name: string; from_ref: string; to_ref: string; shipped_qty: number; awaiting_qty: number;
       accepted_qty: number; status: string; carrier_id: string | null; serialized: boolean; dispatched_at: string; dispatched_by_name: string | null }>(
       `SELECT s.shipment_id, s.request_id, s.part_id, p.name, s.from_ref, s.to_ref, s.shipped_qty, s.awaiting_qty, s.accepted_qty, s.status, s.carrier_id, s.serialized, s.dispatched_at, u.name AS dispatched_by_name
@@ -125,7 +125,7 @@ export function phase02Routes(router: Router, c: Phase01Context) {
     res.json({ items: [...items, ...legacy], truncated: gp2.length === 500 || legacy.length === 200 });
   }));
 
-  router.get('/ops/shipments/:id', roles('Warehouse', 'Management', 'Procurement', 'Auditor'), wrap(async (req, res) => {
+  router.get('/ops/shipments/:id', roles('Warehouse', 'Management', 'Auditor'), wrap(async (req, res) => {
     const s = (await db.query<Record<string, unknown> & { shipment_id: string; request_id: string; dispatched_at: string }>('SELECT * FROM gp2_shipments WHERE shipment_id = $1', [req.params.id])).rows[0];
     if (!s) fail(404, 'NOT_FOUND', 'Not found');
     const serials = (await db.query<{ serial_no: string | null; sid: string; event: string; from_ref: string | null; to_ref: string | null }>(
