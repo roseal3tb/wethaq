@@ -98,16 +98,30 @@ const LEVEL_WAITS_MS = [100, 200, 400, 800];
  * Endorses a proposal. Right after a commit one peer can be a block behind, and the two answers then differ
  * ("ProposalResponsePayloads do not match"). Nothing has reached the orderer at that point, so the same proposal, with
  * the same transaction id, is sent to the peers again. Every other refusal, and a difference that stays, is thrown.
+ *
+ * The log tells the two apart. fabric_endorsement_level (warn): the peers agreed after a retry, which is normal lag.
+ * fabric_endorsement_divergence (error): they still differed after the last try. Nothing was submitted, and somebody
+ * must look at the peers; inARow counts such operations since the last one the peers agreed on.
  */
-export async function endorseOnceLevel<T>(proposal: { endorse(): Promise<T> }, waits: number[] = LEVEL_WAITS_MS): Promise<T> {
-  for (const wait of waits) {
-    try { return await proposal.endorse(); } catch (err) {
+export async function endorseOnceLevel<T>(proposal: { endorse(): Promise<T> }, waits: number[] = LEVEL_WAITS_MS, op: { txId?: string; fn?: string } = {}): Promise<T> {
+  const started = Date.now();
+  for (let mismatches = 0; ; mismatches++) {
+    try {
+      const endorsed = await proposal.endorse();
+      if (mismatches) logger.warn('fabric_endorsement_level', { ...op, tries: mismatches + 1, mismatches, ms: Date.now() - started });
+      divergedInARow = 0;
+      return endorsed;
+    } catch (err) {
       if (!/ProposalResponsePayloads do not match/i.test(endorseDetail(err))) throw err;
-      await new Promise(resolve => setTimeout(resolve, wait));
+      if (mismatches >= waits.length) {
+        logger.error('fabric_endorsement_divergence', { ...op, tries: mismatches + 1, mismatches: mismatches + 1, ms: Date.now() - started, reason: 'ProposalResponsePayloads do not match', submitted: false, inARow: ++divergedInARow });
+        throw err;
+      }
+      await new Promise(resolve => setTimeout(resolve, waits[mismatches]));
     }
   }
-  return proposal.endorse();
 }
+let divergedInARow = 0;
 
 /** How long health() waits for the orderer to answer. */
 const ORDERER_CHECK_MS = 3_000;
@@ -163,7 +177,7 @@ export async function fabricLedger(cfg: FabricConfig): Promise<Ledger> {
       txId,
       async submit(): Promise<LedgerOutcome> {
         let transaction;
-        try { transaction = await endorseOnceLevel(proposal); } catch (err) {
+        try { transaction = await endorseOnceLevel(proposal, LEVEL_WAITS_MS, { txId, fn }); } catch (err) {
           if (isUnavailable(err)) throw new LedgerError('unavailable', `Fabric peers are not reachable (${(err as Error).message})`, txId);
           const detail = endorseDetail(err);
           throw new LedgerError('endorsement', `The transaction was not endorsed: ${detail}`, txId);

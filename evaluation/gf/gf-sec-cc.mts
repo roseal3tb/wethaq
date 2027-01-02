@@ -5,8 +5,11 @@
 // Usage (from wethaq-api): ROOT=.. npx tsx ../evaluation/gf/gf-sec-cc.mts
 import { createPrivateKey, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import * as grpc from '@grpc/grpc-js';
-import { connect, signers, type Gateway } from '@hyperledger/fabric-gateway';
+import { createRequire } from 'node:module';
+import type { Gateway } from '@hyperledger/fabric-gateway';
+const require = createRequire(`${process.cwd()}/`);   // the packages are wethaq-api's, not this folder's
+const grpc = require('@grpc/grpc-js') as typeof import('@grpc/grpc-js');
+const { connect, signers } = require('@hyperledger/fabric-gateway') as typeof import('@hyperledger/fabric-gateway');
 const ROOT = process.env.ROOT ?? '..';
 const { WRITE_FUNCTIONS } = await import(`${process.cwd()}/${ROOT}/chaincode/shipment/src/supply/functions.ts`);
 
@@ -42,8 +45,10 @@ const msg = (e: unknown) => [(e as Error).message, ...(((e as { details?: { mess
 
 let pass = 0, fail = 0; const rows: string[] = [];
 for (const [fn, spec] of Object.entries(WRITE_FUNCTIONS) as [string, { schema: Record<string, Field>; grants: { msp: string; roles: string[] }[] }][]) {
+  const before = fail; let tried = 0;
   for (const [name, org, msp, role] of IDS) {
     if (spec.grants.some(g => g.msp === msp && g.roles.includes(role))) continue;
+    tried++;
     const env = JSON.stringify({ operationId: `sec-${randomUUID()}`, actorId: 'SEC-ACTOR', ...input(spec.schema) });
     let out: string;
     try { out = `COMMITTED ${Buffer.from(await gw(name, org, msp).getNetwork('wethaq').getContract('wethaq', 'WethaqSupply').submitTransaction(fn, env)).toString()}`; }
@@ -52,7 +57,7 @@ for (const [fn, spec] of Object.entries(WRITE_FUNCTIONS) as [string, { schema: R
     ok ? pass++ : fail++;
     if (!ok) rows.push(`FAIL ${fn} as ${name}: ${out.slice(0, 200)}`);
   }
-  console.log(`${fn}: allowed ${spec.grants.map(g => `${g.msp}/${g.roles.join('+')}`).join(', ')}; every other identity refused`);
+  console.log(`${fn}: allowed ${spec.grants.map(g => `${g.msp}/${g.roles.join('+')}`).join(', ')}; ${tried - (fail - before)} of ${tried} other identities refused`);
 }
 // reads out of scope: a request of LOC-DS read by LOC-DC requester, a supplier and a carrier, vs a missing key
 const read = async (name: string, org: number, msp: string, fn: string, ...args: string[]) => {

@@ -76,7 +76,7 @@ One commit, `fe065d2` (main after PR 118), five separate runs on separate machin
 | [A–Z](https://github.com/roseal3tb/wethaq/actions/runs/53231973225) | 224 pass, 0 fail. NFR-03 writes, p95 of 100: 77 ms one at a time, 491 ms ten at a time. Rebuild of 669 blocks: 1,907 keys, 0 differences |
 | [Guide, peer recovery, actor revocation](https://github.com/roseal3tb/wethaq/actions/runs/53231975113) | Browser guide 8 of 8, recovery 7 of 7, revocation 3 of 3, rebuild 0 differences |
 | [Portal isolation](https://github.com/roseal3tb/wethaq/actions/runs/53231976895) | 58 pass, 0 fail |
-| [Quality checks](https://github.com/roseal3tb/wethaq/actions/runs/53231978900) | Passed. API tests: 442 passed, 11 skipped (they need a Fabric network) |
+| [Quality checks](https://github.com/roseal3tb/wethaq/actions/runs/53231978900) | Passed. API tests: 442 passed, 11 skipped (nine need a Fabric network, two projector-lock tests need a PostgreSQL server) |
 | [Browser QA](https://github.com/roseal3tb/wethaq/actions/runs/53231980761) | Passed |
 
 ## 6. Repeat the validation

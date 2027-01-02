@@ -149,7 +149,7 @@
 ## 12. ملفات الاختبار
 
 <!-- gen:tests -->
-91 ملف اختبار فيها 820 تعريف اختبار في النص. العدد عند التشغيل أكبر، لأن تعريفًا واحدًا قد يعمل على عدة حالات.
+91 ملف اختبار فيها 826 تعريف اختبار في النص. العدد عند التشغيل أكبر، لأن تعريفًا واحدًا قد يعمل على عدة حالات.
 
 | الملف | تعريفات | ماذا يختبر |
 |---|---|---|
@@ -162,7 +162,7 @@
 | `chaincode/shipment/test/supply/phase02.test.ts` | 13 | الصرف والسيريال ومتابعة التوزيع |
 | `chaincode/shipment/test/supply/phase03.test.ts` | 30 | الاحتياج والأمر والمورد والاستلام والاختلاف وتاريخ التسليم |
 | `chaincode/shipment/test/supply/phase04.test.ts` | 26 | الناقل واستلام الوحدة والتسوية |
-| `chaincode/shipment/test/supply/sod-role-change.test.ts` | 9 | فصل المهام بعد تغيير الدور، وما يقرؤه كل دور من الدفتر (WA-01، WA-02، WA-08، WA-10) |
+| `chaincode/shipment/test/supply/sod-role-change.test.ts` | 10 | فصل المهام بعد تغيير الدور، وما يقرؤه كل دور من الدفتر (WA-01، WA-02، WA-08، WA-10) |
 | `e2e-deploy/csp.spec.ts` | 1 | الواجهة تعمل تحت سياسة CSP بلا مخالفات |
 | `e2e-fabric/fabric.spec.ts` | 1 | مسار GP1 كامل على Fabric ويبقى بعد إعادة تشغيل الـAPI |
 | `e2e-gp2/admin.spec.ts` | 1 | الأدمن يدير حسابًا، والمدقق يقرأ التغيير |
@@ -191,7 +191,7 @@
 | `e2e/theme-parity.spec.ts` | 1 | الوضعان الفاتح والداكن بنفس الأبعاد |
 | `e2e/workflows.spec.ts` | 6 | روابط مباشرة ومسار العرض المحاكى وتنبيه |
 | `forecast-service/tests/test_model.py` | 14 | حساب النموذج والبصمة الموحدة |
-| `forecast-service/tests/test_recovery.py` | 12 | ملكية التشغيل والاستعادة بعد التعطل على PostgreSQL |
+| `forecast-service/tests/test_recovery.py` | 13 | ملكية التشغيل والاستعادة بعد التعطل على PostgreSQL |
 | `tests/analysis-results.test.ts` | 7 | أرقام الواجهة تطابق ملفات التحليل |
 | `tests/brand-palette.test.ts` | 2 | ألوان الهوية المعتمدة |
 | `tests/data.test.ts` | 6 | اتساق بيانات العرض |
@@ -213,7 +213,7 @@
 | `wethaq-api/test/f02-history-limits.test.ts` | 6 | حدود قراءة التاريخ وإظهار الناقص |
 | `wethaq-api/test/f02-history.test.ts` | 7 | تاريخ الطلب من الدفتر عبر الـAPI |
 | `wethaq-api/test/f03-dbc33.test.ts` | 5 | المسار الكامل بمدير واحد ومشتريات منفصلة |
-| `wethaq-api/test/fabric-endorsement-lag.test.ts` | 3 | إعادة طلب الموافقة على Fabric عندما يتأخر أحد الـpeerين block واحدًا، بالمعاملة نفسها |
+| `wethaq-api/test/fabric-endorsement-lag.test.ts` | 7 | إعادة طلب الموافقة على Fabric عندما يتأخر أحد الـpeerين block واحدًا، بالمعاملة نفسها |
 | `wethaq-api/test/fabric-health.test.ts` | 8 | فحص الجاهزية على Fabric: جزء واحد متوقف يكفي ليجيب بأنه غير جاهز |
 | `wethaq-api/test/fabric.integration.test.ts` | 9 | على شبكة Fabric تعمل، ويُتخطى بدونها |
 | `wethaq-api/test/failures.test.ts` | 6 | انقطاع القاعدة أو الخادم والعمليات المتزامنة |

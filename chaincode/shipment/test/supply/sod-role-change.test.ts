@@ -128,6 +128,22 @@ describe('one account, two roles on the same request (WA-01, WA-10)', () => {
     stub.committed.set(key('req', 'R1'), Buffer.from(JSON.stringify(legacy)));
     expect((await rejected(ids.warehouse, 'DispatchShipment', dispatch('SH-1', 'R1', 5, 'u-mgmt-1'))).rule).toBe('SOD_VIOLATION');
   });
+
+  // Limit of records written before the rule: the request does not name who settled it. The new contract does not guess.
+  it('a settlement made before this rule: its author is not on the request, only in the operation record, and is not refused', async () => {
+    await setup(4); await approved('R1', 10);
+    await ok(ids.management, 'SettleQuantity', { ...mg, requestId: 'R1', qty: 1, reasonHash: H('r') });
+    const { managedBy: _m, dispatchedBy: _d, ...legacy } = req('R1');
+    stub.committed.set(key('req', 'R1'), Buffer.from(JSON.stringify(legacy)));
+    // the approver is still refused, and the author of the old settlement is on the ledger for an auditor
+    expect((await rejected(ids.warehouse, 'DispatchShipment', dispatch('SH-1', 'R1', 1, 'u-mgmt-1'))).rule).toBe('SOD_VIOLATION');
+    const records = [...stub.committed].filter(([k]) => k.startsWith('\u0000rec\u0000R1\u0000')).map(([, v]) => JSON.parse(v.toString()));
+    expect(records.filter(r => r.fn === 'SettleQuantity').map(r => r.actorId)).toEqual([mg.actorId]);
+    await ok(ids.warehouse, 'DispatchShipment', dispatch('SH-1', 'R1', 1, mg.actorId));
+    // from the next settlement on the rule is complete again
+    await ok(ids.management, 'SettleQuantity', { actorId: 'u-mgmt-3', requestId: 'R1', qty: 1, reasonHash: H('r') });
+    expect((await rejected(ids.warehouse, 'DispatchShipment', dispatch('SH-2', 'R1', 1, 'u-mgmt-3'))).rule).toBe('SOD_VIOLATION');
+  });
 });
 
 describe('one account, two roles on the same purchase (WA-02)', () => {
