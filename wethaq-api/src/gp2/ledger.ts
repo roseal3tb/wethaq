@@ -64,6 +64,8 @@ export function endorsementErrorCode(message: string): string {
   const rule = chaincodeErrorCode(message);
   if (rule !== 'INTERNAL') return rule;
   if (/ProposalResponsePayloads do not match/i.test(message)) return 'ENDORSEMENT_MISMATCH';
+  // Once the other peers notice that an endorsing peer is gone, the gateway cannot even choose endorsers. Nothing was endorsed or sent.
+  if (/no combination of peers can be derived|no peer combination can satisfy the endorsement policy/i.test(message)) return 'LEDGER_UNAVAILABLE';
   // Gateway may wrap an unreachable endorsing peer as ABORTED. Require an explicit transport failure, not just an unsatisfied endorsement policy.
   if (/connection refused|connection reset by peer|failed to connect to (?:all addresses|[a-z0-9.:_-]+)|no connection established|transport is closing|context deadline exceeded|rpc error: code = (?:Unavailable|DeadlineExceeded)\b/i.test(message)) return 'LEDGER_UNAVAILABLE';
   return rule;

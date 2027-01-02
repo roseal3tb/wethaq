@@ -64,8 +64,10 @@ and images, and stops containers whose name contains `ccaas`. Nothing else in Do
 
 Set `WETHAQ_SKIP_CC_BUILD=1` to reuse an existing `wethaq_ccaas_image` instead of building it.
 
-`up.sh` also sets the orderer's `BatchTimeout` to 500 ms (the sample network waits 2 s), so a single transaction
-commits in about half a second. A block still closes early when 10 transactions are waiting.
+`up.sh` also sets the orderer to close a block for every transaction (`MaxMessageCount` 1), so nobody waits for a block to
+fill. A network created before 2 January 2027 closes a block after 500 ms or 10 transactions. To show its setting, run
+`./fabric/block-per-transaction.sh`; `--apply` changes it in place and `--revert` goes back. The ledger, the chaincode and
+the identities are not touched, but it is a channel update: on the team's network, take a backup and get approval first.
 
 ## How the chaincode runs
 

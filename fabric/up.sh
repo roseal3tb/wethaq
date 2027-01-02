@@ -23,10 +23,11 @@ if [ -n "$existing" ] && [ "${1:-}" != "--recreate" ]; then
   fi
 fi
 cd "$NET"
-# The sample orderer waits up to 2 s to fill a block, so a single transaction takes about 2 s to commit.
-# Wethaq submits one transaction per user action, so blocks are cut after 500 ms instead (blocks still close
-# early when 10 transactions are waiting). This changes only the local test network's channel configuration.
-sed -i.bak 's/^\( *BatchTimeout:\).*/\1 500ms/' configtx/configtx.yaml && rm -f configtx/configtx.yaml.bak
+# The sample orderer waits up to 2 s, or for 10 transactions, before it closes a block. Wethaq submits one transaction per
+# user action, so each transaction closes its own block at once (MaxMessageCount 1): nobody waits for a block to fill, and
+# 10 writes to one part finish within the 2 s of NFR-03 (docs/gp2/evidence/nfr03-20270102). BatchTimeout stays 500 ms; it no
+# longer applies when every block holds one transaction. This changes only the channel configuration of a NEW local network.
+sed -i.bak -e 's/^\( *BatchTimeout:\).*/\1 500ms/' -e 's/^\( *MaxMessageCount:\).*/\1 1/' configtx/configtx.yaml && rm -f configtx/configtx.yaml.bak
 # The chaincode containers are started outside docker compose, so network.sh down does not always remove them.
 # Optional: WETHAQ_PHASE_TIMINGS=<file> appends "up.sh: <phase><TAB><seconds><TAB>0" per phase (the arm64 workflow uses it).
 phase_start=$(date +%s)

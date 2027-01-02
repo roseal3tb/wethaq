@@ -136,11 +136,44 @@ describe('P0-15 operation lifecycle', () => {
     return { wrapped, proposals, submits: () => submits };
   }
 
+  it('NFR-03: concurrent writes with the same lane are sent one after another and each commits at its first attempt', async () => {
+    let inside = 0; let most = 0;
+    const counted: SupplyLedger = { ...ledger, height: ledger.height, prepare: async (...args: Parameters<SupplyLedger['prepare']>) => {
+      const a = await ledger.prepare(...args);
+      return { ...a, endorse: async () => { most = Math.max(most, ++inside); return a.endorse(); }, submit: () => a.submit(), status: async (ms: number) => { const r = await a.status(ms); inside--; return r; } };
+    } } as unknown as SupplyLedger;
+    const d = { ...deps, ledger: counted };
+    const order: string[] = [];
+    const all = await Promise.all(['a', 'b', 'c', 'd'].map(async x => { const r = await runOperation(d, { ...voidReq(`L-${x}`, `lane-${x}`), lane: 'SP-001' }); order.push(x); return r; }));
+    expect(all.map(r => r.operation.state)).toEqual(['committed', 'committed', 'committed', 'committed']);
+    expect(order).toEqual(['a', 'b', 'c', 'd']);
+    expect(most).toBe(1);
+    for (const r of all) expect(await attempts(r.operation.operationId)).toHaveLength(1);
+    most = 0;
+    await Promise.all(['e', 'f'].map(x => runOperation(d, { ...voidReq(`L-${x}`, `lane-${x}`), lane: `part-${x}` })));
+    expect(most).toBe(2);                                                          // another part does not wait
+  });
+
+  it('NFR-03: a write does not wait for ever behind a slow one, and a failure does not block the next', async () => {
+    let free!: () => void; const gate = new Promise<void>(res => { free = res; });
+    const slow = runOperation({ ...deps, settings: { ...deps.settings, laneWaitMs: 40 }, faults: { afterPrepared: () => gate } }, { ...voidReq('S-1', 'slow'), lane: 'SP-001' });
+    await sleep(20);
+    const quick = await runOperation({ ...deps, settings: { ...deps.settings, laneWaitMs: 40 } }, { ...voidReq('S-2', 'quick'), lane: 'SP-001' });
+    expect(quick.operation.state).toBe('committed');
+    free(); expect((await slow).operation.state).toBe('committed');
+    const crash = runOperation({ ...deps, faults: { afterPrepared: () => { throw new SimulatedCrash('afterPrepared'); } } }, { ...voidReq('S-3', 'crash'), lane: 'SP-001' });
+    const next = runOperation(deps, { ...voidReq('S-4', 'next'), lane: 'SP-001' });
+    await expect(crash).rejects.toBeInstanceOf(SimulatedCrash);
+    expect((await next).operation.state).toBe('committed');
+  });
+
   it('classifies explicit peer mismatch but not deterministic chaincode errors or vague gateway failures', () => {
     expect(endorsementErrorCode('failed to collect enough transaction endorsements; Org2MSP: ProposalResponsePayloads do not match')).toBe('ENDORSEMENT_MISMATCH');
     expect(endorsementErrorCode('failed to collect enough transaction endorsements')).toBe('INTERNAL');
     expect(endorsementErrorCode('INVALID_INPUT: invalid quantity; ProposalResponsePayloads do not match')).toBe('INVALID_INPUT');
     expect(endorsementErrorCode('UNAUTHORIZED_IDENTITY: denied')).toBe('UNAUTHORIZED_IDENTITY');
+    // KB-14: the second form of the same outage, recorded on Fabric on 2 Jan 2027 after the stopped peer left the discovery view
+    expect(endorsementErrorCode('9 FAILED_PRECONDITION: no combination of peers can be derived which satisfy the endorsement policy: no peer combination can satisfy the endorsement policy')).toBe('LEDGER_UNAVAILABLE');
   });
 
   it('retries an unsent endorsement mismatch with fresh txId, same payload and one submission', async () => {

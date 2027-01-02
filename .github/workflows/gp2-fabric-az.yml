@@ -108,6 +108,14 @@ jobs:
           grep -F 'PASS S18 the later run closes the old alert, keeps its trace, and raises one new alert' ../gp2-fabric-az-evidence/acceptance.txt
           grep -F 'PASS S19 a request waiting for approval is hidden from Warehouse and Procurement, in the API and on the ledger' ../gp2-fabric-az-evidence/acceptance.txt
           grep -F 'PASS S19 the manager who approved the request dispatches it as Warehouse: SOD_VIOLATION recorded' ../gp2-fabric-az-evidence/acceptance.txt
+      - name: Measure NFR-03 on one stock key (sequential, then 10 concurrent x 10 rounds)
+        working-directory: wethaq-api
+        run: |
+          set -euo pipefail
+          PASS="$DEMO_PASSWORD" NETWORK='fabric/up.sh defaults on a GitHub-hosted runner' \
+            node ../evaluation/gf/nfr03-batch-experiment.mjs NFR-CI 10 100 | tee ../gp2-fabric-az-evidence/nfr03.txt
+          sed -n '/^{/,$p' ../gp2-fabric-az-evidence/nfr03.txt | jq -e '(.sequential.n == 100) and (.concurrent10.n == 100) and (.sequential.failed + .concurrent10.failed == [])
+            and .correctness.reservedEqualsApproved and .correctness.reservedWithinOnHand and (.sequential.p95 <= .target.writeP95Ms) and (.concurrent10.p95 <= .target.writeP95Ms)'
       - name: Check ledger invariants and replay after the acceptance scenario
         working-directory: wethaq-api
         run: |

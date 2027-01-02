@@ -89,7 +89,7 @@ export function phase02Routes(router: Router, c: Phase01Context) {
     } else if (b.serials !== undefined) fail(400, 'VALIDATION_FAILED', 'This part is not serialized', { field: 'serials' });
     const shipmentId = await seqId(db, 'gp2_shipment_seq', 'SH');
     await op(req, res, {
-      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'DispatchShipment', refType: 'shp', refId: shipmentId, identity: identity('wq-warehouse'), createdStatus: 201,
+      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'DispatchShipment', lane: r!.part_id, refType: 'shp', refId: shipmentId, identity: identity('wq-warehouse'), createdStatus: 201,
       http: http(req, '/ops/shipments'),
       ledgerArgs: { shipmentId, requestId: r!.request_id, qty: quantity, ...(sids ? { sids, serialListHash: sidListHash(sids) } : {}), ...(b.carrierId ? { carrierId: b.carrierId } : {}) },
       holds: [{ kind: 'stock', partId: r!.part_id, locationId: r!.warehouse_id, qty: quantity }]
@@ -101,7 +101,7 @@ export function phase02Routes(router: Router, c: Phase01Context) {
     const b = (req.body ?? {}) as Record<string, unknown>;
     for (const f of ['partId', 'locationId']) if (typeof b[f] !== 'string' || !ID.test(b[f] as string)) fail(400, 'VALIDATION_FAILED', `${f} is required`, { field: f });
     await op(req, res, {
-      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'ContinueAllocation', refType: 'stock', refId: `${b.partId}/${b.locationId}`, identity: identity('wq-warehouse'),
+      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'ContinueAllocation', lane: String(b.partId), refType: 'stock', refId: `${b.partId}/${b.locationId}`, identity: identity('wq-warehouse'),
       http: http(req, '/ops/allocations/continue'), ledgerArgs: { partId: b.partId, locationId: b.locationId }
     });
   }));

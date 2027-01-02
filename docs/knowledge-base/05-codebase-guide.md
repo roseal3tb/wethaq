@@ -492,6 +492,7 @@
 | `deploy/compose.yml` | تشغيل مقترح على خادم Linux واحد |
 | `deploy/production.env.example` | مثال إعدادات التشغيل على خادم، بلا أسرار |
 | `fabric/backup.sh` | نسخة احتياطية لدفاتر Fabric والشهادات والهويات |
+| `fabric/block-per-transaction.sh` | يعرض أو يغيّر عدد المعاملات في الكتلة على قناة تعمل، مع إمكانية الرجوع (NFR-03) |
 | `fabric/client-orgs.sh` | يضبط سياسة القناة ويضيف Org3 وOrg4 بلا peers |
 | `fabric/deploy-chaincode.sh` | يبني العقد وينشره أول مرة |
 | `fabric/down.sh` | حذف الشبكة (نفس `reset.sh`) |

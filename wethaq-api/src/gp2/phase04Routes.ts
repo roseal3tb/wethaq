@@ -116,11 +116,11 @@ export function phase04Routes(router: Router, c: Phase01Context) {
     const b = body(req);
     const quantity = qty(b.qty, 'qty', fail);
     const reason = text(b, 'reason', { min: await minReason() }, fail)!;
-    const r = (await db.query<{ request_id: string }>("SELECT request_id FROM supply_requests WHERE request_id = $1 AND ledger_kind = 'supply'", [String(req.params.id)])).rows[0];
+    const r = (await db.query<{ request_id: string; part_id: string }>("SELECT request_id, part_id FROM supply_requests WHERE request_id = $1 AND ledger_kind = 'supply'", [String(req.params.id)])).rows[0];
     if (!r) fail(404, 'NOT_FOUND', 'Not found');
     const reasonCommitment = protectText(reason);
     await op(req, res, 'ops', {
-      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'SettleQuantity', refType: 'req', refId: r!.request_id, identity: identity('wq-management'),
+      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'SettleQuantity', lane: r!.part_id, refType: 'req', refId: r!.request_id, identity: identity('wq-management'),
       http: http(req, '/ops/requests/:id/settlements'), ledgerArgs: { requestId: r!.request_id, qty: quantity, reasonHash: reasonCommitment!.hash },
       tx1: content('req', r!.request_id, req.gp2!.id, [{ field: 'settlement_reason', text: reason, commitment: reasonCommitment }])
     });
@@ -152,7 +152,7 @@ export function phase04Routes(router: Router, c: Phase01Context) {
     const s = await ownShipment(req);
     const r = await receiptArgs(c, body(req), { shipment_id: s.shipment_id, part_id: s.part_id, serialized: s.serialized, awaiting_qty: s.awaiting_qty } satisfies ReceiptShipment);
     await op(req, res, 'unit', {
-      userId: req.gp2!.id, portal: 'unit', idempotencyKey: key, kind: 'ConfirmReceipt', refType: 'shp', refId: s.shipment_id, identity: identity(`wq-receiver-${s.to_ref}`), createdStatus: 201,
+      userId: req.gp2!.id, portal: 'unit', idempotencyKey: key, kind: 'ConfirmReceipt', lane: s.part_id, refType: 'shp', refId: s.shipment_id, identity: identity(`wq-receiver-${s.to_ref}`), createdStatus: 201,
       http: http(req, '/unit/shipments/:id/receipts'), ledgerArgs: r.ledgerArgs, tx1: r.tx1(req.gp2!.id)
     });
   }));

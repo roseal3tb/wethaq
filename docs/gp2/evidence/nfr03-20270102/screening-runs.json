@@ -1,0 +1,399 @@
+[
+  {
+    "part": "NFR-A",
+    "network": "BatchTimeout 500ms, no lane, main behaviour",
+    "sequential": {
+      "n": 10,
+      "mean": 572,
+      "p50": 571,
+      "p95": 579,
+      "max": 579,
+      "wallMs": 5724,
+      "throughputPerS": 1.75,
+      "ledger": {
+        "ops": 10,
+        "attempts": 10,
+        "mvcc": 0,
+        "phantom": 0,
+        "blocks": 10
+      },
+      "failed": []
+    },
+    "concurrent10": {
+      "n": 30,
+      "mean": 2687,
+      "p50": 2474,
+      "p95": 5110,
+      "max": 5181,
+      "wallMs": 15388,
+      "throughputPerS": 1.95,
+      "ledger": {
+        "ops": 30,
+        "attempts": 165,
+        "mvcc": 135,
+        "phantom": 0,
+        "blocks": 30
+      },
+      "failed": []
+    },
+    "correctness": {
+      "onHand": 40,
+      "reserved": 40,
+      "approvedQty": 40,
+      "reservedEqualsApproved": true,
+      "reservedWithinOnHand": true
+    },
+    "target": {
+      "writeP95Ms": 2000,
+      "source": "Requirements Baseline V1.3, NFR-03"
+    }
+  },
+  {
+    "part": "NFR-B",
+    "network": "500ms, lane",
+    "sequential": {
+      "n": 10,
+      "mean": 567,
+      "p50": 566,
+      "p95": 571,
+      "max": 571,
+      "wallMs": 5670,
+      "throughputPerS": 1.76,
+      "ledger": {
+        "ops": 10,
+        "attempts": 10,
+        "mvcc": 0,
+        "phantom": 0,
+        "blocks": 10
+      },
+      "failed": []
+    },
+    "concurrent10": {
+      "n": 30,
+      "mean": 3147,
+      "p50": 3258,
+      "p95": 5417,
+      "max": 5426,
+      "wallMs": 16224,
+      "throughputPerS": 1.85,
+      "ledger": {
+        "ops": 30,
+        "attempts": 49,
+        "mvcc": 18,
+        "phantom": 0,
+        "blocks": 30
+      },
+      "failed": []
+    },
+    "correctness": {
+      "onHand": 40,
+      "reserved": 40,
+      "approvedQty": 40,
+      "reservedEqualsApproved": true,
+      "reservedWithinOnHand": true
+    },
+    "target": {
+      "writeP95Ms": 2000,
+      "source": "Requirements Baseline V1.3, NFR-03"
+    }
+  },
+  {
+    "part": "NFR-C",
+    "network": "100ms, no lane",
+    "sequential": {
+      "n": 10,
+      "mean": 169,
+      "p50": 170,
+      "p95": 174,
+      "max": 174,
+      "wallMs": 1693,
+      "throughputPerS": 5.91,
+      "ledger": {
+        "ops": 10,
+        "attempts": 10,
+        "mvcc": 0,
+        "phantom": 0,
+        "blocks": 10
+      },
+      "failed": []
+    },
+    "concurrent10": {
+      "n": 30,
+      "mean": 846,
+      "p50": 815,
+      "p95": 1480,
+      "max": 1493,
+      "wallMs": 4406,
+      "throughputPerS": 6.81,
+      "ledger": {
+        "ops": 30,
+        "attempts": 165,
+        "mvcc": 135,
+        "phantom": 0,
+        "blocks": 30
+      },
+      "failed": []
+    },
+    "correctness": {
+      "onHand": 40,
+      "reserved": 40,
+      "approvedQty": 40,
+      "reservedEqualsApproved": true,
+      "reservedWithinOnHand": true
+    },
+    "target": {
+      "writeP95Ms": 2000,
+      "source": "Requirements Baseline V1.3, NFR-03"
+    }
+  },
+  {
+    "part": "NFR-D",
+    "network": "100ms, lane",
+    "sequential": {
+      "n": 10,
+      "mean": 165,
+      "p50": 164,
+      "p95": 169,
+      "max": 169,
+      "wallMs": 1647,
+      "throughputPerS": 6.07,
+      "ledger": {
+        "ops": 10,
+        "attempts": 10,
+        "mvcc": 0,
+        "phantom": 0,
+        "blocks": 10
+      },
+      "failed": []
+    },
+    "concurrent10": {
+      "n": 30,
+      "mean": 780,
+      "p50": 725,
+      "p95": 1373,
+      "max": 1380,
+      "wallMs": 4120,
+      "throughputPerS": 7.28,
+      "ledger": {
+        "ops": 30,
+        "attempts": 33,
+        "mvcc": 3,
+        "phantom": 0,
+        "blocks": 30
+      },
+      "failed": []
+    },
+    "correctness": {
+      "onHand": 40,
+      "reserved": 40,
+      "approvedQty": 40,
+      "reservedEqualsApproved": true,
+      "reservedWithinOnHand": true
+    },
+    "target": {
+      "writeP95Ms": 2000,
+      "source": "Requirements Baseline V1.3, NFR-03"
+    }
+  },
+  {
+    "part": "NFR-E",
+    "network": "immediate cut (1 per block), no lane",
+    "sequential": {
+      "n": 10,
+      "mean": 64,
+      "p50": 64,
+      "p95": 67,
+      "max": 67,
+      "wallMs": 639,
+      "throughputPerS": 15.64,
+      "ledger": {
+        "ops": 10,
+        "attempts": 10,
+        "mvcc": 0,
+        "phantom": 0,
+        "blocks": 10
+      },
+      "failed": []
+    },
+    "concurrent10": {
+      "n": 30,
+      "mean": 359,
+      "p50": 340,
+      "p95": 654,
+      "max": 684,
+      "wallMs": 1812,
+      "throughputPerS": 16.56,
+      "ledger": {
+        "ops": 30,
+        "attempts": 95,
+        "mvcc": 44,
+        "phantom": 0,
+        "blocks": 30
+      },
+      "failed": []
+    },
+    "correctness": {
+      "onHand": 40,
+      "reserved": 40,
+      "approvedQty": 40,
+      "reservedEqualsApproved": true,
+      "reservedWithinOnHand": true
+    },
+    "target": {
+      "writeP95Ms": 2000,
+      "source": "Requirements Baseline V1.3, NFR-03"
+    }
+  },
+  {
+    "part": "NFR-F",
+    "network": "immediate cut (1 per block), lane",
+    "sequential": {
+      "n": 10,
+      "mean": 70,
+      "p50": 69,
+      "p95": 81,
+      "max": 81,
+      "wallMs": 698,
+      "throughputPerS": 14.34,
+      "ledger": {
+        "ops": 10,
+        "attempts": 10,
+        "mvcc": 0,
+        "phantom": 0,
+        "blocks": 10
+      },
+      "failed": []
+    },
+    "concurrent10": {
+      "n": 30,
+      "mean": 234,
+      "p50": 236,
+      "p95": 380,
+      "max": 409,
+      "wallMs": 1139,
+      "throughputPerS": 26.35,
+      "ledger": {
+        "ops": 30,
+        "attempts": 30,
+        "mvcc": 0,
+        "phantom": 0,
+        "blocks": 30
+      },
+      "failed": []
+    },
+    "correctness": {
+      "onHand": 40,
+      "reserved": 40,
+      "approvedQty": 40,
+      "reservedEqualsApproved": true,
+      "reservedWithinOnHand": true
+    },
+    "target": {
+      "writeP95Ms": 2000,
+      "source": "Requirements Baseline V1.3, NFR-03"
+    }
+  },
+  {
+    "part": "NFR-G",
+    "network": "main code, 1 per block, full",
+    "sequential": {
+      "n": 100,
+      "mean": 65,
+      "p50": 64,
+      "p95": 71,
+      "max": 81,
+      "wallMs": 6460,
+      "throughputPerS": 15.48,
+      "ledger": {
+        "ops": 100,
+        "attempts": 100,
+        "mvcc": 0,
+        "phantom": 0,
+        "blocks": 100
+      },
+      "failed": []
+    },
+    "concurrent10": {
+      "n": 99,
+      "mean": 379,
+      "p50": 374,
+      "p95": 645,
+      "max": 863,
+      "wallMs": 6263,
+      "throughputPerS": 15.81,
+      "ledger": {
+        "ops": 100,
+        "attempts": 349,
+        "mvcc": 173,
+        "phantom": 0,
+        "blocks": 99
+      },
+      "failed": [
+        {
+          "state": "failed",
+          "rule": "CONCURRENT_UPDATE"
+        }
+      ]
+    },
+    "correctness": {
+      "onHand": 200,
+      "reserved": 199,
+      "approvedQty": 199,
+      "reservedEqualsApproved": true,
+      "reservedWithinOnHand": true
+    },
+    "target": {
+      "writeP95Ms": 2000,
+      "source": "Requirements Baseline V1.3, NFR-03"
+    }
+  },
+  {
+    "part": "NFR-H",
+    "network": "500 ms / 10 per block, paced (an existing network before the channel update)",
+    "sequential": {
+      "n": 10,
+      "mean": 574,
+      "p50": 572,
+      "p95": 581,
+      "max": 581,
+      "wallMs": 5735,
+      "throughputPerS": 1.74,
+      "ledger": {
+        "ops": 10,
+        "attempts": 10,
+        "mvcc": 0,
+        "phantom": 0,
+        "blocks": 10
+      },
+      "failed": []
+    },
+    "concurrent10": {
+      "n": 50,
+      "mean": 3036,
+      "p50": 2798,
+      "p95": 5430,
+      "max": 5474,
+      "wallMs": 27174,
+      "throughputPerS": 1.84,
+      "ledger": {
+        "ops": 50,
+        "attempts": 60,
+        "mvcc": 9,
+        "phantom": 0,
+        "blocks": 50
+      },
+      "failed": []
+    },
+    "correctness": {
+      "onHand": 60,
+      "reserved": 60,
+      "approvedQty": 60,
+      "reservedEqualsApproved": true,
+      "reservedWithinOnHand": true
+    },
+    "target": {
+      "writeP95Ms": 2000,
+      "source": "Requirements Baseline V1.3, NFR-03"
+    }
+  }
+]

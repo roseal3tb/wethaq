@@ -324,7 +324,7 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     if (!s || !s.active) fail(400, 'VALIDATION_FAILED', 'Unknown or inactive supplier', { field: 'supplierId' });
     const poId = await seqId(db, 'gp2_po_seq', 'PO');
     await op(req, res, 'ops', {
-      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'IssuePurchaseOrder', refType: 'po', refId: poId, identity: identity('wq-procurement'), createdStatus: 201,
+      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'IssuePurchaseOrder', lane: String(b.partId), refType: 'po', refId: poId, identity: identity('wq-procurement'), createdStatus: 201,
       http: http(req, '/ops/purchase-orders'), ledgerArgs: { poId, supplierId: b.supplierId, partId: b.partId, needs, expectedDate: b.expectedDate }
     });
   }));
@@ -393,7 +393,7 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     if (!s) fail(404, 'NOT_FOUND', 'Not found');
     const r = await receiptArgs(c, body(req), s!);
     await op(req, res, 'ops', {
-      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'ReceiveSupply', refType: 'shp', refId: shipmentId, identity: identity('wq-warehouse'), createdStatus: 201,
+      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'ReceiveSupply', lane: s!.part_id, refType: 'shp', refId: shipmentId, identity: identity('wq-warehouse'), createdStatus: 201,
       http: http(req, '/ops/inbound-shipments/:id/receipts'), ledgerArgs: r.ledgerArgs, tx1: r.tx1(req.gp2!.id)
     });
   }));
@@ -445,7 +445,7 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     const decisionCommitment = protectText(decision);
     const dispositionCommitment = protectText(disposition);
     await op(req, res, 'ops', {
-      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'ResolveDiscrepancy', refType: 'dsc', refId: d!.discrepancy_id, identity: identity('wq-management'),
+      userId: req.gp2!.id, portal: 'ops', idempotencyKey: key, kind: 'ResolveDiscrepancy', lane: d!.part_id, refType: 'dsc', refId: d!.discrepancy_id, identity: identity('wq-management'),
       http: http(req, '/ops/discrepancies/:id/resolution'),
       ledgerArgs: { discrepancyId: d!.discrepancy_id, resolution: b.resolution, qty: quantity, ...(sids ? { sids } : {}), ...(needId ? { needId } : {}), decisionHash: decisionCommitment!.hash, ...(disposition ? { dispositionHash: dispositionCommitment!.hash } : {}) },
       tx1: content('dsc', d!.discrepancy_id, req.gp2!.id, [{ field: 'decision', text: decision, commitment: decisionCommitment }, { field: 'disposition', text: disposition, commitment: dispositionCommitment }])
@@ -484,7 +484,7 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     const o = await ownPo(req);
     const reasonCommitment = protectText(reason);
     await op(req, res, 'supplier', {
-      userId: req.gp2!.id, portal: 'supplier', idempotencyKey: key, kind: 'RespondToPurchaseOrder', refType: 'po', refId: o.po_id, identity: await supplierIdentity(o.supplier_id),
+      userId: req.gp2!.id, portal: 'supplier', idempotencyKey: key, kind: 'RespondToPurchaseOrder', lane: o.part_id, refType: 'po', refId: o.po_id, identity: await supplierIdentity(o.supplier_id),
       http: http(req, '/supplier/purchase-orders/:id/response'),
       ledgerArgs: { poId: o.po_id, accept: b.accept, ...(b.expectedDate ? { expectedDate: b.expectedDate } : {}), ...(!b.accept && reason ? { declineReasonHash: reasonCommitment!.hash } : {}) },
       tx1: content('po', o.po_id, req.gp2!.id, [{ field: b.accept ? 'acceptance' : 'decline_reason', text: reason, commitment: reasonCommitment }])
@@ -521,7 +521,7 @@ export function phase03Routes(router: Router, c: Phase01Context) {
     } else if (b.serials !== undefined) fail(400, 'VALIDATION_FAILED', 'This part is not serialized', { field: 'serials' });
     const shipmentId = await seqId(db, 'gp2_shipment_seq', 'SH');
     await op(req, res, 'supplier', {
-      userId: req.gp2!.id, portal: 'supplier', idempotencyKey: key, kind: 'ShipPurchaseOrder', refType: 'shp', refId: shipmentId, identity: await supplierIdentity(o.supplier_id), createdStatus: 201,
+      userId: req.gp2!.id, portal: 'supplier', idempotencyKey: key, kind: 'ShipPurchaseOrder', lane: o.part_id, refType: 'shp', refId: shipmentId, identity: await supplierIdentity(o.supplier_id), createdStatus: 201,
       http: http(req, '/supplier/purchase-orders/:id/shipments'),
       ledgerArgs: { poId: o.po_id, shipmentId, qty: quantity, ...(sids ? { sids, serialListHash: sidListHash(sids) } : {}) },
       // new serial numbers are registered off-chain with the operation; the chaincode refuses one that already exists (DuplicateSerial)
