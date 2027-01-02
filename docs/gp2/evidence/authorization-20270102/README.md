@@ -1,5 +1,7 @@
 # Separation of duties after a role change, and request visibility — 2 January 2027
 
+> **Later the same day:** the team's network was upgraded to `c2859b8`, contract 1.4, one transaction per block ([record](../mac-upgrade-c2859b8-20270102/README.md)). What this page says about that network describes the time before.
+
 A record of automated technical validation with synthetic data. It is not a human evaluation, and it is not deployed to the team's network (that needs a contract upgrade and its owner's approval). The dispositions in `docs/gp2/handover/AUDIT_CLOSURE_2026-12-27.csv` and `RTM_FINAL.csv` are historical and stay as they were; changing them is a decision of the team.
 
 Baseline: `main` at `a87f362`. Reference rules: Requirements Baseline V1.3 sections 5.1 (separation of duties) and 5.2 (visibility), FDP-08.

@@ -1,5 +1,7 @@
 # NFR-03: ten concurrent writes on one part — 2 January 2027
 
+> **Later the same day:** the team's network was upgraded to `c2859b8`, contract 1.4, one transaction per block ([record](../mac-upgrade-c2859b8-20270102/README.md)). What this page says about that network describes the time before.
+
 A record of automated measurements with synthetic data on disposable networks. The target is unchanged: write p95 ≤ 2,000 ms, read p95 ≤ 500 ms, at least 100 operations per type, sequential and 10 concurrent. The team's network was not touched and still runs the earlier setting, so its own result is still "partially met" until it is changed and measured there.
 
 ## Conditions

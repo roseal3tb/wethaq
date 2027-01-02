@@ -27,6 +27,8 @@ not name. Both read the functions and routes from the code, so a new one is incl
 **Old records.** A settlement made before the rule does not name its author on the request. The contract test "a settlement made before this rule"
 shows the exact limit: that author can still dispatch the request; the approver cannot; the operation record on the ledger still names the author, so an
 auditor can find the case; and every settlement made after the upgrade is covered. The same holds for a dispatch made before the rule.
+On the team's network two read-only queries for the known traces of such settlements returned 0 rows, before and after its upgrade
+([record](../mac-upgrade-c2859b8-20270102/README.md)). They do not prove that every old record is right.
 
 ## 5.2 Visibility
 

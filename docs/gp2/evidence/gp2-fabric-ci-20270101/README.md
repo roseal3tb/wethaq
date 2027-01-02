@@ -1,5 +1,7 @@
 # GP2 Fabric acceptance and offline restoration — 1 January 2027
 
+> **On 2 January 2027:** the team's network was upgraded to `c2859b8`, contract 1.4, one transaction per block ([record](../mac-upgrade-c2859b8-20270102/README.md)). What this page says about that network describes the time before.
+
 This is a **record of automated technical validation**, not a human evaluation or a deployment to the team's recovered network. The two jobs used separate disposable GitHub-hosted Linux runners, a new Fabric 2.5 test network with four channel members (two endorsing peers, Org1 and Org2), PostgreSQL 16, Node.js 22, synthetic data and randomly generated one-run credentials. Both used `PORTAL=all` and `DEMO_ROLE_SWITCH=false`. The A–Z job used Python 3.14.4 for the forecast service in this runner. The artifacts have seven-day retention; the permanent evidence summary below records the observed results and links to the runs.
 
 ## Successful runs (separate environments)
