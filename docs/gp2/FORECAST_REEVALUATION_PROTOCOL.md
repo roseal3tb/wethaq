@@ -2,7 +2,7 @@
 
 2 January 2027. **Nothing in this document has been run.** No model, setting or result was changed. It answers the independent
 review of 2 January 2027: some settings were chosen on months that were later used for evaluation. The team approves, changes or
-rejects it. Values marked **[decide]** are proposals and must be fixed in writing before the first run.
+rejects it. Revised the same day after a second review: primary horizon, how scores are combined, and no 0.01 margin. Values marked **[decide]** are proposals and must be fixed in writing before the first run.
 
 ## 1. What is being asked
 
@@ -37,10 +37,14 @@ FR-AI-06 and NFR-05 are judged with that limit. RAF has no licence on record, so
 ## 4. Cutoffs, and what each method may see
 
 - Rolling origin. At origin *t* every method sees months ≤ *t* and forecasts *t*+1 to *t*+6.
+- **Primary horizon: one month ahead, *t*+1.** The alert uses only the first forecast month (expected demand = first month × lead days / 30), so
+  this is the number that reaches a decision. Months *t*+1 to *t*+6 together are secondary, and keep the comparison with the present results.
+- For the primary horizon the origin moves **one month at a time** through the holdout. Four origins would give four errors per part only.
 - **An unfinished month is never used**, neither for training nor for scoring. The monthly run already uses the last complete month in
   Asia/Riyadh. A manual run that is allowed to include the running month is evaluated separately, scaled by nothing and labelled.
 - Features known only later (flight cycles of the target month) are excluded, or a second run states that they were planned in advance.
-- Segments, scaling values, group means and starting values use months ≤ *t* only.
+- Segments, group means and starting values use months ≤ *t* only. The scale of a part uses the months before the **first** holdout origin, one
+  value for the whole holdout, so that its errors can be added.
 - Parts with no demand before *t* are scored in their own cold-start group, not mixed into the average.
 - Leakage check before any score is read: change all months after *t* and require byte-identical forecasts for every method.
 
@@ -50,7 +54,7 @@ FR-AI-06 and NFR-05 are judged with that limit. RAF has no licence on record, so
    segment limits. Inside them, choose by rolling origin. On RAF: months 1 to 60 **[decide]**.
 2. **Freeze.** Commit the code, settings, seeds, input checksums, this protocol with its decided values, and the analysis script.
    Record the commit. From here on nothing changes.
-3. **Holdout.** Run once. Confirmatory data, or for the exploratory run RAF origins 60, 66, 72 and 78.
+3. **Holdout.** Run once. Confirmatory data, or for the exploratory run RAF: origins 60 to 83 for one month ahead, and 60, 66, 72 and 78 for six.
 4. **Publish everything**, including methods that lose and parts that fail. If an error forces a second run, keep both and say why.
 
 A change after step 3 starts a new protocol and needs new holdout data.
@@ -70,6 +74,9 @@ down before step 2. It was suggested by the present results, so on RAF it is exp
 | Bias (mean signed error) and total forecast / total demand | direction and size |
 | Coverage of the range: all months, **and months with demand alone**, with the mean width | the second number is the useful one (now 44.3 %) |
 
+- **How scores are combined, primary:** for each part, the root of the mean squared one-month error over all holdout origins, divided by the part's
+  scale; then the plain mean over parts, each part counting once. Secondary: the same over the six months of origins that do not overlap. Medians
+  and demand-weighted means may be shown, never as a replacement.
 - Series that never change in training have no scale: count them and report them apart.
 - Difference between methods: paired by series, 95 % bootstrap interval over series (10,000 draws **[decide]**), not over months.
 - One primary comparison: service model against SES, on RMSSE. All others are secondary; correct them with Holm's method **[decide]**.
@@ -97,10 +104,14 @@ A segment with fewer than 100 series **[decide]** is shown without an interval o
 
 | Result on confirmatory data | Decision |
 |---|---|
-| Service model better than SES by at least 0.01 RMSSE **[decide]** and the interval excludes 0 | keep 1.3; the claim is limited to that data |
-| Interval includes 0, or the difference is smaller | no difference shown; prefer the simpler method, or keep 1.3 for its handling of new parts and say so |
-| Service model worse by at least 0.01 and the interval excludes 0 | plan a new model version as a separate change with its own tests |
+| Service model better than SES and the interval excludes 0 | keep 1.3; report the size with its interval; the claim is limited to that data |
+| Interval includes 0 | no difference shown; prefer the simpler method, or keep 1.3 for its handling of new parts and say so |
+| Service model worse and the interval excludes 0 | report it as worse. Plan a new model version, as a separate change with its own tests, if section 9 also shows a loss in service or stock |
 | Only exploratory data | no model decision is based on it |
+
+The first draft had a margin of 0.01 RMSSE. It is removed, because nothing supported that number, and it would have hidden a known result: on RAF the
+service model is already worse than SES by 0.007 [0.005, 0.009]. A difference in RMSSE has no operational meaning by itself, so accuracy is reported with
+its size and interval, and whether it matters is answered by section 9. **No text may say that the leakage problem is solved before a confirmatory run exists.**
 
 Coverage: the range is called a 90 % range only if months with demand are also covered at 85 to 95 % **[decide]**. Otherwise the screens and
 the report keep calling it an indicative range.
