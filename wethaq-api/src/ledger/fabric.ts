@@ -89,6 +89,26 @@ async function connectOrg(cfg: FabricConfig, msp: OrgMsp): Promise<OrgConnection
   return { gateway, client, network, contract: network.getContract(cfg.chaincode), identity: { msp, subject: id.subject, validTo: id.validTo } };
 }
 
+const endorseDetail = (err: unknown) => err instanceof EndorseError ? err.details.map(d => d.message).join('; ') || err.message : (err as Error).message;
+
+/** Waits before asking again, when one peer has the previous block and the other does not have it yet. */
+const LEVEL_WAITS_MS = [100, 200, 400, 800];
+
+/**
+ * Endorses a proposal. Right after a commit one peer can be a block behind, and the two answers then differ
+ * ("ProposalResponsePayloads do not match"). Nothing has reached the orderer at that point, so the same proposal, with
+ * the same transaction id, is sent to the peers again. Every other refusal, and a difference that stays, is thrown.
+ */
+export async function endorseOnceLevel<T>(proposal: { endorse(): Promise<T> }, waits: number[] = LEVEL_WAITS_MS): Promise<T> {
+  for (const wait of waits) {
+    try { return await proposal.endorse(); } catch (err) {
+      if (!/ProposalResponsePayloads do not match/i.test(endorseDetail(err))) throw err;
+      await new Promise(resolve => setTimeout(resolve, wait));
+    }
+  }
+  return proposal.endorse();
+}
+
 /** How long health() waits for the orderer to answer. */
 const ORDERER_CHECK_MS = 3_000;
 
@@ -143,9 +163,9 @@ export async function fabricLedger(cfg: FabricConfig): Promise<Ledger> {
       txId,
       async submit(): Promise<LedgerOutcome> {
         let transaction;
-        try { transaction = await proposal.endorse(); } catch (err) {
+        try { transaction = await endorseOnceLevel(proposal); } catch (err) {
           if (isUnavailable(err)) throw new LedgerError('unavailable', `Fabric peers are not reachable (${(err as Error).message})`, txId);
-          const detail = err instanceof EndorseError ? err.details.map(d => d.message).join('; ') || err.message : (err as Error).message;
+          const detail = endorseDetail(err);
           throw new LedgerError('endorsement', `The transaction was not endorsed: ${detail}`, txId);
         }
         let commit;

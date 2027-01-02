@@ -367,6 +367,7 @@ wethaq-api/test/bootstrap.test.ts	أول تشغيل بلا بيانات عرض
 wethaq-api/test/f02-history-limits.test.ts	حدود قراءة التاريخ وإظهار الناقص
 wethaq-api/test/f02-history.test.ts	تاريخ الطلب من الدفتر عبر الـAPI
 wethaq-api/test/f03-dbc33.test.ts	المسار الكامل بمدير واحد ومشتريات منفصلة
+wethaq-api/test/fabric-endorsement-lag.test.ts	إعادة طلب الموافقة على Fabric عندما يتأخر أحد الـpeerين block واحدًا، بالمعاملة نفسها
 wethaq-api/test/fabric-health.test.ts	فحص الجاهزية على Fabric: جزء واحد متوقف يكفي ليجيب بأنه غير جاهز
 wethaq-api/test/fabric.integration.test.ts	على شبكة Fabric تعمل، ويُتخطى بدونها
 wethaq-api/test/failures.test.ts	انقطاع القاعدة أو الخادم والعمليات المتزامنة
