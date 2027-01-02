@@ -1,0 +1,47 @@
+2027-01-02T01:40:15.6715038Z ##[group]Run (cd wethaq-api && npm run migrate && npm run seed)
+2027-01-02T01:40:15.6715567Z (cd wethaq-api && npm run migrate && npm run seed)
+2027-01-02T01:40:15.6716164Z docker exec -i wethaq-pg psql -v ON_ERROR_STOP=1 -U wethaq -d wethaq < evaluation/demo/gp2-demo-reference.sql
+2027-01-02T01:40:15.6717344Z docker exec -i wethaq-pg psql -v ON_ERROR_STOP=1 -U wethaq -d wethaq < evaluation/gf/gf-demo.sql
+2027-01-02T01:40:15.6766388Z shell: /usr/bin/bash -e {0}
+2027-01-02T01:40:15.6766928Z env:
+2027-01-02T01:40:15.6767380Z   DATABASE_URL: ***127.0.0.1:5432/wethaq
+2027-01-02T01:40:15.6767676Z   LEDGER_MODE: fabric
+2027-01-02T01:40:15.6767915Z   PORTAL: all
+2027-01-02T01:40:15.6768178Z   DEMO_ROLE_SWITCH: false
+2027-01-02T01:40:15.6768533Z   WETHAQ_NODE_IMAGE: node:22-bookworm-slim
+2027-01-02T01:40:15.6769225Z   JWT_SECRET: ***
+2027-01-02T01:40:15.6769699Z   SERIAL_PEPPER: ***
+2027-01-02T01:40:15.6782084Z   DEMO_PASSWORD: ***
+2027-01-02T01:40:15.6782482Z ##[endgroup]
+2027-01-02T01:40:15.7928582Z
+2027-01-02T01:40:15.7929268Z > wethaq-api@0.1.0 migrate
+2027-01-02T01:40:15.7929769Z > tsx src/cli/migrate.ts
+2027-01-02T01:40:15.7929976Z
+2027-01-02T01:40:16.7041816Z Applied: 001_init.sql, 002_password_policy.sql, 003_ledger_sync.sql, 004_integrity.sql, 005_sessions.sql, 006_cancel_partial_return.sql, 007_supply_requests.sql, 008_unit_authorizations.sql, 009_portals_roles.sql, 010_operations_sync.sql, 011_db_roles.sql, 012_requests_policy_stock.sql, 013_fulfilment_shipments.sql, 014_procurement_supplier.sql, 015_delivery_receipt.sql, 016_forecasting.sql, 017_admin_users.sql, 018_need_attribution.sql, 019_forecast_run_owner.sql, 020_manual_estimates.sql, 021_projection_integrity.sql, 022_delivery_date_proposal.sql, 023_private_text_commitments.sql
+2027-01-02T01:40:16.8264814Z
+2027-01-02T01:40:16.8265426Z > wethaq-api@0.1.0 seed
+2027-01-02T01:40:16.8265893Z > tsx src/cli/seed.ts
+2027-01-02T01:40:16.8266072Z
+2027-01-02T01:40:18.1357481Z Seeded 6 organizations, 10 users, 60 parts and 180 inventory positions
+2027-01-02T01:40:19.8358718Z {"time":"2027-01-02T01:40:19.834Z","level":"warn","event":"ledger_submission_failed","txId":"ac221f249491fbf95da42ad6a5f99b0e840123fddb2a1e9e31ff6d5e39739b32","kind":"transit","shipmentId":"SHP-2026-0044","failure":"endorsement","message":"The transaction was not endorsed: ProposalResponsePayloads do not match"}
+2027-01-02T01:40:19.8420602Z {"time":"2027-01-02T01:40:19.841Z","level":"warn","event":"ledger_submission_failed","txId":"1f9b3f537001bcb21871f8a92fe32f259be809b5b257cf8f870b41871131fb2c","kind":"receive","shipmentId":"SHP-2026-0040","failure":"endorsement","message":"The transaction was not endorsed: ProposalResponsePayloads do not match"}
+2027-01-02T01:40:19.8568830Z /home/runner/work/wethaq/wethaq/wethaq-api/src/services/operations.ts:204
+2027-01-02T01:40:19.8570204Z   const out = new HttpError(failureStatus(category), FAILURE_MESSAGE[category] + detail);
+2027-01-02T01:40:19.8571191Z               ^
+2027-01-02T01:40:19.8571433Z
+2027-01-02T01:40:19.8572851Z HttpError: The blockchain peers did not endorse the transaction. Nothing was recorded. (The transaction was not endorsed: ProposalResponsePayloads do not match)
+2027-01-02T01:40:19.8574751Z     at ledgerFailure (/home/runner/work/wethaq/wethaq/wethaq-api/src/services/operations.ts:204:15)
+2027-01-02T01:40:19.8576979Z     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+2027-01-02T01:40:19.8578449Z     at async executeOperation (/home/runner/work/wethaq/wethaq/wethaq-api/src/services/operations.ts:178:11)
+2027-01-02T01:40:19.8579278Z     at async replay (/home/runner/work/wethaq/wethaq/wethaq-api/src/seed.ts:108:22)
+2027-01-02T01:40:19.8579976Z     at async <anonymous> (/home/runner/work/wethaq/wethaq/wethaq-api/src/seed.ts:114:143)
+2027-01-02T01:40:19.8580495Z     at async Promise.all (index 9)
+2027-01-02T01:40:19.8580957Z     at async seed (/home/runner/work/wethaq/wethaq/wethaq-api/src/seed.ts:114:3)
+2027-01-02T01:40:19.8581631Z     at async <anonymous> (/home/runner/work/wethaq/wethaq/wethaq-api/src/cli/seed.ts:13:3) {
+2027-01-02T01:40:19.8582474Z   status: 502,
+2027-01-02T01:40:19.8582760Z   ledgerFailure: 'endorsement',
+2027-01-02T01:40:19.8583246Z   txId: 'ac221f249491fbf95da42ad6a5f99b0e840123fddb2a1e9e31ff6d5e39739b32'
+2027-01-02T01:40:19.8583690Z }
+2027-01-02T01:40:19.8583823Z
+2027-01-02T01:40:19.8583913Z Node.js v22.24.0
+2027-01-02T01:40:19.8855675Z ##[error]Process completed with exit code 1.

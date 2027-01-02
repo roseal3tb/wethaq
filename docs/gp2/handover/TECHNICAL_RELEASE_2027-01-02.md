@@ -81,4 +81,4 @@ One commit, `fe065d2` (main after PR 118), five separate runs on separate machin
 
 ## 6. Repeat the validation
 
-On GitHub, run these on `main` with "Run workflow": *GP2 Fabric A-Z acceptance*, *GP2 Fabric guide cycle*, *GP2 Fabric portal isolation lab*, *Wethaq quality checks*. Artifacts are deleted after seven days; the evidence folders keep the results.
+On GitHub, run these on `main` with "Run workflow": *GP2 Fabric A-Z acceptance*, *GP2 Fabric guide cycle*, *GP2 Fabric portal isolation lab*, *Wethaq quality checks*. Artifacts are deleted after seven days. The result logs of the runs above are kept in [final-validation-20270102](../evidence/final-validation-20270102/README.md).

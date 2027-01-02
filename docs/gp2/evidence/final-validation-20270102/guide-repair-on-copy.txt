@@ -1,0 +1,78 @@
+2027-01-02T01:54:06.3199867Z ##[group]Run set -euo pipefail
+2027-01-02T01:54:06.3200399Z set -euo pipefail
+2027-01-02T01:54:06.3201045Z docker exec wethaq-pg pg_dump -Fc -U wethaq -d wethaq > "$RUNNER_TEMP/wethaq-guide.dump"
+2027-01-02T01:54:06.3201842Z docker exec wethaq-pg createdb -U wethaq wethaq_repair
+2027-01-02T01:54:06.3202745Z docker exec -i wethaq-pg pg_restore --exit-on-error -U wethaq -d wethaq_repair < "$RUNNER_TEMP/wethaq-guide.dump"
+2027-01-02T01:54:06.3204011Z original=$(docker exec wethaq-pg psql -At -U wethaq -d wethaq -c "SELECT on_hand FROM gp2_stock WHERE part_id='SP-004' AND location_id='LOC-CW'")
+2027-01-02T01:54:06.3204908Z test "$original" = 3
+2027-01-02T01:54:06.3206062Z docker exec wethaq-pg psql -v ON_ERROR_STOP=1 -U wethaq -d wethaq_repair -c "UPDATE gp2_stock SET on_hand=on_hand+1 WHERE part_id='SP-004' AND location_id='LOC-CW'"
+2027-01-02T01:54:06.3207382Z export DATABASE_URL=***127.0.0.1:5432/wethaq_repair
+2027-01-02T01:54:06.3207919Z set +e
+2027-01-02T01:54:06.3208457Z npm run --silent gp2:repair | tee ../gp2-fabric-evidence/repair-copy-dry-run.json
+2027-01-02T01:54:06.3209061Z rc=$?
+2027-01-02T01:54:06.3209357Z set -e
+2027-01-02T01:54:06.3209683Z test "$rc" = 1
+2027-01-02T01:54:06.3210580Z jq -e '.repairable and (.applied == false) and (.ledgerDifferences == 0) and (.typedDifferences | length > 0)' ../gp2-fabric-evidence/repair-copy-dry-run.json
+2027-01-02T01:54:06.3212078Z test "$(docker exec wethaq-pg psql -At -U wethaq -d wethaq_repair -c "SELECT on_hand FROM gp2_stock WHERE part_id='SP-004' AND location_id='LOC-CW'")" = 4
+2027-01-02T01:54:06.3213359Z npm run --silent gp2:repair -- --apply --confirm-copy wethaq_repair | tee ../gp2-fabric-evidence/repair-copy-apply.json
+2027-01-02T01:54:06.3214441Z jq -e '.applied and (.repairedRows == 1)' ../gp2-fabric-evidence/repair-copy-apply.json
+2027-01-02T01:54:06.3215286Z npm run gp2:rebuild | tee ../gp2-fabric-evidence/repair-copy-rebuild.txt
+2027-01-02T01:54:06.3216505Z test "$(docker exec wethaq-pg psql -At -U wethaq -d wethaq_repair -c "SELECT on_hand FROM gp2_stock WHERE part_id='SP-004' AND location_id='LOC-CW'")" = 3
+2027-01-02T01:54:06.3217685Z test "$(docker exec wethaq-pg psql -At -U wethaq -d wethaq -c "SELECT on_hand FROM gp2_stock WHERE part_id='SP-004' AND location_id='LOC-CW'")" = 3
+2027-01-02T01:54:06.3244629Z shell: /usr/bin/bash -e {0}
+2027-01-02T01:54:06.3244920Z env:
+2027-01-02T01:54:06.3245300Z   DATABASE_URL: ***127.0.0.1:5432/wethaq
+2027-01-02T01:54:06.3245581Z   LEDGER_MODE: fabric
+2027-01-02T01:54:06.3245980Z   PORTAL: all
+2027-01-02T01:54:06.3246219Z   DEMO_ROLE_SWITCH: false
+2027-01-02T01:54:06.3246476Z   GP2_GUIDE_PART: SP-004
+2027-01-02T01:54:06.3246742Z   WETHAQ_NODE_IMAGE: node:22-bookworm-slim
+2027-01-02T01:54:06.3247177Z   JWT_SECRET: ***
+2027-01-02T01:54:06.3247539Z   SERIAL_PEPPER: ***
+2027-01-02T01:54:06.3247902Z   DEMO_PASSWORD: ***
+2027-01-02T01:54:06.3248352Z   GP2_PASSWORD: ***
+2027-01-02T01:54:06.3248618Z ##[endgroup]
+2027-01-02T01:54:07.3354075Z UPDATE 1
+2027-01-02T01:54:08.1260466Z {
+2027-01-02T01:54:08.1260851Z   "block": 153,
+2027-01-02T01:54:08.1261164Z   "checkedBlocks": 154,
+2027-01-02T01:54:08.1261457Z   "ledgerDifferences": 0,
+2027-01-02T01:54:08.1261726Z   "typedDifferences": [
+2027-01-02T01:54:08.1261978Z     {
+2027-01-02T01:54:08.1262200Z       "type": "stock",
+2027-01-02T01:54:08.1262492Z       "key": "SP-004/LOC-CW",
+2027-01-02T01:54:08.1262898Z       "detail": "gp2_stock differs in on_hand",
+2027-01-02T01:54:08.1263272Z       "fields": [
+2027-01-02T01:54:08.1263512Z         "on_hand"
+2027-01-02T01:54:08.1263739Z       ]
+2027-01-02T01:54:08.1263943Z     }
+2027-01-02T01:54:08.1264154Z   ],
+2027-01-02T01:54:08.1264368Z   "repairable": true,
+2027-01-02T01:54:08.1264625Z   "applied": false,
+2027-01-02T01:54:08.1264859Z   "repairedRows": 0
+2027-01-02T01:54:08.1265087Z }
+2027-01-02T01:54:08.1505906Z true
+2027-01-02T01:54:09.0341396Z {
+2027-01-02T01:54:09.0341868Z   "block": 153,
+2027-01-02T01:54:09.0342264Z   "checkedBlocks": 154,
+2027-01-02T01:54:09.0342654Z   "ledgerDifferences": 0,
+2027-01-02T01:54:09.0343061Z   "typedDifferences": [
+2027-01-02T01:54:09.0343451Z     {
+2027-01-02T01:54:09.0343759Z       "type": "stock",
+2027-01-02T01:54:09.0344131Z       "key": "SP-004/LOC-CW",
+2027-01-02T01:54:09.0344608Z       "detail": "gp2_stock differs in on_hand",
+2027-01-02T01:54:09.0345073Z       "fields": [
+2027-01-02T01:54:09.0345410Z         "on_hand"
+2027-01-02T01:54:09.0345918Z       ]
+2027-01-02T01:54:09.0346233Z     }
+2027-01-02T01:54:09.0346536Z   ],
+2027-01-02T01:54:09.0346830Z   "repairable": true,
+2027-01-02T01:54:09.0347206Z   "applied": true,
+2027-01-02T01:54:09.0347546Z   "repairedRows": 1
+2027-01-02T01:54:09.0347869Z }
+2027-01-02T01:54:09.0573762Z true
+2027-01-02T01:54:09.1440200Z
+2027-01-02T01:54:09.1441406Z > wethaq-api@0.1.0 gp2:rebuild
+2027-01-02T01:54:09.1441861Z > tsx src/cli/rebuild.ts
+2027-01-02T01:54:09.1442086Z
+2027-01-02T01:54:09.8580002Z Rebuilt blocks 0..153 (154 blocks): 53 keys, 0 differences, 0 typed-table differences

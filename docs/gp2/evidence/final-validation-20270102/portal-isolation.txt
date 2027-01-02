@@ -1,0 +1,120 @@
+2027-01-02T01:53:09.3783443Z ##[group]Run set -euo pipefail
+2027-01-02T01:53:09.3783921Z set -euo pipefail
+2027-01-02T01:53:09.3784307Z mkdir -p gp2-portal-isolation-evidence
+2027-01-02T01:53:09.3784875Z git rev-parse HEAD > gp2-portal-isolation-evidence/commit.txt
+2027-01-02T01:53:09.3785570Z # Wait for each HTTP server to start; the script then tests Fabric readiness and role isolation.
+2027-01-02T01:53:09.3786203Z for port in 8401 8402 8403 8404; do
+2027-01-02T01:53:09.3786909Z   for i in $(seq 1 60); do curl -fsS --max-time 2 "http://127.0.0.1:$port/api/health/live" >/dev/null && break; sleep 2; done
+2027-01-02T01:53:09.3787729Z   curl -fsS "http://127.0.0.1:$port/api/health/live" >/dev/null
+2027-01-02T01:53:09.3788218Z done
+2027-01-02T01:53:09.3788807Z node evaluation/gf/portal-isolation-ci.mjs | tee gp2-portal-isolation-evidence/isolation.txt
+2027-01-02T01:53:09.3789723Z grep -Eq 'Portal isolation lab: [0-9]+ PASS, 0 FAIL' gp2-portal-isolation-evidence/isolation.txt
+2027-01-02T01:53:09.3790507Z # Retain only operation metadata, never tokens or keys.
+2027-01-02T01:53:09.3792292Z docker compose -f deploy/compose.portal-isolation.yml exec -T postgres psql -v ON_ERROR_STOP=1 -U wethaq -d wethaq -c "SELECT o.portal,o.kind,o.state,a.tx_id,a.validation_code,a.block FROM operations o JOIN operation_attempts a USING(operation_id) ORDER BY a.block,a.attempt_no" | tee gp2-portal-isolation-evidence/operations.txt
+2027-01-02T01:53:09.3843867Z shell: /usr/bin/bash -e {0}
+2027-01-02T01:53:09.3844217Z env:
+2027-01-02T01:53:09.3844486Z   WETHAQ_NODE_IMAGE: node:22-bookworm-slim
+2027-01-02T01:53:09.3845156Z   LAB_DB_PASSWORD: ***
+2027-01-02T01:53:09.3845631Z   LAB_JWT_OPS: ***
+2027-01-02T01:53:09.3846356Z   LAB_JWT_UNIT: ***
+2027-01-02T01:53:09.3846848Z   LAB_JWT_SUPPLIER: ***
+2027-01-02T01:53:09.3847338Z   LAB_JWT_DELIVERY: ***
+2027-01-02T01:53:09.3847876Z   DEMO_PASSWORD: ***
+2027-01-02T01:53:09.3848172Z   LAB_FABRIC_NETWORK: fabric_test
+2027-01-02T01:53:09.3848545Z   LAB_FABRIC_CHANNEL: wethaq
+2027-01-02T01:53:09.3848981Z   LAB_IDENTITY_DIR: /home/runner/work/_temp/wethaq-isolation/identities
+2027-01-02T01:53:09.3849562Z   LAB_PEER_TLS_CA: /home/runner/work/_temp/wethaq-isolation/ca.crt
+2027-01-02T01:53:09.3850026Z   WETHAQ_ISOLATION_DRILL: disposable
+2027-01-02T01:53:09.3850363Z ##[endgroup]
+2027-01-02T01:53:09.4263354Z curl: (56) Recv failure: Connection reset by peer
+2027-01-02T01:53:11.8679402Z PASS ops has only its own identity mount, is ready and authenticates
+2027-01-02T01:53:12.1834870Z PASS unit has only its own identity mount, is ready and authenticates
+2027-01-02T01:53:12.5057535Z PASS supplier has only its own identity mount, is ready and authenticates
+2027-01-02T01:53:12.8228891Z PASS delivery has only its own identity mount, is ready and authenticates
+2027-01-02T01:53:12.8229480Z PASS four distinct containers
+2027-01-02T01:53:12.9128271Z PASS ops / ops route and JWT boundary
+2027-01-02T01:53:12.9959017Z PASS ops / unit route and JWT boundary
+2027-01-02T01:53:13.0751604Z PASS ops / supplier route and JWT boundary
+2027-01-02T01:53:13.1546926Z PASS ops / delivery route and JWT boundary
+2027-01-02T01:53:13.2404366Z PASS unit / ops route and JWT boundary
+2027-01-02T01:53:13.3283259Z PASS unit / unit route and JWT boundary
+2027-01-02T01:53:13.4091970Z PASS unit / supplier route and JWT boundary
+2027-01-02T01:53:13.4888008Z PASS unit / delivery route and JWT boundary
+2027-01-02T01:53:13.5752794Z PASS supplier / ops route and JWT boundary
+2027-01-02T01:53:13.6550561Z PASS supplier / unit route and JWT boundary
+2027-01-02T01:53:13.7428756Z PASS supplier / supplier route and JWT boundary
+2027-01-02T01:53:13.8218426Z PASS supplier / delivery route and JWT boundary
+2027-01-02T01:53:13.9108903Z PASS delivery / ops route and JWT boundary
+2027-01-02T01:53:13.9922060Z PASS delivery / unit route and JWT boundary
+2027-01-02T01:53:14.0726069Z PASS delivery / supplier route and JWT boundary
+2027-01-02T01:53:14.1609469Z PASS delivery / delivery route and JWT boundary
+2027-01-02T01:53:14.1637219Z PASS ops has no GP1 routes
+2027-01-02T01:53:14.1664505Z PASS unit has no GP1 routes
+2027-01-02T01:53:14.1688752Z PASS supplier has no GP1 routes
+2027-01-02T01:53:14.1710727Z PASS delivery has no GP1 routes
+2027-01-02T01:53:14.5919388Z PASS mgt PUT /ops/ledger-config/warehouse_id committed
+2027-01-02T01:53:14.6401662Z PASS mgt PUT /ops/policies/LOC-DS/SP-004 committed
+2027-01-02T01:53:15.2309775Z PASS wh POST /ops/inventory/opening-stock committed
+2027-01-02T01:53:15.7949005Z PASS unit POST /unit/requests committed
+2027-01-02T01:53:15.8006895Z PASS same key replays same operation
+2027-01-02T01:53:16.4115969Z PASS mgt POST /ops/requests/RQ-2027-000001/approval committed
+2027-01-02T01:53:16.4159780Z PASS shortage creates purchase need for one
+2027-01-02T01:53:16.4654857Z PASS mgt2 POST /ops/purchase-needs/PN-2027-000001/decision committed
+2027-01-02T01:53:17.0141428Z PASS proc POST /ops/purchase-orders committed
+2027-01-02T01:53:17.1165636Z PASS supplier POST /supplier/purchase-orders/PO-2027-000001/response committed
+2027-01-02T01:53:17.2446986Z PASS supplier POST /supplier/purchase-orders/PO-2027-000001/shipments committed
+2027-01-02T01:53:17.8101537Z PASS wh POST /ops/inbound-shipments/SH-2027-000001/receipts committed
+2027-01-02T01:53:17.9531771Z PASS wh POST /ops/shipments committed
+2027-01-02T01:53:18.0139750Z PASS carrier POST /delivery/assignments/SH-2027-000002/response committed
+2027-01-02T01:53:18.0732484Z PASS carrier POST /delivery/assignments/SH-2027-000002/transport committed
+2027-01-02T01:53:18.1851962Z PASS carrier POST /delivery/assignments/SH-2027-000002/transport committed
+2027-01-02T01:53:18.2949175Z PASS carrier POST /delivery/assignments/SH-2027-000002/transport committed
+2027-01-02T01:53:18.9305845Z PASS receiver POST /unit/shipments/SH-2027-000002/receipts committed
+2027-01-02T01:53:18.9502794Z PASS four-portal procurement and fulfillment loop closes; quantities reconcile
+2027-01-02T01:53:18.9983260Z PASS unit POST /unit/requests committed
+2027-01-02T01:53:19.5565508Z PASS mgt POST /ops/requests/RQ-2027-000003/approval committed
+2027-01-02T01:53:20.1354549Z PASS unit POST /unit/requests/RQ-2027-000003/cancellation-requests committed
+2027-01-02T01:53:20.1987787Z PASS KB-1 overlapping settlement rejected and pending cancellation quantities unchanged
+2027-01-02T01:53:20.7511485Z PASS mgt POST /ops/requests/RQ-2027-000003/settlements committed
+2027-01-02T01:53:21.2989700Z PASS mgt POST /ops/requests/RQ-2027-000003/cancellation-decision committed
+2027-01-02T01:53:21.3036452Z PASS KB-1 non-overlapping settlement and cancellation close exactly five units without false receipt
+2027-01-02T01:53:21.3433718Z PASS wh POST /ops/purchase-needs committed
+2027-01-02T01:53:21.3801140Z PASS mgt POST /ops/purchase-needs/PN-2027-000003/decision committed
+2027-01-02T01:53:21.9307201Z PASS proc POST /ops/purchase-orders committed
+2027-01-02T01:53:21.9782420Z PASS proc POST /ops/purchase-needs/PN-2027-000003/purchase-rejection committed
+2027-01-02T01:53:22.0258617Z PASS supplier POST /supplier/purchase-orders/PO-2027-000002/response committed
+2027-01-02T01:53:22.0605798Z PASS proc POST /ops/purchase-needs/PN-2027-000003/purchase-rejection committed
+2027-01-02T01:53:22.0663689Z PASS KB-3 both closure decisions and verified notes retained in order (3 + 2)
+2027-01-02T01:53:22.0664376Z Portal isolation lab: 58 PASS, 0 FAIL
+2027-01-02T01:53:22.1726052Z   portal  |          kind          |   state   |                              tx_id                               | validation_code | block
+2027-01-02T01:53:22.1727278Z ----------+------------------------+-----------+------------------------------------------------------------------+-----------------+-------
+2027-01-02T01:53:22.1728499Z  ops      | SetConfig              | committed | 70aa1dea18f4f5a206391352a074e107c988bd1d48724e38cd7dc1fc9413c2a8 | VALID           |     9
+2027-01-02T01:53:22.1729745Z  ops      | SetPolicy              | committed | 7ae36d4341164babae7d626f7503a3341f30968afebc5141c7854a2c6490913d | VALID           |    10
+2027-01-02T01:53:22.1734018Z  ops      | RegisterOpeningStock   | committed | 5248d033218485b8c5434899f08edeec2a0e124275687c176748db47bedc823e | VALID           |    11
+2027-01-02T01:53:22.1735362Z  unit     | SubmitRequest          | committed | ac6c3e6752d4c9312fe4bb881a0478bf2cc76b51a715666ce4ef134b38aabb48 | VALID           |    12
+2027-01-02T01:53:22.1736689Z  ops      | ApproveRequest         | committed | 9bf334fb2e7ef41876c529b45f7800e72ece15593d91e97f5ad934ec80bf527b | VALID           |    13
+2027-01-02T01:53:22.1738005Z  ops      | DecidePurchaseNeed     | committed | e877f3b12266fdee935f8cf9e06307b230360b4649105db077a4b2cd9abf59b2 | VALID           |    14
+2027-01-02T01:53:22.1739285Z  ops      | IssuePurchaseOrder     | committed | 8e316ec8c2058a7d7f8a5ef184bf175f5e6cd426db27169485033d09a213934b | VALID           |    15
+2027-01-02T01:53:22.1740585Z  supplier | RespondToPurchaseOrder | committed | 060b85c25e86030962e3cd85e33e2435247f163139012f8714d1214c063489a4 | VALID           |    16
+2027-01-02T01:53:22.1741385Z  supplier | ShipPurchaseOrder      | committed | 359ba2b20a3ee6ccd7879ddc90141aa031186d08af6906993c93107c1fa48354 | VALID           |    17
+2027-01-02T01:53:22.1742142Z  ops      | ReceiveSupply          | committed | c60a8bf9a978c19ea26447f3dc6a951f20705ca1b2c840fb362577eaee2b1891 | VALID           |    18
+2027-01-02T01:53:22.1743708Z  ops      | DispatchShipment       | committed | 35b4f4da054b2c6609600901ca4338eb4b7980136e7c73d525f5474a99f545d2 | VALID           |    19
+2027-01-02T01:53:22.1745032Z  delivery | RespondToAssignment    | committed | d7319abd15f2a8b8cdc4eeda0725c02c1bbd6e8f1acd903b21d5299c407fb3f5 | VALID           |    20
+2027-01-02T01:53:22.1746340Z  delivery | RecordTransport        | committed | 108224ffdc40a3eb1c05fbcef7bb7bf750b0940cca585799f9d03fd6c4b78693 | VALID           |    21
+2027-01-02T01:53:22.1748227Z  delivery | RecordTransport        | committed | b140d1f7e4d9f6f54005f2cb45cf1dd831289c0361b3fbe8884e46a42644ca67 | VALID           |    22
+2027-01-02T01:53:22.1749555Z  delivery | RecordTransport        | committed | 95af504bba4b5c7a8aead3f3130af02d610b051acf8c34634cbe25e61dc092b2 | VALID           |    23
+2027-01-02T01:53:22.1750839Z  unit     | ConfirmReceipt         | committed | e98c13949387e8b9f30f73a521b2ccf5f74a7827ccb0af058f36668a069bb3c4 | VALID           |    24
+2027-01-02T01:53:22.1753754Z  unit     | SubmitRequest          | committed | 7729a3e29a93b0c216f3600b9df295bcf71f7cfb15302a65051acf918578c379 | VALID           |    25
+2027-01-02T01:53:22.1755109Z  ops      | ApproveRequest         | committed | 97b4aa4ed8acdc63489ca4af63c47c2b7c270291d007570543be66182158c89e | VALID           |    26
+2027-01-02T01:53:22.1756418Z  unit     | RequestCancellation    | committed | d3469a1e8d3b64f2e28c58790705a0a337bb049c632930c6a79a3ccb7dfd210c | VALID           |    27
+2027-01-02T01:53:22.1757711Z  ops      | SettleQuantity         | rejected  | 8f4a5f496363e89ed08323aed24fc7971d4e1a35b0e7b219132d7ceef53346cb | VALID           |    28
+2027-01-02T01:53:22.1758947Z  ops      | SettleQuantity         | committed | dcd476896d621f36a2c7150cc7c7430dde249b92919dac6ec1c6fdd85ab095da | VALID           |    29
+2027-01-02T01:53:22.1760168Z  ops      | DecideCancellation     | committed | b603482c444319d41398dbb2a20a0e9bd6f94eb5996c6467eab49e05f3abd3cb | VALID           |    30
+2027-01-02T01:53:22.1761397Z  ops      | RaisePurchaseNeed      | committed | 3c0a070a9aa8f53f67a798113724223b8b73a1178df4816e71a9a0d4e3fe4b61 | VALID           |    31
+2027-01-02T01:53:22.1762764Z  ops      | DecidePurchaseNeed     | committed | afaaf21d486546dac0ca3092c74bf87259e04961068c1beb8e27fd167f8c71e7 | VALID           |    32
+2027-01-02T01:53:22.1763999Z  ops      | IssuePurchaseOrder     | committed | cab783895e3561ad222866052c447b894d4cc3797c380673762ea914f15c494f | VALID           |    33
+2027-01-02T01:53:22.1765232Z  ops      | RejectPurchase         | committed | 7d209c3d639195ce736fb6aa693118203d9d7a5e8861fed3e5ce16ff739e9097 | VALID           |    34
+2027-01-02T01:53:22.1766945Z  supplier | RespondToPurchaseOrder | committed | ffd1017bf662b0d093254758763892fd4813cfc043cc17587adca76cbbaf1774 | VALID           |    35
+2027-01-02T01:53:22.1768270Z  ops      | RejectPurchase         | committed | ed7837db2f788fd69c73cd521a97270479e81c8c27d79ea59f380bf1e0f84d3f | VALID           |    36
+2027-01-02T01:53:22.1769052Z (28 rows)
+2027-01-02T01:53:22.1769207Z

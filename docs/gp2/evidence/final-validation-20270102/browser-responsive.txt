@@ -1,0 +1,82 @@
+2027-01-02T01:51:37.3808112Z ##[group]Run npm run test:ui
+2027-01-02T01:51:37.3808618Z npm run test:ui
+2027-01-02T01:51:37.3837237Z shell: /usr/bin/bash -e {0}
+2027-01-02T01:51:37.3837671Z ##[endgroup]
+2027-01-02T01:51:37.4819646Z
+2027-01-02T01:51:37.4820454Z > wethaq-logistics-dashboard@1.0.0 test:ui
+2027-01-02T01:51:37.4821164Z > playwright test
+2027-01-02T01:51:37.4821392Z
+2027-01-02T01:51:38.8486384Z
+2027-01-02T01:51:38.8521120Z Running 68 tests using 2 workers
+2027-01-02T01:51:38.8537513Z
+2027-01-02T01:51:49.8114953Z   ✓   2 [mobile-390] › e2e/responsive.spec.ts:69:3 › Light theme has no mobile/desktop horizontal overflow and consistent prototype branding (9.0s)
+2027-01-02T01:51:50.1218658Z   ✓   1 [mobile-390] › e2e/responsive.spec.ts:69:3 › Dark theme has no mobile/desktop horizontal overflow and consistent prototype branding (9.5s)
+2027-01-02T01:51:53.3792767Z   ✓   3 [mobile-390] › e2e/responsive.spec.ts:110:1 › Role menu is native-theme-free, navigable and closes with Escape (3.6s)
+2027-01-02T01:51:55.6078468Z   ✓   4 [mobile-390] › e2e/responsive.spec.ts:125:1 › All three workflow areas stay reachable at narrow viewports (5.5s)
+2027-01-02T01:51:58.4309391Z   ✓   6 [mobile-390] › e2e/responsive.spec.ts:162:1 › Mobile navigation can be dismissed and returns keyboard focus (2.8s)
+2027-01-02T01:52:00.7946273Z   ✓   7 [mobile-390] › e2e/responsive.spec.ts:180:1 › Reduced motion turns off dashboard entrance and sidebar transitions (2.3s)
+2027-01-02T01:52:02.1642412Z   ✓   5 [mobile-390] › e2e/responsive.spec.ts:141:1 › Overview controls carry the selected records and forecast into their modules (8.8s)
+2027-01-02T01:52:02.3609592Z   -   9 [mobile-390] › e2e/sidebar-sage.spec.ts:61:1 › GP1 sidebar stays sage in light and dark while the content follows the theme
+2027-01-02T01:52:05.0428834Z   ✓  10 [mobile-390] › e2e/sidebar-sage.spec.ts:112:1 › GP1 mobile drawer is sage, modal and closes with Escape (2.6s)
+2027-01-02T01:52:05.8128572Z   ✓   8 [mobile-390] › e2e/responsive.spec.ts:193:1 › Theme switches animate on login and overview without changing the login layout (5.0s)
+2027-01-02T01:52:10.9828365Z   ✓  12 [mobile-390] › e2e/workflows.spec.ts:13:1 › Direct links resume after sign-in and restricted pages retain role navigation (5.1s)
+2027-01-02T01:52:14.8259063Z   ✓  11 [mobile-390] › e2e/theme-parity.spec.ts:76:1 › Light and dark modes preserve identical UI geometry on all four pages (9.8s)
+2027-01-02T01:52:17.1387108Z   ✓  14 [mobile-390] › e2e/workflows.spec.ts:81:1 › Alert acknowledgment updates the badge and the alert export follows the filter (2.3s)
+2027-01-02T01:52:19.7756386Z   ✓  15 [mobile-390] › e2e/workflows.spec.ts:105:1 › A rejected demonstration attempt opens its own ledger record even with an existing search (2.6s)
+2027-01-02T01:52:21.5995353Z   ✓  16 [mobile-390] › e2e/workflows.spec.ts:120:1 › Login rejects malformed email and renders the decorative login animation (1.8s)
+2027-01-02T01:52:23.9988412Z   ✓  13 [mobile-390] › e2e/workflows.spec.ts:35:1 › A simulated request becomes a received shipment with three committed ledger entries (13.0s)
+2027-01-02T01:52:24.1837184Z   ✓  17 [mobile-390] › e2e/workflows.spec.ts:136:1 › The forecast chart has a table alternative and panel headings sit under the page heading (NFR2) (2.6s)
+2027-01-02T01:52:34.1943649Z   ✓  19 [mobile-430] › e2e/responsive.spec.ts:69:3 › Light theme has no mobile/desktop horizontal overflow and consistent prototype branding (9.1s)
+2027-01-02T01:52:34.8350928Z   ✓  18 [mobile-430] › e2e/responsive.spec.ts:69:3 › Dark theme has no mobile/desktop horizontal overflow and consistent prototype branding (10.0s)
+2027-01-02T01:52:37.7981770Z   ✓  20 [mobile-430] › e2e/responsive.spec.ts:110:1 › Role menu is native-theme-free, navigable and closes with Escape (3.6s)
+2027-01-02T01:52:40.4595343Z   ✓  21 [mobile-430] › e2e/responsive.spec.ts:125:1 › All three workflow areas stay reachable at narrow viewports (5.6s)
+2027-01-02T01:52:43.7150077Z   ✓  23 [mobile-430] › e2e/responsive.spec.ts:162:1 › Mobile navigation can be dismissed and returns keyboard focus (3.2s)
+2027-01-02T01:52:45.6684276Z   ✓  22 [mobile-430] › e2e/responsive.spec.ts:141:1 › Overview controls carry the selected records and forecast into their modules (7.9s)
+2027-01-02T01:52:46.0448254Z   ✓  24 [mobile-430] › e2e/responsive.spec.ts:180:1 › Reduced motion turns off dashboard entrance and sidebar transitions (2.3s)
+2027-01-02T01:52:46.2507401Z   -  26 [mobile-430] › e2e/sidebar-sage.spec.ts:61:1 › GP1 sidebar stays sage in light and dark while the content follows the theme
+2027-01-02T01:52:46.4542111Z   -  27 [mobile-430] › e2e/sidebar-sage.spec.ts:112:1 › GP1 mobile drawer is sage, modal and closes with Escape
+2027-01-02T01:52:50.3102372Z   ✓  25 [mobile-430] › e2e/responsive.spec.ts:193:1 › Theme switches animate on login and overview without changing the login layout (4.6s)
+2027-01-02T01:52:55.4420428Z   ✓  29 [mobile-430] › e2e/workflows.spec.ts:13:1 › Direct links resume after sign-in and restricted pages retain role navigation (5.1s)
+2027-01-02T01:52:56.5668344Z   ✓  28 [mobile-430] › e2e/theme-parity.spec.ts:76:1 › Light and dark modes preserve identical UI geometry on all four pages (10.1s)
+2027-01-02T01:52:58.8457170Z   ✓  31 [mobile-430] › e2e/workflows.spec.ts:81:1 › Alert acknowledgment updates the badge and the alert export follows the filter (2.3s)
+2027-01-02T01:53:01.0171763Z   ✓  32 [mobile-430] › e2e/workflows.spec.ts:105:1 › A rejected demonstration attempt opens its own ledger record even with an existing search (2.2s)
+2027-01-02T01:53:02.6537508Z   ✓  33 [mobile-430] › e2e/workflows.spec.ts:120:1 › Login rejects malformed email and renders the decorative login animation (1.6s)
+2027-01-02T01:53:04.7614147Z   ✓  34 [mobile-430] › e2e/workflows.spec.ts:136:1 › The forecast chart has a table alternative and panel headings sit under the page heading (NFR2) (2.1s)
+2027-01-02T01:53:08.4648173Z   ✓  30 [mobile-430] › e2e/workflows.spec.ts:35:1 › A simulated request becomes a received shipment with three committed ledger entries (13.0s)
+2027-01-02T01:53:13.3032444Z   ✓  35 [tablet-768] › e2e/responsive.spec.ts:69:3 › Dark theme has no mobile/desktop horizontal overflow and consistent prototype branding (7.9s)
+2027-01-02T01:53:16.3822405Z   ✓  36 [tablet-768] › e2e/responsive.spec.ts:69:3 › Light theme has no mobile/desktop horizontal overflow and consistent prototype branding (7.1s)
+2027-01-02T01:53:16.8028532Z   ✓  37 [tablet-768] › e2e/responsive.spec.ts:110:1 › Role menu is native-theme-free, navigable and closes with Escape (3.5s)
+2027-01-02T01:53:21.4419136Z   ✓  38 [tablet-768] › e2e/responsive.spec.ts:125:1 › All three workflow areas stay reachable at narrow viewports (5.0s)
+2027-01-02T01:53:21.6060785Z   -  40 [tablet-768] › e2e/responsive.spec.ts:162:1 › Mobile navigation can be dismissed and returns keyboard focus
+2027-01-02T01:53:23.4863440Z   ✓  41 [tablet-768] › e2e/responsive.spec.ts:180:1 › Reduced motion turns off dashboard entrance and sidebar transitions (1.9s)
+2027-01-02T01:53:24.0938459Z   ✓  39 [tablet-768] › e2e/responsive.spec.ts:141:1 › Overview controls carry the selected records and forecast into their modules (7.3s)
+2027-01-02T01:53:24.2503405Z   -  43 [tablet-768] › e2e/sidebar-sage.spec.ts:61:1 › GP1 sidebar stays sage in light and dark while the content follows the theme
+2027-01-02T01:53:24.3814411Z   -  44 [tablet-768] › e2e/sidebar-sage.spec.ts:112:1 › GP1 mobile drawer is sage, modal and closes with Escape
+2027-01-02T01:53:27.9819557Z   ✓  42 [tablet-768] › e2e/responsive.spec.ts:193:1 › Theme switches animate on login and overview without changing the login layout (4.5s)
+2027-01-02T01:53:32.8704307Z   ✓  46 [tablet-768] › e2e/workflows.spec.ts:13:1 › Direct links resume after sign-in and restricted pages retain role navigation (4.9s)
+2027-01-02T01:53:34.0432336Z   ✓  45 [tablet-768] › e2e/theme-parity.spec.ts:76:1 › Light and dark modes preserve identical UI geometry on all four pages (9.6s)
+2027-01-02T01:53:36.1814545Z   ✓  48 [tablet-768] › e2e/workflows.spec.ts:81:1 › Alert acknowledgment updates the badge and the alert export follows the filter (2.1s)
+2027-01-02T01:53:38.3051117Z   ✓  49 [tablet-768] › e2e/workflows.spec.ts:105:1 › A rejected demonstration attempt opens its own ledger record even with an existing search (2.1s)
+2027-01-02T01:53:39.7327300Z   ✓  50 [tablet-768] › e2e/workflows.spec.ts:120:1 › Login rejects malformed email and renders the decorative login animation (1.4s)
+2027-01-02T01:53:41.8181891Z   ✓  51 [tablet-768] › e2e/workflows.spec.ts:136:1 › The forecast chart has a table alternative and panel headings sit under the page heading (NFR2) (2.1s)
+2027-01-02T01:53:45.7491006Z   ✓  47 [tablet-768] › e2e/workflows.spec.ts:35:1 › A simulated request becomes a received shipment with three committed ledger entries (12.9s)
+2027-01-02T01:53:50.3372063Z   ✓  52 [desktop-1440] › e2e/responsive.spec.ts:69:3 › Dark theme has no mobile/desktop horizontal overflow and consistent prototype branding (7.8s)
+2027-01-02T01:53:53.6416905Z   ✓  54 [desktop-1440] › e2e/responsive.spec.ts:110:1 › Role menu is native-theme-free, navigable and closes with Escape (3.3s)
+2027-01-02T01:53:54.0778770Z   ✓  53 [desktop-1440] › e2e/responsive.spec.ts:69:3 › Light theme has no mobile/desktop horizontal overflow and consistent prototype branding (7.6s)
+2027-01-02T01:53:58.6514994Z   ✓  55 [desktop-1440] › e2e/responsive.spec.ts:125:1 › All three workflow areas stay reachable at narrow viewports (5.0s)
+2027-01-02T01:53:58.7993377Z   -  57 [desktop-1440] › e2e/responsive.spec.ts:162:1 › Mobile navigation can be dismissed and returns keyboard focus
+2027-01-02T01:54:00.8902846Z   ✓  58 [desktop-1440] › e2e/responsive.spec.ts:180:1 › Reduced motion turns off dashboard entrance and sidebar transitions (2.1s)
+2027-01-02T01:54:02.0735069Z   ✓  56 [desktop-1440] › e2e/responsive.spec.ts:141:1 › Overview controls carry the selected records and forecast into their modules (8.0s)
+2027-01-02T01:54:05.6266537Z   ✓  59 [desktop-1440] › e2e/responsive.spec.ts:193:1 › Theme switches animate on login and overview without changing the login layout (4.7s)
+2027-01-02T01:54:05.7967853Z   -  61 [desktop-1440] › e2e/sidebar-sage.spec.ts:112:1 › GP1 mobile drawer is sage, modal and closes with Escape
+2027-01-02T01:54:06.0823429Z   ✓  60 [desktop-1440] › e2e/sidebar-sage.spec.ts:61:1 › GP1 sidebar stays sage in light and dark while the content follows the theme (4.0s)
+2027-01-02T01:54:11.4543025Z   ✓  63 [desktop-1440] › e2e/workflows.spec.ts:13:1 › Direct links resume after sign-in and restricted pages retain role navigation (5.3s)
+2027-01-02T01:54:15.0731850Z   ✓  62 [desktop-1440] › e2e/theme-parity.spec.ts:76:1 › Light and dark modes preserve identical UI geometry on all four pages (9.3s)
+2027-01-02T01:54:17.1239008Z   ✓  65 [desktop-1440] › e2e/workflows.spec.ts:81:1 › Alert acknowledgment updates the badge and the alert export follows the filter (2.0s)
+2027-01-02T01:54:19.3959872Z   ✓  66 [desktop-1440] › e2e/workflows.spec.ts:105:1 › A rejected demonstration attempt opens its own ledger record even with an existing search (2.2s)
+2027-01-02T01:54:20.8569095Z   ✓  67 [desktop-1440] › e2e/workflows.spec.ts:120:1 › Login rejects malformed email and renders the decorative login animation (1.4s)
+2027-01-02T01:54:23.0167826Z   ✓  68 [desktop-1440] › e2e/workflows.spec.ts:136:1 › The forecast chart has a table alternative and panel headings sit under the page heading (NFR2) (2.1s)
+2027-01-02T01:54:26.8616280Z   ✓  64 [desktop-1440] › e2e/workflows.spec.ts:35:1 › A simulated request becomes a received shipment with three committed ledger entries (15.4s)
+2027-01-02T01:54:26.9475249Z
+2027-01-02T01:54:26.9481786Z   8 skipped
+2027-01-02T01:54:26.9482435Z   60 passed (2.8m)
