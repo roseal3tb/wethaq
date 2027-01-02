@@ -1,7 +1,7 @@
 # D-01 Domain validation instrument (for a qualified supply/logistics specialist)
 
 > **Superseded (2 January 2027). Do not use this file in a session.** The questions are now part of one expert session, with 16
-> assumptions instead of 13 and five answers: agree, change, disagree, don't know, not applicable. The current rules are in
+> assumptions instead of 13 and the answers agree, change, disagree, don't know, not applicable, no answer. The current rules are in
 > [E04_SESSION_KIT](E04_SESSION_KIT.md). The expert does **not** see a demo first. The text below is kept as the December version.
 
 Purpose: confirm or correct the policy assumptions the prototype uses. They are synthetic and must not be presented as
