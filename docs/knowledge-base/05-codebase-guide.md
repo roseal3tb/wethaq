@@ -518,6 +518,7 @@
 | `fabric/recovered/portals.mjs` | دخول كل البوابات وعزل الأدوار ومطابقة الشحنات |
 | `fabric/recovered/probe-dates.mts` | يسأل العقد بلا كتابة عن أجوبة تاريخ التسليم |
 | `fabric/recovered/recover.sh` | استعادة الشبكة الأصلية وتشغيلها وإيقافها ونسخها |
+| `fabric/recovered/trial-contract.sh` | تجربة ترقية العقد على نسخة مؤقتة قبل الترقية الفعلية، مع قياس السرعة |
 | `fabric/recovered/ui-check.mjs` | فحص الصفحات في المتصفح، اختياري |
 | `fabric/recovered/update-app.sh` | تحديث التطبيق فقط مع نسخة وتراجع |
 | `fabric/recovered/upgrade-contract.sh` | ترقية العقد والتطبيق معًا مع نسخة وتراجع |
